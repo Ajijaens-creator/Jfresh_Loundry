@@ -1,0 +1,69 @@
+/* JFRESH OS — Portal Kasir (POS) · NP-JF-POS-001 tahap 1. Prefix pos-. Brand tokens only. */
+
+.pos-out { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--blue-ink); }
+.pos-out .i { width: 16px; height: 16px; }
+.pos-big { min-height: 48px; padding-inline: 22px; font-size: 16px; }
+
+/* Beranda cards */
+.pos-cards { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
+@media (max-width: 1239px) { .pos-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 699px) { .pos-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+.pos-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); color: var(--ink); text-decoration: none; min-width: 0; min-height: 88px; }
+.pos-card:hover, .pos-card:focus-visible { border-color: var(--blue); box-shadow: var(--shadow); }
+.pos-card-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--blue-50); color: var(--blue); }
+.pos-card-ic .i { width: 22px; height: 22px; }
+.pos-t-ok .pos-card-ic { background: var(--ok-50); color: var(--ok); }
+.pos-t-warn .pos-card-ic { background: var(--warn-50); color: var(--warn); }
+.pos-t-crit .pos-card-ic { background: var(--crit-50); color: var(--crit); }
+.pos-card-b { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pos-card-k { color: var(--muted); font-size: 13px; font-weight: 600; }
+.pos-card-b b { font-size: 22px; color: var(--blue-ink); overflow-wrap: anywhere; }
+.pos-card-b small { color: var(--muted); font-size: 12.5px; }
+.pos-card-go { flex: none; width: 18px; height: 18px; color: var(--muted); }
+
+.pos-2 { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 1023px) { .pos-2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Summary list */
+.pos-sum { margin: 0; display: flex; flex-direction: column; }
+.pos-sum > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pos-sum > div:last-child { border-bottom: 0; }
+.pos-sum dt { color: var(--muted); font-weight: 600; }
+.pos-sum dd { margin: 0; text-align: right; }
+.pos-sum .pos-sum-t dt, .pos-sum .pos-sum-t dd { color: var(--blue-ink); font-size: 17px; }
+
+/* Forms */
+.pos-e { display: block; min-height: 0; color: var(--crit); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+.pos-e:empty { display: none; }
+.pos-err { color: var(--crit); font-weight: 700; margin: 8px 0; }
+.pos-err:empty { display: none; }
+.pos-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+.pos-inline { margin: 8px 0 0; }
+.pos-chk { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.pos-chk input { width: 20px; height: 20px; flex: none; }
+.pos-line { display: grid; gap: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; padding: 12px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 699px) { .pos-line { grid-template-columns: minmax(0, 1fr); } }
+.pos-rm { margin-bottom: 14px; }
+.pos-modes { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.pos-mode { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); cursor: pointer; font-weight: 600; }
+.pos-mode:has(input:checked) { border-color: var(--blue); background: var(--blue-50); color: var(--blue-ink); }
+
+/* Detail */
+.pos-st { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.pos-st > div { display: flex; flex-direction: column; gap: 6px; }
+.pos-ul { list-style: none; margin: 0; padding: 0; }
+.pos-ul li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pos-ul li:last-child { border-bottom: 0; }
+.pos-tiers { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* Closing */
+.pos-diff { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 14px; border-radius: var(--r); background: var(--bg-2); }
+.pos-diff b { font-size: 20px; color: var(--blue-ink); }
+.pos-diff b.pos-neg, .pos-neg { color: var(--crit); }
+.pos-pick { width: 20px; height: 20px; }
+
+/* Order rows on the home page: chips sit under the subtitle so the order number and name stay readable on phones. */
+.pos-rl .rl-t b { white-space: nowrap; }
+.pos-rl .rl-t > span { overflow-wrap: anywhere; }
+.pos-rlc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.pos-rl + .pos-rl { margin-top: 8px; }

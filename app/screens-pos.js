@@ -1,0 +1,250 @@
+/* JFRESH OS — Portal Kasir (POS) screens, part 1 · NP-JF-POS-001 tahap 1
+   Shared helpers (A.POS), Beranda Kasir (POS-HOM-001), M01 Pelanggan (POS-CUS-001…004)
+   and M02 Layanan & Harga (POS-SVC-001…003).
+   Every write goes through the engine (assets/js/jfos-pos.js, JFPOS): permission, outlet scope,
+   validation and the duplicate-save key live there, never only here. Buttons are hidden when the
+   role lacks the permission. Phone = cards, PC/iPad = filtered tables (A.list). */
+(function () {
+  var A = window.JFAPP, H = A && A.P5, POS = window.JFPOS;
+  if (!A || !H || !POS) return;
+  var V = A.V, T = A.T, L = A.L, t = A.t, esc = A.esc, ic = A.ic, can = A.can, href = A.href, fmt = A.fmt;
+  var fld = H.fld, inp = H.inp, sel = H.sel, area = H.area, dlg = H.dlg, note = H.note, kv = H.kv;
+  A.addParents(POS.PARENTS);
+  A.addParents({ 'POS-CUS-001': [], 'POS-CUS-002': [], 'POS-CUS-003': [], 'POS-CUS-004': [], 'POS-SVC-001': [], 'POS-SVC-002': [], 'POS-SVC-003': [] });
+
+  /* ================= Shared helpers ================= */
+  function cx() { return A.ctx(); }
+  function rp(v) { return v == null || isNaN(v) ? '—' : (v < 0 ? '−' : '') + fmt.rp(Math.abs(Math.round(v))); }
+  function dt(ms) { return ms ? fmt.date(ms) : '—'; }
+  function dtt(ms) { return ms ? fmt.date(ms) + ' ' + fmt.time(ms) : '—'; }
+  function dk(k) { return k ? fmt.date(new Date(k + 'T12:00:00').getTime()) : '—'; }
+  function qty(l) { return l.unit === 'kg' ? fmt.num(l.qty, l.qty % 1 ? 1 : 0) + ' kg' : fmt.num(l.qty, 0) + ' pcs'; }
+  function key() { return 'pos-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+  function chipM(map, k, icon) { var x = map[k]; return x ? A.chip(x[1], x[0], icon) : ''; }
+  function stChip(o) { return chipM(POS.ST, o.st, 'clipboard'); }
+  function payChip(o) { return chipM(POS.PAY_ST, POS.payInfo(o).st, 'coins'); }
+  function typeChip(c) { var tone = { umum: 'mute', member: 'info', mitra: 'appr', staf: 'ok' }[c.type]; return A.chip(tone, POS.TYPES[c.type]); }
+  function cname(id) { var c = POS.customer(id); return c ? esc(c.n) : '—'; }
+  function outletN(id) { return t(POS.outletName(id)); }
+  function mono(s) { return '<span class="mono6">' + esc(s) + '</span>'; }
+  function lnk(id, rec, label, q) { return can(((window.JFOS || {}).screen(id) || {}).p) ? '<a class="lnk5" href="' + href(id, rec, q) + '">' + label + '</a>' : label; }
+  function q() { return A.S.q || {}; }
+  // Outlet picker for accounts that see more than one outlet (owner). The cashier works in one outlet.
+  function outlets() { return POS.outletsOf(cx()); }
+  function curOutlet() { var o = outlets(); return q().outlet && o.indexOf(q().outlet) >= 0 ? q().outlet : null; }
+  function outletOpts() { return outlets().map(function (id) { return [id, POS.outletName(id)]; }); }
+  function outletFilter() { return outlets().length > 1 ? [{ k: 'outlet', l: L('Outlet', 'Outlet'), opts: outletOpts(), fn: function () { return true; } }] : []; }
+  function outletLine() {
+    var o = outlets(), cur = curOutlet();
+    return '<span class="pos-out">' + ic('building') + '<span>' + (cur ? outletN(cur) : o.length === 1 ? outletN(o[0]) : t(L('Semua outlet', 'All outlets'))) + '</span></span>';
+  }
+  function filters(defs, o) { return A.filters(outletFilter().concat(defs || []), Object.assign({ force: true }, o || {})); }
+  function vals(root) { var v = {}; (root || document).querySelectorAll('[name]').forEach(function (f) { v[f.name] = f.type === 'checkbox' ? f.checked : f.type === 'radio' ? (f.checked ? f.value : (v[f.name] || '')) : String(f.value).trim(); }); return v; }
+  function showErrors(root, errors) {
+    (root || document).querySelectorAll('[data-e]').forEach(function (e) { e.textContent = ''; });
+    Object.keys(errors || {}).forEach(function (k) { var e = (root || document).querySelector('[data-e="' + k + '"]'); if (e) e.textContent = T(errors[k]); });
+  }
+  function err(k) { return '<small class="pos-e" data-e="' + k + '" aria-live="polite"></small>'; }
+  // Engine result → dialog text (errors listed), or true.
+  function emsg(r) { if (!r) return T(POS.MSG.invalid); var ex = Object.keys(r.errors || {}).map(function (k) { return T(r.errors[k]); }); return T(r.msg || POS.MSG.invalid) + (ex.length ? ' ' + ex.join(' · ') : ''); }
+  function done(m, tone) { A.rerender(); setTimeout(function () { A.toast(m, tone || 'ok'); }, 300); }
+  // Lock a page button while the engine saves (no second click), then run fn.
+  function busy(el, fn) { if (!el || el.disabled) return; el.disabled = true; el.classList.add('busy'); var sp = el.querySelector('span'), old = sp && sp.textContent; if (sp) sp.textContent = T(L('Menyimpan…', 'Saving…')); setTimeout(function () { var r = fn(); if (!r || !r.ok) { el.disabled = false; el.classList.remove('busy'); if (sp) sp.textContent = old; } }, 350); }
+  function cards(items) {
+    return '<div class="pos-cards">' + items.map(function (x) {
+      return '<a class="pos-card pos-t-' + (x.tone || 'info') + '" href="' + href(x.go, x.rec, x.q) + '"><span class="pos-card-ic">' + ic(x.icon) + '</span><span class="pos-card-b"><span class="pos-card-k">' + t(x.k) + '</span><b class="num">' + x.v + '</b>' + (x.s ? '<small>' + x.s + '</small>' : '') + '</span>' + ic('chevr', 'pos-card-go') + '</a>';
+    }).join('') + '</div>';
+  }
+  function sumRows(rows) { return '<dl class="pos-sum">' + rows.filter(Boolean).map(function (r) { return '<div class="' + (r[2] || '') + '"><dt>' + t(r[0]) + '</dt><dd class="num">' + r[1] + '</dd></div>'; }).join('') + '</dl>'; }
+  function tabs(items, cur, k) { return H.tabs(items, cur, k || 'tab'); }
+  function per(def) { var p = q().per || def || 'd7', today = POS.today(); var from = p === 'today' ? today : p === 'd30' ? POS.addDays(today, -29) : p === 'all' ? '2000-01-01' : POS.addDays(today, -6); return { p: p, from: from, to: today }; }
+  var PER_OPTS = [['today', L('Hari ini', 'Today')], ['d7', L('7 hari', '7 days')], ['d30', L('30 hari', '30 days')], ['all', L('Semua', 'All')]];
+  function perFilter() { return { k: 'per', l: L('Periode', 'Period'), opts: PER_OPTS.filter(function (x) { return x[0] !== 'd7'; }), fn: function () { return true; } }; }
+  function demoNote() { return note(t(L('Data demo di beta. Harga di sini adalah harga contoh sampai tarif resmi ditetapkan.', 'Demo data on beta. Prices here are example prices until the official tariff is set.')), 'alert', 'warn'); }
+  A.POS = { cx: cx, rp: rp, dt: dt, dtt: dtt, dk: dk, qty: qty, key: key, chipM: chipM, stChip: stChip, payChip: payChip, typeChip: typeChip, cname: cname, outletN: outletN, mono: mono, lnk: lnk, q: q,
+    outlets: outlets, curOutlet: curOutlet, outletOpts: outletOpts, outletLine: outletLine, filters: filters, vals: vals, showErrors: showErrors, err: err, emsg: emsg, done: done, busy: busy, cards: cards,
+    sumRows: sumRows, tabs: tabs, per: per, perFilter: perFilter, PER_OPTS: PER_OPTS, demoNote: demoNote };
+
+  /* ================= POS-HOM-001 Beranda Kasir ================= */
+  V['POS-HOM-001'] = {
+    render: function () {
+      var c0 = cx(), h = POS.home(c0), today = h.today, oq = curOutlet() ? { outlet: curOutlet() } : {};
+      var head = A.pageHead(null, outletLine() + ' · ' + esc(dk(today)), A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002', cls: 'pos-big' }));
+      var cs = cards([
+        { k: L('Pesanan Hari Ini', 'Today\'s Orders'), v: h.todays, s: rp(h.todayTotal), icon: 'clipboard', tone: 'info', go: 'POS-ORD-001', q: Object.assign({ per: 'today' }, oq) },
+        { k: L('Siap Diserahkan', 'Ready for Handover'), v: h.ready, s: h.readyUnpaid ? t(L(h.readyUnpaid + ' belum lunas', h.readyUnpaid + ' not paid')) : t(L('semua lunas', 'all paid')), icon: 'package', tone: h.ready ? 'ok' : 'mute', go: 'POS-ORD-001', q: Object.assign({ st: 'siap', per: 'all' }, oq) },
+        { k: L('Tagihan Terbuka', 'Open Bills'), v: h.open, s: rp(h.openAmt), icon: 'invoice', tone: h.open ? 'warn' : 'ok', go: 'POS-FIN-003', q: oq },
+        { k: L('Kas Hari Ini', 'Today\'s Cash'), v: rp(h.cash), s: h.closed ? t(L('sudah ditutup', 'closed')) : t(L('saldo laci · belum ditutup', 'drawer balance · not closed')), icon: 'lock', tone: h.closed ? 'ok' : 'info', go: 'POS-FIN-005', q: oq }
+      ]);
+      var ready = POS.orders(c0, { st: 'siap', outlet: curOutlet() }).slice(0, 5), recent = POS.orders(c0, { outlet: curOutlet() }).slice(0, 6);
+      function row(o) { var pi = POS.payInfo(o); return '<a class="rl pos-rl" href="' + href('POS-ORD-003', o.id) + '"><span class="rl-ic">' + ic('clipboard') + '</span><span class="rl-t"><b>' + esc(o.id) + ' · ' + cname(o.cus) + '</b><span>' + rp(o.total) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : '') + '</span><span class="pos-rlc">' + stChip(o) + payChip(o) + '</span></span>' + ic('chevr', 'rl-go') + '</a>'; }
+      return head + cs +
+        '<div class="pos-2">' + A.section(L('Siap diserahkan', 'Ready for handover'), ready.length ? ready.map(row).join('') : A.empty(L('Tidak ada pesanan yang menunggu diambil.', 'No orders waiting for pickup.')), { icon: 'package', count: h.ready, link: ['POS-ORD-001', L('Semua', 'All')] }) +
+        A.section(L('Pesanan terbaru', 'Latest orders'), recent.length ? recent.map(row).join('') : A.empty(L('Belum ada pesanan.', 'No orders yet.')), { icon: 'clipboard', link: ['POS-ORD-001', L('Daftar Pesanan', 'Order List')] }) + '</div>' + demoNote();
+    }
+  };
+
+  /* ================= M01 Pelanggan ================= */
+  function custDialog(type, c, after) {
+    var k = key(), edit = !!c; c = c || {};
+    var body = '<div class="fgrid f2">' + fld(L('Nama', 'Name'), inp('n', c.n, { ph: L('Nama lengkap', 'Full name') }), { req: true }) + fld(L('No. WhatsApp', 'WhatsApp No.'), inp('wa', c.wa, { ph: L('0812xxxxxxx', '0812xxxxxxx'), type: 'tel' }), { req: true }) + '</div>';
+    if (type === 'staf') body += '<div class="fgrid f2">' + fld(L('ID Karyawan', 'Employee ID'), inp('emp', c.emp, { ph: L('EMP-061', 'EMP-061') }), { req: true }) + fld(L('Unit / Outlet', 'Unit / Outlet'), inp('unit', c.unit, { ph: L('Mis. JFRESH Laundry · Operasional', 'E.g. JFRESH Laundry · Operations') }), { req: true }) + '</div>' +
+      fld(L('Status', 'Status'), sel('status', [['active', L('Aktif', 'Active')], ['inactive', L('Nonaktif', 'Inactive')]], c.status || 'active'));
+    if (type === 'mitra') body += '<div class="fgrid f2">' + fld(L('PIC', 'PIC'), inp('pic', c.pic)) + fld(L('Diskon mitra (%)', 'Partner discount (%)'), inp('disc', c.disc == null ? 0 : c.disc, { num: true })) + '</div>' +
+      '<div class="fgrid f2">' + fld(L('Komisi (%)', 'Commission (%)'), inp('comm', c.comm == null ? 0 : c.comm, { num: true })) + fld(L('Termin', 'Terms'), sel('terminK', [['days', L('Jumlah hari', 'Number of days')], ['date', L('Tanggal tetap tiap bulan', 'Fixed day each month')]], (c.termin || {}).kind || 'days')) + '</div>' +
+      fld(L('Nilai termin (hari, atau tanggal 1–28)', 'Terms value (days, or day 1–28)'), inp('terminV', (c.termin || {}).v == null ? 14 : c.termin.v, { num: true })) +
+      '<label class="pos-chk"><input type="checkbox" name="remind"' + (c.remind ? ' checked' : '') + '><span>' + t(L('Aktifkan pengingat jatuh tempo', 'Turn on due-date reminders')) + '</span></label>';
+    if (type !== 'mitra') body += fld(L('Catatan', 'Note'), inp('note', c.note, { ph: L('Opsional', 'Optional') }));
+    dlg({ title: edit ? L('Ubah ' + T(POS.TYPES[type]), 'Edit ' + POS.TYPES[type][1]) : L('Tambah ' + T(POS.TYPES[type]), 'Add ' + POS.TYPES[type][1]), icon: 'check', body: body,
+      onOk: function (v) {
+        var r = POS.saveCustomer(cx(), Object.assign({ id: c.id, type: type }, v), k);
+        if (r.code === 'wa_dup' && r.match) { setTimeout(function () { var m = POS.customer(r.match); A.go(m.type === 'staf' ? 'POS-CUS-004' : m.type === 'mitra' ? 'POS-CUS-003' : 'POS-CUS-001', m.id); setTimeout(function () { A.toast(L('Nomor sudah terdaftar. Ini profil yang cocok.', 'Number already registered. Here is the matching profile.'), 'warn'); }, 350); }, 10); return true; }
+        if (!r.ok) return emsg(r);
+        if (after) after(r.customer); else done(L((edit ? 'Perubahan disimpan: ' : 'Ditambahkan: ') + r.customer.n, (edit ? 'Saved: ' : 'Added: ') + r.customer.n));
+        return true;
+      } });
+  }
+  function memberDialog(c) {
+    var k = key(), list = POS.customers({}).filter(function (x) { return x.type === 'umum' || x.type === 'member'; });
+    var body = fld(L('Konsumen', 'Consumer'), sel('cus', [['', L('— pilih —', '— choose —')]].concat(list.map(function (x) { return [x.id, [x.n + ' · ' + x.wa, x.n + ' · ' + x.wa]]; })), c ? c.id : ''), { req: true }) +
+      '<div class="fgrid f2">' + fld(L('Tier', 'Tier'), sel('tier', Object.keys(POS.D.TIERS).map(function (k2) { var x = POS.D.TIERS[k2]; return [k2, [x.n[0] + ' · ' + x.pct + '%', x.n[1] + ' · ' + x.pct + '%']]; }), c && c.tier || 'silver')) +
+      fld(L('Masa aktif (bulan)', 'Validity (months)'), inp('months', 12, { num: true }), { req: true }) + '</div>' +
+      note(t(L('Jika masih aktif, masa berlaku diperpanjang dari tanggal berakhir. Jika sudah berakhir, mulai hari ini.', 'If still active, validity extends from the end date. If expired, it starts today.')), 'calendar');
+    dlg({ title: L('Aktifkan / Perpanjang Member', 'Activate / Extend Membership'), icon: 'star', body: body, onOk: function (v) {
+      if (!v.cus) return T(L('Pilih konsumen.', 'Choose a consumer.'));
+      var r = POS.setMember(cx(), v.cus, { tier: v.tier, months: Number(v.months) }, k); if (!r.ok) return emsg(r);
+      done(L(r.customer.n + ' member ' + T(POS.D.TIERS[r.customer.tier].n) + ' sampai ' + dk(r.customer.until) + '.', r.customer.n + ' is a ' + POS.D.TIERS[r.customer.tier].n[1] + ' member until ' + dk(r.customer.until) + '.')); return true;
+    } });
+  }
+  function memberSt(c) { if (c.type !== 'member') return ''; return POS.memberActive(c) ? A.chip('ok', L('Aktif s.d. ' + dk(c.until), 'Active until ' + dk(c.until)), 'star') : A.chip('mute', L('Berakhir ' + dk(c.until) + ' · harga umum', 'Ended ' + dk(c.until) + ' · standard price'), 'clock'); }
+  function custOrders(id) {
+    var rows = POS.orders(cx(), { cus: id });
+    return A.section(L('Riwayat pesanan', 'Order history'), A.list(rows, [
+      { h: L('No. Pesanan', 'Order No.'), v: function (o) { return mono(o.id); } }, { h: L('Tanggal', 'Date'), v: function (o) { return esc(dt(o.at)); } }, { h: L('Total', 'Total'), cls: 'r num', v: function (o) { return rp(o.total); } },
+      { h: L('Pengerjaan', 'Work'), v: stChip }, { h: L('Pembayaran', 'Payment'), v: payChip }
+    ], function (o) { return { t: esc(o.id), r: rp(o.total), s: esc(dt(o.at)), chip: stChip(o) + ' ' + payChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); }, { empty: L('Belum ada pesanan.', 'No orders yet.') }), { icon: 'clipboard', count: rows.length });
+  }
+  function profile(c, back) {
+    var acts = (can(c.type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit') ? A.btn('ghost', L('Ubah', 'Edit'), 'edit', { act: 'edit', val: c.id }) : '') +
+      ((c.type === 'umum' || c.type === 'member') && can('pos.cust.edit') ? A.btn('ghost', c.type === 'member' ? L('Perpanjang Member', 'Extend Membership') : L('Jadikan Member', 'Make Member'), 'star', { act: 'member', val: c.id }) : '') +
+      (can('pos.order.create') && (c.type !== 'staf' || c.status === 'active') ? A.btn('primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002', qs: 'cus=' + c.id }) : '');
+    var info = [[L('Jenis', 'Type'), typeChip(c) + ' ' + memberSt(c)], [L('WhatsApp', 'WhatsApp'), esc(c.wa)], [L('Outlet', 'Outlet'), outletN(c.outlet)]];
+    if (c.type === 'member') info.push([L('Tier', 'Tier'), esc(T(POS.D.TIERS[c.tier].n)) + ' · ' + POS.D.TIERS[c.tier].pct + '%'], [L('Masa berlaku', 'Validity'), esc(dk(c.from)) + ' – ' + esc(dk(c.until))]);
+    if (c.type === 'staf') info.push([L('ID Karyawan', 'Employee ID'), mono(c.emp)], [L('Unit', 'Unit'), esc(c.unit)], [L('Status', 'Status'), c.status === 'active' ? A.chip('ok', L('Aktif · layanan Staff Rp15.000/kg', 'Active · Staff service Rp15,000/kg')) : A.chip('mute', L('Nonaktif · tetap tampil di pesanan lama', 'Inactive · still shown on old orders'))]);
+    if (c.type === 'mitra') info.push([L('PIC', 'PIC'), esc(c.pic || '—')], [L('Diskon mitra', 'Partner discount'), c.disc + '%'], [L('Komisi', 'Commission'), c.comm + '%'], [L('Termin', 'Terms'), c.termin.kind === 'date' ? t(L('tanggal ' + c.termin.v + ' tiap bulan', 'day ' + c.termin.v + ' of each month')) : t(L(c.termin.v + ' hari', c.termin.v + ' days'))], [L('Pengingat', 'Reminder'), c.remind ? t(L('Aktif', 'On')) : t(L('Tidak', 'Off'))]);
+    if (c.note) info.push([L('Catatan', 'Note'), esc(c.note)]);
+    return A.pageHead(c.n, outletLine(), acts) + A.section(L('Profil', 'Profile'), kv(info), { icon: 'user' }) +
+      (c.type === 'mitra' ? A.section(L('Tarif khusus', 'Special rates'), partnerRates(c), { icon: 'tag', link: ['POS-SVC-003', L('Kelola', 'Manage')] }) : '') + custOrders(c.id) + '<p>' + A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: back }) + '</p>';
+  }
+  function partnerRates(c) {
+    var keys = Object.keys(c.rates || {});
+    if (!keys.length) return A.empty(L('Belum ada tarif khusus. Item memakai tarif standar dengan diskon mitra ' + c.disc + '%.', 'No special rates. Items use the standard rate with the ' + c.disc + '% partner discount.'));
+    return '<ul class="pos-ul">' + keys.map(function (k) { var a = k.split('|'), it = POS.item(a[0]); return '<li><span>' + esc(it ? it.n : a[0]) + ' · ' + t(POS.D.SPEEDS[a[1]].n) + '</span><b class="num">' + rp(c.rates[k]) + '</b></li>'; }).join('') + '</ul>';
+  }
+  function custActs(type, back) {
+    return {
+      add: function () { custDialog(type); },
+      edit: function (el) { var c = POS.customer(el.getAttribute('data-val')); custDialog(c.type === 'member' ? 'umum' : c.type, c); },
+      member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); }
+    };
+  }
+  function custList(type, opt) {
+    return function (ctx) {
+      if (ctx.rec) { var c = POS.customer(ctx.rec); if (!c) return A.stateCard('empty', POS.MSG.notfound, A.backBtn()); return profile(c, ctx.s.id); }
+      var all = POS.customers({ q: q().q }).filter(opt.filter), st = q().st;
+      var rows = all.filter(function (c) { return !st || (opt.stOf ? opt.stOf(c) === st : true); });
+      var addBtn = A.pbtn(type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit', 'primary', opt.add, 'plus', { act: 'add' });
+      var body = rows.length ? A.list(rows, opt.cols, opt.card, function (c) { return href(ctx.s.id, c.id); }) :
+        A.stateCard('empty', q().q ? L('Tidak ada yang cocok dengan "' + q().q + '".', 'Nothing matches "' + q().q + '".') : ctx.s.emp, (q().q || st ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: ctx.s.id }) : '') + addBtn);
+      return A.pageHead(null, t(ctx.s.pur), (opt.head || '') + addBtn) + A.filters(opt.filters || [], { force: true, search: L('Cari nama atau WhatsApp', 'Search name or WhatsApp') }) + body;
+    };
+  }
+  V['POS-CUS-001'] = {
+    render: custList('umum', { add: L('Tambah Konsumen', 'Add Consumer'), filter: function (c) { return c.type === 'umum' || c.type === 'member'; },
+      cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('WhatsApp', 'WhatsApp'), v: function (c) { return esc(c.wa); } }, { h: L('Jenis', 'Type'), v: function (c) { return typeChip(c) + ' ' + memberSt(c); } }, { h: L('Pesanan', 'Orders'), cls: 'r num', v: function (c) { return POS.orders(cx(), { cus: c.id }).length; } }],
+      card: function (c) { return { t: esc(c.n), s: esc(c.wa), chip: typeChip(c) + ' ' + memberSt(c) }; } }),
+    act: custActs('umum')
+  };
+  V['POS-CUS-002'] = {
+    render: custList('member', { add: L('Aktifkan / Perpanjang', 'Activate / Extend'), filter: function (c) { return c.type === 'member'; }, stOf: function (c) { return POS.memberActive(c) ? 'on' : 'off'; },
+      filters: [{ k: 'st', l: L('Status', 'Status'), opts: [['on', L('Aktif', 'Active')], ['off', L('Berakhir', 'Ended')]], fn: function () { return true; } }],
+      head: '<span class="pos-tiers">' + Object.keys(POS.D.TIERS).map(function (k) { var x = POS.D.TIERS[k]; return A.chip('info', [x.n[0] + ' ' + x.pct + '%', x.n[1] + ' ' + x.pct + '%'], 'star'); }).join('') + '</span>',
+      cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('Tier', 'Tier'), v: function (c) { return esc(T(POS.D.TIERS[c.tier].n)) + ' · ' + POS.D.TIERS[c.tier].pct + '%'; } }, { h: L('Mulai', 'From'), v: function (c) { return esc(dk(c.from)); } }, { h: L('Status', 'Status'), v: memberSt }],
+      card: function (c) { return { t: esc(c.n), r: esc(T(POS.D.TIERS[c.tier].n)), chip: memberSt(c) }; } }),
+    act: { add: function () { memberDialog(null); }, edit: function (el) { var c = POS.customer(el.getAttribute('data-val')); custDialog(c.type === 'member' ? 'umum' : c.type, c); }, member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); } }
+  };
+  // custDialog for a member edits name/WA only (type stays member): saveCustomer keeps the existing type.
+  V['POS-CUS-003'] = {
+    render: custList('mitra', { add: L('Tambah Mitra', 'Add Partner'), filter: function (c) { return c.type === 'mitra'; },
+      cols: [{ h: L('Mitra', 'Partner'), v: function (c) { return '<b>' + esc(c.n) + '</b><small class="sub5">' + esc(c.pic || '') + '</small>'; } }, { h: L('Diskon', 'Discount'), cls: 'r num', v: function (c) { return c.disc + '%'; } }, { h: L('Komisi', 'Commission'), cls: 'r num', v: function (c) { return c.comm + '%'; } },
+        { h: L('Termin', 'Terms'), v: function (c) { return c.termin.kind === 'date' ? t(L('tgl ' + c.termin.v, 'day ' + c.termin.v)) : t(L(c.termin.v + ' hari', c.termin.v + ' days')); } }, { h: L('Tarif khusus', 'Special rates'), cls: 'r num', v: function (c) { return Object.keys(c.rates || {}).length; } },
+        { h: L('Saldo terbuka', 'Open balance'), cls: 'r num', v: function (c) { return rp(POS.orders(cx(), { cus: c.id }).reduce(function (a, o) { return a + POS.payInfo(o).rest; }, 0)); } }],
+      card: function (c) { return { t: esc(c.n), r: c.disc + '%', s: t(L('Komisi ', 'Commission ')) + c.comm + '%' }; } }),
+    act: custActs('mitra')
+  };
+  V['POS-CUS-004'] = {
+    render: custList('staf', { add: L('Tambah Staf', 'Add Staff'), filter: function (c) { return c.type === 'staf'; }, stOf: function (c) { return c.status; },
+      filters: [{ k: 'st', l: L('Status', 'Status'), opts: [['active', L('Aktif', 'Active')], ['inactive', L('Nonaktif', 'Inactive')]], fn: function () { return true; } }],
+      cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('ID Karyawan', 'Employee ID'), v: function (c) { return mono(c.emp); } }, { h: L('Unit / Outlet', 'Unit / Outlet'), v: function (c) { return esc(c.unit); } },
+        { h: L('WhatsApp', 'WhatsApp'), v: function (c) { return esc(c.wa); } }, { h: L('Status', 'Status'), v: function (c) { return c.status === 'active' ? A.chip('ok', L('Aktif', 'Active')) : A.chip('mute', L('Nonaktif', 'Inactive')); } }],
+      card: function (c) { return { t: esc(c.n), r: esc(c.emp), s: esc(c.unit), chip: c.status === 'active' ? A.chip('ok', L('Aktif', 'Active')) : A.chip('mute', L('Nonaktif', 'Inactive')) }; } }),
+    act: custActs('staf')
+  };
+
+  /* ================= M02 Layanan & Harga ================= */
+  var CAT_TABS = Object.keys(POS.D.CATS).map(function (k) { return [k, POS.D.CATS[k].n]; });
+  function unitL(it) { return it.unit === 'kg' ? t(L('per kg', 'per kg')) : t(L('per item', 'per item')); }
+  function activeChip(it) { return it.active ? A.chip('ok', L('Aktif', 'Active')) : A.chip('mute', L('Nonaktif · tidak tampil di pesanan baru', 'Inactive · hidden from new orders')); }
+  V['POS-SVC-001'] = {
+    render: function (ctx) {
+      var cat = q().cat || 'linen', rows = POS.items({ cat: cat, all: true }).filter(function (i) { return !q().q || (i.code + ' ' + i.n).toLowerCase().indexOf(q().q.toLowerCase()) >= 0; });
+      var edit = can('pos.price.edit');
+      return A.pageHead(null, t(ctx.s.pur)) + tabs(CAT_TABS, cat, 'cat') + A.filters([], { force: true, search: L('Cari kode atau nama item', 'Search item code or name') }) +
+        A.list(rows, [{ h: L('Kode', 'Code'), v: function (i) { return mono(i.code); } }, { h: L('Nama', 'Name'), v: function (i) { return '<b>' + esc(i.n) + '</b>'; } }, { h: L('Satuan', 'Unit'), v: unitL },
+          { h: L('Tarif Reguler', 'Regular Rate'), cls: 'r num', v: function (i) { return rp(i.rates.reg); } }, { h: L('Status', 'Status'), v: activeChip },
+          { h: '', v: function (i) { return edit && i.code !== POS.D.STAFF_ITEM ? A.btn('ghost', i.active ? L('Nonaktifkan', 'Deactivate') : L('Aktifkan', 'Activate'), i.active ? 'eye' : 'check', { act: 'toggle', val: i.code, cls: 'btn-sm' }) : ''; } }],
+        function (i) { return { t: esc(i.n), r: rp(i.rates.reg), s: mono(i.code) + ' · ' + unitL(i), chip: activeChip(i) }; }, null, { empty: L('Tidak ada item yang cocok.', 'No matching items.') }) +
+        note(t(L('Layanan Staff Rp15.000/kg hanya bisa dipilih untuk staf aktif.', 'The Staff service Rp15,000/kg can only be chosen for active staff.')), 'idcard') + demoNote();
+    },
+    act: { toggle: function (el) { var it = POS.item(el.getAttribute('data-val')), r = POS.setItemActive(cx(), it.code, !it.active); if (!r.ok) return A.toast(emsg(r), 'crit'); done(it.active ? L(it.n + ' aktif.', it.n + ' is active.') : L(it.n + ' nonaktif untuk pesanan baru.', it.n + ' is inactive for new orders.')); } }
+  };
+  function hrs(h) { return h >= 24 ? t(L((h / 24) + ' hari', (h / 24) + ' day(s)')) : t(L(h + ' jam', h + ' hours')); }
+  V['POS-SVC-002'] = {
+    render: function (ctx) {
+      var cat = q().cat || 'linen', rows = POS.items({ cat: cat, all: true }), edit = can('pos.price.edit'), SP = POS.D.SPEEDS;
+      var cols = [{ h: L('Item', 'Item'), v: function (i) { return '<b>' + esc(i.n) + '</b><small class="sub5">' + mono(i.code) + ' · ' + unitL(i) + '</small>'; } }].concat(Object.keys(SP).map(function (k) {
+        return { h: SP[k].n, cls: 'r num', v: function (i) { return rp(i.rates[k]) + '<small class="sub5">' + hrs(SP[k].h[i.cat]) + '</small>'; } };
+      })).concat([{ h: '', v: function (i) { return edit && i.code !== POS.D.STAFF_ITEM ? A.btn('ghost', L('Ubah Tarif', 'Edit Rates'), 'edit', { act: 'rate', val: i.code, cls: 'btn-sm' }) : ''; } }]);
+      return A.pageHead(null, t(ctx.s.pur)) + tabs(CAT_TABS, cat, 'cat') +
+        A.list(rows, cols, function (i) { return { t: esc(i.n), r: rp(i.rates.reg), s: Object.keys(SP).map(function (k) { return t(SP[k].n) + ' ' + rp(i.rates[k]) + ' · ' + hrs(SP[k].h[i.cat]); }).join('<br>') }; }) +
+        note(t(L('Tenggat pesanan baru mengikuti pengerjaan per baris. Pesanan lama tetap memakai tarif saat dibuat.', 'New order deadlines follow each line\'s speed. Old orders keep the rate they were created with.')), 'clock') + demoNote();
+    },
+    act: { rate: function (el) {
+      var it = POS.item(el.getAttribute('data-val')), SP = POS.D.SPEEDS;
+      dlg({ title: L('Ubah tarif · ' + it.n, 'Edit rates · ' + it.n), icon: 'tag', body: '<div class="fgrid f3">' + Object.keys(SP).map(function (k) { return fld(SP[k].n, inp(k, it.rates[k], { num: true }), { req: true, hint: hrs(SP[k].h[it.cat]) }); }).join('') + '</div>',
+        onOk: function (v) { var c0 = cx(); for (var k in SP) { if (Number(v[k]) !== it.rates[k]) { var r = POS.setRate(c0, it.code, k, Number(String(v[k]).replace(/\./g, ''))); if (!r.ok) return emsg(r); } } done(L('Tarif ' + it.n + ' disimpan.', it.n + ' rates saved.')); return true; } });
+    } }
+  };
+  V['POS-SVC-003'] = {
+    render: function (ctx) {
+      var ms = POS.customers({ type: 'mitra' }), mid = q().m || (ms[0] && ms[0].id), m = POS.customer(mid), edit = can('pos.price.edit'), SP = POS.D.SPEEDS;
+      if (!m) return A.pageHead(null, t(ctx.s.pur)) + A.stateCard('empty', L('Belum ada mitra.', 'No partners yet.'));
+      var items = POS.items({ all: false }).filter(function (i) { return i.code !== POS.D.STAFF_ITEM && (!q().cat || i.cat === q().cat); });
+      var rows = []; items.forEach(function (i) { Object.keys(SP).forEach(function (k) { rows.push({ i: i, k: k, p: POS.priceFor(m, i.code, k) }); }); });
+      if (q().only === '1') rows = rows.filter(function (r) { return r.p.rule === 'mitra-rate'; });
+      var pick = A.filters([{ k: 'm', l: L('Mitra', 'Partner'), opts: ms.map(function (x) { return [x.id, [x.n, x.n]]; }), fn: function () { return true; } }, { k: 'cat', l: L('Kategori', 'Category'), opts: CAT_TABS, fn: function () { return true; } }, { k: 'only', l: L('Tampilkan', 'Show'), opts: [['1', L('Hanya tarif khusus', 'Special rates only')]], fn: function () { return true; } }], { force: true });
+      return A.pageHead(null, t(ctx.s.pur)) + pick + note(t(L(m.n + ': tarif khusus menjadi tarif akhir. Tanpa tarif khusus, tarif standar dipotong diskon mitra ' + m.disc + '%.', m.n + ': a special rate is the final rate. Without one, the standard rate gets the ' + m.disc + '% partner discount.')), 'tag') +
+        A.list(rows, [{ h: L('Item', 'Item'), v: function (r) { return '<b>' + esc(r.i.n) + '</b><small class="sub5">' + mono(r.i.code) + '</small>'; } }, { h: L('Pengerjaan', 'Speed'), v: function (r) { return t(SP[r.k].n); } },
+          { h: L('Tarif standar', 'Standard rate'), cls: 'r num', v: function (r) { return rp(r.p.base); } }, { h: L('Tarif akhir', 'Final rate'), cls: 'r num', v: function (r) { return '<b>' + rp(r.p.price) + '</b>'; } },
+          { h: L('Dasar', 'Basis'), v: function (r) { return A.chip(r.p.rule === 'mitra-rate' ? 'appr' : r.p.rule === 'mitra-disc' ? 'info' : 'mute', POS.RULES[r.p.rule]); } },
+          { h: '', v: function (r) { return edit ? A.btn('ghost', L('Atur', 'Set'), 'edit', { act: 'set', val: m.id + '|' + r.i.code + '|' + r.k, cls: 'btn-sm' }) : ''; } }],
+        function (r) { return { t: esc(r.i.n) + ' · ' + t(SP[r.k].n), r: rp(r.p.price), s: t(POS.RULES[r.p.rule]) + ' · ' + t(L('standar ', 'standard ')) + rp(r.p.base) }; }, null, { empty: L('Belum ada tarif khusus untuk mitra ini.', 'No special rates for this partner.') }) + demoNote();
+    },
+    act: { set: function (el) {
+      var a = el.getAttribute('data-val').split('|'), m = POS.customer(a[0]), it = POS.item(a[1]), cur = m.rates[a[1] + '|' + a[2]];
+      dlg({ title: L('Tarif khusus · ' + it.n, 'Special rate · ' + it.n), icon: 'tag', sub: esc(m.n) + ' · ' + t(POS.D.SPEEDS[a[2]].n) + ' · ' + t(L('standar ', 'standard ')) + rp(it.rates[a[2]]),
+        body: fld(L('Tarif akhir (kosongkan untuk kembali ke tarif standar + diskon mitra)', 'Final rate (leave empty to go back to the standard rate + partner discount)'), inp('p', cur == null ? '' : cur, { num: true })),
+        onOk: function (v) { var r = POS.setPartnerRate(cx(), m.id, it.code, a[2], v.p === '' ? null : Number(String(v.p).replace(/\./g, ''))); if (!r.ok) return emsg(r); done(L('Tarif khusus disimpan.', 'Special rate saved.')); return true; } });
+    } }
+  };
+})();
