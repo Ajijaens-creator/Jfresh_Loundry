@@ -27,6 +27,7 @@
     { k: 'clp', n: L('Portal Klien', 'Client Portal'), d: L('Fase 11 · dibuka lewat akun klien', 'Phase 11 · opened with a client account'), i: 'users', ids: ['CLP-', 'CLIENT-DEL-', 'CLT-'] },
     { k: 'sys', n: L('Admin Sistem & Tata Kelola', 'System Admin & Governance'), d: L('Fase 11', 'Phase 11'), i: 'shield', ids: ['ADM-', 'CFG-', 'NTF-', 'SEC-', 'INT-', 'SYS-'] },
     { k: 'go', n: L('Implementasi & Go-Live', 'Implementation & Go-Live'), d: L('Fase 12', 'Phase 12'), i: 'flag', ids: ['BUILD-', 'IMP-', 'QA-', 'SVL-', 'RLB-', 'DATA-', 'MIG-', 'UAT-', 'CUT-', 'LIVE-', 'OPT-', 'HELP-'] },
+    { k: 'pos', n: L('Portal Kasir', 'Cashier Portal'), d: L('NP-JF-POS-001 tahap 1', 'NP-JF-POS-001 stage 1'), i: 'coins', ids: ['POS-'] },
     { k: 'other', n: L('Lainnya', 'Other'), d: L('Layar lain', 'Other screens'), i: 'grid', ids: [] }
   ];
   function modOf(id) {
