@@ -90,8 +90,10 @@
   function empId(ctx) { return ctx && (ctx.employee ? ctx.employee.id : ctx.emp || ctx.uid) || 'system'; }
   M.empId = empId;
   // Team scope (§85): supervisors see the whole plant; frontline sees its own team.
+  // JF-IMP-PROD-001: the single Production role (prod.ws) works every stage, so it sees every team's queue;
+  // each stage action still checks its own team permission (teamCan) and no supervisor action is gated on this.
   M.teamOf = function (ctx) {
-    if (can(ctx, 'prod.spv')) return 'all';
+    if (can(ctx, 'prod.spv') || can(ctx, 'prod.ws')) return 'all';
     if (can(ctx, 'prod.t1')) return 't1'; if (can(ctx, 'prod.t2')) return 't2'; if (can(ctx, 'prod.t3')) return 't3';
     if (can(ctx, 'mnt.do')) return 'mnt'; if (can(ctx, 'prod.ho3l')) return 'log';
     return null;
