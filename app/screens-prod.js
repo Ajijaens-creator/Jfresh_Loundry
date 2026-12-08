@@ -48,6 +48,8 @@
   // Shared iPad: who is doing this step (defaults to the signed-in person).
   function whoPick(tm, label) {
     var list = E.onShift(tm); if (!list.length) return '';
+    // Production role (individual account, JF-IMP-PROD-001): the signed-in person is listed first and is the default.
+    if (can('prod.ws') && list.indexOf(me()) < 0) list = [me()].concat(list);
     var mine = me(), def = list.indexOf(mine) >= 0 ? mine : list[0];
     return '<div class="who8"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span>' + choice('op', list.map(function (e) { return [e, E.first(e), null]; }), def, { cls: 'ch8-who' }) + '</div>';
   }
