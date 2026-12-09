@@ -59,7 +59,7 @@
       E.sync();
       var o = E.order(d.ord), s0 = E.status(d);
       if (d.pod) return A.stateCard('success', L('POD tersimpan ' + d.pod.id + '. Barang sudah diterima ' + d.pod.recv + '.', 'POD saved ' + d.pod.id + '. Goods received by ' + d.pod.recv + '.'), A.btn('primary', L('Delivery Berikutnya', 'Next Delivery'), 'arrow', { go: 'DRV-HO-001' }) + (H.open('DRIVER-MOB-001') ? A.btn('ghost', L('Tugas Hari Ini', 'Today\'s Tasks'), 'calendar', { go: 'DRIVER-MOB-001' }) : ''), L('Delivery selesai', 'Delivery complete'));
-      if (d.st === 'returned') return A.stateCard('warning', L('Barang dibawa kembali ke plant (' + (d.ret || '') + '). Serahkan ke Team 3 saat tiba.', 'The goods go back to the plant (' + (d.ret || '') + '). Hand them to Team 3 on arrival.'), A.btn('blue', L('Delivery Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
+      if (d.st === 'returned') return A.stateCard('warning', L('Barang dibawa kembali ke plant (' + (d.ret || '') + '). Serahkan ke QC saat tiba.', 'The goods go back to the plant (' + (d.ret || '') + '). Hand them to QC on arrival.'), A.btn('blue', L('Delivery Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
       if (!o) return A.stateCard('warning', L('Delivery ini belum ditugaskan. Tunggu dispatch.', 'This delivery is not assigned yet. Wait for dispatch.'), A.backBtn());
       var gate = E.gate(d.ord);
       if (['assigned', 'ready'].indexOf(o.st) >= 0) {
@@ -198,7 +198,7 @@
         resetPh('is9');
         var d = E.dlv(id), i = r.issue;
         if (E.isClient(c0)) return A.success(L('Laporan terkirim', 'Report sent'), { l: L('Lihat Pengiriman', 'View Delivery'), go: 'CLIENT-DEL-001', rec: id, icon: 'truck' }, null, esc(i.id) + ' · ' + t(L('Tim JFRESH akan menghubungi Anda.', 'The JFRESH team will contact you.')));
-        if (i.ret) return A.success(L('Return dibuat', 'Return created'), { l: L('Delivery Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null, esc(i.ret) + ' · ' + t(L('Bawa barang kembali ke plant dan serahkan ke Team 3. Klien dan supervisor sudah diberi tahu.', 'Take the goods back to the plant and hand them to Team 3. The client and supervisor are notified.')));
+        if (i.ret) return A.success(L('Return dibuat', 'Return created'), { l: L('Delivery Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null, esc(i.ret) + ' · ' + t(L('Bawa barang kembali ke plant dan serahkan ke QC. Klien dan supervisor sudah diberi tahu.', 'Take the goods back to the plant and hand them to QC. The client and supervisor are notified.')));
         A.success(L('Masalah terkirim', 'Issue sent'), { l: L('Kembali', 'Back'), go: E.driverOf(d) === me() ? 'DRV-HO-001' : 'DISP-002', rec: d.pod && E.driverOf(d) === me() ? null : id, icon: 'arrowl' }, null, esc(i.id) + ' · ' + t(i.st === 'resolved' ? L('Dicatat sebagai catatan.', 'Recorded as a note.') : L('Supervisor menerima laporan ini.', 'The supervisor received this report.')));
       },
       decide: function (el) {

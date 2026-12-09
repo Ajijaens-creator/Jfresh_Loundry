@@ -204,6 +204,31 @@
   function trust() {
     document.getElementById('trust').innerHTML = [['shield', L('Profesional', 'Professional')], ['checkc', L('Terpercaya', 'Trusted')], ['droplet', L('Ramah Lingkungan', 'Eco-friendly')]].map(function (x) { return '<li>' + ic(x[0]) + '<span>' + t(x[1]) + '</span></li>'; }).join('');
   }
+  /* Four demo portals (JF-IMP-PROD-001 v2.2 Phase 01): Customer, Production, Cashier, Management.
+     A portal card only lists that portal's demo accounts; picking one fills the normal sign-in form. */
+  function accList(list) { return '<div class="au-demo__acc">' + list.map(function (d) { return '<button type="button" data-fill="' + esc(d.u) + '"><b>' + esc(d.u) + '</b><small>' + t(d.d) + '</small></button>'; }).join('') + '</div>'; }
+  function portals(sug) {
+    var P = window.JFPORTAL;
+    if (!P) return '<h3>' + t(L('Akun demo', 'Demo accounts')) + '</h3>' + accList(X.DEMO);
+    var g = P.group(X), sel = null;
+    try { sel = sessionStorage.getItem('jfos-demo-portal'); } catch (e) {}
+    if (sug) { var sd = sug.roles.filter(function (r) { return r.def; })[0]; if (sd) sel = P.portalOf(sd.k); }
+    if (!P.portal(sel) && sel !== 'tests') sel = 'production';
+    var cards = P.PORTALS.map(function (p) {
+      var n = g[p.k].main.length + g[p.k].legacy.length, on = sel === p.k;
+      return '<button type="button" class="au-portal' + (on ? ' is-on' : '') + '" data-portal="' + p.k + '" aria-pressed="' + on + '">' + ic(p.icon) +
+        '<b>' + t(p.n) + '</b><small>' + t(p.d) + '</small><span class="au-portal__go">' + t(on ? L('Portal dibuka', 'Portal open') : L('Buka Portal', 'Open Portal')) + ' · ' + n + ' ' + t(L('akun', 'accounts')) + '</span></button>';
+    }).join('');
+    var body = '';
+    if (sel === 'tests') body = '<h3>' + t(L('Skenario akun (uji login)', 'Account scenarios (sign-in tests)')) + '</h3>' + accList(g.tests);
+    else {
+      var cur = g[sel], pp = P.portal(sel);
+      body = '<h3>' + t(L('Akun demo portal', 'Demo accounts for')) + ' ' + t(pp.n) + '</h3>' + (cur.main.length ? accList(cur.main) : '<p class="au-demo__note">' + t(L('Belum ada akun demo untuk portal ini.', 'No demo account for this portal yet.')) + '</p>') +
+        (cur.legacy.length ? '<h3>' + t(L('Akun lama (transisi)', 'Legacy accounts (transition)')) + '</h3><p class="au-demo__note">' + t(L('Workspace lama tetap bisa dipakai sampai penggantinya disetujui.', 'Legacy workspaces stay usable until their replacement is approved.')) + '</p>' + accList(cur.legacy) : '');
+    }
+    return '<h3>' + t(L('Portal demo', 'Demo portals')) + '</h3><div class="au-portals" role="group">' + cards + '</div>' + body +
+      (g.tests.length && sel !== 'tests' ? '<button type="button" class="au-inl" data-portal="tests">' + ic('user') + '<span>' + t(L('Skenario akun: tidak aktif, terkunci, ditangguhkan', 'Account scenarios: inactive, locked, suspended')) + '</span></button>' : '');
+  }
   function demo() {
     var el = document.getElementById('demo');
     if (CL) { el.innerHTML = ''; el.hidden = true; return; }
@@ -216,7 +241,7 @@
     el.innerHTML = '<details class="au-demo__p"' + (open ? ' open' : '') + '><summary>' + ic('monitor') + '<span>' + t(L('Panel demo: akun & simulasi', 'Demo panel: accounts & simulation')) + '</span>' + ic('chevd') + '</summary><div class="au-demo__b">' +
       '<p class="au-demo__note">' + t(L('Prototipe tanpa server. Semua akun memakai password', 'Prototype without a server. Every account uses the password')) + ' <code>' + esc(X.DEMO_PASSWORD) + '</code>.</p>' +
       (sug ? '<p class="au-demo-hint au-demo-sug">' + ic('bulb') + '<span>' + t(L('Halaman yang Anda buka untuk peran', 'The page you opened is for the role')) + ' <b>' + t(X.ROLES[sug.roles.filter(function (r) { return r.def; })[0].k].n) + '</b>. ' + t(L('Akun demo:', 'Demo account:')) + ' <button type="button" class="au-inl" data-fill="' + esc(sug.u) + '">' + esc(sug.u) + '</button></span></p>' : '') +
-      '<h3>' + t(L('Akun demo', 'Demo accounts')) + '</h3><div class="au-demo__acc">' + X.DEMO.map(function (d) { return '<button type="button" data-fill="' + esc(d.u) + '"><b>' + esc(d.u) + '</b><small>' + t(d.d) + '</small></button>'; }).join('') + '</div>' +
+      portals(sug) +
       '<h3>' + t(L('Koneksi (simulasi)', 'Connection (simulated)')) + '</h3><div class="ds-segment" role="group">' + [['online', 'Online'], ['offline', 'Offline'], ['error', L('Server error', 'Server error')]].map(function (n) { return '<button type="button" data-net="' + n[0] + '" aria-pressed="' + (net === n[0]) + '">' + t(n[1]) + '</button>'; }).join('') + '</div>' +
       '<h3>' + t(L('Kotak email demo', 'Demo inbox')) + '</h3>' + (mails.length ? '<ul class="au-demo__mail">' + mails.map(function (m) { var live = !m.used && m.exp > X.now(); return '<li><small>' + esc(m.to) + '</small><span>' + t(L('Reset password JFRESH OS', 'JFRESH OS password reset')) + '</span>' + (live ? '<a href="#/reset/' + esc(m.token) + '">' + t(L('Buka link reset', 'Open reset link')) + '</a>' : '<em>' + t(m.used ? L('Sudah dipakai', 'Used') : L('Kedaluwarsa', 'Expired')) + '</em>') + '</li>'; }).join('') + '</ul>' : '<p class="au-demo__note">' + t(L('Belum ada email.', 'No email yet.')) + '</p>') +
       '<button type="button" class="au-inl au-demo__rst" data-reset-acc>' + ic('refresh') + '<span>' + t(L('Pulihkan semua akun demo', 'Restore all demo accounts')) + '</span></button>' +
@@ -252,6 +277,7 @@
       return;
     }
     if ((x = e.target.closest('[data-net]'))) { X.setNet(x.getAttribute('data-net')); demo(); return; }
+    if ((x = e.target.closest('[data-portal]'))) { try { sessionStorage.setItem('jfos-demo-portal', x.getAttribute('data-portal')); } catch (er) {} demo(); return; }
     if ((x = e.target.closest('[data-reset-acc]'))) { X._resetStore(); go(''); render(); return; }
     if ((x = e.target.closest('[data-reveal]'))) { DS.reveal(x); return; }
   });

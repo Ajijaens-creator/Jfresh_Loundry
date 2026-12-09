@@ -445,7 +445,7 @@
         var packed = PR.packedQty(b);
         if (!qcOk) { out.rules.push('pack.qc'); out.reasons.push(fmt(L('QC batch {id} belum lulus. Tanpa QC lulus, packing hanya boleh oleh supervisor dengan alasan (override tercatat).', 'Batch {id} has not passed QC. Without a QC pass, packing is only allowed for a supervisor with a reason (override audited).'), { id: b.id })); out.doer = { perm: 'prod.spv', what: L('override', 'override') }; }
         else if (packed >= b.qc.pass) { out.rules.push('pack.done'); out.reasons.push(fmt(L('Semua barang lulus QC di batch {id} sudah dipacking.', 'Every QC-passed item of batch {id} is already packed.'), { id: b.id })); }
-        else { out.ok = true; out.rules.push('pack.ready'); out.reasons.push(fmt(L('Batch {id} sudah lulus QC ({n} pcs) dan menunggu packing: tombol Packing aktif untuk Team 3.', 'Batch {id} passed QC ({n} pcs) and waits for packing: the Packing button is active for Team 3.'), { id: b.id, n: b.qc.pass - packed })); }
+        else { out.ok = true; out.rules.push('pack.ready'); out.reasons.push(fmt(L('Batch {id} sudah lulus QC ({n} pcs) dan menunggu packing: tombol Packing aktif untuk Finishing, QC & Packing.', 'Batch {id} passed QC ({n} pcs) and waits for packing: the Packing button is active for Finishing, QC & Packing.'), { id: b.id, n: b.qc.pass - packed })); }
       } else { out.rules.push('pack.done'); out.reasons.push(fmt2(L('Batch {id} sudah melewati packing (status "{st}").', 'Batch {id} is past packing (status "{st}").'), { id: b.id, st: stageName(s) })); }
       return out;
     },

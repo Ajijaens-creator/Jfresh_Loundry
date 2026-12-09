@@ -772,7 +772,7 @@
     },
     act: acts({
       artNew: function () {
-        H.dlg({ title: L('Konten bantuan baru', 'New help content'), icon: 'plus', ok: L('Simpan draft', 'Save draft'), body: artForm({}) + H.fld(L('Alasan', 'Reason'), H.area('reason', '', L('mis. Tugas baru Team 1', 'e.g. New Team 1 task')), { req: true, wide: true }),
+        H.dlg({ title: L('Konten bantuan baru', 'New help content'), icon: 'plus', ok: L('Simpan draft', 'Save draft'), body: artForm({}) + H.fld(L('Alasan', 'Reason'), H.area('reason', '', L('mis. Tugas baru Receiving & Sorting', 'e.g. New Receiving & Sorting task')), { req: true, wide: true }),
           onOk: function (v, el) { v = P.vals(el); var r = HL.createArticle(cx(), formToArt(v), v.reason); if (!r || !r.ok) return errMsg(r); P.after(L('Draft ' + r.article.id + ' tersimpan. Terbitkan agar tampil untuk user.', 'Draft ' + r.article.id + ' saved. Publish it to show it to users.')); return true; } });
       },
       artEdit: function (el) {

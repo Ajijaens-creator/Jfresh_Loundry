@@ -17,10 +17,10 @@
 
   /* ---------- Teams (§2) ---------- */
   D.TEAMS = {
-    t1: { k: 't1', n: L('Team 1 · Inbound & Persiapan', 'Team 1 · Inbound & Preparation'), short: L('Team 1', 'Team 1'), icon: 'basket', device: 'ipad', lead: 'EMP-101', members: ['EMP-101', 'EMP-001', 'EMP-061'], need: 3 },
-    t2: { k: 't2', n: L('Team 2 · Washing & Drying', 'Team 2 · Washing & Drying'), short: L('Team 2', 'Team 2'), icon: 'droplet', device: 'ipad', lead: 'EMP-071', members: ['EMP-071', 'EMP-074', 'EMP-075'], need: 3 },
-    t3: { k: 't3', n: L('Team 3 · Finishing, QC & Packing', 'Team 3 · Finishing, QC & Packing'), short: L('Team 3', 'Team 3'), icon: 'shirt', device: 'ipad', lead: 'EMP-077', members: ['EMP-077', 'EMP-064', 'EMP-070', 'EMP-062', 'EMP-078'], need: 6 },
-    log: { k: 'log', n: L('Team 4 · Logistics', 'Team 4 · Logistics'), short: L('Logistics', 'Logistics'), icon: 'truck', device: 'mobile', lead: 'EMP-021', members: ['EMP-002', 'EMP-063', 'EMP-082', 'EMP-083'], need: 4 },
+    t1: { k: 't1', n: L('Receiving & Sorting', 'Receiving & Sorting'), short: L('Receiving & Sorting', 'Receiving & Sorting'), icon: 'basket', device: 'ipad', lead: 'EMP-101', members: ['EMP-101', 'EMP-001', 'EMP-061'], need: 3 },
+    t2: { k: 't2', n: L('Washing & Drying', 'Washing & Drying'), short: L('Washing & Drying', 'Washing & Drying'), icon: 'droplet', device: 'ipad', lead: 'EMP-071', members: ['EMP-071', 'EMP-074', 'EMP-075'], need: 3 },
+    t3: { k: 't3', n: L('Finishing, QC & Packing', 'Finishing, QC & Packing'), short: L('Finishing, QC & Packing', 'Finishing, QC & Packing'), icon: 'shirt', device: 'ipad', lead: 'EMP-077', members: ['EMP-077', 'EMP-064', 'EMP-070', 'EMP-062', 'EMP-078'], need: 6 },
+    log: { k: 'log', n: L('Logistics', 'Logistics'), short: L('Logistics', 'Logistics'), icon: 'truck', device: 'mobile', lead: 'EMP-021', members: ['EMP-002', 'EMP-063', 'EMP-082', 'EMP-083'], need: 4 },
     mnt: { k: 'mnt', n: L('Maintenance', 'Maintenance'), short: L('Maintenance', 'Maintenance'), icon: 'wrench', device: 'desktop', lead: 'EMP-102', members: ['EMP-102'], need: 1 }
   };
   // Production staff (names for attribution). Phase 5 people keep their own records; two new employees join here.
@@ -280,19 +280,19 @@
         ci('CLS-05', L('Listrik & pintu dikunci', 'Power & doors locked'), L('Panel non-esensial off, pintu belakang dikunci.', 'Non-essential panels off, back door locked.'), 'safety', 'all', 'check'),
         ci('CLS-06', L('Catatan shift', 'Shift notes'), L('Tulis hal penting untuk shift besok.', 'Write what tomorrow\'s shift needs to know.'), 'ops', 'all', 'notes_req'),
         ci('CLS-07', L('Persetujuan supervisor closing', 'Supervisor closing approval'), L('Supervisor memeriksa dan menyetujui.', 'The supervisor reviews and approves.'), 'signoff', 'all', 'approval')] }] },
-    { id: 'TPL-T1', n: L('Checklist Shift Team 1', 'Team 1 Shift Checklist'), kind: 'shift', tab: 't1', team: 't1', freq: 'shift', win: ['06:00', '07:30'], pic: 'op', approve: false,
+    { id: 'TPL-T1', n: L('Checklist Shift Receiving & Sorting', 'Receiving & Sorting Shift Checklist'), kind: 'shift', tab: 't1', team: 't1', freq: 'shift', win: ['06:00', '07:30'], pic: 'op', approve: false,
       versions: [{ v: 1, eff: '2026-01-01', until: null, by: 'EMP-021', at: '2025-12-20 10:00', items: [
         ci('T1-01', L('Timbangan SC-01 / SC-02 nol', 'Scales SC-01 / SC-02 zero'), L('Tekan ZERO, layar 0,0 kg.', 'Press ZERO, display 0.0 kg.'), 'equip', 'rcv', 'check'),
         ci('T1-02', L('Troli receiving bersih', 'Receiving trolleys clean'), L('Troli kotor dan bersih dipisah.', 'Dirty and clean trolleys kept apart.'), 'hk', 'rcv', 'check'),
         ci('T1-03', L('Stok tag & label', 'Tags & labels stock'), L('Tag batch dan label kategori.', 'Batch tags and category labels.'), 'stock', 'rcv', 'select', { opts: [['ok', L('Ada', 'Available')], ['low', L('Hampir habis', 'Running low')]], bad: 'low' }),
         ci('T1-04', L('Area sorting rapi', 'Sorting area tidy'), L('Keranjang kategori di tempatnya.', 'Category baskets in place.'), 'hk', 'sort', 'photo_opt', { mand: false })] }] },
-    { id: 'TPL-T2', n: L('Checklist Shift Team 2', 'Team 2 Shift Checklist'), kind: 'shift', tab: 't2', team: 't2', freq: 'shift', win: ['06:00', '07:30'], pic: 'op', approve: false,
+    { id: 'TPL-T2', n: L('Checklist Shift Washing & Drying', 'Washing & Drying Shift Checklist'), kind: 'shift', tab: 't2', team: 't2', freq: 'shift', win: ['06:00', '07:30'], pic: 'op', approve: false,
       versions: [{ v: 1, eff: '2026-01-01', until: null, by: 'EMP-021', at: '2025-12-20 10:00', items: [
         ci('T2-01', L('Dosing chemical normal', 'Chemical dosing normal'), L('Selang dosing tidak bocor, pompa jalan.', 'Dosing hoses not leaking, pumps running.'), 'equip', 'wash', 'select', { opts: [['ok', 'OK'], ['low', L('Bermasalah', 'Problem')]], bad: 'low' }),
         ci('T2-02', L('Suhu air panas', 'Hot water temperature'), L('Normal 55–75 °C.', 'Normal 55–75 °C.'), 'equip', 'wash', 'num', { unit: '°C', min: 55, max: 75 }),
         ci('T2-03', L('Lint trap semua dryer', 'All dryer lint traps'), L('Bersihkan sebelum siklus pertama.', 'Clean before the first cycle.'), 'equip', 'dry', 'check'),
         ci('T2-04', L('Saluran pembuangan bersih', 'Drains clear'), L('Tidak ada genangan di zona washing.', 'No standing water in the washing zone.'), 'hk', 'wash', 'check')] }] },
-    { id: 'TPL-T3', n: L('Checklist Shift Team 3', 'Team 3 Shift Checklist'), kind: 'shift', tab: 't3', team: 't3', freq: 'shift', win: ['07:00', '08:00'], pic: 'op', approve: false,
+    { id: 'TPL-T3', n: L('Checklist Shift Finishing, QC & Packing', 'Finishing, QC & Packing Shift Checklist'), kind: 'shift', tab: 't3', team: 't3', freq: 'shift', win: ['07:00', '08:00'], pic: 'op', approve: false,
       versions: [{ v: 1, eff: '2026-01-01', until: null, by: 'EMP-021', at: '2025-12-20 10:00', items: [
         ci('T3-01', L('Suhu flatwork ironer', 'Flatwork ironer temperature'), L('Normal 150–190 °C.', 'Normal 150–190 °C.'), 'equip', 'fin', 'num', { unit: '°C', min: 150, max: 190, mach: 'FL-01' }),
         ci('T3-02', L('Meja QC bersih & terang', 'QC table clean & bright'), L('Lampu QC menyala.', 'QC light on.'), 'hk', 'qc', 'check'),
