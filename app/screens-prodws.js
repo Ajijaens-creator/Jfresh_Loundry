@@ -26,7 +26,8 @@
   var ATT = {
     qty: [L('Quantity Discrepancy Hold', 'Quantity Discrepancy Hold'), 'crit', 'scale'], hold: [L('Batch ditahan', 'Batch on hold'), 'crit', 'pause'],
     mach: [L('Machine Breakdown', 'Machine Breakdown'), 'crit', 'wrench'], damage: [L('Damaged Linen / klaim', 'Damaged Linen / claim'), 'warn', 'alert'],
-    missing: [L('Missing Linen', 'Missing Linen'), 'warn', 'alert'], sla: [L('SLA Attention', 'SLA Attention'), 'warn', 'clock']
+    missing: [L('Missing Linen', 'Missing Linen'), 'warn', 'alert'], sla: [L('SLA Attention', 'SLA Attention'), 'warn', 'clock'],
+    storage: [L('Storage Reminder', 'Storage Reminder'), 'warn', 'layers'], stgqc: [L('Stored Package QC Issue', 'Stored Package QC Issue'), 'warn', 'alert']
   };
   var NOT_YET = {
     stored: L('Stored Orders / Stored Packages', 'Stored Orders / Stored Packages'), putaway: L('Waiting Put Away, Ready Collection', 'Waiting Put Away, Ready Collection'),
@@ -57,9 +58,14 @@
           { k: L('Mesin tersedia', 'Machines available'), v: k.machAvail + '/' + k.machTotal, icon: 'washer', go: 'PROD-MACH-001', tone: k.machAvail < k.machTotal ? 'warn' : '' },
           { k: L('Masalah terbuka', 'Open issues'), v: k.issues, icon: 'alert', go: 'PROD-ISSUE-002', tone: k.issues ? 'crit' : '' }
         ]), { icon: 'factory' }) +
+        (k.putaway != null ? card(L('Storage & Staging', 'Storage & Staging'), P.bigCount([
+          { k: L('Menunggu Put Away', 'Waiting Put Away'), v: k.putaway, icon: 'package', go: 'STG-001', qs: { tab: 'put' }, tone: k.putaway ? 'warn' : '' },
+          { k: L('Order tersimpan', 'Stored orders'), v: k.storedOrders, icon: 'layers', go: 'STG-001', qs: { tab: 'stored' } },
+          { k: L('Paket di rak', 'Packages on racks'), v: k.storedPkgs, icon: 'layers', go: 'STG-001', qs: { tab: 'map' } }
+        ]), { icon: 'layers' }) : '') +
         card(L('Perlu perhatian', 'Attention Center'), att, { icon: 'alert', count: d.att.length }) +
-        card(L('Belum tersedia', 'Not available yet'), '<p class="muted">' + t(L('Kartu ini belum punya sumber data, jadi tidak ditampilkan angkanya:', 'These cards have no data source yet, so no number is shown:')) + '</p><ul class="nyet-pws">' +
-          d.notYet.map(function (x) { return '<li>' + t(NOT_YET[x]) + '</li>'; }).join('') + '</ul><p class="muted">' + t(L('Storage & Staging dibangun di Phase 06; konsumsi material di Phase 03–05.', 'Storage & Staging is built in Phase 06; material consumption in Phase 03–05.')) + '</p>', { icon: 'info' });
+        (d.notYet.length ? card(L('Belum tersedia', 'Not available yet'), '<p class="muted">' + t(L('Kartu ini belum punya sumber data, jadi tidak ditampilkan angkanya:', 'These cards have no data source yet, so no number is shown:')) + '</p><ul class="nyet-pws">' +
+          d.notYet.map(function (x) { return '<li>' + t(NOT_YET[x]) + '</li>'; }).join('') + '</ul><p class="muted">' + t(L('Konsumsi material (chemical, parfum, packing) dan recurring pickup menyusul di fase berikutnya.', 'Material consumption (chemical, perfume, packing) and recurring pickup come in later phases.')) + '</p>', { icon: 'info' }) : '');
     }
   };
 

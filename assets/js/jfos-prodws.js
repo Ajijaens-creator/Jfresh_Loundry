@@ -15,8 +15,10 @@
      logistics engine (JFLOG). It writes nothing of its own: every action
      happens on the existing stage screens, which check permission and write
      the audit in their own engine.
-   - Storage & Staging (NV-P14) is not built yet (Phase 06): no menu item, and
-     the dashboard says so instead of showing invented numbers.
+   - Storage & Staging (NV-P14, JF-FIX-PROD-001) is menu 9 of 14, between
+     Packing and Dispatch & Delivery. Its data and rules live in the demo
+     storage engine (jfos-storage.js, JFSTG), attached with M.useStorage();
+     without it the dashboard says "not yet available" instead of numbers.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -63,6 +65,7 @@
     N('pfin', L('Finishing', 'Finishing'), 'iron', 'PROD-FIN-001', ['PROD-FIN-002', 'HOM-T3-001']),
     N('pqc', L('Quality Control', 'Quality Control'), 'search', 'PROD-QC-001', ['PROD-QC-002', 'PROD-REWASH-001']),
     N('ppack', L('Packing', 'Packing'), 'package', 'PROD-PACK-001', ['PROD-PACK-002']),
+    N('pstg', L('Storage & Staging', 'Storage & Staging'), 'layers', 'STG-001'),
     N('pdlv', L('Dispatch & Delivery', 'Dispatch & Delivery'), 'truck', 'PROD-READY-001', ['PROD-HO-003', 'REL-001', 'REL-002', 'DRV-HO-001', 'DLV-POD-001']),
     N('pchk', L('Daily Checklist', 'Daily Checklist'), 'clipboard', 'CHK-001', ['CHK-002']),
     N('piss', L('Report Issue', 'Report Issue'), 'alert', 'PROD-ISSUE-002', ['ISSUE-001', 'DLV-ISSUE-001']),
@@ -72,12 +75,14 @@
   M.nav = function () {
     var m = M.MENU;
     return [m[0], m[1],
-      G('g-pflow', L('Alur Produksi', 'Production Workflow'), 'factory', m.slice(2, 9)),
-      G('g-psup', L('Dukungan', 'Support'), 'help', m.slice(9))];
+      G('g-pflow', L('Alur Produksi', 'Production Workflow'), 'factory', m.slice(2, 10)),
+      G('g-psup', L('Dukungan', 'Support'), 'help', m.slice(10))];
   };
-  M.mnav = function () { var m = M.MENU; return [m[0], m[1], m[3], m[10], { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }]; };
-  // Section 06 says 14 menus: 13 exist today, Storage & Staging (NV-P14, between Packing and Dispatch) comes in Phase 06.
-  M.PENDING = [{ nv: 'NV-P14', n: L('Storage & Staging', 'Storage & Staging'), phase: 'Phase 06' }];
+  M.mnav = function () { var m = M.MENU; return [m[0], m[1], m[3], m[11], { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }]; };
+  // Section 11: all 14 menus. Storage & Staging (NV-P14, between Packing and Dispatch) is the demo storage engine (jfos-storage.js).
+  M.PENDING = [];
+  var STG = null;
+  M.useStorage = function (S) { STG = S || null; };
 
   M.ROLE = { exp: 'production', n: L('Production', 'Production'), landing: 'PRD-HOM-001', land: 'LAND-001', group: 'frontline' };
   // Two individual accounts (no shared account, Section 05). Demo password as every demo account.
@@ -116,6 +121,8 @@
       machAvail: cnt(machOk), machTotal: cnt(mach),
       issues: cnt(issues)
     };
+    var stg = STG && STG.can(ctx, 'stg.view') ? STG.summary(ctx) : null;
+    if (stg) { kpi.putaway = stg.waiting; kpi.storedOrders = stg.orders; kpi.storedPkgs = stg.stored; }
     // Attention Center (Section 09): each hold kind kept apart, never merged into one list.
     var att = [];
     R.filter(function (r) { return r.st === 'difference' && r.dis && r.dis.review === 'pending'; }).forEach(function (r) { att.push({ k: 'qty', rec: r.id, s: 'PROD-RCV-002', note: r.dis.gap }); });
@@ -124,9 +131,13 @@
     PR.reworks({ open: true }).filter(function (r) { return r.st === 'claim' || r.st === 'review'; }).forEach(function (r) { att.push({ k: 'damage', rec: r.id, s: 'PROD-REWASH-001', note: r.qty }); });
     issues.filter(function (i) { return i.type === 'missing'; }).forEach(function (i) { att.push({ k: 'missing', rec: i.id, s: 'PROD-ISSUE-002', note: i.note }); });
     B.filter(function (b) { return b.sla && ['handed', 'merged'].indexOf(b.stage) < 0 && PR.slaState(b) === 'late'; }).forEach(function (b) { att.push({ k: 'sla', rec: b.id, s: 'PROD-TRACE-001', note: b.sla }); });
+    if (stg) {
+      STG.reminders(ctx).filter(function (o) { return o.state === 'overdue' || o.state === 'today'; }).forEach(function (o) { att.push({ k: 'storage', rec: o.ord, s: 'STG-001', note: o.sched }); });
+      STG.issues(ctx, { open: true }).forEach(function (i) { att.push({ k: 'stgqc', rec: i.pkg, s: 'STG-001', note: i.note }); });
+    }
     return { kpi: kpi, att: att, me: mine,
       // Section 09 KPI cards / attention kinds that have no source yet: shown as "not yet available", never as numbers.
-      notYet: ['stored', 'putaway', 'storage', 'stockHold', 'recurring'] };
+      notYet: (stg ? [] : ['stored', 'putaway', 'storage']).concat(['stockHold', 'recurring']) };
   };
 
   /* ---------- NV-P02 My Tasks: work queue from the production engine ----------
