@@ -1,0 +1,17 @@
+/* JFRESH OS — ORG-001 Organisasi (JF-IMP-ARCH-001 Phase 01, demo). Uses the existing design system tokens. */
+.org .card + .card { margin-top: 16px; }
+.org-a { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.org .tbl td .btn + .btn { margin-left: 6px; }
+.org-h3 { font-size: 15px; margin: 16px 0 8px; }
+.org .note5 { margin-top: 12px; }
+.org-sub { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.org-sub[hidden] { display: none; }
+.org-cb { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.org-cb legend { font-weight: 700; font-size: 14px; color: var(--ink); padding: 0 4px; }
+.org-cb label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.org-cb input { width: 20px; height: 20px; accent-color: var(--blue); }
+.org-cb small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+@media (max-width: 699px) { .org-sub { grid-template-columns: minmax(0, 1fr); } }
+.org .tbl td:last-child { white-space: nowrap; }
+.org .tbl .mono6 { white-space: nowrap; }
+.org .tabs5 + .org-a { margin-top: 12px; }
