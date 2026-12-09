@@ -25,13 +25,17 @@ const snapRoles = {}; Object.keys(C.ROLES).forEach(k => { snapRoles[k] = JSON.st
 const snapX = {}; Object.keys(X.ROLES).forEach(k => { snapX[k] = JSON.stringify(X.rolePerms(k).slice().sort()); });
 const snapUsers = JSON.stringify(X.USERS.map(u => [u.u, u.roles]));
 const W = require(R + 'jfos-prodws.js'); W.install(C, X, PR, LG);
+// Storage & Staging (JF-FIX-PROD-001) installs right after, as in app/index.html. Its additive stg.* perms and
+// one supervisor/opsmgr menu item are checked exactly in tools/test-storage.js; A04 here ignores only those.
+const STG = require(R + 'jfos-storage.js'); STG.install(C, X, PR); W.useStorage(STG);
+const noStg = a => a.filter(p => !/^stg\./.test(p));
 
 const T = []; function add(id, n, fn) { T.push({ id, n, fn }); }
 function ok(v, what) { if (!v) throw new Error(what || 'expected true'); }
 function eq(a, b, what) { if (a !== b) throw new Error((what || 'value') + ': expected ' + JSON.stringify(b) + ', got ' + JSON.stringify(a)); }
 function as(u) { const us = X.USERS.filter(x => x.u === u)[0]; if (!us) throw new Error('no user ' + u); const c = X.resolve(us.id); if (!c || !c.ok) throw new Error('resolve ' + u + ' failed: ' + (c && c.code)); return c; }
 function flat(nav) { return nav.reduce((a, n) => a.concat(n.sub ? n.sub : [n]), []); }
-function reset() { PR._reset(); }
+function reset() { PR._reset(); STG._reset && STG._reset(); }
 
 add('A01', 'Two individual production accounts resolve to role production, landing Dashboard', () => {
   const a = as('santi'), b = as('yoga');
@@ -39,12 +43,12 @@ add('A01', 'Two individual production accounts resolve to role production, landi
   eq(a.landing, 'PRD-HOM-001', 'landing'); ok(a.employee.id !== b.employee.id, 'different employees (no shared account)');
   ok(X.DEMO.some(d => d.u === 'santi') && X.DEMO.some(d => d.u === 'yoga'), 'demo login lists both');
 });
-add('A02', 'Sidebar: 13 of 14 menus in Section 06 order, every target opens for the role', () => {
+add('A02', 'Sidebar: all 14 menus in Section 11 order (Storage & Staging after Packing), every target opens for the role', () => {
   const c = as('santi'), items = flat(c.nav);
-  eq(items.map(n => n.k).join(','), 'pdash,ptask,ppick,prcv,pwash,pfin,pqc,ppack,pdlv,pchk,piss,phis,pperf', 'menu order');
+  eq(items.map(n => n.k).join(','), 'pdash,ptask,ppick,prcv,pwash,pfin,pqc,ppack,pstg,pdlv,pchk,piss,phis,pperf', 'menu order');
   items.forEach(n => ok(X.canScreen(c, n.s), 'can open ' + n.s));
   items.forEach(n => (n.also || []).forEach(s => ok(C.screen(s), 'screen exists ' + s)));
-  eq(W.PENDING[0].nv, 'NV-P14', 'Storage & Staging reported as pending, not shown');
+  eq(W.PENDING.length, 0, 'no pending menu left');
   ok(c.mnav.length <= 5, 'mobile nav max 5');
 });
 add('A03', 'No blanket inheritance: Admin/Supervisor perms and screens stay out', () => {
@@ -54,8 +58,8 @@ add('A03', 'No blanket inheritance: Admin/Supervisor perms and screens stay out'
   ['OPS-DLV-004', 'OPS-RCV-003', 'CHK-005', 'CHK-003', 'PROD-CMD-001', 'MNT-006', 'POS-HOM-001'].forEach(s => ok(!X.canScreen(c, s), 'must not open ' + s));
 });
 add('A04', 'Existing roles, permissions, menus and demo users are unchanged', () => {
-  Object.keys(snapRoles).forEach(k => eq(JSON.stringify((C.ROLES[k].perms || []).slice().sort()) + '|' + JSON.stringify((C.ROLES[k].nav || []).map(n => n.k)), snapRoles[k], 'role ' + k));
-  Object.keys(snapX).forEach(k => eq(JSON.stringify(X.rolePerms(k).slice().sort()), snapX[k], 'access role ' + k));
+  Object.keys(snapRoles).forEach(k => eq(JSON.stringify(noStg((C.ROLES[k].perms || []).slice().sort())) + '|' + JSON.stringify((C.ROLES[k].nav || []).map(n => n.k).filter(x => x !== 'stg')), snapRoles[k], 'role ' + k));
+  Object.keys(snapX).forEach(k => eq(JSON.stringify(noStg(X.rolePerms(k).slice().sort())), snapX[k], 'access role ' + k));
   eq(JSON.stringify(X.USERS.filter(u => ['santi', 'yoga'].indexOf(u.u) < 0).map(u => [u.u, u.roles])), snapUsers, 'users');
   ['operator', 'prod1', 'prod2', 'prod3', 'driver'].forEach(k => ok(X.ROLES[k], 'demo role kept: ' + k));
 });
@@ -67,7 +71,8 @@ add('B01', 'Dashboard numbers equal the production engine', () => {
   const n = s => st.batches.filter(b => s.indexOf(b.stage) >= 0).length;
   eq(d.kpi.qcQ, n(['qc_q']), 'QC queue'); eq(d.kpi.packQ, n(['pack_q']), 'packing'); eq(d.kpi.finQ, n(['fin_q']), 'pending finishing');
   eq(d.kpi.production, n(['washing', 'drying', 'finishing']), 'active'); eq(d.kpi.issues, PR.issueList(c, { open: true }).length, 'issues');
-  ok(d.notYet.indexOf('stored') >= 0, 'storage numbers are not invented');
+  eq(d.notYet.indexOf('stored'), -1, 'storage numbers now come from the storage engine');
+  const sg = STG.summary(c); eq(d.kpi.putaway, sg.waiting, 'waiting put away'); eq(d.kpi.storedOrders, sg.orders, 'stored orders'); eq(d.kpi.storedPkgs, sg.stored, 'stored packages');
   eq(W.dashboard(as('putu')), null, 'not for other roles');
 });
 add('B02', 'My Tasks: every available task opens a screen the role can use, on a real record', () => {

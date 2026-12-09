@@ -82,6 +82,8 @@
 <script>if (window.JFPRODWS) JFPRODWS.install(JFOS, JFACCESS, window.JFPROD, window.JFLOG);</script>
 <script src="../assets/js/jfos-org.js"></script>
 <script>if (window.JFORG) JFORG.install(JFOS, JFACCESS);</script>
+<script src="../assets/js/jfos-storage.js"></script>
+<script>if (window.JFSTG) { JFSTG.install(JFOS, JFACCESS, window.JFPROD); if (window.JFPRODWS) JFPRODWS.useStorage(JFSTG); }</script>
 <script src="../assets/js/jfos-portals.js"></script>
 <script src="login.js"></script>
 </body>
