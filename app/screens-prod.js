@@ -174,11 +174,11 @@
     if (s) return { icon: 'layers', title: cname(s.cl) + ' · ' + pname(s.prop), sub: esc(s.id) + ' · ' + kg(s.weigh && s.weigh.net), l: L('SORTIR SEKARANG', 'SORT NOW'), go: 'PROD-SORT-002', rec: s.id };
     if (E.lotsOpen().length) return { icon: 'grid', title: t(L(E.lotsOpen().length + ' lot siap dibatch', E.lotsOpen().length + ' lots ready for a batch')), sub: t(L('Rekomendasi batch sudah dihitung.', 'Batch recommendations are ready.')), l: L('BUAT BATCH', 'BUILD BATCH'), go: 'PROD-BATCH-001' };
     h = E.batches(['ready'])[0];
-    if (h) return { icon: 'swap', title: esc(h.id) + ' · ' + cname(h.cl), sub: kg(h.kg) + ' · ' + esc(h.mach) + ' · ' + t((E.WASH_PROGS[h.prog] || {}).n), l: L('KIRIM KE TEAM 2', 'SEND TO TEAM 2'), go: 'PROD-HO-001' };
+    if (h) return { icon: 'swap', title: esc(h.id) + ' · ' + cname(h.cl), sub: kg(h.kg) + ' · ' + esc(h.mach) + ' · ' + t((E.WASH_PROGS[h.prog] || {}).n), l: L('KIRIM KE WASHING', 'SEND TO WASHING'), go: 'PROD-HO-001' };
     return null;
   }
   V['HOM-T1-001'] = {
-    title: function () { return L('Beranda Team 1', 'Team 1 Home'); },
+    title: function () { return L('Beranda Receiving & Sorting', 'Receiving & Sorting Home'); },
     render: function () {
       var h = E.home('t1'), inc = E.incoming();
       var counts = bigCount([
@@ -188,7 +188,7 @@
       ]);
       var incList = inc.length ? card(L('Dalam perjalanan ke plant', 'On the way to the plant'), '<ul class="in8">' + inc.map(function (m) { return '<li>' + ic('truck') + '<span><b>' + pname(m.prop) + '</b><small>' + esc(m.mf) + ' · ' + m.bags + ' bag · ' + kg(m.kg) + (m.drv ? ' · ' + first(m.drv) : '') + '</small></span>' + A.chip(m.st === 'arrived' ? 'ok' : 'info', m.st === 'arrived' ? L('Tiba', 'Arrived') : L('Dalam perjalanan', 'In transit')) + '</li>'; }).join('') + '</ul>', { icon: 'route', count: inc.length }) : '';
       return hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Inbound & Persiapan', 'Inbound & Preparation')), shiftLine('t1')) + nextCard(t1Next()) + counts + chkMini('t1') + incList +
-        (h.hoOut ? note(t(L(h.hoOut + ' batch menunggu diterima Team 2.', h.hoOut + ' batch(es) waiting for Team 2 to accept.')) + ' ' + lnk('PROD-HO-001', null, t(L('Lihat handover', 'View handover'))), 'swap', 'info') : '');
+        (h.hoOut ? note(t(L(h.hoOut + ' batch menunggu diterima Washing & Drying.', h.hoOut + ' batch(es) waiting for Washing & Drying to accept.')) + ' ' + lnk('PROD-HO-001', null, t(L('Lihat handover', 'View handover'))), 'swap', 'info') : '');
     }
   };
 
@@ -256,9 +256,9 @@
         body = disBox(r) + rcvDecision(r) + (r.dis.review === 'pending' ? note(t(E.MSG.review), 'hourglass', 'warn') : note(t(L('Supervisor meminta hitung ulang.', 'The supervisor asked for a recount.')), 'refresh', 'warn'));
       } else {
         var h0 = E.state().ho.filter(function (h) { return h.kind === 'log1' && h.rcv === r.id; })[0];
-        body = A.stateCard('success', L('Cucian diterima ' + hm(r.rcvAt) + ' oleh ' + E.first(r.rcvBy) + '. Handover Logistics → Team 1 tercatat.', 'Laundry accepted at ' + hm(r.rcvAt) + ' by ' + E.first(r.rcvBy) + '. The Logistics → Team 1 handover is recorded.'),
+        body = A.stateCard('success', L('Cucian diterima ' + hm(r.rcvAt) + ' oleh ' + E.first(r.rcvBy) + '. Handover Logistics → Receiving & Sorting tercatat.', 'Laundry accepted at ' + hm(r.rcvAt) + ' by ' + E.first(r.rcvBy) + '. The Logistics → Receiving & Sorting handover is recorded.'),
           r.stage === 'wgt' ? A.btn('primary', L('Lanjut ke Timbang', 'Go to Weighing'), 'scale', { go: 'PROD-WGT-001', rec: r.id }) : r.stage === 'sort' ? A.btn('primary', L('Lanjut ke Sorting', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-002', rec: r.id }) : '', L('Diterima', 'Received')) +
-          (h0 ? card(L('Handover 1 · Logistics → Team 1', 'Handover 1 · Logistics → Team 1'), kv([[L('Pengirim', 'Sender'), h0.sender === 'client' ? t(L('Klien', 'Client')) : emp(h0.sender)], [L('Penerima', 'Receiver'), emp(h0.receiver)], [L('Bag', 'Bags'), h0.bags], [L('Status', 'Status'), A.chip(E.HO_ST[h0.st][1], E.HO_ST[h0.st][0])]]), { icon: 'swap' }) : '') + disBox(r);
+          (h0 ? card(L('Handover 1 · Logistics → Receiving & Sorting', 'Handover 1 · Logistics → Receiving & Sorting'), kv([[L('Pengirim', 'Sender'), h0.sender === 'client' ? t(L('Klien', 'Client')) : emp(h0.sender)], [L('Penerima', 'Receiver'), emp(h0.receiver)], [L('Bag', 'Bags'), h0.bags], [L('Status', 'Status'), A.chip(E.HO_ST[h0.st][1], E.HO_ST[h0.st][0])]]), { icon: 'swap' }) : '') + disBox(r);
       }
       return rcvHero(r) + steps + body + bar;
     },
@@ -451,7 +451,7 @@
         fld(L('Program', 'Program'), sel('prog', Object.keys(E.WASH_PROGS).map(function (k) { return [k, T(E.WASH_PROGS[k].n) + ' · ' + E.WASH_PROGS[k].min + ' mnt']; }), pre.prog || ''), { req: true }) + '</div>' +
         '<div id="bt8-v" aria-live="polite"></div><div id="bt8-r" hidden>' + fld(can('prod.spv') ? L('Alasan / override supervisor', 'Reason / supervisor override') : L('Alasan (wajib bila ada peringatan)', 'Reason (required with warnings)'), inp('reason', ''), { req: true, wide: true }) + '</div>',
       after: function (el) { check(el); el.addEventListener('change', function () { check(el); }); },
-      onOk: function (v, el) { v = vals(el); var r = E.createBatch(cx(), { lots: v.lots || [], mach: v.mach, prog: v.prog, reason: v.reason }); if (!r.ok) return r.msg; after(L('Batch ' + r.batch.id + ' dibuat. Kirim ke Team 2 saat siap.', 'Batch ' + r.batch.id + ' created. Send it to Team 2 when ready.')); return true; } });
+      onOk: function (v, el) { v = vals(el); var r = E.createBatch(cx(), { lots: v.lots || [], mach: v.mach, prog: v.prog, reason: v.reason }); if (!r.ok) return r.msg; after(L('Batch ' + r.batch.id + ' dibuat. Kirim ke Washing & Drying saat siap.', 'Batch ' + r.batch.id + ' created. Send it to Washing & Drying when ready.')); return true; } });
   }
   V['PROD-BATCH-001'] = {
     render: function () {
@@ -460,7 +460,7 @@
       var machs = '<div class="mc8">' + E.washers().map(function (m) { var b = m.batch ? E.batch(m.batch) : null; return '<div class="mc8-i mc8-' + m.st + '"><b>' + esc(m.id) + '</b><span class="num">' + m.cap + ' kg</span>' + machC(m) + (b && b.run ? '<small>' + t(L('selesai ', 'done ')) + E.hm(E.runEnd(b)) + '</small>' : '') + '</div>'; }).join('') + '</div>';
       return head + card(L('Mesin cuci', 'Washers'), machs, { icon: 'washer' }) +
         (rec.length ? '<h2 class="h8">' + ic('bulb') + t(L('Rekomendasi', 'Recommendations')) + ' <span class="cnt num">' + rec.length + '</span></h2><div class="rc8l">' + rec.map(recCard).join('') + '</div>' : A.stateCard('empty', L('Belum ada lot siap dibatch. Selesaikan sorting dulu.', 'No lots ready for a batch. Finish sorting first.'), A.btn('ghost', L('Ke Sorting', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-001' }))) +
-        card(L('Batch siap · kirim ke Team 2', 'Ready batches · send to Team 2'), qlist(ready.map(function (b) { return qrow(b, null, { meta: '<span>' + ic('washer') + '<b>' + esc(b.mach) + '</b> · ' + t((E.WASH_PROGS[b.prog] || {}).n) + '</span>', right: A.pbtn('prod.ho12', 'primary', L('KIRIM KE TEAM 2', 'SEND TO TEAM 2'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), L('Belum ada batch siap.', 'No ready batch yet.')), { icon: 'swap', count: ready.length, link: ['PROD-HO-001', L('Handover', 'Handover')] });
+        card(L('Batch siap · kirim ke Washing & Drying', 'Ready batches · send to Washing & Drying'), qlist(ready.map(function (b) { return qrow(b, null, { meta: '<span>' + ic('washer') + '<b>' + esc(b.mach) + '</b> · ' + t((E.WASH_PROGS[b.prog] || {}).n) + '</span>', right: A.pbtn('prod.ho12', 'primary', L('KIRIM KE WASHING', 'SEND TO WASHING'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), L('Belum ada batch siap.', 'No ready batch yet.')), { icon: 'swap', count: ready.length, link: ['PROD-HO-001', L('Handover', 'Handover')] });
     },
     act: {
       create: function (el) {
@@ -470,7 +470,7 @@
         after(L('Batch ' + r.batch.id + ' dibuat di ' + r.batch.mach + '.', 'Batch ' + r.batch.id + ' created on ' + r.batch.mach + '.'));
       },
       manual: function (el) { var i = el.getAttribute('data-val'), g = i != null ? E.recommend()[+i] : null; batchDlg(g ? { lots: g.lots, mach: g.mach, prog: g.prog } : {}); },
-      send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Team 2. Menunggu TERIMA HANDOVER.', 'Sent to Team 2. Waiting for TERIMA HANDOVER.')); }
+      send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Washing & Drying. Menunggu TERIMA HANDOVER.', 'Sent to Washing & Drying. Waiting for TERIMA HANDOVER.')); }
     }
   };
 
@@ -493,7 +493,7 @@
         var done = E.hoList(c0, kind).filter(function (h) { return ['accepted', 'resolved', 'returned'].indexOf(h.st) >= 0 && h.recAt && h.recAt.slice(0, 10) === E.TODAY; }).slice(0, 8);
         var recv = wait.filter(function (h) { return E.canReceive(c0, h); });
         var flow = '<div class="hf8">' + [k.from, k.to].map(function (x, i) { return '<span class="hf8-t' + (E.teamOf(c0) === x ? ' is-me' : '') + '">' + ic(stIcon(x)) + '<b>' + teamName(x) + '</b></span>' + (i === 0 ? ic('arrow', 'hf8-a') : ''); }).join('') + '</div>';
-        var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Logistics', 'Ready to hand over to Logistics') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE TEAM 2', 'SEND TO TEAM 2') : kind === 't2t3' ? L('KIRIM KE TEAM 3', 'SEND TO TEAM 3') : L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
+        var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Logistics', 'Ready to hand over to Logistics') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE WASHING', 'SEND TO WASHING') : kind === 't2t3' ? L('KIRIM KE FINISHING', 'SEND TO FINISHING') : L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
         var inc = card(L('Menunggu diterima', 'Waiting to be accepted'), wait.length ? wait.map(function (h) { var mine = E.canReceive(c0, h); return hoRow(h, { actions: mine ? A.btn('danger', L('ADA SELISIH', 'DIFFERENCE'), 'alert', { act: 'diff', val: h.id }) + A.btn('primary', kind === 't3log' ? L('TERIMA PAKET', 'ACCEPT PACKAGES') : L('TERIMA HANDOVER', 'ACCEPT HANDOVER'), 'checkc', { act: 'accept', val: h.id, cls: 'btn-xl' }) : '<span class="sub5">' + ic('hourglass') + t(L('Menunggu ', 'Waiting for ')) + teamName(k.to) + '</span>' }); }).join('') : A.empty(L('Tidak ada handover menunggu.', 'No handover waiting.')), { icon: 'inbox', count: wait.length });
         var dif = diff.length ? card(L('Selisih · keputusan supervisor', 'Differences · supervisor decision'), diff.map(function (h) { return hoRow(h, { actions: can('prod.spv') ? A.btn('danger', L('Kembalikan', 'Return'), 'arrowl', { act: 'resolve', val: h.id + '|return' }) + A.btn('blue', L('Terima Selisih', 'Accept Difference'), 'checkc', { act: 'resolve', val: h.id + '|accept' }) : note(t(E.MSG.review), 'hourglass', 'warn') }); }).join(''), { icon: 'alert', cls: 'card-crit7' }) : '';
         var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b class="mono6">' + esc(h.batch) + '</b><span>' + cname(h.cl) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
@@ -562,12 +562,12 @@
 
   /* ================= PROD-HIS-001 Team History ================= */
   var EVN = { rcv: [L('Diterima', 'Received'), 'inbox'], wgt: [L('Ditimbang', 'Weighed'), 'scale'], sort: [L('Disortir', 'Sorted'), 'layers'], 'ho.t1t2': [L('Handover T1 → T2', 'Handover T1 → T2'), 'swap'], 'wash.end': [L('Cuci selesai', 'Wash done'), 'droplet'], 'dry.end': [L('Kering selesai', 'Dry done'), 'wind'],
-    'ho.t2t3.sent': [L('Dikirim ke Team 3', 'Sent to Team 3'), 'swap'], 'fin.end': [L('Finishing selesai', 'Finishing done'), 'iron'], qc: [L('QC lulus', 'QC passed'), 'checkc'], 'qc.fail': [L('QC ada masalah', 'QC issue'), 'alert'], packed: [L('Packing selesai', 'Packed'), 'package'], rtd: [L('Siap kirim', 'Ready to deliver'), 'truck'], 'ho.t2t3': [L('Diterima dari Team 2', 'Accepted from Team 2'), 'swap'], 'ho.t3log.sent': [L('Diserahkan ke Logistics', 'Handed to Logistics'), 'truck'], batch: [L('Batch dibuat', 'Batch created'), 'grid'] };
+    'ho.t2t3.sent': [L('Dikirim ke Finishing', 'Sent to Finishing'), 'swap'], 'fin.end': [L('Finishing selesai', 'Finishing done'), 'iron'], qc: [L('QC lulus', 'QC passed'), 'checkc'], 'qc.fail': [L('QC ada masalah', 'QC issue'), 'alert'], packed: [L('Packing selesai', 'Packed'), 'package'], rtd: [L('Siap kirim', 'Ready to deliver'), 'truck'], 'ho.t2t3': [L('Diterima dari Washing & Drying', 'Accepted from Washing & Drying'), 'swap'], 'ho.t3log.sent': [L('Diserahkan ke Logistics', 'Handed to Logistics'), 'truck'], batch: [L('Batch dibuat', 'Batch created'), 'grid'] };
   V['PROD-HIS-001'] = {
     render: function (c) {
       var tm = team(), sel0 = tm === 'all' ? (c.q.t || 't2') : tm, rows = E.teamHistory(sel0);
       return A.pageHead(null, t(L('Pekerjaan tim yang selesai hari ini, terbaru di atas.', 'The team\'s finished work today, newest first.'))) +
-        (tm === 'all' ? tabs([['t1', L('Team 1', 'Team 1'), 'basket'], ['t2', L('Team 2', 'Team 2'), 'droplet'], ['t3', L('Team 3', 'Team 3'), 'shirt']], sel0, 't', { def: 't2' }) : '') +
+        (tm === 'all' ? tabs([['t1', L('Receiving & Sorting', 'Receiving & Sorting'), 'basket'], ['t2', L('Washing & Drying', 'Washing & Drying'), 'droplet'], ['t3', L('Finishing, QC & Packing', 'Finishing, QC & Packing'), 'shirt']], sel0, 't', { def: 't2' }) : '') +
         (rows.length ? card(L('Hari ini', 'Today'), '<ol class="tl8">' + rows.map(function (x) { var e = EVN[x.k] || [L(x.k, x.k), 'check'], ref = x.batch || x.rcv, o = x.b || x.r; return '<li><span class="tl8-t num">' + hm(x.at) + '</span><span class="tl8-ic">' + ic(e[1]) + '</span><span class="tl8-b"><b>' + t(e[0]) + '</b> · ' + (x.batch ? bLink(x.batch) : lnk('PROD-RCV-002', x.rcv, '<span class="mono6">' + esc(x.rcv) + '</span>')) + '<small>' + (o ? cname(o.cl) + ' · ' : '') + first(x.by) + '</small></span></li>'; }).join('') + '</ol>', { icon: 'history', count: rows.length }) : A.empty(L('Belum ada pekerjaan selesai hari ini.', 'No finished work today yet.')));
     }
   };

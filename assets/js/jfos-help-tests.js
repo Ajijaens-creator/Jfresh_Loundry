@@ -155,7 +155,7 @@
     ok(/QC/.test(r.answer[0]) && /lulus QC/.test(r.answer[0]) && /B-2610-003/.test(r.answer[0]), 'answer explains QC must pass: ' + r.answer[0]);
     ok(/QC/.test(r.answer[1]) && /pass/i.test(r.answer[1]), 'English answer');
     ok(r.who.some(function (w) { return w.k === 'prod3'; }) && r.who.some(function (w) { return w.k === 'supervisor'; }), 'who can do QC: Team 3 & supervisor');
-    ok(/Team 3/.test(r.answer[0]), 'names who can do it'); ok(r.links.some(function (l) { return l.s === 'PROD-QC-002' && l.rec === 'B-2610-003'; }), 'link to QC decision');
+    ok(/Finishing, QC & Packing/.test(r.answer[0]), 'names who can do it'); ok(r.links.some(function (l) { return l.s === 'PROD-QC-002' && l.rec === 'B-2610-003'; }), 'link to QC decision');
     eq(r.need, null, 'Team 3 has the permission'); eq(r.fallback, false);
     ok(H.state().asks.length === 1 && H.state().asks[0].answered, 'ask logged');
   });
@@ -202,7 +202,7 @@
   /* ---- Tour & walkthroughs ---- */
   add('TOUR', 'HLP-T19', ['Product tour per peran: Next / Skip / Jangan Tampilkan Lagi', 'Product tour per role: Next / Skip / Don\'t Show Again'], function (H, C, X) {
     var c = as(X, PUTU), t = H.tour(c); ok(t.show, 'first time'); ['.sb-nav', '#hd', '.hd-bell', '#hd-me'].forEach(function (s) { ok(t.steps.some(function (x) { return x.sel === s; }), 'selector ' + s); });
-    ok(/Team 1/.test(t.steps.filter(function (x) { return x.k === 'home'; })[0].b[0]), 'role-specific home step');
+    ok(/Receiving & Sorting/.test(t.steps.filter(function (x) { return x.k === 'home'; })[0].b[0]), 'role-specific home step');
     ok(!t.steps.some(function (x) { return x.k === 'plant'; }), 'single-plant user has no plant step'); ok(H.tour(as(X, AJI)).steps.some(function (x) { return x.k === 'plant'; }), 'owner has the plant step');
     yes(H.tourAction(c, 'next', 0)); eq(H.tour(c).step, 1);
     yes(H.tourAction(c, 'skip')); eq(H.tour(c).show, false, 'skipped today'); NOW += 864e5; eq(H.tour(c).show, true, 'offered again another day');

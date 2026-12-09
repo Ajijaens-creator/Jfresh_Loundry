@@ -48,12 +48,12 @@
     var d = E.batches(['dry_q'])[0], w = E.batches(['wash_q'])[0], f = E.batches(['fin_ready'])[0];
     if (d && E.dryers().some(function (m) { return E.machAvail(m) && d.kg <= m.cap; })) return { icon: 'wind', title: esc(d.id) + ' · ' + cname(d.cl), sub: kg(d.kg) + ' · ' + t(L('menunggu dryer', 'waiting for a dryer')), l: L('MULAI KERING', 'START DRYING'), bi: 'play', go: 'PROD-DRY-002', rec: d.id };
     if (w) return { icon: 'droplet', title: esc(w.id) + ' · ' + cname(w.cl), sub: kg(w.kg) + ' · ' + esc(w.mach) + ' · ' + t((E.WASH_PROGS[w.prog] || {}).n), l: L('MULAI CUCI', 'START WASH'), bi: 'play', go: 'PROD-WASH-002', rec: w.id };
-    if (f) return { icon: 'swap', title: esc(f.id) + ' · ' + cname(f.cl), sub: t(L('Siap finalisasi', 'Ready for finalization')), l: L('KIRIM KE TEAM 3', 'SEND TO TEAM 3'), go: 'PROD-HO-002' };
+    if (f) return { icon: 'swap', title: esc(f.id) + ' · ' + cname(f.cl), sub: t(L('Siap finalisasi', 'Ready for finalization')), l: L('KIRIM KE FINISHING', 'SEND TO FINISHING'), go: 'PROD-HO-002' };
     if (d) return { icon: 'wind', title: esc(d.id) + ' · ' + cname(d.cl), sub: t(L('Semua dryer terpakai. Cek perkiraan selesai.', 'All dryers busy. Check the expected finish.')), l: L('LIHAT DRYER', 'VIEW DRYERS'), go: 'PROD-DRY-001' };
     return null;
   }
   V['HOM-T2-001'] = {
-    title: function () { return L('Beranda Team 2', 'Team 2 Home'); },
+    title: function () { return L('Beranda Washing & Drying', 'Washing & Drying Home'); },
     render: function () {
       var h = E.home('t2');
       return hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Washing & Drying', 'Washing & Drying')), shiftLine('t2')) + nextCard(t2Next()) +
@@ -70,7 +70,7 @@
     render: function () {
       var q = E.batches(['wash_q']), run = E.batches(['washing']), hoIn = E.state().ho.filter(function (h) { return h.kind === 't1t2' && h.st === 'waiting'; });
       return A.pageHead(null, t(L('Batch siap dicuci, urut risiko SLA dan prioritas.', 'Batches ready to wash, ordered by SLA risk and priority.'))) +
-        (hoIn.length ? note(t(L(hoIn.length + ' batch dari Team 1 menunggu diterima. ', hoIn.length + ' batch(es) from Team 1 waiting to be accepted. ')) + lnk('PROD-HO-001', null, t(L('Terima handover', 'Accept handover'))), 'inbox', 'info') : '') +
+        (hoIn.length ? note(t(L(hoIn.length + ' batch dari Receiving & Sorting menunggu diterima. ', hoIn.length + ' batch(es) from Receiving & Sorting waiting to be accepted. ')) + lnk('PROD-HO-001', null, t(L('Terima handover', 'Accept handover'))), 'inbox', 'info') : '') +
         card(L('Siap cuci', 'Ready to wash'), qlist(q.map(function (b) { var m = E.machine(b.mach); return qrow(b, href('PROD-WASH-002', b.id), { meta: '<span>' + ic('washer') + '<b>' + esc(b.mach) + '</b>' + (m && !E.machAvail(m) ? ' ' + machC(m) : '') + '</span><span>' + t((E.WASH_PROGS[b.prog] || {}).n) + '</span>' }); }), L('Tidak ada batch siap cuci.', 'No batch ready to wash.')), { icon: 'droplet', count: q.length }) +
         card(L('Sedang dicuci', 'Washing'), qlist(run.map(function (b) { var end = E.runEnd(b), left = Math.round((end - E.now()) / 60000); return qrow(b, href('PROD-WASH-002', b.id), { icon: 'washer', meta: '<span>' + ic('washer') + '<b>' + esc(b.run.mach) + '</b></span><span>' + ic('clock') + t(L('selesai ', 'done ')) + '<b class="num">' + E.hm(end) + '</b></span>', chip: left < 0 ? A.chip('warn', L('Selesai, angkat', 'Done, unload'), 'checkc') : '' }); }), L('Tidak ada mesin cuci berjalan.', 'No washer running.')), { icon: 'washer', count: run.length });
     }
@@ -117,9 +117,9 @@
         card(L('Dryer', 'Dryers'), machStrip(['dryer']), { icon: 'wind' }) +
         card(L('Menunggu dryer', 'Waiting for dryer'), qlist(q.map(function (b) { var c0 = E.CATS[b.cat] || {}; return qrow(b, href('PROD-DRY-002', b.id), { meta: '<span>' + ic('wind') + t(E.DRY_PROGS[c0.dry] ? E.DRY_PROGS[c0.dry].n : E.DRY_METHODS[c0.dry] || '') + '</span>' }); }), L('Tidak ada batch menunggu dryer.', 'No batch waiting for a dryer.')), { icon: 'wind', count: q.length }) +
         card(L('Sedang dikeringkan', 'Drying'), qlist(run.map(function (b) { var end = E.runEnd(b); return qrow(b, href('PROD-DRY-002', b.id), { icon: 'wind', meta: '<span>' + ic('wind') + '<b>' + esc(b.run.mach || T(E.DRY_METHODS[b.run.method])) + '</b></span><span>' + ic('clock') + t(L('selesai ', 'done ')) + '<b class="num">' + E.hm(end) + '</b></span>', chip: end <= E.now() ? A.chip('warn', L('Selesai, angkat', 'Done, unload'), 'checkc') : '' }); }), L('Tidak ada yang sedang dikeringkan.', 'Nothing drying.')), { icon: 'clock', count: run.length }) +
-        (fr.length ? card(L('Siap finalisasi · kirim ke Team 3', 'Ready for finalization · send to Team 3'), qlist(fr.map(function (b) { return qrow(b, null, { right: A.pbtn('prod.ho23', 'primary', L('KIRIM KE TEAM 3', 'SEND TO TEAM 3'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), ''), { icon: 'swap', count: fr.length, link: ['PROD-HO-002', L('Handover', 'Handover')] }) : '');
+        (fr.length ? card(L('Siap finalisasi · kirim ke Finishing', 'Ready for finalization · send to Finishing'), qlist(fr.map(function (b) { return qrow(b, null, { right: A.pbtn('prod.ho23', 'primary', L('KIRIM KE FINISHING', 'SEND TO FINISHING'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), ''), { icon: 'swap', count: fr.length, link: ['PROD-HO-002', L('Handover', 'Handover')] }) : '');
     },
-    act: { send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Team 3. Menunggu TERIMA HANDOVER.', 'Sent to Team 3. Waiting for TERIMA HANDOVER.')); } }
+    act: { send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Finishing. Menunggu TERIMA HANDOVER.', 'Sent to Finishing. Waiting for TERIMA HANDOVER.')); } }
   };
   V['PROD-DRY-002'] = {
     title: function (rec) { return rec ? L('Kering ' + rec, 'Dry ' + rec) : null; },
@@ -143,7 +143,7 @@
           fld(L('Hasil', 'Result'), choice('cond', [['ok', L('Kering sempurna', 'Fully dry')], ['damp', L('Sedikit lembap, lanjut', 'Slightly damp, continue')]], 'ok'), { wide: true }) + whoPick('t2', L('Diselesaikan oleh', 'Finished by')) +
           abar(xl('primary', L('SELESAI KERING', 'DRY DONE'), 'checkc', { act: 'finish' }), xl('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { act: 'issue' }));
       }
-      if (b.stage === 'fin_ready') return bHero(b, { mach: false }) + steps + A.stateCard('success', L('Kering. Siap finalisasi oleh Team 3.', 'Dry. Ready for finalization by Team 3.'), null, L('Siap finalisasi', 'Ready for finalization')) + (can('prod.ho23') ? abar(xl('primary', L('KIRIM KE TEAM 3', 'SEND TO TEAM 3'), 'swap', { act: 'send' })) : '');
+      if (b.stage === 'fin_ready') return bHero(b, { mach: false }) + steps + A.stateCard('success', L('Kering. Siap finalisasi oleh Finishing.', 'Dry. Ready for finalization by Finishing.'), null, L('Siap finalisasi', 'Ready for finalization')) + (can('prod.ho23') ? abar(xl('primary', L('KIRIM KE FINISHING', 'SEND TO FINISHING'), 'swap', { act: 'send' })) : '');
       return bHero(b, { mach: false }) + steps + A.stateCard('success', L('Status sekarang: ' + T(E.STAGE[b.stage][0]) + '.', 'Current status: ' + E.STAGE[b.stage][0][1] + '.'), A.backBtn('ghost'));
     },
     after: function (c) {
@@ -154,8 +154,8 @@
     },
     act: {
       start: function () { var v = vals(document.getElementById('view')), r = E.startDry(cx(), A.S.rec, { method: v.method, mach: v.mach, prog: v.prog, temp: num(v.temp), dur: num(v.dur), note: v.note, op: v.op }); if (!r.ok) return fail(r); after(L('Pengeringan dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Drying started. Expected finish ' + r.end.slice(11) + '.')); },
-      finish: function () { var v = vals(document.getElementById('view')), r = E.finishDry(cx(), A.S.rec, { cond: v.cond, op: v.op }); if (!r.ok) return fail(r); after(L('Kering. Kirim ke Team 3 untuk finalisasi.', 'Dry. Send it to Team 3 for finalization.')); },
-      send: function () { var r = E.send(cx(), A.S.rec, { op: vals(document.getElementById('view')).op }); if (!r.ok) return fail(r); go('PROD-DRY-001'); setTimeout(function () { A.toast(L('Dikirim ke Team 3.', 'Sent to Team 3.')); }, 300); },
+      finish: function () { var v = vals(document.getElementById('view')), r = E.finishDry(cx(), A.S.rec, { cond: v.cond, op: v.op }); if (!r.ok) return fail(r); after(L('Kering. Kirim ke Finishing untuk finalisasi.', 'Dry. Send it to Finishing for finalization.')); },
+      send: function () { var r = E.send(cx(), A.S.rec, { op: vals(document.getElementById('view')).op }); if (!r.ok) return fail(r); go('PROD-DRY-001'); setTimeout(function () { A.toast(L('Dikirim ke Finishing.', 'Sent to Finishing.')); }, 300); },
       issue: function () { var b = E.batch(A.S.rec); issueDlg({ stage: 'dry', batch: b.id, run: !!b.run, mach: b.run ? b.run.mach : null }); },
       resume: RESUME
     }
@@ -176,7 +176,7 @@
     return null;
   }
   V['HOM-T3-001'] = {
-    title: function () { return L('Beranda Team 3', 'Team 3 Home'); },
+    title: function () { return L('Beranda Finishing, QC & Packing', 'Finishing, QC & Packing Home'); },
     render: function () {
       var h = E.home('t3');
       return hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Finishing, QC & Packing', 'Finishing, QC & Packing')), shiftLine('t3')) + nextCard(t3Next()) +
@@ -192,7 +192,7 @@
     render: function () {
       var q = E.batches(['fin_q']), run = E.batches(['finishing']), hoIn = E.state().ho.filter(function (h) { return h.kind === 't2t3' && h.st === 'waiting'; });
       return A.pageHead(null, t(L('Batch menunggu setrika, press, lipat atau gantung.', 'Batches waiting for ironing, pressing, folding or hanging.'))) +
-        (hoIn.length ? note(t(L(hoIn.length + ' batch dari Team 2 menunggu diterima. ', hoIn.length + ' batch(es) from Team 2 waiting to be accepted. ')) + lnk('PROD-HO-002', null, t(L('Terima handover', 'Accept handover'))), 'inbox', 'info') : '') +
+        (hoIn.length ? note(t(L(hoIn.length + ' batch dari Washing & Drying menunggu diterima. ', hoIn.length + ' batch(es) from Washing & Drying waiting to be accepted. ')) + lnk('PROD-HO-002', null, t(L('Terima handover', 'Accept handover'))), 'inbox', 'info') : '') +
         card(L('Menunggu finishing', 'Waiting for finishing'), qlist(q.map(function (b) { return qrow(b, href('PROD-FIN-002', b.id), { meta: '<span>' + ic('iron') + t(E.FIN_METHODS[(E.CATS[b.cat] || {}).fin] || '') + '</span>' }); }), L('Tidak ada batch menunggu finishing.', 'No batch waiting for finishing.')), { icon: 'iron', count: q.length }) +
         card(L('Sedang finishing', 'Finishing'), qlist(run.map(function (b) { return qrow(b, href('PROD-FIN-002', b.id), { meta: '<span>' + ic('iron') + '<b>' + esc(b.run.mach) + '</b></span><span><b class="num">' + (b.finDone || 0) + '/' + b.pcs + '</b> pcs</span>' }); }), L('Tidak ada yang sedang finishing.', 'Nothing in finishing.')), { icon: 'clock', count: run.length });
     }
