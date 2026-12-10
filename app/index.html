@@ -87,7 +87,7 @@
 <script src="../assets/js/jfos-pos.js"></script>
 <script>if (window.JFPOS) JFPOS.install(JFOS, JFACCESS);</script>
 <script src="../assets/js/jfos-prodws.js"></script>
-<script>if (window.JFPRODWS) JFPRODWS.install(JFOS, JFACCESS, window.JFPROD, window.JFLOG);</script>
+<script>if (window.JFPRODWS) { JFPRODWS.install(JFOS, JFACCESS, window.JFPROD, window.JFLOG); JFPRODWS.useDelivery(window.JFDLV); }</script>
 <script src="../assets/js/jfos-org.js"></script>
 <script>if (window.JFORG) JFORG.install(JFOS, JFACCESS);</script>
 <script src="../assets/js/jfos-storage.js"></script>
