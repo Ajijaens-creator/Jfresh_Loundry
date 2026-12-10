@@ -291,7 +291,7 @@
     b.innerHTML = ic('help') + '<span class="hp12-hb-t">' + t(L('Bantuan', 'Help')) + '</span>';
     b.addEventListener('click', function (e) { e.stopPropagation(); if (PN.open) closePanel(); else openPanel('here'); });
     var bell = hd.querySelector('.hd-bell');
-    if (bell) hd.insertBefore(b, bell); else hd.appendChild(b);
+    if (bell) bell.parentNode.insertBefore(b, bell); else (hd.querySelector('.hd-row') || hd).appendChild(b);   // JF-FIX-ARCH-005: header row wrapper
   }
   /* §53 button help: a tooltip (title) on screen buttons the help engine knows. */
   var BH = {};

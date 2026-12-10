@@ -260,6 +260,55 @@
     return { ok: true, context: to };
   };
 
+  /* ---------- Separate Brand and Outlet switchers (JF-FIX-ARCH-005 v1.1 §03–§04) ----------
+     Brand Switcher: Head Office (own context, never a brand) + the authorized brands.
+     Outlet Switcher: only the authorized outlets of the ACTIVE brand; not used in the
+     Head Office context. Both go through setContext(), so scope checks and audit apply. */
+  M.brandChoices = function (emp) {
+    var o = M.contextOptions(emp), out = [];
+    if (o.ho) out.push({ key: 'HO', type: 'ho', id: o.ho.id, label: M.HO_LABEL });
+    var ids = o.type === 'ho' ? o.brands.map(function (b) { return b.id; }) : uniq(o.outlets.map(function (x) { return x.brand; }));
+    ids.forEach(function (id) { out.push({ key: id, type: 'brand', id: id, label: M.contextLabel({ type: 'brand', id: id }) }); });
+    return out;
+  };
+  // Outlets of the active brand within scope. HO employees also get "Semua Outlet" (brand-level context).
+  M.outletChoices = function (ctx) {
+    var a = M.activeContext(ctx); if (!a || !a.type || a.type === 'ho') return [];
+    var o = a.options, s = S(), out = [];
+    if (o.type === 'ho') out.push({ key: '*', type: 'brand', id: a.brand, label: L('Semua Outlet', 'All Outlets') });
+    o.outlets.filter(function (x) { return x.brand === a.brand; }).forEach(function (x) {
+      var r = by(s.outlets, 'id', x.id); out.push({ key: x.id, type: 'outlet', id: x.id, label: L('Outlet ' + r.n, 'Outlet ' + r.n) });
+    });
+    return out;
+  };
+  M.brandLabel = function (a) { return !a || !a.type ? M.contextLabel(null) : a.type === 'ho' ? M.HO_LABEL : M.contextLabel({ type: 'brand', id: a.brand }); };
+  M.outletLabel2 = function (a) {
+    if (!a || a.type !== 'outlet') return L('Semua Outlet', 'All Outlets');
+    var o = by(S().outlets, 'id', a.outlet); return o ? L('Outlet ' + o.n, 'Outlet ' + o.n) : L('—', '—');
+  };
+  // Brand change: the outlet list is rebuilt and an outlet of the previous brand is never kept.
+  M.selectBrand = function (ctx, key) {
+    var emp = empOf(ctx); if (!ctx || !emp) return deny();
+    var ch = by(M.brandChoices(emp), 'key', key);
+    if (!ch) return M.setContext(ctx, key === 'HO' ? { type: 'ho' } : { type: 'brand', id: key });   // refused + audited there
+    if (ch.type === 'ho') return M.setContext(ctx, { type: 'ho', id: ch.id });
+    var o = M.contextOptions(emp);
+    if (o.type === 'ho') return M.setContext(ctx, { type: 'brand', id: ch.id });
+    // Outlet employee: a brand is reached through one of its authorized outlets (primary first).
+    var mine = o.outlets.filter(function (x) { return x.brand === ch.id; });
+    var pick = mine.filter(function (x) { return o.primary && x.id === o.primary.id; })[0] || mine[0];
+    return M.setContext(ctx, { type: 'outlet', id: pick.id });
+  };
+  M.selectOutlet = function (ctx, key) {
+    var a = M.activeContext(ctx); if (!a) return deny();
+    var ch = by(M.outletChoices(ctx), 'key', key);
+    if (!ch) {
+      if (!M.contextAllowed(empOf(ctx), { type: 'outlet', id: key })) return M.setContext(ctx, { type: 'outlet', id: key });   // outside scope: refused + audited
+      return { ok: false, code: 'brand', msg: L('Outlet ini bukan bagian dari brand aktif. Ganti brand dulu.', 'This outlet is not part of the active brand. Switch brand first.') };
+    }
+    return M.setContext(ctx, { type: ch.type, id: ch.id });
+  };
+
   /* ---------- Head Office (one only) ---------- */
   M.saveHeadOffice = function (ctx, f, reason) {
     if (!M.canManage(ctx)) return deny();
