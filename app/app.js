@@ -253,17 +253,37 @@
     p.style.left = Math.round(Math.max(12, Math.min(r.right - w, vw - w - 12))) + 'px';
     var f = p.querySelector('a,button'); if (f) f.focus({ preventScroll: true });
   }
+  /* JF-FIX-ARCH-005 Organization Switcher: the header shows the organization context from the
+     Organization Master (Head Office, "J Fresh Laundry — 1", …), not the plant name. Options are
+     only the employee's authorized scope (JFORG.contextOptions). The operational plant choice that
+     already existed stays in the same popover as its own section; plant IDs and data scope are unchanged. */
+  function orgCtx() { var O = window.JFORG, ctx = AX.ctx; return O && ctx && !ctx.client && O.activeContext ? O.activeContext(ctx) : null; }
   function plantPop() {
-    var ctx = AX.ctx; if (!ctx || ctx.client || ctx.plants.length < 2) return '';
-    return '<div class="pop" id="pop-plant" role="menu" hidden><div class="pop-cap">' + t(L('Pilih plant', 'Choose plant')) + '</div>' + ctx.plants.map(function (pid) {
-      return '<button type="button" class="pop-a' + (pid === ctx.plant ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + (pid === ctx.plant) + '" data-act="plant" data-val="' + esc(pid) + '">' + ic(pid === X.ALL ? 'layers' : 'building') + '<span>' + t(X.plantName(pid)) + '</span></button>';
-    }).join('') + '</div>';
+    var ctx = AX.ctx; if (!ctx || ctx.client) return '';
+    var oc = orgCtx(), o = oc ? oc.options : null, h = '';
+    function item(sel, icon, label, on) {
+      return '<button type="button" class="pop-a' + (on ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + on + '" data-act="orgctx" data-type="' + esc(sel.type) + '" data-val="' + esc(sel.id) + '">' + ic(icon) + '<span>' + t(label) + '</span></button>';
+    }
+    function on(x) { return !!(oc && oc.type === x.type && (x.type === 'ho' || oc.id === x.id)); }
+    if (o && o.count > 1) {
+      if (o.ho) h += '<div class="pop-cap">' + t(L('Head Office', 'Head Office')) + '</div>' + item(o.ho, 'building', o.ho.label, on(o.ho));
+      if (o.brands.length) h += '<div class="pop-cap">' + t(L('Brand', 'Brand')) + '</div>' + o.brands.map(function (b) { return item(b, 'layers', b.label, on(b)); }).join('');
+      if (o.outlets.length) h += '<div class="pop-cap">' + t(L('Outlet', 'Outlet')) + '</div>' + o.outlets.map(function (x) { return item(x, 'pin', x.label, on(x)); }).join('');
+    }
+    if (ctx.plants.length > 1) {
+      h += (h ? '<div class="pop-sep"></div>' : '') + '<div class="pop-cap">' + t(L('Plant operasional', 'Operational plant')) + '</div>' + ctx.plants.map(function (pid) {
+        return '<button type="button" class="pop-a' + (pid === ctx.plant ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + (pid === ctx.plant) + '" data-act="plant" data-val="' + esc(pid) + '">' + ic(pid === X.ALL ? 'layers' : 'building') + '<span>' + t(X.plantName(pid)) + '</span></button>';
+      }).join('');
+    }
+    return h ? '<div class="pop" id="pop-plant" role="menu" hidden>' + h + '</div>' : '';
   }
   function plantBtn() {
     var ctx = AX.ctx; if (!ctx || ctx.client) return '';
-    var label = t(X.plantName(ctx.plant));
-    if (ctx.plants.length < 2) return '<span class="hd-plant is-static hide-m">' + ic('building') + '<span>' + label + '</span></span>';
-    return '<button type="button" class="hd-plant hide-m" id="hd-plant" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Plant aktif', 'Active plant')) + ': ' + label + '">' + ic('building') + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
+    var oc = orgCtx(), label = oc ? t(oc.label) : t(X.plantName(ctx.plant));
+    var many = (oc && oc.options.count > 1) || ctx.plants.length > 1;
+    var cls = oc && !oc.placed ? ' is-unset' : '';
+    if (!many) return '<span class="hd-plant hd-org is-static hide-m' + cls + '" id="hd-org-static" title="' + esc(t(L('Konteks organisasi', 'Organization context'))) + '">' + ic('building') + '<span>' + label + '</span></span>';
+    return '<button type="button" class="hd-plant hd-org hide-m' + cls + '" id="hd-plant" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Konteks organisasi', 'Organization context')) + ': ' + label + '">' + ic('building') + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
   }
   // JF-IMP-ATT-001 Global Attendance: one shared Clock In / Clock Out entry in the header of every portal (not a menu).
   function attBtn() {
@@ -285,7 +305,7 @@
   }
   function mePop() {
     var r = R();
-    return '<div class="pop" id="pop-me" role="menu" hidden><div class="pop-h"><span class="av">' + esc(r.person.charAt(0)) + '</span><span><b>' + esc(AX.ctx ? AX.ctx.fullName : r.person) + '</b><small>' + t(r.title) + ' · ' + esc(r.site) + '</small></span></div>' +
+    return '<div class="pop" id="pop-me" role="menu" hidden><div class="pop-h"><span class="av">' + esc(r.person.charAt(0)) + '</span><span><b>' + esc(AX.ctx ? AX.ctx.fullName : r.person) + '</b><small>' + t(r.title) + ' · ' + esc(orgCtx() ? t(orgCtx().label) : r.site) + '</small></span></div>' +
       meItems(false) + '<div class="pop-row"><span>' + t(L('Bahasa', 'Language')) + '</span>' + langSw() + '</div><div class="pop-sep"></div>' +
       '<button type="button" class="pop-a danger" data-act="logout" role="menuitem">' + ic('logout') + '<span>' + t(L('Keluar', 'Sign Out')) + '</span></button></div>';
   }
@@ -670,6 +690,7 @@
       if (a === 'logout') { logout(); return; }
       if (a === 'switch-account') { X.logout('switch'); location.replace('login.html#/'); return; }
       if (a === 'extend') { X.extend(); AX.lastTouch = X.now(); hideWarn(); toast(L('Sesi diperpanjang.', 'Session extended.')); return; }
+      if (a === 'orgctx') { closePops(); var O = window.JFORG; if (!O) return; var r0 = O.setContext(AX.ctx, { type: el.getAttribute('data-type'), id: el.getAttribute('data-val') }); if (!r0.ok) { toast(r0.msg || L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; } if (r0.same) return; rerender(); setTimeout(function () { toast(L('Konteks aktif: ' + r0.context.label[0], 'Active context: ' + r0.context.label[1])); }, 250); return; }
       if (a === 'plant') { var pid = el.getAttribute('data-val'); closePops(); if (pid === AX.ctx.plant) return; var res = X.switchPlant(pid); if (res.ok) { AX.ctx = res.ctx; buildR(res.ctx); rerender(); setTimeout(function () { toast(L('Plant aktif: ' + X.plantName(pid)[0], 'Active plant: ' + X.plantName(pid)[1])); }, 250); } else toast(L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; }
       if (a === 'retry') { var q2 = Object.assign({}, S.q); delete q2.state; location.hash = href(S.screen, S.rec, q2); return; }
       if (a === 'export') { audit('SYS.CHANGE', T(C.screen(S.screen).n), null, 'Export'); toast(L('File export disiapkan (CSV).', 'Export file prepared (CSV).')); return; }
