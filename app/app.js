@@ -285,6 +285,26 @@
     if (!many) return '<span class="hd-plant hd-org is-static hide-m' + cls + '" id="hd-org-static" title="' + esc(t(L('Konteks organisasi', 'Organization context'))) + '">' + ic('building') + '<span>' + label + '</span></span>';
     return '<button type="button" class="hd-plant hd-org hide-m' + cls + '" id="hd-plant" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Konteks organisasi', 'Organization context')) + ': ' + label + '">' + ic('building') + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
   }
+  /* JF-IMP-ARCH-002 Universal Portal Access: the Portal Switcher always lists the four portals.
+     Opening a portal never grants a module: its menu still comes from roles and permissions
+     (jfos-portals.js). It sits beside the Organization Switcher (brand / outlet) above. */
+  function upa() { var P = window.JFPORTAL; return P && P.switchPortal && AX.ctx && AX.ctx.portal && !X.isCloud() ? P : null; }
+  function portalBtn() {
+    var P = upa(); if (!P) return '';
+    var p = P.portal(AX.ctx.portal), label = t(p.n);
+    return '<button type="button" class="hd-plant hd-portal" id="hd-portal" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Portal', 'Portal')) + ': ' + label + '" title="' + t(L('Ganti portal', 'Switch portal')) + '">' + ic(p.icon) + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
+  }
+  function portalPop() {
+    var P = upa(); if (!P) return '';
+    var ov = P.overview(AX.ctx), cur0 = ov.filter(function (x) { return x.on; })[0];
+    var h = '<div class="pop-cap">' + t(L('Portal', 'Portal')) + '</div>' + ov.map(function (x) {
+      var sub = x.own.length ? x.own.map(function (k) { return T(X.ROLES[k].n); }).join(', ') : x.mods ? (S.lang === 'en' ? x.mods + ' authorized module' + (x.mods > 1 ? 's' : '') : x.mods + ' modul berizin') : T(L('Belum ada modul berizin', 'No authorized modules'));
+      return '<button type="button" class="pop-a pop-portal' + (x.on ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + x.on + '" data-act="portal" data-val="' + esc(x.k) + '">' + ic(x.icon) +
+        '<span class="pp-t"><b>' + t(x.n) + (x.def ? ' <small class="pp-def">' + t(L('Default', 'Default')) + '</small>' : '') + '</b><small>' + esc(sub) + '</small></span></button>';
+    }).join('');
+    if (cur0 && !cur0.def) h += '<div class="pop-sep"></div><button type="button" class="pop-a" data-act="portal-def" data-val="' + esc(cur0.k) + '">' + ic('star') + '<span>' + t(L('Jadikan portal default saya', 'Make this my default portal')) + '</span></button>';
+    return '<div class="pop" id="pop-portal" role="menu" hidden>' + h + '</div>';
+  }
   // JF-IMP-ATT-001 Global Attendance: one shared Clock In / Clock Out entry in the header of every portal (not a menu).
   function attBtn() {
     var J = window.JFATT, ctx = AX.ctx; if (!J || !ctx || !J.eligible(ctx)) return '';
@@ -404,7 +424,7 @@
       '<div class="os g-' + r.group + (S.sbCollapsed ? ' sb-c' : '') + (S.sbOpen ? ' sb-o' : '') + '" id="os">' + side + '<div class="sb-scrim" id="sb-scrim"></div>' +
       '<div class="os-main"><header class="hd" id="hd"></header><div id="banner"></div><main class="view" id="view" tabindex="-1"></main></div>' + bottom + sheet + '</div>' +
       '<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>' +
-      mePop() + plantPop() + '<div class="sx" id="sx" hidden></div>';
+      mePop() + portalPop() + plantPop() + '<div class="sx" id="sx" hidden></div>';
     bindShell();
   }
   function langSw() { return '<div class="lsw" role="group" aria-label="Bahasa / Language"><button type="button" data-lang="id" aria-pressed="' + (S.lang === 'id') + '">ID</button><button type="button" data-lang="en" aria-pressed="' + (S.lang === 'en') + '">EN</button></div>'; }
@@ -422,7 +442,7 @@
       (par && !root ? '<a class="ib hd-back" href="' + href(par) + '" aria-label="' + t(L('Kembali', 'Back')) + '">' + ic('arrowl') + '</a>' : '<img class="hd-logo hide-d hide-t" src="../assets/brand/jfresh-logo.png" alt="J\'Fresh Laundry" width="605" height="373">') +
       '<div class="hd-t">' + (crumbs ? '<div class="hide-m">' + crumbs + '</div>' : '') + '<div class="hd-title">' + t(cur().title || s.n) + '</div></div>' +
       '<span class="hd-sp"></span>' + search + apr +
-      attBtn() + plantBtn() +
+      attBtn() + portalBtn() + plantBtn() +
       (can4('NOTIF-001') ? '<a class="ib hd-bell" href="' + href('NOTIF-001') + '" aria-label="' + t(L('Notifikasi', 'Notifications')) + (unread() ? ' · ' + unread() + ' ' + t(L('belum dibaca', 'unread')) : '') + '"' + (S.screen === 'NOTIF-001' ? ' aria-current="page"' : '') + '>' + ic('bell') + (unread() ? '<b class="nb nbc">' + (unread() > 9 ? '9+' : unread()) + '</b>' : '') + '</a>' : '') +
       '<span class="hide-m hide-t">' + langSw() + '</span>' +
       '<button type="button" class="hd-meb" id="hd-me" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Menu profil', 'Profile menu')) + '"><span class="av">' + esc(r.person.charAt(0)) + '</span><span class="hide-m hide-t"><b>' + esc(r.person) + '</b><small>' + t(r.title) + '</small></span>' + ic('chevd', 'hide-m') + '</button>';
@@ -665,6 +685,7 @@
     if ((el = e.target.closest('[data-reveal]')) && window.JFDS) { window.JFDS.reveal(el); return; }
     if ((el = e.target.closest('#hd-me'))) { openPop('pop-me', el); return; }
     if ((el = e.target.closest('#hd-plant'))) { openPop('pop-plant', el); return; }
+    if ((el = e.target.closest('#hd-portal'))) { openPop('pop-portal', el); return; }
     if (!e.target.closest('.pop')) closePops();
     if ((el = e.target.closest('[data-sheet]'))) { e.preventDefault(); var sh = document.getElementById('sheet'); if (sh) sh.hidden = el.getAttribute('data-sheet') !== '1'; return; }
     if ((el = e.target.closest('#sb-toggle'))) {
@@ -690,6 +711,8 @@
       if (a === 'logout') { logout(); return; }
       if (a === 'switch-account') { X.logout('switch'); location.replace('login.html#/'); return; }
       if (a === 'extend') { X.extend(); AX.lastTouch = X.now(); hideWarn(); toast(L('Sesi diperpanjang.', 'Session extended.')); return; }
+      if (a === 'portal') { closePops(); var PP = window.JFPORTAL, k = el.getAttribute('data-val'); if (!PP || k === AX.ctx.portal) return; var rp = PP.switchPortal(k); if (!rp.ok) { toast(L('Portal belum bisa dibuka.', 'The portal could not be opened.'), 'crit'); return; } sessionSwitch(rp, L('Portal aktif: ' + PP.portal(k).n[0], 'Active portal: ' + PP.portal(k).n[1])); return; }
+      if (a === 'portal-def') { closePops(); var PD = window.JFPORTAL, kd = el.getAttribute('data-val'); var rd = PD && PD.setDefault(AX.ctx, kd); if (!rd || !rd.ok) { toast(L('Portal default belum tersimpan.', 'The default portal was not saved.'), 'crit'); return; } rerender(); setTimeout(function () { toast(L('Portal default: ' + PD.portal(kd).n[0], 'Default portal: ' + PD.portal(kd).n[1])); }, 250); return; }
       if (a === 'orgctx') { closePops(); var O = window.JFORG; if (!O) return; var r0 = O.setContext(AX.ctx, { type: el.getAttribute('data-type'), id: el.getAttribute('data-val') }); if (!r0.ok) { toast(r0.msg || L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; } if (r0.same) return; rerender(); setTimeout(function () { toast(L('Konteks aktif: ' + r0.context.label[0], 'Active context: ' + r0.context.label[1])); }, 250); return; }
       if (a === 'plant') { var pid = el.getAttribute('data-val'); closePops(); if (pid === AX.ctx.plant) return; var res = X.switchPlant(pid); if (res.ok) { AX.ctx = res.ctx; buildR(res.ctx); rerender(); setTimeout(function () { toast(L('Plant aktif: ' + X.plantName(pid)[0], 'Active plant: ' + X.plantName(pid)[1])); }, 250); } else toast(L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; }
       if (a === 'retry') { var q2 = Object.assign({}, S.q); delete q2.state; location.hash = href(S.screen, S.rec, q2); return; }
