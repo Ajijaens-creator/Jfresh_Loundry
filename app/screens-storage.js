@@ -45,7 +45,7 @@
     var s = G.summary(cx()), iss = G.issues(cx(), { open: true }), due = G.reminders(cx()).filter(function (o) { return o.state === 'overdue' || o.state === 'today'; });
     var over = G.racks(cx(), { active: true }).filter(function (r) { return G.occupancy(r.id).over; });
     var att = iss.map(function (i) { return '<li>' + A.chip('warn', L('Stored Package QC Issue', 'Stored Package QC Issue'), 'alert') + ' <b class="mono6">' + esc(i.pkg) + '</b> <small>' + esc(i.note) + '</small>' + (can('stg.qc') ? ' ' + btn('primary', L('Return to QC', 'Return to QC'), 'refresh', 'stg-qc-ok', i.id) + btn('ghost', L('Tolak', 'Reject'), 'x', 'stg-qc-no', i.id) : '') + '</li>'; })
-      .concat(due.map(function (o) { return '<li>' + A.chip(o.state === 'overdue' ? 'crit' : 'warn', o.state === 'overdue' ? L('Jadwal lewat', 'Schedule passed') : L('Jadwal hari ini', 'Due today'), 'bell') + ' <b class="mono6">' + esc(o.ord) + '</b> <small>' + esc(o.clN) + ' · ' + esc(o.sched) + ' · ' + t(L('rak', 'rack')) + ' ' + esc(code(o.rack)) + '</small></li>'; }))
+      .concat(due.map(function (o) { return '<li>' + A.chip(o.state === 'overdue' ? 'crit' : 'warn', o.state === 'overdue' ? L('Jadwal lewat', 'Schedule passed') : L('Jadwal hari ini', 'Due today'), 'bell') + ' <b>' + esc(o.clN) + '</b> <small>' + t(L('Nota ', 'Nota ')) + '<span class="mono6">' + esc(o.ord) + '</span> · ' + esc(o.sched) + ' · ' + t(L('rak', 'rack')) + ' ' + esc(code(o.rack)) + '</small></li>'; }))
       .concat(over.map(function (r) { var o = G.occupancy(r.id); return '<li>' + A.chip('warn', L('Rak melewati kapasitas contoh', 'Rack over example capacity'), 'alert') + ' <b class="mono6">' + esc(r.code) + '</b> <small>' + o.pkgs + '/' + r.cap + '</small></li>'; }));
     return card(L('Ringkasan', 'Summary'), P.bigCount([
         { k: L('Menunggu Put Away', 'Waiting Put Away'), v: s.waiting, icon: 'package', go: 'STG-001', qs: { tab: 'put' }, tone: s.waiting ? 'warn' : '' },
@@ -59,6 +59,11 @@
       card(L('Perlu perhatian', 'Attention'), att.length ? '<ul class="stg-att">' + att.join('') + '</ul>' : A.empty(L('Tidak ada yang perlu perhatian.', 'Nothing needs attention.')), { icon: 'alert', count: att.length });
   }
 
+  /* JF-FIX-PROD-002: customer first, order (Nota) second; property only when it tells locations apart. */
+  function oHead(ord, cl, clN, propN, small) {
+    var pn = propN && P && P.propNeededN ? (P.propNeededN(cl, propN) ? propN : '') : (propN || '');
+    return '<div><b class="stg-oc">' + esc(clN) + '</b><small class="sub5"><span class="wc8-r"><span>' + t(L('Nota', 'Nota')) + '</span> <b class="mono6">' + esc(ord) + '</b></span>' + (pn ? ' · ' + esc(pn) : '') + (small ? ' · ' + String(small).replace(/^ · /, '') : '') + '</small></div>';
+  }
   /* ---------- Stored Orders (search: customer, order, nota/order, package ID, QR, barcode, rack) ---------- */
   function search() {
     return '<form class="stg-s" data-stg-search><label><span class="sr">' + t(L('Cari', 'Search')) + '</span>' + ic('scan') +
@@ -70,7 +75,7 @@
     var keys = Object.keys(orders);
     var body = keys.length ? keys.map(function (k) {
       var ps = orders[k], p0 = ps[0], stored = ps.filter(function (p) { return p.st === 'stored'; }), rk = G.orderRack(k);
-      return '<section class="stg-o"><header><div><b class="mono6">' + esc(k) + '</b> · ' + esc(p0.clN) + '<small class="sub5">' + esc(p0.propN) + ' · ' + t(L('Jadwal', 'Schedule')) + ' ' + esc(p0.sched || '—') + '</small></div>' +
+      return '<section class="stg-o"><header>' + oHead(k, p0.cl, p0.clN, p0.propN, t(L('Jadwal', 'Schedule')) + ' ' + esc(p0.sched || '—')) +
         '<div>' + (rk ? t(L('Rak', 'Rack')) + ' ' + rackChip(rk) : '') + ' <small>' + stored.length + '/' + ps.length + ' ' + t(L('paket di rak', 'packages on rack')) + '</small></div></header>' +
         A.list(ps, [
           { h: L('Package ID', 'Package ID'), v: function (p) { return '<b class="mono6">' + esc(p.id) + '</b>'; } },
@@ -90,7 +95,7 @@
     var keys = Object.keys(g);
     return card(L('Menunggu Put Away', 'Waiting Put Away'), keys.length ? keys.map(function (k) {
       var ps = g[k], rk = G.orderRack(k);
-      return '<section class="stg-o"><header><div><b class="mono6">' + esc(k) + '</b> · ' + esc(ps[0].clN) + '<small class="sub5">' + ps.length + ' ' + t(L('paket lulus QC & Packing', 'packages passed QC & packing')) + ' · ' + ps.reduce(function (a, p) { return a + p.qty; }, 0) + ' pcs</small></div>' +
+      return '<section class="stg-o"><header>' + oHead(k, ps[0].cl, ps[0].clN, ps[0].propN, ps.length + ' ' + t(L('paket lulus QC & Packing', 'packages passed QC & packing')) + ' · ' + ps.reduce(function (a, p) { return a + p.qty; }, 0) + ' pcs') +
         '<div>' + (rk ? t(L('Wajib rak', 'Must use rack')) + ' ' + rackChip(rk) + ' ' : '') + (can('stg.move') ? btn('primary', L('Put Away', 'Put Away'), 'package', 'stg-put', k) : '') + '</div></header></section>';
     }).join('') : A.empty(L('Tidak ada paket menunggu Put Away. Paket muncul di sini setelah QC lulus dan Packing disimpan.', 'No package waits for put away. Packages appear here after QC passes and packing is saved.')), { icon: 'package', count: w.length }) +
       note(t(L('Alur: pilih/scan paket → validasi QC dan Packing → pilih rak → konfirmasi. Partial Storage boleh, tetapi semua paket aktif satu order harus di satu rak (Single Rack Rule, BR-88).', 'Flow: pick/scan packages → validate QC and packing → choose a rack → confirm. Partial storage is allowed, but all active packages of one order stay on one rack (Single Rack Rule, BR-88).')), 'help');
@@ -113,7 +118,7 @@
   function orderCards(filter, action, label, icon, empty, info) {
     var os = G.orders(cx()).filter(filter);
     return card(label, os.length ? os.map(function (o) {
-      return '<section class="stg-o"><header><div><b class="mono6">' + esc(o.ord) + '</b> · ' + esc(o.clN) + '<small class="sub5">' + (o.stored ? o.stored + ' ' + t(L('di rak', 'on rack')) + ' ' + esc(code(o.rack)) : '') + (o.retrieved ? (o.stored ? ' · ' : '') + o.retrieved + ' ' + t(L('sudah diambil', 'retrieved')) : '') + ' · ' + t(L('Jadwal', 'Schedule')) + ' ' + esc(o.sched || '—') + '</small></div>' +
+      return '<section class="stg-o"><header>' + oHead(o.ord, o.cl, o.clN, o.propN, (o.stored ? o.stored + ' ' + t(L('di rak', 'on rack')) + ' ' + esc(code(o.rack)) : '') + (o.retrieved ? (o.stored ? ' · ' : '') + o.retrieved + ' ' + t(L('sudah diambil', 'retrieved')) : '') + ' · ' + t(L('Jadwal', 'Schedule')) + ' ' + esc(o.sched || '—')) +
         '<div>' + (can('stg.move') ? btn('primary', label, icon, action, o.ord) : '') + '</div></header></section>';
     }).join('') : A.empty(empty), { icon: icon, count: os.length }) + note(t(info), 'help');
   }

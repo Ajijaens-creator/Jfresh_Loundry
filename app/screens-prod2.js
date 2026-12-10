@@ -15,12 +15,14 @@
   function bHero(b, o) {
     o = o || {};
     var r = E.rcv(b.rcvs[0]), sp = r && T(r.special);
-    return hero({ id: b.id, icon: (E.CATS[b.cat] || {}).icon, title: cname(b.cl), sub: pname(b.prop) + (b.mixed ? ' · ' + t(L('campuran klien', 'mixed clients')) : ''),
+    var mix = b.mixed ? P.mixOf(b) : null;
+    return hero({ id: b.id, ids: P.refC(L('Batch', 'Batch'), b.id) + P.notaC(b), icon: (E.CATS[b.cat] || {}).icon, title: mix ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(b.cl),
+      sub: mix ? mix.length + ' ' + t(L('pelanggan', 'customers')) + ': ' + mix.map(function (m) { return cname(m.cl); }).join(', ') : P.propLine(b.cl, b.prop),
       chips: stgC(b) + priC(b.pri) + (b.parent ? A.chip('appr', L('Rework dari ', 'Rework of ') + b.parent, 'refresh') : '') + slaC(b, true),
       facts: [[L('Kategori', 'Category'), catC(b.cat)], [L('Berat', 'Weight'), kg(b.kg), 'num'], [L('Jumlah', 'Quantity'), pcs(b.finQty != null && b.stage !== 'finishing' ? b.finQty : b.pcs), 'num'],
         o.mach !== false ? [L('Mesin · program', 'Machine · program'), esc(b.mach || '—') + ' · ' + t((E.WASH_PROGS[b.prog] || {}).n)] : null, b.sla ? [L('Batas SLA', 'SLA deadline'), hm(b.sla) + (b.sla.slice(0, 10) !== E.TODAY ? ' · ' + G.dts(b.sla) : ''), 'num'] : null,
         b.dlv ? [L('Delivery', 'Delivery'), '<span class="mono6">' + esc(b.dlv) + '</span>'] : null].concat(o.facts || []),
-      extra: (b.flags && b.flags.length ? '<div class="hr8-x">' + flagsC(b.flags) + '</div>' : '') + (sp ? note(esc(sp), 'info', 'warn') : '') + (b.hold ? note(t(L('Ditahan supervisor: ', 'On hold by the supervisor: ')) + esc(b.hold.reason), 'pause', 'crit') : '') + (o.extra || '') });
+      extra: P.mixBox(b) + (b.flags && b.flags.length ? '<div class="hr8-x">' + flagsC(b.flags) + '</div>' : '') + (sp ? note(esc(sp), 'info', 'warn') : '') + (b.hold ? note(t(L('Ditahan supervisor: ', 'On hold by the supervisor: ')) + esc(b.hold.reason), 'pause', 'crit') : '') + (o.extra || '') });
   }
   function holdGate(b) { return b.stage === 'hold' ? note(t(L('Batch ini ditahan supervisor. Tunggu instruksi sebelum lanjut.', 'This batch is on hold by the supervisor. Wait for instructions before continuing.')), 'pause', 'crit') + (can('prod.spv') ? '<div class="bt8">' + A.btn('blue', L('Lanjutkan Batch', 'Resume Batch'), 'play', { act: 'resume' }) + '</div>' : '') : ''; }
   var RESUME = function () { var id = A.S.rec; reasonDlg({ title: L('Lanjutkan batch', 'Resume the batch'), sub: esc(id), label: L('Catatan', 'Note'), fn: function (n0) { return E.spvResume(cx(), id, n0); } }); };

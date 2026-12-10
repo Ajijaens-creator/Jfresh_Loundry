@@ -23,8 +23,65 @@
   function pcs(v) { return v == null ? '—' : A.fmt.num(v, 0) + ' pcs'; }
   function cname(id) { return esc(E.clientName(id)); }
   function pname(id) { return esc(E.propName(id)); }
-  function emp(id) { return esc(E.empName(id)); }
-  function first(id) { return esc(E.first(id)); }
+  /* JF-FIX-PROD-002 · work cards: Human-Friendly First, System Identifier Second. Display only:
+     no engine, master, SLA, handover or quantity logic changes. */
+  // Employee name from the Employee Master. The production engine knows the plant staff; the newer
+  // individual accounts (santi EMP-150, yoga EMP-151, …) live in the access Employee Master. When no
+  // name exists anywhere, the ID itself is shown, never an invented name.
+  function empRec(id) { var X = window.JFACCESS; return id && X && X.employee ? X.employee(id) || null : null; }
+  function empFull(id) { var n = E.empName(id); if (n === id) { var e = empRec(id); if (e && e.n) return e.n; } return n; }
+  function emp(id) { return esc(empFull(id)); }
+  function first(id) {
+    if (E.empName(id) === id) { var e = empRec(id); if (e && (e.short || e.n)) return esc(e.short || String(e.n).split(' ')[0]); }
+    return esc(E.first(id));
+  }
+  // Property is shown only when it differs from the customer name AND is needed to tell the customer's
+  // locations apart (the Property Master holds more than one property for that customer). A single-
+  // property customer (e.g. "Hotel ABC" / "Hotel ABC · City") never needs it on the card.
+  function normN(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function propCount(cl) { var CMs = E.CM && E.CM.state ? E.CM.state() : null; return CMs && CMs.props ? CMs.props.filter(function (x) { return x.cl === cl; }).length : 0; }
+  function propNeeded(cl, prop) { return !!prop && propNeededN(cl, E.propName(prop)); }
+  function propNeededN(cl, propN) {
+    var p = normN(propN);
+    if (!p || p === normN(E.clientName(cl))) return false;
+    return propCount(cl) > 1;
+  }
+  function propLine(cl, prop) { return propNeeded(cl, prop) ? pname(prop) : ''; }
+  // Nota reference = the order number already on the record (same source as the package label and the
+  // storage "Nota / Order"). Nothing is generated: without an order the card says so.
+  function notaOf(x) {
+    if (!x) return null;
+    if (x.ords) return x.dlv || x.ords[0] || null;
+    return x.ord || null;
+  }
+  function notaC(x) {
+    var n = notaOf(x), more = x && x.ords && !x.dlv && x.ords.length > 1 ? ' +' + (x.ords.length - 1) : '';
+    return '<span class="wc8-r"><span>' + t(L('Nota', 'Nota')) + '</span> ' + (n ? '<b class="mono6">' + esc(n) + more + '</b>' : '<i>' + t(L('belum ada', 'not yet')) + '</i>') + '</span>';
+  }
+  function refC(label, id) { return id ? '<span class="wc8-r"><span>' + t(label) + '</span> <b class="mono6">' + esc(id) + '</b></span>' : ''; }
+  // BR-28 mixed customer batch: per-customer allocation from the batch lots (actual sorted pcs and kg).
+  function mixOf(b) {
+    if (!b || !b.lots || !b.lots.length) return null;
+    var by = {}, order = [];
+    b.lots.forEach(function (id) { var l = E.lot(id); if (!l) return; if (!by[l.cl]) { by[l.cl] = { cl: l.cl, pcs: 0, kg: 0, kgOk: true, props: [] }; order.push(l.cl); } var x = by[l.cl]; x.pcs += l.pcs || 0; if (l.kg == null) x.kgOk = false; else x.kg = Math.round((x.kg + l.kg) * 10) / 10; if (l.prop && x.props.indexOf(l.prop) < 0) x.props.push(l.prop); });
+    return order.length > 1 ? order.map(function (k) { return by[k]; }) : null;
+  }
+  // Title block shared by every production work card: customer first, identifiers second.
+  // o: { cl, prop, batch, rec, recLabel, nota (record holding ord/ords), chips, link }
+  function custHead(o) {
+    var b = o.batch ? E.batch(o.batch) : null, mix = b && b.mixed ? mixOf(b) : null;
+    var title = mix ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(o.cl);
+    var sub = mix ? '<span class="wc8-mx">' + ic('users') + mix.length + ' ' + t(L('pelanggan', 'customers')) + ': ' + mix.map(function (m) { return cname(m.cl); }).join(', ') + '</span>' : (propLine(o.cl, o.prop) ? '<span class="wc8-p">' + ic('pin') + propLine(o.cl, o.prop) + '</span>' : '');
+    var refs = (o.batch ? refC(L('Batch', 'Batch'), o.batch) : refC(o.recLabel || L('Ref', 'Ref'), o.rec)) + notaC(o.nota);
+    return '<div class="wc8"><div class="wc8-h"><' + (o.tag || 'b') + ' class="wc8-t">' + title + '</' + (o.tag || 'b') + '>' + (o.chips || '') + '</div>' + (sub ? '<div class="wc8-s">' + sub + '</div>' : '') + '<div class="wc8-ids">' + refs + (o.extra || '') + '</div></div>';
+  }
+  // Expandable per-customer detail for a mixed batch (not inside links).
+  function mixBox(b) {
+    var mix = b && b.mixed ? mixOf(b) : null; if (!mix) return '';
+    return '<details class="mx8"><summary>' + ic('users') + t(L('Detail pelanggan', 'Customer detail')) + ' (' + mix.length + ')</summary><table class="mx8-t"><thead><tr><th>' + t(L('Customer', 'Customer')) + '</th><th>' + t(L('Quantity', 'Quantity')) + '</th><th>' + t(L('Berat', 'Weight')) + '</th></tr></thead><tbody>' +
+      mix.map(function (m) { return '<tr><td><b>' + cname(m.cl) + '</b>' + (m.props.length && propNeeded(m.cl, m.props[0]) ? '<small>' + m.props.map(pname).join(', ') + '</small>' : '') + '</td><td class="num">' + pcs(m.pcs) + '</td><td class="num">' + (m.kgOk ? kg(m.kg) : '—') + '</td></tr>'; }).join('') +
+      '<tr class="mx8-tot"><td>' + t(L('Total batch', 'Batch total')) + '</td><td class="num">' + pcs(b.pcs) + '</td><td class="num">' + kg(b.kg) + '</td></tr></tbody></table><p class="mx8-n">' + t(L('Alokasi per customer dari hasil sorting (lot). Total batch tetap sesuai data batch.', 'Per-customer allocation from sorting (lots). The batch total stays as recorded on the batch.')) + '</p></details>';
+  }
   var PRI_CLS = { normal: 'n', important: 'high', express: 'express', urgent: 'urgent', superexpress: 'superexpress' };
   function priC(p, all) { var x = E.PRI[p] || E.PRI.normal; if (p === 'normal' && !all) return ''; return '<span class="pr7 pr7-' + PRI_CLS[p] + '">' + (E.priRank(p) >= 4 ? ic('zap') : '') + t(x[0]) + '</span>'; }
   function stgC(b) { var x = E.STAGE[b.stage] || ['', 'mute']; return A.chip(x[1], x[0]); }
@@ -34,7 +91,7 @@
     if (['handed', 'merged'].indexOf(b.stage) >= 0) return '';
     var txt = s === 'late' ? L('Terlambat ' + minT(-left), minT(-left) + ' late') : L('Sisa ' + minT(left), minT(left) + ' left');
     if (['rtd', 'ho3l'].indexOf(b.stage) >= 0 && s === 'ok') txt = L('Batas ' + hm(b.sla), 'Due ' + hm(b.sla));
-    return '<span class="sla8 sla8-' + s + (big ? ' sla8-b' : '') + '" title="' + esc(T(L('Batas SLA ', 'SLA deadline ')) + b.sla) + '">' + ic(s === 'ok' ? 'clock' : 'alert') + '<span>' + t(s === 'ok' ? txt : [T(x[0]) + ' · ' + T(txt), x[0][1] + ' · ' + (Array.isArray(txt) ? txt[1] : txt)]) + '</span></span>';
+    return '<span class="sla8 sla8-' + s + (big ? ' sla8-b' : '') + '" title="' + esc(T(L('Sisa Waktu Penyelesaian · batas ', 'Time left to complete · due ')) + b.sla.replace('T', ' ').slice(0, 16)) + '">' + ic(s === 'ok' ? 'clock' : 'alert') + '<span>' + t(s === 'ok' ? txt : [T(x[0]) + ' · ' + T(txt), x[0][1] + ' · ' + (Array.isArray(txt) ? txt[1] : txt)]) + '</span></span>';
   }
   function rcvC(r) { var x = E.RCV_ST[r.st] || ['', 'mute']; if (r.st === 'received') { var m = { wgt: L('Menunggu timbang', 'Waiting for weighing'), sort: L('Menunggu sorting', 'Waiting for sorting'), batch: L('Siap batch', 'Ready for batch'), done: L('Masuk batch', 'In a batch') }; return A.chip(r.stage === 'done' ? 'ok' : 'info', m[r.stage] || x[0]); } return A.chip(x[1], x[0]); }
   function srcC(k) { var x = E.SRC[k] || E.SRC.manifest; return '<span class="src8">' + ic(x[1]) + '<span>' + t(x[0]) + '</span></span>'; }
@@ -51,7 +108,7 @@
     // Production role (individual account, JF-IMP-PROD-001): the signed-in person is listed first and is the default.
     if (can('prod.ws') && list.indexOf(me()) < 0) list = [me()].concat(list);
     var mine = me(), def = list.indexOf(mine) >= 0 ? mine : list[0];
-    return '<div class="who8"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span>' + choice('op', list.map(function (e) { return [e, E.first(e), null]; }), def, { cls: 'ch8-who' }) + '</div>';
+    return '<div class="who8"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span>' + choice('op', list.map(function (e) { return [e, (E.empName(e) === e && empRec(e) && (empRec(e).short || empRec(e).n)) || E.first(e), null]; }), def, { cls: 'ch8-who' }) + '</div>';
   }
   // A queue row: big tap target for gloved hands on the iPad.
   function qrow(b, link, o) {
@@ -59,15 +116,14 @@
     var tag = link ? 'a' : 'div';
     return '<' + tag + ' class="q8' + (o.cur ? ' is-cur' : '') + (E.slaState(b) !== 'ok' && b.sla && ['handed', 'merged'].indexOf(b.stage) < 0 ? ' q8-' + E.slaState(b) : '') + '"' + (link ? ' href="' + link + '"' : '') + '>' +
       '<span class="q8-i">' + ic(o.icon || (E.CATS[b.cat] || {}).icon || 'package') + '</span>' +
-      '<span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(b.id) + '</b>' + priC(b.pri) + (b.parent ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (o.chip || '') + '</span>' +
-      '<b class="q8-t">' + cname(b.cl) + '</b><span class="q8-s">' + pname(b.prop) + (b.mixed ? ' · ' + t(L('campuran', 'mixed')) : '') + '</span>' +
+      '<span class="q8-b">' + custHead({ cl: b.cl, prop: b.prop, batch: b.id, nota: b, chips: priC(b.pri) + (b.parent ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (o.chip || '') }) +
       '<span class="q8-m"><span>' + ic('scale') + '<b class="num">' + kg(b.kg) + '</b></span><span>' + ic('layers') + '<b class="num">' + pcs(b.finQty != null && b.stage !== 'finishing' ? b.finQty : b.pcs) + '</b></span>' + (o.meta || '') + '</span></span>' +
       '<span class="q8-r">' + slaC(b) + (o.right || '') + (link ? ic('chevr', 'q8-go') : '') + '</span></' + tag + '>';
   }
   function qlist(rows, empty) { return rows.length ? '<div class="q8l">' + rows.join('') + '</div>' : A.empty(empty); }
   // Hero card on a detail screen: who, what, how much, when.
   function hero(o) {
-    return '<section class="card hr8' + (o.cls ? ' ' + o.cls : '') + '"><div class="hr8-h"><span class="hr8-ic">' + ic(o.icon || 'package') + '</span><div class="hr8-t"><span class="hr8-id mono6">' + esc(o.id) + '</span><h2>' + o.title + '</h2>' + (o.sub ? '<p>' + o.sub + '</p>' : '') + '</div><div class="hr8-c">' + (o.chips || '') + '</div></div>' +
+    return '<section class="card hr8' + (o.cls ? ' ' + o.cls : '') + '"><div class="hr8-h"><span class="hr8-ic">' + ic(o.icon || 'package') + '</span><div class="hr8-t">' + (o.ids ? '<span class="hr8-id wc8-ids">' + o.ids + '</span>' : '<span class="hr8-id mono6">' + esc(o.id) + '</span>') + '<h2>' + o.title + '</h2>' + (o.sub ? '<p>' + o.sub + '</p>' : '') + '</div><div class="hr8-c">' + (o.chips || '') + '</div></div>' +
       (o.facts ? '<div class="hr8-f">' + o.facts.filter(Boolean).map(function (f) { return '<div><span>' + t(f[0]) + '</span><b class="' + (f[2] || '') + '">' + f[1] + '</b></div>'; }).join('') + '</div>' : '') + (o.extra || '') + '</section>';
   }
   function abar(main, side) { return '<div class="abar abar8"><div class="abar-b">' + (side || '') + main + '</div></div>'; }
@@ -156,7 +212,7 @@
 
   var P = {
     cx: cx, team: team, me: me, hm: hm, kg: kg, pcs: pcs, cname: cname, pname: pname, emp: emp, first: first, priC: priC, stgC: stgC, slaC: slaC, rcvC: rcvC, srcC: srcC, catC: catC, machC: machC, flagsC: flagsC, teamName: teamName, stIcon: stIcon,
-    bLink: bLink, sevC: sevC, whoPick: whoPick, qrow: qrow, qlist: qlist, hero: hero, abar: abar, xl: xl, step8: step8, bigCount: bigCount, nextCard: nextCard, hello: hello, shiftLine: shiftLine, chkMini: chkMini,
+    bLink: bLink, sevC: sevC, empFull: empFull, propNeeded: propNeeded, propNeededN: propNeededN, propLine: propLine, notaOf: notaOf, notaC: notaC, refC: refC, mixOf: mixOf, custHead: custHead, mixBox: mixBox, whoPick: whoPick, qrow: qrow, qlist: qlist, hero: hero, abar: abar, xl: xl, step8: step8, bigCount: bigCount, nextCard: nextCard, hello: hello, shiftLine: shiftLine, chkMini: chkMini,
     issueDlg: issueDlg, reasonDlg: reasonDlg, live: live, runBox: runBox, utilBar: utilBar, freshTag: freshTag, go: go
   };
   A.P8 = P;
@@ -199,8 +255,7 @@
       var act = all.filter(function (r) { return r.stage === 'rcv'; }), diff = all.filter(function (r) { return r.st === 'difference'; }), done = all.filter(function (r) { return r.st === 'received'; });
       var list = tab === 'diff' ? diff : tab === 'done' ? done : act;
       var rows = list.map(function (r) {
-        return '<a class="q8' + (r.st === 'difference' ? ' q8-late' : '') + '" href="' + href('PROD-RCV-002', r.id) + '"><span class="q8-i">' + ic(E.SRC[r.src][1]) + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(r.id) + '</b>' + priC(r.pri) + srcC(r.src) + '</span>' +
-          '<b class="q8-t">' + cname(r.cl) + '</b><span class="q8-s">' + pname(r.prop) + (r.drv ? ' · ' + t(L('Driver ', 'Driver ')) + first(r.drv) : r.dropBy ? ' · ' + t(r.dropBy) : '') + (r.mf ? ' · <span class="mono6">' + esc(r.mf) + '</span>' : '') + '</span>' +
+        return '<a class="q8' + (r.st === 'difference' ? ' q8-late' : '') + '" href="' + href('PROD-RCV-002', r.id) + '"><span class="q8-i">' + ic(E.SRC[r.src][1]) + '</span><span class="q8-b">' + custHead({ cl: r.cl, prop: r.prop, rec: r.id, recLabel: L('Receiving', 'Receiving'), nota: r, chips: priC(r.pri) + srcC(r.src), extra: (r.mf ? refC(L('Manifest', 'Manifest'), r.mf) : '') + (r.drv || r.dropBy ? '<span class="wc8-r"><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span> <b>' + (r.drv ? first(r.drv) : t(r.dropBy)) + '</b></span>' : '') }) +
           '<span class="q8-m"><span>' + ic('package') + '<b class="num">' + r.bags + ' bag</b></span><span>' + ic('scale') + '<b class="num">± ' + kg(r.estKg) + '</b></span><span>' + ic('clock') + t(L('Tiba ', 'Arrived ')) + '<b class="num">' + hm(r.arrAt) + '</b></span></span></span>' +
           '<span class="q8-r">' + rcvC(r) + (r.dis && r.dis.review === 'pending' ? A.chip('appr', L('Review supervisor', 'Supervisor review'), 'user') : '') + ic('chevr', 'q8-go') + '</span></a>';
       });
@@ -215,7 +270,7 @@
   /* ================= NP-01 · PROD-RCV-002 Receiving Detail ================= */
   function rcvHero(r) {
     var o = E.order(r.ord);
-    return hero({ id: r.id, icon: E.SRC[r.src][1], title: cname(r.cl), sub: pname(r.prop) + (r.from ? ' · ' + t(r.from) : ''), chips: rcvC(r) + priC(r.pri) + srcC(r.src),
+    return hero({ id: r.id, ids: refC(L('Receiving', 'Receiving'), r.id) + notaC(r), icon: E.SRC[r.src][1], title: cname(r.cl), sub: [propLine(r.cl, r.prop), r.from ? t(r.from) : ''].filter(Boolean).join(' · '), chips: rcvC(r) + priC(r.pri) + srcC(r.src),
       facts: [[L('Bag dijadwalkan', 'Expected bags'), r.bags + (r.cont ? ' + ' + r.cont + ' ' + T(L('kontainer', 'containers')) : ''), 'num'], [L('Estimasi berat', 'Estimated weight'), kg(r.estKg), 'num'], [L('Tiba', 'Arrived'), hm(r.arrAt), 'num'],
         r.drv ? [L('Driver · kendaraan', 'Driver · vehicle'), first(r.drv) + (r.veh ? ' · ' + esc(r.veh) : '')] : r.dropBy ? [L('Diantar oleh', 'Dropped by'), t(r.dropBy)] : null,
         r.mf ? [L('Manifest · order', 'Manifest · order'), '<span class="mono6">' + esc(r.mf) + (r.ord ? ' · ' + esc(r.ord) : '') + '</span>'] : null, r.cat ? [L('Kategori', 'Category'), esc(r.cat)] : null, o ? [L('Layanan', 'Service'), esc(o.svc || r.svc || '—')] : null],
@@ -477,9 +532,9 @@
   /* ================= Handover screens (§43): one pattern, three plant handovers ================= */
   function hoRow(h, o) {
     var b = E.batch(h.batch), k = E.HO_KIND[h.kind], x = E.HO_ST[h.st];
-    return '<section class="card ho8 ho8-' + h.st + '"><div class="ho8-h"><span class="ho8-n">' + k.no + '</span><div><b class="mono6">' + esc(h.batch || h.rcv) + '</b> ' + priC(h.pri) + '<span class="sub5">' + cname(h.cl) + ' · ' + pname(h.prop) + '</span></div>' + A.chip(x[1], x[0]) + '</div>' +
+    return '<section class="card ho8 ho8-' + h.st + '"><div class="ho8-h"><span class="ho8-n">' + k.no + '</span>' + custHead({ cl: h.cl, prop: h.prop, batch: h.batch, rec: h.rcv, recLabel: L('Receiving', 'Receiving'), nota: h, chips: priC(h.pri), tag: 'h3' }) + A.chip(x[1], x[0]) + '</div>' + mixBox(b) +
       '<div class="ho8-f"><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(h.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(h.qty) + '</b></div>' + (h.bags ? '<div><span>' + t(L('Paket / bag', 'Packages / bags')) + '</span><b class="num">' + h.bags + '</b></div>' : '') +
-      '<div><span>' + t(L('Dikirim', 'Sent')) + '</span><b>' + first(h.sender) + ' · ' + hm(h.at) + '</b></div>' + (h.recAt ? '<div><span>' + t(L('Diterima', 'Received')) + '</span><b>' + first(h.receiver) + ' · ' + hm(h.recAt) + '</b></div>' : '') + (b ? '<div><span>SLA</span>' + slaC(b) + '</div>' : '') + '</div>' +
+      '<div><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span><b>' + emp(h.sender) + '</b><small class="num">' + t(L('Waktu handover ', 'Handover time ')) + hm(h.at) + '</small></div>' + (h.recAt ? '<div><span>' + t(L('Diterima Oleh', 'Received By')) + '</span><b>' + emp(h.receiver) + '</b><small class="num">' + hm(h.recAt) + '</small></div>' : '') + (b && slaC(b) ? '<div><span>' + t(L('Sisa Waktu Penyelesaian', 'Time Left to Complete')) + '</span>' + slaC(b) + '</div>' : '') + '</div>' +
       (h.note ? note(esc(h.note), 'message', 'info') : '') + ((h.issues || []).length ? note(t(L('Masalah terbuka: ', 'Open issues: ')) + h.issues.map(esc).join(', '), 'alert', 'warn') : '') +
       (h.diff ? note(t(L('Selisih: ', 'Difference: ')) + [h.diff.qty ? (h.diff.qty > 0 ? '+' : '') + h.diff.qty + ' pcs' : '', h.diff.kg ? (h.diff.kg > 0 ? '+' : '') + h.diff.kg + ' kg' : '', h.diff.bags ? (h.diff.bags > 0 ? '+' : '') + h.diff.bags + ' bag' : ''].filter(Boolean).join(' · ') + ' · ' + esc(h.diff.note), 'alert', 'crit') : '') +
       (o && o.actions ? '<div class="ho8-a">' + o.actions + '</div>' : '') + '</section>';
@@ -496,7 +551,7 @@
         var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Logistics', 'Ready to hand over to Logistics') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE WASHING', 'SEND TO WASHING') : kind === 't2t3' ? L('KIRIM KE FINISHING', 'SEND TO FINISHING') : L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
         var inc = card(L('Menunggu diterima', 'Waiting to be accepted'), wait.length ? wait.map(function (h) { var mine = E.canReceive(c0, h); return hoRow(h, { actions: mine ? A.btn('danger', L('ADA SELISIH', 'DIFFERENCE'), 'alert', { act: 'diff', val: h.id }) + A.btn('primary', kind === 't3log' ? L('TERIMA PAKET', 'ACCEPT PACKAGES') : L('TERIMA HANDOVER', 'ACCEPT HANDOVER'), 'checkc', { act: 'accept', val: h.id, cls: 'btn-xl' }) : '<span class="sub5">' + ic('hourglass') + t(L('Menunggu ', 'Waiting for ')) + teamName(k.to) + '</span>' }); }).join('') : A.empty(L('Tidak ada handover menunggu.', 'No handover waiting.')), { icon: 'inbox', count: wait.length });
         var dif = diff.length ? card(L('Selisih · keputusan supervisor', 'Differences · supervisor decision'), diff.map(function (h) { return hoRow(h, { actions: can('prod.spv') ? A.btn('danger', L('Kembalikan', 'Return'), 'arrowl', { act: 'resolve', val: h.id + '|return' }) + A.btn('blue', L('Terima Selisih', 'Accept Difference'), 'checkc', { act: 'resolve', val: h.id + '|accept' }) : note(t(E.MSG.review), 'hourglass', 'warn') }); }).join(''), { icon: 'alert', cls: 'card-crit7' }) : '';
-        var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b class="mono6">' + esc(h.batch) + '</b><span>' + cname(h.cl) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
+        var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b>' + (h.batch && (E.batch(h.batch) || {}).mixed ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(h.cl)) + '</b><span class="mono6 hh8-id">' + esc(h.batch) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
         var order = recv.length ? inc + out : out + inc;
         return A.pageHead(null, flow) + order + dif + hist;
       },
