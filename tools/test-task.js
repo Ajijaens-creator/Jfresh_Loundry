@@ -156,6 +156,30 @@ add('TSK-AC-16b', 'Handover antar workflow: identitas lain ditolak, diaudit', ()
   ok(TK.auditLog({ ev: 'TASK.IDENTITY_REJECTED' }).length === 1, 'audited once');
 });
 
+/* ----- JF-FIX-ARCH-006 · Global User Identity ----- */
+add('GUI-AC-04', 'Kirim ke Washing & Drying: pengirim handover = akun login; identitas lain ditolak', () => {
+  reset(); at('2026-10-06 10:30'); const y = cin('yoga'); const b = PR.batches(['ready'])[0]; ok(b, 'ready batch');
+  eq(PR.send(y, b.id, { cond: 'good', op: 'EMP-001' }).code, 'identity', 'forged sender'); eq(PR.batch(b.id).stage, 'ready', 'nothing sent');
+  ok(PR.send(y, b.id, { cond: 'good' }).ok, 'send'); const h = PR.state().ho.filter(x => x.batch === b.id && x.st === 'waiting').slice(-1)[0]; eq(h.sender, 'EMP-151', 'sender yoga');
+});
+add('GUI-AC-05', 'Audit penolakan mencatat User ID, Employee ID, aksi, record, waktu, portal', () => {
+  reset(); at('2026-10-06 10:30'); const y = cin('yoga'); const b = PR.batches(['ready'])[0]; PR.send(y, b.id, { op: 'EMP-001' });
+  const e = TK.auditLog({ ev: 'TASK.IDENTITY_REJECTED' })[0]; eq(e.uid, 'USR-151'); eq(e.by, 'EMP-151'); eq(e.from, 'EMP-001'); eq(e.reason, 'send'); eq(e.rec, b.id); ok(e.at, 'time'); ok('portal' in e && 'brand' in e && 'outlet' in e, 'context fields');
+});
+add('GUI-AC-10', 'Historical actor tetap: data lama tidak diganti akun yang sedang login', () => {
+  reset(); at('2026-10-06 10:30'); const before = JSON.stringify(PR.state().batches.map(b => [b.id, (b.runs || []).map(r => r.op), b.qc && b.qc.by, b.pack && b.pack.by]));
+  const hoBefore = JSON.stringify(PR.state().ho.map(h => [h.id, h.sender, h.receiver])); const s = cin('santi'); ok(PR.rcvStart(s, RW, {}).ok);
+  const { b, mach } = washable(); ok(PR.startWash(s, b.id, { mach }).ok);
+  const after = JSON.parse(JSON.stringify(PR.state().batches.map(x => [x.id, (x.runs || []).map(r => r.op), x.qc && x.qc.by, x.pack && x.pack.by])));
+  JSON.parse(before).forEach((row, i) => { if (row[0] !== b.id) eq(JSON.stringify(after[i]), JSON.stringify(row), 'batch ' + row[0]); });
+  eq(JSON.stringify(PR.state().ho.slice(0, JSON.parse(hoBefore).length).map(h => [h.id, h.sender, h.receiver])), hoBefore, 'handover history');
+  ok(PR.state().batches.some(x => (x.runs || []).some(r => r.op && r.op !== 'EMP-150')), 'other actors still in history');
+});
+add('GUI-AC-02b', 'Checklist harian: dicatat atas akun login, identitas lain ditolak', () => {
+  reset(); at('2026-10-06 10:30'); const s = cin('santi'); const fns = ['chkDo', 'chkIssue', 'chkSubmit', 'mntStart', 'accept', 'hoDiff', 'ready', 'pack', 'qcPass', 'qcFail', 'createBatch'];
+  fns.forEach(n => eq(PR[n](s, 'X', { op: 'EMP-001' }).code, 'identity', n));
+});
+
 let fail = 0;
 T.forEach(c => { try { c.fn(); console.log('PASS  ' + c.id + '  ' + c.n); } catch (e) { fail++; console.log('FAIL  ' + c.id + '  ' + c.n + '\n      ' + e.message); } });
 console.log(`\n${T.length - fail}/${T.length} passed`);

@@ -25,6 +25,8 @@
    Supervisor (prod.spv) completes; only a Supervisor removes a participant, with a
    reason. D-23 legacy shared accounts are locked to their own identity too.
    D-25 a personal Pause never stops a machine.
+   JF-FIX-ARCH-006 (Global User Identity, all four portals): the same rule for every
+   form; audit rows also carry User ID, portal, brand and outlet of the session.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -85,7 +87,10 @@
   /* ---------- Audit ---------- */
   function audit(ev, ctx, o) {
     o = o || {};
-    S().audit.unshift({ at: iso(now()), ev: ev, by: empOf(ctx) || (ctx && ctx.uid) || 'system', role: ctx && ctx.roleKey || null, task: o.task || null, rec: o.rec || null, emp: o.emp || null, from: o.from || null, to: o.to || null, reason: o.reason || null });
+    // JF-FIX-ARCH-006 §05: User ID, Employee ID, action, record, time, portal, brand, outlet, all from the session.
+    var oc = null; try { oc = root.JFORG && root.JFORG.activeContext ? root.JFORG.activeContext(ctx) : null; } catch (e) { oc = null; }
+    S().audit.unshift({ at: iso(now()), ev: ev, by: empOf(ctx) || (ctx && ctx.uid) || 'system', uid: ctx && ctx.uid || null, role: ctx && ctx.roleKey || null, portal: ctx && ctx.portal || null,
+      brand: oc ? oc.brand : null, outlet: oc ? oc.outlet : null, task: o.task || null, rec: o.rec || null, emp: o.emp || null, from: o.from || null, to: o.to || null, reason: o.reason || null });
     if (S().audit.length > 500) S().audit.length = 500;
   }
   M.auditLog = function (f) { f = f || {}; return clone(S().audit.filter(function (e) { return (!f.task || e.task === f.task) && (!f.ev || e.ev === f.ev) && (!f.rec || e.rec === f.rec); })); };

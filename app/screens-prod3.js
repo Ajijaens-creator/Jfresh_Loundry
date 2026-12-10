@@ -300,7 +300,7 @@
         else if (d.type === 'notes_req') input = fld(L('Catatan', 'Notes'), area('note', '', ''), { req: true, wide: true });
         if (d.type === 'photo_req' || d.type === 'photo_opt') input += fld(L('Foto', 'Photo'), photoIn('chk8', L('Ambil Foto', 'Take Photo'), { big: true }), { req: d.type === 'photo_req', wide: true });
         if (d.type !== 'notes_req') input += fld(L('Catatan (opsional)', 'Notes (optional)'), inp('note', '', { ph: L('Opsional', 'Optional') }), { wide: true });
-        if (['t1', 't2', 't3'].indexOf(c0.tab) >= 0) input += P.whoPick(c0.tab);
+        // JF-FIX-ARCH-006: the checklist item is recorded on the signed-in account; no executor component in this simple form.
       }
       var res = it.st !== 'pending' ? note((it.st === 'done' ? t(L('Selesai', 'Done')) : t(L('Ada masalah', 'Issue'))) + ' · ' + first(it.by) + ' ' + hm(it.at) + (itemVal(d, it) ? ' · ' + itemVal(d, it) : '') + (it.note ? ' · ' + esc(it.note) : '') + (it.issue ? ' · ' + (/^WO-/.test(it.issue) ? lnk('MNT-006', it.issue, esc(it.issue)) : esc(it.issue)) : ''), it.st === 'done' ? 'checkc' : 'alert', it.st === 'done' ? 'ok' : 'crit') + (it.photo ? '<div class="ev8">' + img(it.photo, 'foto') + '</div>' : '') : '';
       return '<p class="crumb8">' + lnk('CHK-001', null, t(tp.n), { tab: c0.tab }) + ' · ' + (idx + 1) + '/' + c0.items.length + '</p>' +
@@ -313,7 +313,7 @@
     act: {
       done: function () {
         var id = A.S.rec, code = A.S.q.code, c0 = E.chkInst(id), v = vals(document.querySelector('.f8') || document.body);
-        var r = E.chkDo(cx(), id, code || c0.items[0].code, { val: v.val, note: v.note, photo: photos('chk8')[0] || null, op: v.op }); if (!r.ok) return fail(r);
+        var r = E.chkDo(cx(), id, code || c0.items[0].code, { val: v.val, note: v.note, photo: photos('chk8')[0] || null }); if (!r.ok) return fail(r);
         resetPh('chk8'); var nx = nextPending(c0, r.item.code);
         if (nx) go('CHK-002', id, { code: nx }); else go('CHK-001', null, { tab: c0.tab });
         setTimeout(function () { A.toast(nx ? L('Tersimpan. Lanjut item berikutnya.', 'Saved. On to the next item.') : L('Semua item terisi. Kirim checklist.', 'All items filled. Submit the checklist.')); }, 300);

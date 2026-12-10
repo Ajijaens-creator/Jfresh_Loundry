@@ -368,14 +368,14 @@
       return rcvHero(r) + steps + body + bar;
     },
     act: {
-      start: function () { var v = vals(document.getElementById('view')), r = E.rcvStart(cx(), A.S.rec, { op: v.op }); if (!r.ok) return fail(r); after(L('Receiving dimulai.', 'Receiving started.')); },
+      start: function () { var v = vals(document.getElementById('view')), r = E.rcvStart(cx(), A.S.rec, {}); if (!r.ok) return fail(r); after(L('Receiving dimulai.', 'Receiving started.')); },
       verify: function () {
-        var v = vals(document.getElementById('view')), r = E.rcvVerify(cx(), A.S.rec, { client: v.client, prop: v.prop, bags: v.bags, cont: v.cont, cond: v.cond, notes: v.notes, photo: photos('rcv8')[0] || null, op: v.op });
+        var v = vals(document.getElementById('view')), r = E.rcvVerify(cx(), A.S.rec, { client: v.client, prop: v.prop, bags: v.bags, cont: v.cont, cond: v.cond, notes: v.notes, photo: photos('rcv8')[0] || null });
         if (!r.ok && r.code === 'mismatch') { A.toast(r.msg, 'warn'); setTimeout(function () { go('PROD-DIS-001', A.S.rec); }, 600); return; }
         if (!r.ok) return fail(r); after(L('Sesuai. Terima cucian untuk mulai produksi.', 'Matches. Accept the laundry to start production.'));
       },
       accept: function () {
-        var v = vals(document.getElementById('view')), r = E.rcvAccept(cx(), A.S.rec, { op: v.op }); if (!r.ok) return fail(r);
+        var v = vals(document.getElementById('view')), r = E.rcvAccept(cx(), A.S.rec, {}); if (!r.ok) return fail(r);
         go('PROD-WGT-001', A.S.rec); setTimeout(function () { A.toast(L('Cucian diterima. Lanjut timbang.', 'Laundry accepted. Weigh it next.')); }, 300);
       },
       rev: function (el) {
@@ -409,7 +409,7 @@
     act: {
       save: function () {
         var v = vals(document.getElementById('view')), id = A.S.rec;
-        var r = E.rcvDifference(cx(), id, { reasons: v.reasons || [], bags: v.bags, cond: v.cond, note: v.note, photo: photos('dis8')[0] || null, op: v.op });
+        var r = E.rcvDifference(cx(), id, { reasons: v.reasons || [], bags: v.bags, cond: v.cond, note: v.note, photo: photos('dis8')[0] || null });
         if (!r.ok) return fail(r);
         go('PROD-RCV-002', id); setTimeout(function () { A.toast(r.review ? L('Selisih tersimpan. Menunggu keputusan supervisor.', 'Difference saved. Waiting for the supervisor.') : L('Selisih tersimpan. Cucian bisa diterima.', 'Difference saved. The laundry can be accepted.'), r.review ? 'warn' : 'ok'); }, 300);
       }
@@ -475,7 +475,7 @@
       },
       save: function () {
         var v = vals(document.getElementById('view')), items = {}; E.ITEMS.forEach(function (x) { if (+v['it_' + x.k]) items[x.k] = +v['it_' + x.k]; });
-        var r = E.weigh(cx(), A.S.rec, { gross: num(v.gross), tare: num(v.tare) || 0, auto: v.auto === '1', scale: v.scale, unit: v.unit, items: items, disNote: v.disNote, reason: v.reason, op: v.op });
+        var r = E.weigh(cx(), A.S.rec, { gross: num(v.gross), tare: num(v.tare) || 0, auto: v.auto === '1', scale: v.scale, unit: v.unit, items: items, disNote: v.disNote, reason: v.reason });
         if (!r.ok) return fail(r);
         var pend = r.rcv.wdis && r.rcv.wdis.review === 'pending';
         go('PROD-SORT-002', A.S.rec); setTimeout(function () { A.toast(pend ? L('Berat tersimpan. Selisih besar menunggu supervisor sebelum sorting.', 'Weight saved. The large difference waits for the supervisor before sorting.') : L('Berat tersimpan: ' + r.rcv.weigh.net + ' kg. Lanjut sortir.', 'Weight saved: ' + r.rcv.weigh.net + ' kg. Sort next.'), pend ? 'warn' : 'ok'); }, 300);
@@ -527,7 +527,7 @@
     act: {
       done: function () {
         var v = vals(document.getElementById('view')), cats = {}; Object.keys(E.CATS).forEach(function (k) { var n = num(v['cat_' + k]); if (n > 0) cats[k] = n; });
-        var r = E.sortDone(cx(), A.S.rec, { cats: cats, flags: v.flags || [], op: v.op }); if (!r.ok) return fail(r);
+        var r = E.sortDone(cx(), A.S.rec, { cats: cats, flags: v.flags || [] }); if (!r.ok) return fail(r);
         go('PROD-BATCH-001'); setTimeout(function () { A.toast(L('Sorting selesai: ' + r.lots.length + ' lot siap dibatch.', 'Sorting done: ' + r.lots.length + ' lots ready for a batch.')); }, 300);
       },
       wrev: function (el) { var dec = el.getAttribute('data-val'), id = A.S.rec; reasonDlg({ title: dec === 'approve' ? L('Setujui berat', 'Approve the weight') : L('Minta timbang ulang', 'Ask for a re-weigh'), label: L('Catatan keputusan', 'Decision note'), fn: function (n0) { return E.wdisReview(cx(), id, dec, n0); }, then: function () { if (dec !== 'approve') go('PROD-WGT-001', id); } }); }
@@ -611,8 +611,8 @@
           resetPh('ho8');
           dlg({ title: kind === 't3log' ? L('Serahkan ke Logistics', 'Hand over to Logistics') : L('Kirim ke ' + T(E.TEAMS[k.to].short), 'Send to ' + E.TEAMS[k.to].short[1]), icon: 'swap', ok: kind === 't3log' ? L('SERAHKAN', 'HAND OVER') : L('KIRIM', 'SEND'),
             sub: '<b class="mono6">' + esc(id) + '</b> · ' + cname(b.cl) + ' · ' + kg(b.kg) + ' · ' + pcs(kind === 't3log' ? E.packedQty(b) : (b.finQty || b.pcs)),
-            body: fld(L('Kondisi', 'Condition'), choice('cond', [['good', E.COND.good[0]], ['wet', E.COND.wet[0]], ['damaged', E.COND.damaged[0]]], 'good'), { wide: true }) + fld(L('Catatan (opsional)', 'Notes (optional)'), inp('note', ''), { wide: true }) + fld(L('Foto (opsional)', 'Photo (optional)'), photoIn('ho8'), { wide: true }) + whoPick(k.from === 'log' ? 't3' : k.from),
-            onOk: function (v, el2) { v = vals(el2); var r = E.send(cx(), id, { cond: v.cond, note: v.note, photo: photos('ho8')[0] || null, op: v.op }); if (!r.ok) return r.msg; after(L('Dikirim. Menunggu ' + T(E.TEAMS[k.to] ? E.TEAMS[k.to].short : L('Logistics')) + ' menerima.', 'Sent. Waiting for ' + (E.TEAMS[k.to] ? E.TEAMS[k.to].short[1] : 'Logistics') + ' to accept.')); return true; } });
+            body: fld(L('Kondisi', 'Condition'), choice('cond', [['good', E.COND.good[0]], ['wet', E.COND.wet[0]], ['damaged', E.COND.damaged[0]]], 'good'), { wide: true }) + fld(L('Catatan (opsional)', 'Notes (optional)'), inp('note', ''), { wide: true }) + fld(L('Foto (opsional)', 'Photo (optional)'), photoIn('ho8'), { wide: true }),
+            onOk: function (v, el2) { v = vals(el2); var r = E.send(cx(), id, { cond: v.cond, note: v.note, photo: photos('ho8')[0] || null }); if (!r.ok) return r.msg; after(L('Dikirim. Menunggu ' + T(E.TEAMS[k.to] ? E.TEAMS[k.to].short : L('Logistics')) + ' menerima.', 'Sent. Waiting for ' + (E.TEAMS[k.to] ? E.TEAMS[k.to].short[1] : 'Logistics') + ' to accept.')); return true; } });
         },
         accept: function (el) {
           var r = E.accept(cx(), el.getAttribute('data-val'), {}); if (!r.ok) return fail(r);
