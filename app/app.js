@@ -265,6 +265,14 @@
     if (ctx.plants.length < 2) return '<span class="hd-plant is-static hide-m">' + ic('building') + '<span>' + label + '</span></span>';
     return '<button type="button" class="hd-plant hide-m" id="hd-plant" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Plant aktif', 'Active plant')) + ': ' + label + '">' + ic('building') + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
   }
+  // JF-IMP-ATT-001 Global Attendance: one shared Clock In / Clock Out entry in the header of every portal (not a menu).
+  function attBtn() {
+    var J = window.JFATT, ctx = AX.ctx; if (!J || !ctx || !J.eligible(ctx)) return '';
+    var s = J.status(ctx), on = s.state === 'working';
+    var label = on ? t(L('Bekerja', 'Working')) + ' ' + Math.floor(s.mins / 60) + ':' + ('0' + (s.mins % 60)).slice(-2) : t(L('Clock In', 'Clock In'));
+    var tip = on ? t(L('Sedang bekerja · buka untuk Clock Out', 'Working · open to clock out')) : s.state === 'out' ? t(L('Sudah Clock Out · buka untuk Clock In lagi', 'Clocked out · open to clock in again')) : t(L('Belum Clock In', 'Not clocked in'));
+    return '<a class="hd-att ' + (on ? 'is-on' : 'is-off') + '" href="' + href('ATT-001') + '" title="' + esc(tip) + '" aria-label="' + esc(t(L('Absensi', 'Attendance')) + ': ' + tip) + '"' + (S.screen === 'ATT-001' ? ' aria-current="page"' : '') + '>' + ic('clock') + '<span>' + esc(label) + '</span></a>';
+  }
   function meItems(sheet) {
     var ctx = AX.ctx; if (!ctx) return '';
     var cls = sheet ? 'sheet-a' : 'pop-a';
@@ -394,7 +402,7 @@
       (par && !root ? '<a class="ib hd-back" href="' + href(par) + '" aria-label="' + t(L('Kembali', 'Back')) + '">' + ic('arrowl') + '</a>' : '<img class="hd-logo hide-d hide-t" src="../assets/brand/jfresh-logo.png" alt="J\'Fresh Laundry" width="605" height="373">') +
       '<div class="hd-t">' + (crumbs ? '<div class="hide-m">' + crumbs + '</div>' : '') + '<div class="hd-title">' + t(cur().title || s.n) + '</div></div>' +
       '<span class="hd-sp"></span>' + search + apr +
-      plantBtn() +
+      attBtn() + plantBtn() +
       (can4('NOTIF-001') ? '<a class="ib hd-bell" href="' + href('NOTIF-001') + '" aria-label="' + t(L('Notifikasi', 'Notifications')) + (unread() ? ' · ' + unread() + ' ' + t(L('belum dibaca', 'unread')) : '') + '"' + (S.screen === 'NOTIF-001' ? ' aria-current="page"' : '') + '>' + ic('bell') + (unread() ? '<b class="nb nbc">' + (unread() > 9 ? '9+' : unread()) + '</b>' : '') + '</a>' : '') +
       '<span class="hide-m hide-t">' + langSw() + '</span>' +
       '<button type="button" class="hd-meb" id="hd-me" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Menu profil', 'Profile menu')) + '"><span class="av">' + esc(r.person.charAt(0)) + '</span><span class="hide-m hide-t"><b>' + esc(r.person) + '</b><small>' + t(r.title) + '</small></span>' + ic('chevd', 'hide-m') + '</button>';

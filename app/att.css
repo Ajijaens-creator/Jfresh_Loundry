@@ -1,0 +1,44 @@
+/* JFRESH OS — Global Attendance ATT-001 / ATT-ADM-001 + header Clock In/Out (JF-IMP-ATT-001, demo). Uses the existing design system tokens. */
+.att-cap [hidden], .att-st [hidden] { display: none !important; }
+.hd-att { display: inline-flex; align-items: center; gap: 6px; min-height: var(--jf-touch, 44px); padding: 0 12px; margin-right: 6px; border-radius: 999px; font-size: var(--jf-fs-label, 14px); font-weight: 600; white-space: nowrap; text-decoration: none; border: 1px solid transparent; }
+.hd-att .i { width: 18px; height: 18px; }
+.hd-att.is-off { background: var(--blue, #0B5ED7); color: #fff; }
+.hd-att.is-on { background: #E7F6EE; color: #0F6B3A; border-color: #BFE6CF; }
+.hd-att:focus-visible { outline: 3px solid rgba(11, 94, 215, .35); outline-offset: 2px; }
+.att-st { display: flex; align-items: center; gap: 14px; padding: 16px 18px; margin: 12px 0 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--white); }
+.att-st > .i { width: 32px; height: 32px; flex: none; }
+.att-st b { display: block; font-size: 1.15rem; }
+.att-st span { color: var(--muted); }
+.att-working { background: #E7F6EE; border-color: #BFE6CF; } .att-working > .i { color: #0F6B3A; }
+.att-none > .i { color: var(--yellow, #C98A00); }
+.att-out > .i { color: var(--blue, #0B5ED7); }
+.att-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+.att-view { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #0E1A2B; }
+.att-view video, .att-view img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.att-view video.att-mirror { transform: scaleX(-1); }
+.att-ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #B8C4D6; }
+.att-ph .i { width: 40px; height: 40px; }
+.att-cbtn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.att-side { display: grid; gap: 12px; }
+.att-side select, .att-side textarea { width: 100%; }
+.att-gps { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 8px; justify-items: start; }
+.att-gps-h { display: flex; align-items: center; gap: 6px; }
+.att-gpsv { font-size: .95rem; }
+.att-err, .att-errt { color: var(--red, #B42318); margin: 0; }
+.att-go { width: 100%; justify-content: center; min-height: 52px; font-size: 1.05rem; }
+.att-tasks { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #FFF6E0; border: 1px solid #F1D38A; }
+.att-tasks ul { margin: 6px 0 0; padding-left: 18px; }
+.att-f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
+.att-f .f5 { flex: 1 1 160px; }
+.att-evs { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+.att-ev h3, .att-h3 { margin: 0 0 8px; font-size: 1rem; }
+.att-h3 { margin-top: 14px; }
+.att-evp { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 8px; }
+.att-corr { margin: 0; padding-left: 18px; }
+@media (max-width: 760px) {
+  .att-grid, .att-evs { grid-template-columns: 1fr; }
+}
+@media (max-width: 599px) {
+  .hd-att { padding: 0 10px; margin-right: 2px; }
+  .hd-att span { font-size: 13px; }
+}

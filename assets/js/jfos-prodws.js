@@ -187,6 +187,9 @@
      ========================================================================== */
   var DL = null;
   M.useDelivery = function (D2) { DL = D2 || null; };
+  // JF-IMP-ATT-001: Global Attendance (JFATT) is the only source of attendance hours and working sessions.
+  var ATT = null;
+  M.useAttendance = function (A2) { ATT = A2 || null; };
 
   function plantOk(ctx, plant) {
     if (!ctx) return false;
@@ -368,7 +371,8 @@
   /* ---------- Sections 6 + 7 · My Performance Overview and My Contribution by Workflow ----------
      Same period, same organization scope, same workflow for numerator and denominator.
      Rates and contribution percentages wait for Human Growth (D-1, D-2, D-3): null = N/A.
-     Attendance, sessions, productive hours and collaborative tasks have no source yet: null = N/A. */
+     Attendance hours and working sessions come from Global Attendance (JFATT, closed sessions) once attached;
+     productive hours and collaborative tasks have no source yet: null = N/A. */
   M.performance = function (ctx, pq) {
     if (!can(ctx, 'prod.ws')) return null;
     pq = pq || {};
@@ -380,15 +384,18 @@
       return { k: w.k, n: w.n, unit: w.unit, menu: w.menu, myTasks: my.length, allTasks: all.length, myQty: q(my), allQty: q(all), participationRate: null, quantityContribution: null };
     });
     var myAll = rows.filter(function (r) { return r.by === mine; });
+    var att = ATT && ATT.hours && mine ? ATT.hours(mine, per.from, per.to) : null;
+    var pend = { collaborativeTasks: 'task', attendanceHours: 'att', productiveHours: 'task', workingSessions: 'att', taskContribution: 'D-1', quantityContribution: 'D-2', workUtilization: 'D-3' };
+    if (att) { delete pend.attendanceHours; delete pend.workingSessions; }
     return {
       period: per, me: mine, workflows: wf,
       overview: {
         completedTasks: myAll.length,
-        collaborativeTasks: null, attendanceHours: null, productiveHours: null, workingSessions: null,
+        collaborativeTasks: null, attendanceHours: att ? att.attendanceHours : null, productiveHours: null, workingSessions: att ? att.sessions : null,
         taskContribution: null, quantityContribution: null, workUtilization: null
       },
       recent: myAll.slice(0, 8),
-      pending: { collaborativeTasks: 'task', attendanceHours: 'att', productiveHours: 'task', workingSessions: 'att', taskContribution: 'D-1', quantityContribution: 'D-2', workUtilization: 'D-3' }
+      pending: pend
     };
   };
 
