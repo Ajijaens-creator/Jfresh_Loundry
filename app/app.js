@@ -260,7 +260,7 @@
   function orgCtx() { var O = window.JFORG, ctx = AX.ctx; return O && ctx && !ctx.client && O.activeContext ? O.activeContext(ctx) : null; }
   function swBtn(id, icon, cap, label, many, cls) {
     var inner = ic(icon) + '<span class="sw-t"><small>' + t(cap) + '</small><b>' + esc(label) + '</b></span>';
-    if (!many) return '<span class="hd-plant hd-sw-b is-static' + (cls || '') + '" id="' + id + '-static" title="' + esc(t(cap)) + '">' + inner + '</span>';
+    if (!many) return '<span class="hd-plant hd-sw-b is-static' + (cls || '') + '" id="' + id + '-static" title="' + esc(t(cap) + ': ' + label) + '"' + ((cls || '').indexOf('is-off') >= 0 ? ' aria-disabled="true"' : '') + '>' + inner + '</span>';
     return '<button type="button" class="hd-plant hd-sw-b' + (cls || '') + '" id="' + id + '" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(t(cap) + ': ' + label) + '">' + inner + ic('chevd') + '</button>';
   }
   function swItem(act, key, icon, label, on) {
@@ -272,7 +272,10 @@
     return swBtn('hd-brand', oc.type === 'ho' ? 'building' : 'layers', L('Brand', 'Brand'), t(O.brandLabel(oc)), ch.length > 1, oc.placed ? '' : ' is-unset');
   }
   function outletBtn() {
-    var O = window.JFORG, oc = orgCtx(); if (!oc || !oc.type || oc.type === 'ho') return '';
+    var O = window.JFORG, oc = orgCtx(); if (!oc) return '';
+    // Always visible (Aji, 2026-12-10). Head Office context or no placement: shown disabled with the reason.
+    if (!oc.type) return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(L('Penempatan belum diatur', 'Placement not set')), false, ' is-unset is-off');
+    if (oc.type === 'ho') return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(L('Tidak dipakai di Head Office', 'Not used at Head Office')), false, ' is-unset is-off');
     var ch = O.outletChoices(AX.ctx);
     return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(O.outletLabel2(oc)), ch.length > 1, '');
   }
