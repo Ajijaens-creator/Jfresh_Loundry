@@ -177,6 +177,221 @@
     return out;
   };
 
+  /* ==========================================================================
+     JF-IMP-PROD-DASH-002 Phase A (NP Production Dashboard v2.4 + v2.5, demo, Beta only)
+     Seven dashboard sections. Everything below only READS the engines (no sync, no save):
+     the performance period filter can never change live operational data (DASH-AC-09/10/32).
+     Numbers without an approved formula or without a data source are returned as null,
+     and the screen shows them as N/A (DASH-AC-16). Open decisions: D-1..D-15 in
+     evidence/JF-IMP-PROD-DASH-002/Decision_Register_D1-D12_Rekonsiliasi.md.
+     ========================================================================== */
+  var DL = null;
+  M.useDelivery = function (D2) { DL = D2 || null; };
+
+  function plantOk(ctx, plant) {
+    if (!ctx) return false;
+    var all = X0 && X0.ALL;
+    if (ctx.plant === all || ctx.allPlants) return true;
+    return !plant || (ctx.plants || []).indexOf(plant) >= 0;
+  }
+  function clPlant(cl) { return X0 && X0.CLIENT_PLANT ? X0.CLIENT_PLANT[cl] || null : null; }
+  function prPlant() { return PR && PR.D ? PR.D.plant : null; }
+  function liveDay() { return PR ? PR.isoT(PR.now()).slice(0, 10) : null; }
+  function stamp(at) { return at ? String(at).replace('T', ' ').slice(0, 16) : null; }
+
+  /* ---------- Section 2 · Logistics Overview (v2.4 §04): Pickup and Dispatch & Delivery kept apart ---------- */
+  M.LOGI = {
+    pickPending: ['requested', 'scheduled', 'assigned', 'ready'], pickProgress: ['ontheway', 'arrived', 'inprogress'],
+    dlvReady: ['waiting', 'assigned', 'ready'], dlvProgress: ['ontheway', 'near', 'arrived', 'handover']
+  };
+  M.logistics = function (ctx) {
+    if (!can(ctx, 'prod.ws')) return null;
+    var day = liveDay(), out = { day: day, pickPending: 0, pickProgress: 0, dlvReady: null, dlvProgress: null };
+    (LG && LG.state ? LG.state().orders : []).forEach(function (o) {
+      if (o.kind !== 'pickup' || o.date !== day || !plantOk(ctx, clPlant(o.cl))) return;
+      if (M.LOGI.pickPending.indexOf(o.st) >= 0) out.pickPending++;
+      else if (M.LOGI.pickProgress.indexOf(o.st) >= 0) out.pickProgress++;
+    });
+    if (DL && DL.state) {
+      out.dlvReady = 0; out.dlvProgress = 0;
+      (DL.state().dlv || []).forEach(function (d) {
+        if (d.date !== day || !plantOk(ctx, clPlant(d.cl))) return;
+        if (M.LOGI.dlvReady.indexOf(d.st) >= 0) out.dlvReady++;
+        else if (M.LOGI.dlvProgress.indexOf(d.st) >= 0) out.dlvProgress++;
+      });
+    }
+    return out;
+  };
+
+  /* ---------- Section 3 · Production Overview (v2.4 §05): one count per workflow, each with its own unit ---------- */
+  M.PROD_OV = [
+    { k: 'rcv', n: L('Receiving & Sorting', 'Receiving & Sorting'), unit: L('penerimaan', 'receipts'), go: 'HOM-T1-001' },
+    { k: 'wash', n: L('Washing & Drying', 'Washing & Drying'), unit: L('batch', 'batches'), go: 'HOM-T2-001', stages: ['ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready'] },
+    { k: 'fin', n: L('Finishing', 'Finishing'), unit: L('batch', 'batches'), go: 'PROD-FIN-001', stages: ['ho23', 'fin_q', 'finishing'] },
+    { k: 'qc', n: L('Quality Control', 'Quality Control'), unit: L('batch', 'batches'), go: 'PROD-QC-001', stages: ['qc_q'] },
+    { k: 'pack', n: L('Packing', 'Packing'), unit: L('batch', 'batches'), go: 'PROD-PACK-001', stages: ['pack_q'] },
+    { k: 'stg', n: L('Storage & Staging', 'Storage & Staging'), unit: L('paket', 'packages'), go: 'STG-001' }
+  ];
+  M.productionOverview = function (ctx) {
+    if (!PR || !can(ctx, 'prod.ws')) return null;
+    var st = PR.state(), inPlant = plantOk(ctx, prPlant());
+    return M.PROD_OV.map(function (w) {
+      var v = 0;
+      if (!inPlant) v = 0;
+      else if (w.k === 'rcv') v = st.rcv.filter(function (r) { return ['waiting', 'receiving', 'verified'].indexOf(r.st) >= 0 || (r.st === 'received' && RCV_TASK[r.stage]); }).length;
+      else if (w.stages) v = st.batches.filter(function (b) { return w.stages.indexOf(b.stage) >= 0; }).length;
+      if (w.k === 'stg') { v = STG && STG.can(ctx, 'stg.view') ? STG.summary(ctx).waiting + STG.summary(ctx).stored : null; }
+      return { k: w.k, n: w.n, unit: w.unit, go: w.go, v: v, sub: w.k === 'stg' && v != null ? L('menunggu put away + di rak', 'waiting put away + on racks') : null };
+    });
+  };
+
+  /* ---------- Section 4 · Machine Availability by function (v2.4 §06) ----------
+     Function comes from the Machine Master (one type per machine today). A physical machine is counted
+     once per function it has, never twice in a total of assets. Spinning, multifunction machines and the
+     Locked / Pending Release states are not in the Machine Master yet (D-14): shown as N/A, not invented. */
+  M.MACH_FN = [
+    { k: 'washing', n: L('Washing', 'Washing'), types: ['washer'], icon: 'washer' },
+    { k: 'spinning', n: L('Spinning', 'Spinning'), types: [], icon: 'refresh', na: true },
+    { k: 'drying', n: L('Drying', 'Drying'), types: ['dryer'], icon: 'wind' },
+    { k: 'finishing', n: L('Finishing', 'Finishing'), types: ['ironer', 'fold', 'iron'], icon: 'iron' }
+  ];
+  M.MACH_UNAVAIL = { breakdown: ['error', 'repair'], maintenance: ['maintenance'], offline: ['offline'] };
+  function fnsOf(m) { return Array.isArray(m.functions) && m.functions.length ? m.functions : M.MACH_FN.filter(function (f) { return f.types.indexOf(m.type) >= 0; }).map(function (f) { return f.k; }); }
+  M.machineAvailability = function (ctx) {
+    if (!PR || !can(ctx, 'prod.ws')) return null;
+    var mach = plantOk(ctx, prPlant()) ? PR.state().mach : [];
+    var groups = M.MACH_FN.map(function (f) {
+      if (f.na) return { k: f.k, n: f.n, icon: f.icon, na: true };
+      var ms = mach.filter(function (m) { return fnsOf(m).indexOf(f.k) >= 0; });
+      var g = { k: f.k, n: f.n, icon: f.icon, total: ms.length, available: 0, inUse: 0, unavailable: 0, breakdown: 0, maintenance: 0, offline: 0, locked: null, pendingRelease: null, other: 0, ids: ms.map(function (m) { return m.id; }) };
+      ms.forEach(function (m) {
+        if (m.batch || m.st === 'running') g.inUse++;
+        else if (PR.machAvail(m)) g.available++;
+        else if (M.MACH_UNAVAIL.breakdown.indexOf(m.st) >= 0) { g.unavailable++; g.breakdown++; }
+        else if (M.MACH_UNAVAIL.maintenance.indexOf(m.st) >= 0) { g.unavailable++; g.maintenance++; }
+        else if (M.MACH_UNAVAIL.offline.indexOf(m.st) >= 0) { g.unavailable++; g.offline++; }
+        else { g.unavailable++; g.other++; }
+      });
+      return g;
+    });
+    var assets = {}; mach.forEach(function (m) { if (fnsOf(m).length) assets[m.id] = 1; });
+    return { groups: groups, physical: Object.keys(assets).length };
+  };
+
+  /* ---------- Performance period (v2.4 §09, v2.5 §06) ----------
+     Dates are plant (organization) dates. Week starts Monday. Both are proposals awaiting
+     confirmation (D-6). The base day is the production engine's day, so demo and data line up. */
+  M.PERIODS = [
+    ['today', L('Hari Ini', 'Today')], ['yday', L('Kemarin', 'Yesterday')], ['tw', L('Minggu Ini', 'This Week')], ['lw', L('Minggu Lalu', 'Last Week')],
+    ['tm', L('Bulan Ini', 'This Month')], ['lm', L('Bulan Lalu', 'Last Month')], ['custom', L('Rentang Tanggal', 'Custom Date Range')]
+  ];
+  M.MAX_DAYS = 366;
+  var DAYMS = 86400000;
+  function dms(s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+  function dstr(t) { return new Date(t).toISOString().slice(0, 10); }
+  function validDay(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && dstr(dms(s)) === s; }
+  M.period = function (key, from, to, base) {
+    base = base || liveDay();
+    var k = M.PERIODS.some(function (p) { return p[0] === key; }) ? key : 'today';
+    var t = dms(base), dow = (new Date(t).getUTCDay() + 6) % 7, y = +base.slice(0, 4), mo = +base.slice(5, 7) - 1;
+    var r = { key: k, from: base, to: base, err: null };
+    if (k === 'yday') { r.from = r.to = dstr(t - DAYMS); }
+    else if (k === 'tw') { r.from = dstr(t - dow * DAYMS); r.to = base; }
+    else if (k === 'lw') { r.from = dstr(t - (dow + 7) * DAYMS); r.to = dstr(t - (dow + 1) * DAYMS); }
+    else if (k === 'tm') { r.from = dstr(Date.UTC(y, mo, 1)); r.to = base; }
+    else if (k === 'lm') { r.from = dstr(Date.UTC(y, mo - 1, 1)); r.to = dstr(Date.UTC(y, mo, 0)); }
+    else if (k === 'custom') {
+      if (!validDay(from) || !validDay(to)) { r.err = 'missing'; }
+      else if (from > to) { r.err = 'order'; }
+      else if ((dms(to) - dms(from)) / DAYMS + 1 > M.MAX_DAYS) { r.err = 'long'; }
+      else { r.from = from; r.to = to; }
+      if (r.err) { r.from = r.to = base; }
+    }
+    r.days = (dms(r.to) - dms(r.from)) / DAYMS + 1;
+    return r;
+  };
+
+  /* ---------- Section 7 · Workflow classification + activity ledger (read-only) ----------
+     One completed step = one task, recorded on the employee the engine wrote on it. Every engine
+     records exactly one actor per step today, so physical output is never counted twice; inside a
+     workflow only one step kind carries quantity (e.g. Washing & Drying: kg on wash end only,
+     not again on dry end). Different units are never added together (v2.4 §12, D-5). */
+  M.WORKFLOWS = [
+    { k: 'pickup', n: L('Pickup', 'Pickup'), unit: L('bag', 'bags'), menu: 'ppick' },
+    { k: 'rcv', n: L('Receiving & Sorting', 'Receiving & Sorting'), unit: L('kg', 'kg'), menu: 'prcv' },
+    { k: 'wash', n: L('Washing & Drying', 'Washing & Drying'), unit: L('kg', 'kg'), menu: 'pwash' },
+    { k: 'fin', n: L('Finishing', 'Finishing'), unit: L('pcs', 'pcs'), menu: 'pfin' },
+    { k: 'qc', n: L('Quality Control', 'Quality Control'), unit: L('pcs', 'pcs'), menu: 'pqc' },
+    { k: 'pack', n: L('Packing', 'Packing'), unit: L('pcs', 'pcs'), menu: 'ppack' },
+    { k: 'stg', n: L('Storage & Staging', 'Storage & Staging'), unit: L('paket', 'packages'), menu: 'pstg' },
+    { k: 'dlv', n: L('Dispatch & Delivery', 'Dispatch & Delivery'), unit: L('pcs', 'pcs'), menu: 'pdlv' }
+  ];
+  // Production engine batch events → workflow. Starts are not tasks; their end is.
+  M.BATCH_EV = { created: 'rcv', 'ho.t1t2': 'rcv', 'wash.end': 'wash', 'dry.end': 'wash', 'ho.t2t3.sent': 'wash', 'ho.t2t3': 'fin', 'fin.end': 'fin',
+    qc: 'qc', 'qc.fail': 'qc', packed: 'pack', rtd: 'dlv', 'ho.t3log.sent': 'dlv' };
+  var BATCH_QTY = { 'wash.end': 'kg', 'fin.end': 'pcs', qc: 'pcs', 'qc.fail': 'pcs', packed: 'pcs' };
+  M.STG_EV = ['PUTAWAY', 'TRANSFER', 'RETRIEVE', 'RETURN_RACK'];
+  function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+  M.activity = function (ctx, from, to) {
+    if (!can(ctx, 'prod.ws')) return [];
+    var rows = [];
+    function put(wf, rec, k, at, by, qty) { at = stamp(at); if (!at || at.slice(0, 10) < from || at.slice(0, 10) > to) return; rows.push({ wf: wf, rec: rec, k: k, at: at, by: by || null, qty: qty == null ? null : qty }); }
+    if (PR && plantOk(ctx, prPlant())) {
+      var st = PR.state();
+      st.rcv.forEach(function (r) {
+        if (r.rcvAt) put('rcv', r.id, 'rcv', r.rcvAt, r.rcvBy, null);
+        if (r.weigh && r.weigh.at) put('rcv', r.id, 'wgt', r.weigh.at, r.weigh.by, num(r.weigh.net));
+        if (r.sort && r.sort.at) put('rcv', r.id, 'sort', r.sort.at, r.sort.by, null);
+      });
+      st.batches.forEach(function (b) {
+        (b.ev || []).forEach(function (e) {
+          var wf = M.BATCH_EV[e[0]]; if (!wf) return;
+          var q = BATCH_QTY[e[0]];
+          put(wf, b.id, e[0], e[1], e[2], q ? num(q === 'kg' ? b.kg : b.pcs) : null);
+        });
+      });
+    }
+    (LG && LG.state ? LG.state().orders : []).forEach(function (o) {
+      if (o.kind !== 'pickup' || !plantOk(ctx, clPlant(o.cl))) return;
+      (o.ev || []).forEach(function (e) { if (e[0] === 'completed') put('pickup', o.id, 'pickup', e[1], e[2], num(o.exec && o.exec.bags != null ? o.exec.bags : o.bags)); });
+    });
+    if (DL && DL.state) (DL.state().dlv || []).forEach(function (d) {
+      if (!plantOk(ctx, clPlant(d.cl))) return;
+      (d.ev || []).forEach(function (e) { if (e[0] === 'delivered') put('dlv', d.id, 'delivered', e[1], e[2], num(d.qty)); });
+    });
+    if (STG && STG.can(ctx, 'stg.view')) STG.history(ctx, {}).forEach(function (h) {
+      if (M.STG_EV.indexOf(h.ev) >= 0) put('stg', h.pkg, h.ev, h.at, h.actor ? h.actor.id : null, h.ev === 'PUTAWAY' ? 1 : null);
+    });
+    return rows.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+  };
+
+  /* ---------- Sections 6 + 7 · My Performance Overview and My Contribution by Workflow ----------
+     Same period, same organization scope, same workflow for numerator and denominator.
+     Rates and contribution percentages wait for Human Growth (D-1, D-2, D-3): null = N/A.
+     Attendance, sessions, productive hours and collaborative tasks have no source yet: null = N/A. */
+  M.performance = function (ctx, pq) {
+    if (!can(ctx, 'prod.ws')) return null;
+    pq = pq || {};
+    var per = M.period(pq.p, pq.from, pq.to), mine = me(ctx);
+    var rows = M.activity(ctx, per.from, per.to);
+    var wf = M.WORKFLOWS.map(function (w) {
+      var all = rows.filter(function (r) { return r.wf === w.k; }), my = all.filter(function (r) { return r.by === mine; });
+      function q(list) { var v = list.filter(function (r) { return r.qty != null; }); return v.length ? v.reduce(function (s, r) { return s + r.qty; }, 0) : 0; }
+      return { k: w.k, n: w.n, unit: w.unit, menu: w.menu, myTasks: my.length, allTasks: all.length, myQty: q(my), allQty: q(all), participationRate: null, quantityContribution: null };
+    });
+    var myAll = rows.filter(function (r) { return r.by === mine; });
+    return {
+      period: per, me: mine, workflows: wf,
+      overview: {
+        completedTasks: myAll.length,
+        collaborativeTasks: null, attendanceHours: null, productiveHours: null, workingSessions: null,
+        taskContribution: null, quantityContribution: null, workUtilization: null
+      },
+      recent: myAll.slice(0, 8),
+      pending: { collaborativeTasks: 'task', attendanceHours: 'att', productiveHours: 'task', workingSessions: 'att', taskContribution: 'D-1', quantityContribution: 'D-2', workUtilization: 'D-3' }
+    };
+  };
+
   /* ---------- Screens & install ---------- */
   function sc(id, n, a, p, nv, icon, pur, emp) {
     return { id: id, n: n, a: a, p: p, np: 'JF-NP-PROD-001', nv: nv, icon: icon, pur: pur, dom: 'prd', lvl: 2, p8: true, nb: [], bf: [], aud: [],
