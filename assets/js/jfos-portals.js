@@ -63,8 +63,8 @@
          by the permissions the account already has. Customer modules need a
          customer link and staff portals need a staff account (data scope).
          Nothing left → "No Authorized Modules" (UPA-001).
-       - Effective permissions = union of all assigned roles + grant − deny
-         (the same model as the server's my_permissions()).
+       - Effective permissions are unchanged: the active role + grant − deny.
+         Opening a portal never adds a permission (JF-FIX-ARCH-005 v1.1 §07).
      No permission, role or account record is created, changed or deleted.
      Mode asli (cloud) is left exactly as it was.
      ====================================================================== */
@@ -126,11 +126,8 @@
       if (inP.length) role = inP.indexOf(o.role) >= 0 ? o.role : inP.indexOf(def) >= 0 ? def : inP[0];
       var ctx = res0.call(X, uid, Object.assign({}, o, { role: role }));
       if (!ctx || !ctx.ok) return ctx;
-      // D-1: union of every assigned role, minus explicit denies. Client contexts keep their own profile filter.
-      var added = false, deny = a.deny || [];
-      if (!u.cloudPerms && !ctx.client && ctx.roles.length > 1) {
-        ctx.roles.forEach(function (k) { X.rolePerms(k).forEach(function (p) { if (deny.indexOf(p) < 0 && ctx.perms.indexOf(p) < 0) { ctx.perms.push(p); added = true; } }); });
-      }
+      // JF-FIX-ARCH-005 v1.1 §07: no additional permission. Permissions stay those of the active role + grant − deny
+      // (no union of roles); a multi-role account gets the role it holds in the opened portal.
       ctx.portal = P; ctx.portalOwn = inP.length > 0; ctx.roleExp = ctx.exp; ctx.defaultPortal = M.defaultPortal(uid);
       if (!ctx.portalOwn) {
         var tpl = X.ROLES[M.TEMPLATE[P]];
@@ -139,8 +136,6 @@
         var first = ctx.nav[0], land = first ? (first.sub ? first.sub[0].s : first.s) : null;
         if (!countMods(ctx.nav) || !land || !X.canScreen(ctx, land)) { ctx.nav = [emptyItem(P)]; ctx.mnav = [emptyItem(P)]; ctx.noModules = true; land = M.EMPTY_SCREEN; }
         ctx.landing = land;
-      } else if (added) {
-        ctx.nav = X.nav(ctx, 'd'); ctx.mnav = X.nav(ctx, 'm'); ctx.landing = X.landing(ctx);
       }
       return ctx;
     };

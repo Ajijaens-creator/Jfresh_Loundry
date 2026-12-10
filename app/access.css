@@ -324,3 +324,25 @@ body.auth { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--
 .pop-portal .pp-t small { font-size: 12px; color: var(--jf-text-muted); font-weight: var(--jf-weight-regular, 400); }
 .pop-portal .pp-def { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--jf-brand-deep-50); color: var(--jf-brand-deep); font-size: 11px; font-weight: var(--jf-weight-semibold); }
 .upa-empty .upa-why { color: var(--jf-text-muted); font-size: var(--jf-fs-label); }
+/* JF-FIX-ARCH-005 v1.1 Global Header: Portal, Brand and Outlet switchers in one group */
+.hd-sw { display: flex; align-items: center; gap: var(--jf-space-2); flex: none; }
+.hd-sw-b { gap: var(--jf-space-2); padding: 0 var(--jf-space-3); }
+.hd-sw-b .sw-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; }
+.hd-sw-b .sw-t small { font-size: 11px; font-weight: var(--jf-weight-medium); color: var(--jf-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.hd-sw-b .sw-t b { font-size: var(--jf-fs-label); font-weight: var(--jf-weight-semibold); white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.hd-sw-b.is-static { border: 1px dashed var(--jf-border); background: transparent; color: var(--jf-text-strong); }
+.hd-sw-b.is-static .sw-t b { color: var(--jf-text-strong); }
+.hd-sw-b.is-unset .sw-t b { font-style: italic; color: var(--jf-text-muted); font-weight: var(--jf-weight-medium); }
+/* The three switchers sit together in their own row under the page title on every device (same layout in all four portals); never hidden */
+.hd { flex-direction: column; align-items: stretch; gap: 8px; }
+.hd-row { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; }
+.hd-sw { overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.hd-sw::-webkit-scrollbar { display: none; }
+.hd-sw-b { flex: none; min-height: 44px; }
+@media (max-width: 699px) { .hd-row { gap: 8px; } }
+@media (max-width: 699px) {
+  .hd-sw { gap: 6px; flex-wrap: wrap; overflow: visible; }
+  .hd-sw-b { padding: 0 10px; }
+  .hd-sw-b .sw-t small { display: none; }
+  .hd-sw-b .sw-t b { max-width: 140px; font-size: 13.5px; }
+}

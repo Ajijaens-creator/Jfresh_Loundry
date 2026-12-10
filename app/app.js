@@ -253,38 +253,47 @@
     p.style.left = Math.round(Math.max(12, Math.min(r.right - w, vw - w - 12))) + 'px';
     var f = p.querySelector('a,button'); if (f) f.focus({ preventScroll: true });
   }
-  /* JF-FIX-ARCH-005 Organization Switcher: the header shows the organization context from the
-     Organization Master (Head Office, "J Fresh Laundry — 1", …), not the plant name. Options are
-     only the employee's authorized scope (JFORG.contextOptions). The operational plant choice that
-     already existed stays in the same popover as its own section; plant IDs and data scope are unchanged. */
+  /* JF-FIX-ARCH-005 v1.1 Global Header switchers: Portal, Brand and Outlet are three separate controls.
+     Brand and outlet come from the Organization Master (JFORG) and only list the employee's authorized
+     scope; Head Office is its own context (not a brand) and hides the Outlet Switcher. The plant choice
+     that already existed stays in the profile menu (Ganti Plant / USER-004); plant IDs and data are unchanged. */
   function orgCtx() { var O = window.JFORG, ctx = AX.ctx; return O && ctx && !ctx.client && O.activeContext ? O.activeContext(ctx) : null; }
-  function plantPop() {
-    var ctx = AX.ctx; if (!ctx || ctx.client) return '';
-    var oc = orgCtx(), o = oc ? oc.options : null, h = '';
-    function item(sel, icon, label, on) {
-      return '<button type="button" class="pop-a' + (on ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + on + '" data-act="orgctx" data-type="' + esc(sel.type) + '" data-val="' + esc(sel.id) + '">' + ic(icon) + '<span>' + t(label) + '</span></button>';
-    }
-    function on(x) { return !!(oc && oc.type === x.type && (x.type === 'ho' || oc.id === x.id)); }
-    if (o && o.count > 1) {
-      if (o.ho) h += '<div class="pop-cap">' + t(L('Head Office', 'Head Office')) + '</div>' + item(o.ho, 'building', o.ho.label, on(o.ho));
-      if (o.brands.length) h += '<div class="pop-cap">' + t(L('Brand', 'Brand')) + '</div>' + o.brands.map(function (b) { return item(b, 'layers', b.label, on(b)); }).join('');
-      if (o.outlets.length) h += '<div class="pop-cap">' + t(L('Outlet', 'Outlet')) + '</div>' + o.outlets.map(function (x) { return item(x, 'pin', x.label, on(x)); }).join('');
-    }
-    if (ctx.plants.length > 1) {
-      h += (h ? '<div class="pop-sep"></div>' : '') + '<div class="pop-cap">' + t(L('Plant operasional', 'Operational plant')) + '</div>' + ctx.plants.map(function (pid) {
-        return '<button type="button" class="pop-a' + (pid === ctx.plant ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + (pid === ctx.plant) + '" data-act="plant" data-val="' + esc(pid) + '">' + ic(pid === X.ALL ? 'layers' : 'building') + '<span>' + t(X.plantName(pid)) + '</span></button>';
-      }).join('');
-    }
-    return h ? '<div class="pop" id="pop-plant" role="menu" hidden>' + h + '</div>' : '';
+  function swBtn(id, icon, cap, label, many, cls) {
+    var inner = ic(icon) + '<span class="sw-t"><small>' + t(cap) + '</small><b>' + esc(label) + '</b></span>';
+    if (!many) return '<span class="hd-plant hd-sw-b is-static' + (cls || '') + '" id="' + id + '-static" title="' + esc(t(cap)) + '">' + inner + '</span>';
+    return '<button type="button" class="hd-plant hd-sw-b' + (cls || '') + '" id="' + id + '" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(t(cap) + ': ' + label) + '">' + inner + ic('chevd') + '</button>';
   }
-  function plantBtn() {
-    var ctx = AX.ctx; if (!ctx || ctx.client) return '';
-    var oc = orgCtx(), label = oc ? t(oc.label) : t(X.plantName(ctx.plant));
-    var many = (oc && oc.options.count > 1) || ctx.plants.length > 1;
-    var cls = oc && !oc.placed ? ' is-unset' : '';
-    if (!many) return '<span class="hd-plant hd-org is-static hide-m' + cls + '" id="hd-org-static" title="' + esc(t(L('Konteks organisasi', 'Organization context'))) + '">' + ic('building') + '<span>' + label + '</span></span>';
-    return '<button type="button" class="hd-plant hd-org hide-m' + cls + '" id="hd-plant" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Konteks organisasi', 'Organization context')) + ': ' + label + '">' + ic('building') + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
+  function swItem(act, key, icon, label, on) {
+    return '<button type="button" class="pop-a' + (on ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + on + '" data-act="' + act + '" data-val="' + esc(key) + '">' + ic(icon) + '<span>' + t(label) + '</span></button>';
   }
+  function brandBtn() {
+    var O = window.JFORG, oc = orgCtx(); if (!oc) return '';
+    var ch = O.brandChoices(AX.ctx.employee.id);
+    return swBtn('hd-brand', oc.type === 'ho' ? 'building' : 'layers', L('Brand', 'Brand'), t(O.brandLabel(oc)), ch.length > 1, oc.placed ? '' : ' is-unset');
+  }
+  function outletBtn() {
+    var O = window.JFORG, oc = orgCtx(); if (!oc || !oc.type || oc.type === 'ho') return '';
+    var ch = O.outletChoices(AX.ctx);
+    return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(O.outletLabel2(oc)), ch.length > 1, '');
+  }
+  function brandPop() {
+    var O = window.JFORG, oc = orgCtx(); if (!oc) return '';
+    var ch = O.brandChoices(AX.ctx.employee.id); if (ch.length < 2) return '';
+    var curKey = oc.type === 'ho' ? 'HO' : oc.brand;
+    return '<div class="pop" id="pop-brand" role="menu" hidden><div class="pop-cap">' + t(L('Pilih brand', 'Choose brand')) + '</div>' + ch.map(function (x) {
+      return (x.type === 'ho' && ch.length > 1 ? '' : '') + swItem('brand', x.key, x.type === 'ho' ? 'building' : 'layers', x.label, x.key === curKey) + (x.type === 'ho' ? '<div class="pop-sep"></div>' : '');
+    }).join('') + '</div>';
+  }
+  function outletPop() {
+    var O = window.JFORG, oc = orgCtx(); if (!oc || !oc.type || oc.type === 'ho') return '';
+    var ch = O.outletChoices(AX.ctx); if (ch.length < 2) return '';
+    var curKey = oc.type === 'outlet' ? oc.outlet : '*';
+    return '<div class="pop" id="pop-outlet" role="menu" hidden><div class="pop-cap">' + t(O.brandLabel(oc)) + '</div>' + ch.map(function (x) {
+      return swItem('outlet', x.key, x.type === 'brand' ? 'grid' : 'pin', x.label, x.key === curKey);
+    }).join('') + '</div>';
+  }
+  function plantPop() { return brandPop() + outletPop(); }
+  function plantBtn() { return brandBtn() + outletBtn(); }
   /* JF-IMP-ARCH-002 Universal Portal Access: the Portal Switcher always lists the four portals.
      Opening a portal never grants a module: its menu still comes from roles and permissions
      (jfos-portals.js). It sits beside the Organization Switcher (brand / outlet) above. */
@@ -292,7 +301,7 @@
   function portalBtn() {
     var P = upa(); if (!P) return '';
     var p = P.portal(AX.ctx.portal), label = t(p.n);
-    return '<button type="button" class="hd-plant hd-portal" id="hd-portal" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Portal', 'Portal')) + ': ' + label + '" title="' + t(L('Ganti portal', 'Switch portal')) + '">' + ic(p.icon) + '<span class="hide-m">' + label + '</span>' + ic('chevd') + '</button>';
+    return swBtn('hd-portal', p.icon, L('Portal', 'Portal'), label, true, ' hd-portal');
   }
   function portalPop() {
     var P = upa(); if (!P) return '';
@@ -437,15 +446,16 @@
     }).join('') + '</nav>' : '';
     var apr = (r.extra || []).some(function (n) { return n.k === 'apr'; }) && can('apr.view') ? '<a class="ib hd-apr" href="' + href('APR-INB-001') + '" aria-label="' + t(L('Persetujuan', 'Approvals')) + '" title="' + t(L('Persetujuan', 'Approvals')) + '">' + ic('filecheck') + (aprCount() ? '<b class="nb">' + aprCount() + '</b>' : '') + '</a>' : '';
     var search = r.group === 'management' && !X.isCloud() ? '<label class="hd-search hide-m hide-t">' + ic('search') + '<input type="search" placeholder="' + t(L('Cari order, klien, invoice…', 'Search orders, clients, invoices…')) + '" id="hd-q"></label>' : '';
-    document.getElementById('hd').innerHTML =
+    var sw = '<div class="hd-sw" role="group" aria-label="' + t(L('Konteks kerja', 'Work context')) + '">' + portalBtn() + plantBtn() + '</div>';
+    document.getElementById('hd').innerHTML = '<div class="hd-row">' +
       '<button type="button" class="ib hd-menu hide-d hide-m" id="sb-open" aria-label="Menu">' + ic('menu') + '</button>' +
       (par && !root ? '<a class="ib hd-back" href="' + href(par) + '" aria-label="' + t(L('Kembali', 'Back')) + '">' + ic('arrowl') + '</a>' : '<img class="hd-logo hide-d hide-t" src="../assets/brand/jfresh-logo.png" alt="J\'Fresh Laundry" width="605" height="373">') +
       '<div class="hd-t">' + (crumbs ? '<div class="hide-m">' + crumbs + '</div>' : '') + '<div class="hd-title">' + t(cur().title || s.n) + '</div></div>' +
       '<span class="hd-sp"></span>' + search + apr +
-      attBtn() + portalBtn() + plantBtn() +
+      attBtn() +
       (can4('NOTIF-001') ? '<a class="ib hd-bell" href="' + href('NOTIF-001') + '" aria-label="' + t(L('Notifikasi', 'Notifications')) + (unread() ? ' · ' + unread() + ' ' + t(L('belum dibaca', 'unread')) : '') + '"' + (S.screen === 'NOTIF-001' ? ' aria-current="page"' : '') + '>' + ic('bell') + (unread() ? '<b class="nb nbc">' + (unread() > 9 ? '9+' : unread()) + '</b>' : '') + '</a>' : '') +
       '<span class="hide-m hide-t">' + langSw() + '</span>' +
-      '<button type="button" class="hd-meb" id="hd-me" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Menu profil', 'Profile menu')) + '"><span class="av">' + esc(r.person.charAt(0)) + '</span><span class="hide-m hide-t"><b>' + esc(r.person) + '</b><small>' + t(r.title) + '</small></span>' + ic('chevd', 'hide-m') + '</button>';
+      '<button type="button" class="hd-meb" id="hd-me" aria-haspopup="menu" aria-expanded="false" aria-label="' + t(L('Menu profil', 'Profile menu')) + '"><span class="av">' + esc(r.person.charAt(0)) + '</span><span class="hide-m hide-t"><b>' + esc(r.person) + '</b><small>' + t(r.title) + '</small></span>' + ic('chevd', 'hide-m') + '</button></div>' + (sw.indexOf('<button') >= 0 || sw.indexOf('<span') >= 0 ? sw : '');
   }
 
   /* ---------- Screen states ---------- */
@@ -684,7 +694,8 @@
     if ((el = e.target.closest('[data-lang]'))) { S.lang = el.getAttribute('data-lang'); try { localStorage.setItem('jfresh-lang', S.lang); } catch (x) {} if (X) X.setLang(S.lang); document.documentElement.lang = S.lang; rerender(); return; }
     if ((el = e.target.closest('[data-reveal]')) && window.JFDS) { window.JFDS.reveal(el); return; }
     if ((el = e.target.closest('#hd-me'))) { openPop('pop-me', el); return; }
-    if ((el = e.target.closest('#hd-plant'))) { openPop('pop-plant', el); return; }
+    if ((el = e.target.closest('#hd-brand'))) { openPop('pop-brand', el); return; }
+    if ((el = e.target.closest('#hd-outlet'))) { openPop('pop-outlet', el); return; }
     if ((el = e.target.closest('#hd-portal'))) { openPop('pop-portal', el); return; }
     if (!e.target.closest('.pop')) closePops();
     if ((el = e.target.closest('[data-sheet]'))) { e.preventDefault(); var sh = document.getElementById('sheet'); if (sh) sh.hidden = el.getAttribute('data-sheet') !== '1'; return; }
@@ -713,7 +724,7 @@
       if (a === 'extend') { X.extend(); AX.lastTouch = X.now(); hideWarn(); toast(L('Sesi diperpanjang.', 'Session extended.')); return; }
       if (a === 'portal') { closePops(); var PP = window.JFPORTAL, k = el.getAttribute('data-val'); if (!PP || k === AX.ctx.portal) return; var rp = PP.switchPortal(k); if (!rp.ok) { toast(L('Portal belum bisa dibuka.', 'The portal could not be opened.'), 'crit'); return; } sessionSwitch(rp, L('Portal aktif: ' + PP.portal(k).n[0], 'Active portal: ' + PP.portal(k).n[1])); return; }
       if (a === 'portal-def') { closePops(); var PD = window.JFPORTAL, kd = el.getAttribute('data-val'); var rd = PD && PD.setDefault(AX.ctx, kd); if (!rd || !rd.ok) { toast(L('Portal default belum tersimpan.', 'The default portal was not saved.'), 'crit'); return; } rerender(); setTimeout(function () { toast(L('Portal default: ' + PD.portal(kd).n[0], 'Default portal: ' + PD.portal(kd).n[1])); }, 250); return; }
-      if (a === 'orgctx') { closePops(); var O = window.JFORG; if (!O) return; var r0 = O.setContext(AX.ctx, { type: el.getAttribute('data-type'), id: el.getAttribute('data-val') }); if (!r0.ok) { toast(r0.msg || L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; } if (r0.same) return; rerender(); setTimeout(function () { toast(L('Konteks aktif: ' + r0.context.label[0], 'Active context: ' + r0.context.label[1])); }, 250); return; }
+      if (a === 'brand' || a === 'outlet') { closePops(); var O = window.JFORG; if (!O) return; var kv = el.getAttribute('data-val'); var r0 = a === 'brand' ? O.selectBrand(AX.ctx, kv) : O.selectOutlet(AX.ctx, kv); if (!r0.ok) { toast(r0.msg || L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; } if (r0.same) return; rerender(); setTimeout(function () { toast(L('Konteks aktif: ' + r0.context.label[0], 'Active context: ' + r0.context.label[1])); }, 250); return; }
       if (a === 'plant') { var pid = el.getAttribute('data-val'); closePops(); if (pid === AX.ctx.plant) return; var res = X.switchPlant(pid); if (res.ok) { AX.ctx = res.ctx; buildR(res.ctx); rerender(); setTimeout(function () { toast(L('Plant aktif: ' + X.plantName(pid)[0], 'Active plant: ' + X.plantName(pid)[1])); }, 250); } else toast(L('Anda tidak memiliki akses.', 'You do not have access.'), 'crit'); return; }
       if (a === 'retry') { var q2 = Object.assign({}, S.q); delete q2.state; location.hash = href(S.screen, S.rec, q2); return; }
       if (a === 'export') { audit('SYS.CHANGE', T(C.screen(S.screen).n), null, 'Export'); toast(L('File export disiapkan (CSV).', 'Export file prepared (CSV).')); return; }
