@@ -111,12 +111,35 @@
   var mem = {}, st = null, ls = null, clock = function () { return Date.now(); };
   try { ls = root.localStorage || null; if (ls) { ls.setItem('__jfo', '1'); ls.removeItem('__jfo'); } } catch (e) { ls = null; }
   function S() {
-    if (st) return st;
+    if (st) { fillDemo(st); return st; }
     var raw = null;
     try { raw = ls ? ls.getItem(M.KEY) : mem[M.KEY]; } catch (e) { raw = null; }
     try { st = raw ? JSON.parse(raw) : null; } catch (e) { st = null; }
     if (!st || st.v !== 1) st = seed();
+    fillDemo(st);
     return st;
+  }
+  /* Demo placements (Aji, 2026-12-10, decision card "Ya, outlet contoh J Fresh 1"): every active demo
+     staff account that has no placement is placed at J Fresh Laundry — 1 (JF-001) as EXAMPLE data,
+     marked demo: true, so its Brand and Outlet switchers work. Never overwrites an existing placement;
+     admins change it in ORG-001. Roles, permissions, plants and the user accounts are not touched. */
+  M.DEMO_OUTLET = 'JF-001';
+  var DEMO_JOB = { kasir: ['DEP-OUT', 'JOB-007'], production: ['DEP-PRD', 'JOB-005'], prod1: ['DEP-PRD', 'JOB-005'], prod2: ['DEP-PRD', 'JOB-005'], prod3: ['DEP-PRD', 'JOB-005'],
+    operator: ['DEP-OPS', 'JOB-004'], qc: ['DEP-PRD', 'JOB-005'], driver: ['DEP-LOG', 'JOB-006'], finance: ['DEP-FIN', 'JOB-008'], hr: ['DEP-HR', 'JOB-010'], hg: ['DEP-HR', 'JOB-010'],
+    sysadmin: ['DEP-IT', 'JOB-011'], superadmin: ['DEP-IT', 'JOB-011'], opsmgr: ['DEP-OPS', 'JOB-002'], supervisor: ['DEP-OPS', 'JOB-003'], sales: ['DEP-SAL', 'JOB-009'] };
+  var filledN = -1, filledSt = null;
+  function fillDemo(s) {
+    var X = M.X; if (!X || !X.USERS || (X.isCloud && X.isCloud())) return;
+    if (filledSt === s && filledN === X.USERS.length) return;
+    filledSt = s; filledN = X.USERS.length;
+    if (!by(s.outlets, 'id', M.DEMO_OUTLET)) return;
+    X.USERS.forEach(function (u) {
+      if (u.client || !u.emp || u.status !== 'active' || !(u.roles || []).length) return;
+      var e = X.employee ? X.employee(u.emp) : null; if (!e || (e.status && e.status !== 'active')) return;
+      if (by(s.placements, 'emp', u.emp)) return;
+      var r = ((u.roles || []).filter(function (x) { return x.def; })[0] || u.roles[0]).k, dj = DEMO_JOB[r] || ['DEP-OPS', null];
+      s.placements.push({ emp: u.emp, type: 'outlet', outlet: M.DEMO_OUTLET, dept: dj[0], job: dj[1], extra: [], from: '2026-12-10', demo: true });
+    });
   }
   function save() { try { var s = JSON.stringify(S()); if (ls) ls.setItem(M.KEY, s); else mem[M.KEY] = s; } catch (e) {} }
   M.state = function () { return clone(S()); };
@@ -260,6 +283,14 @@
     return { ok: true, context: to };
   };
 
+  /* Customer accounts (Aji 2026-12-10: every portal shows Brand and Outlet). A customer has no
+     placement; the outlet shown is the first active outlet whose serving plant is the customer's plant
+     (outlet -> plant is an example reference in this master). Display only, never switchable. */
+  M.clientContext = function (plant) {
+    var s = S(), o = s.outlets.filter(function (x) { return x.st === 'active' && x.plant === plant && (by(s.brands, 'id', x.brand) || {}).st === 'active'; })[0];
+    if (!o) return null;
+    return { brand: o.brand, outlet: o.id, brandLabel: M.contextLabel({ type: 'brand', id: o.brand }), outletLabel: L('Outlet ' + o.n, 'Outlet ' + o.n) };
+  };
   /* ---------- Separate Brand and Outlet switchers (JF-FIX-ARCH-005 v1.1 §03–§04) ----------
      Brand Switcher: Head Office (own context, never a brand) + the authorized brands.
      Outlet Switcher: only the authorized outlets of the ACTIVE brand; not used in the

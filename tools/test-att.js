@@ -71,7 +71,7 @@ add('A03', 'D-18: Human Growth demo role ratna has att.admin and the two attenda
 });
 add('B01', 'ABR-03 / D-16: locations come from placement + user plants; no coordinates are invented', () => {
   reset(); eq(A.locations(as('santi')).map(l => l.id).join(','), 'JF-001,PL-01', 'santi');
-  eq(A.locations(as('yoga')).map(l => l.id).join(','), 'PL-01', 'yoga (no placement)');
+  eq(A.locations(as('yoga')).map(l => l.id).join(','), 'JF-001,PL-01', 'yoga (demo example placement JF-001)');
   A.COORDS = {}; A.locations(as('santi')).forEach(l => { eq(l.lat, null, l.id + ' lat'); eq(l.lng, null, l.id + ' lng'); });
 });
 add('B02', 'ATT-AC-15/16: 50.0 m is inside, 50.1 m is outside and needs a reason', () => {
