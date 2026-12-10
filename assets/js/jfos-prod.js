@@ -315,7 +315,9 @@
   };
   M.teamMembers = function (team) { var t = D.TEAMS[team]; if (!t) return []; var mv = S().moves, list = t.members.filter(function (e) { return !mv[e] || mv[e] === team; }); Object.keys(mv).forEach(function (e) { if (mv[e] === team && list.indexOf(e) < 0) list.push(e); }); return list; };
   M.onShift = function (team) { return M.teamMembers(team).filter(function (e) { return !(D.STAFF[e] && D.STAFF[e].absent); }); };
-  function opOf(ctx, f, team) { var op = f && f.op; if (op && (team === 'all' || M.teamMembers(team).indexOf(op) >= 0 || D.STAFF[op])) return op; return empId(ctx); }
+  // JF-FIX-PROD-003 (TSK-01/02): the executor of a step is always the signed-in account. An executor id sent by the
+  // screen (f.op, from the old shared-iPad name picker) is no longer trusted; JFTASK refuses and audits a different one.
+  function opOf(ctx, f, team) { return empId(ctx); }
   function inTeam(ctx, team) { var t = M.teamOf(ctx); return t === 'all' || t === team; }
 
   /* ---------- Clock helpers ---------- */

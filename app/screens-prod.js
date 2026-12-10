@@ -102,14 +102,64 @@
   function stIcon(k) { return { t1: 'basket', t2: 'droplet', t3: 'shirt', log: 'truck', spv: 'user', mnt: 'wrench' }[k] || 'dot'; }
   function bLink(id, label) { return lnk('PROD-TRACE-001', id, label || '<span class="mono6">' + esc(id) + '</span>'); }
   function sevC(s) { var x = E.SEV[s] || E.SEV.med; return A.chip(x[1], x[0], s === 'crit' || s === 'high' ? 'alert' : 'bell'); }
-  // Shared iPad: who is doing this step (defaults to the signed-in person).
-  function whoPick(tm, label) {
-    var list = E.onShift(tm); if (!list.length) return '';
-    // Production role (individual account, JF-IMP-PROD-001): the signed-in person is listed first and is the default.
-    if (can('prod.ws') && list.indexOf(me()) < 0) list = [me()].concat(list);
-    var mine = me(), def = list.indexOf(mine) >= 0 ? mine : list[0];
-    return '<div class="who8"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span>' + choice('op', list.map(function (e) { return [e, (E.empName(e) === e && empRec(e) && (empRec(e).short || empRec(e).n)) || E.first(e), null]; }), def, { cls: 'ch8-who' }) + '</div>';
+  /* JF-FIX-PROD-003 (TSK-01/02, NP v2.7 §04): "Dikerjakan Oleh" is the signed-in account, read-only.
+     The old shared-iPad name picker is gone; the engine ignores and JFTASK refuses another executor id.
+     Name comes from the Employee Master; the Employee ID itself is never removed from the records. */
+  var TSK_STEP = { 'PROD-RCV-002': 'rcv', 'PROD-DIS-001': 'rcv', 'PROD-WGT-001': 'rcv', 'PROD-SORT-002': 'rcv', 'PROD-WASH-002': 'wash', 'PROD-DRY-002': 'dry', 'PROD-FIN-002': 'fin', 'PROD-QC-002': 'qc', 'PROD-PACK-002': 'pack' };
+  function whoPick(tm, label, noPanel) {
+    var id = me();
+    return '<div class="who8 who8-ro" data-emp="' + esc(id) + '"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span><span class="who8-me">' + ic('user') + '<b>' + emp(id) + '</b></span>' +
+      '<small class="who8-n">' + ic('lock') + t(L('Identitas tercatat otomatis berdasarkan akun login.', 'Identity is recorded automatically from the signed-in account.')) + '</small></div>' + (noPanel ? '' : taskPanel());
   }
+  // NP v2.7 §04 / §05 / §06: one Task ID, participants with their own join time and status, Join Task for eligible employees.
+  var TP_ST = { active: [L('Aktif', 'Active'), 'ok'], paused: [L('Dijeda', 'Paused'), 'warn'], left: [L('Keluar', 'Left'), 'mute'], removed: [L('Dikeluarkan', 'Removed'), 'crit'], done: [L('Selesai', 'Done'), 'ok'] };
+  function tpBtn(kind, label, icon, attrs) { return '<button type="button" class="btn btn-' + kind + ' tp8-b" ' + attrs + '>' + ic(icon) + '<span>' + t(label) + '</span></button>'; }
+  function taskPanel() {
+    var TK = window.JFTASK, step = TSK_STEP[A.S.screen], rec = A.S.rec; if (!TK || !step || !rec) return '';
+    var o = TK.options(cx(), step, rec), tk = o.task, mine = o.me;
+    if (!tk) {
+      if (!o.canStart) return '';
+      return '<section class="tp8" data-task-step="' + step + '"><div class="tp8-h"><b>' + t(L('Tugas belum dimulai', 'Task not started')) + '</b></div>' +
+        (o.checkedIn ? '' : '<p class="tp8-w">' + ic('alert') + t(TK.MSG.checkin) + '</p>') +
+        '<div class="tp8-a">' + tpBtn('primary', L('Start Task', 'Start Task'), 'play', 'data-tact="start" data-step="' + step + '" data-rec="' + esc(rec) + '"') + '</div></section>';
+    }
+    var facts = [[L('Task ID', 'Task ID'), '<span class="mono6">' + esc(tk.id) + '</span>'], [L('Ditugaskan ke', 'Assigned To'), tk.assignedTo ? emp(tk.assignedTo) : '—'],
+      [L('Dimulai oleh', 'Started By'), tk.startedBy ? emp(tk.startedBy) + ' · ' + hm(tk.startAt) : '—'], [L('Diselesaikan oleh', 'Completed By'), tk.completedBy ? emp(tk.completedBy) : t(L('Belum', 'Not yet'))]];
+    var rows = tk.parts.map(function (p) {
+      var x = TP_ST[p.st] || TP_ST.active;
+      return '<li class="tp8-p' + (p.emp === mine ? ' is-me' : '') + '"><span class="tp8-av">' + ic('user') + '</span><span class="tp8-pn"><b>' + emp(p.emp) + (p.emp === mine ? ' <small>(' + t(L('saya', 'me')) + ')</small>' : '') + '</b>' +
+        '<small>' + t(L('Bergabung ', 'Joined ')) + hm(p.joinAt) + (p.how === 'start' ? ' · ' + t(L('memulai', 'started')) : '') + '</small></span>' + A.chip(x[1], x[0]) +
+        (o.canRemove && p.emp !== mine && (p.st === 'active' || p.st === 'paused') ? tpBtn('ghost', L('Keluarkan', 'Remove'), 'x', 'data-tact="remove" data-task="' + esc(tk.id) + '" data-emp="' + esc(p.emp) + '"') : '') + '</li>';
+    }).join('');
+    var acts = (o.canJoin ? tpBtn('primary', L('Join Task', 'Join Task'), 'users', 'data-tact="join" data-task="' + esc(tk.id) + '"') : '') +
+      (o.canPause ? tpBtn('ghost', L('Jeda', 'Pause'), 'pause', 'data-tact="pause" data-task="' + esc(tk.id) + '"') : '') +
+      (o.canResume ? tpBtn('blue', L('Lanjutkan', 'Resume'), 'play', 'data-tact="resume" data-task="' + esc(tk.id) + '"') : '') +
+      (o.canLeave ? tpBtn('ghost', L('Keluar dari tugas', 'Leave task'), 'logout', 'data-tact="leave" data-task="' + esc(tk.id) + '"') : '');
+    return '<section class="tp8" data-task="' + esc(tk.id) + '"><div class="tp8-h"><b>' + t(L('Peserta pekerjaan', 'Task participants')) + '</b>' + A.chip('info', [tk.parts.filter(function (p) { return p.st === 'active'; }).length + ' ' + T(L('aktif', 'active')), tk.parts.filter(function (p) { return p.st === 'active'; }).length + ' active'], 'users') + '</div>' +
+      '<div class="tp8-f">' + facts.map(function (f) { return '<div><span>' + t(f[0]) + '</span><b>' + f[1] + '</b></div>'; }).join('') + '</div>' +
+      '<ul class="tp8-l">' + rows + '</ul>' +
+      (o.canJoin && !o.checkedIn ? '<p class="tp8-w">' + ic('alert') + t(TK.MSG.checkin) + '</p>' : '') +
+      (acts ? '<div class="tp8-a">' + acts + '</div>' : '') +
+      '<p class="tp8-n">' + t(L('Satu Task ID untuk semua peserta. Jam produktif dicatat per orang; quantity output dihitung sekali per tugas. Assignment bukan kontribusi.', 'One Task ID for every participant. Productive time is recorded per person; output quantity is counted once per task. An assignment is not a contribution.')) + '</p></section>';
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-tact]'), TK = window.JFTASK; if (!el || !TK) return;
+    var a = el.getAttribute('data-tact'), id = el.getAttribute('data-task'), r;
+    if (a === 'remove') {
+      var who = el.getAttribute('data-emp');
+      reasonDlg({ title: L('Keluarkan peserta', 'Remove participant'), sub: emp(who), icon: 'users', fn: function (reason) { return TK.remove(cx(), id, who, reason); }, done: L('Peserta dikeluarkan. Riwayat partisipasi tetap tersimpan.', 'Participant removed. The participation history is kept.') });
+      return;
+    }
+    if (a === 'start') r = TK.start(cx(), el.getAttribute('data-step'), el.getAttribute('data-rec'));
+    else if (a === 'join') r = TK.join(cx(), id);
+    else if (a === 'pause') r = TK.pause(cx(), id);
+    else if (a === 'resume') r = TK.resume(cx(), id);
+    else if (a === 'leave') r = TK.leave(cx(), id);
+    if (!r) return;
+    if (!r.ok) { A.toast(T(r.msg), 'crit'); return; }
+    var msg = { start: L('Tugas dimulai atas nama Anda.', 'Task started under your name.'), join: L('Anda bergabung ke tugas ini.', 'You joined this task.'), pause: L('Partisipasi dijeda. Mesin tetap berjalan.', 'Participation paused. The machine keeps running.'), resume: L('Partisipasi dilanjutkan.', 'Participation resumed.'), leave: L('Anda keluar dari tugas. Riwayat tetap tersimpan.', 'You left the task. History is kept.') }[a];
+    A.rerender(); setTimeout(function () { A.toast(msg); }, 280);
+  });
   // A queue row: big tap target for gloved hands on the iPad.
   function qrow(b, link, o) {
     o = o || {};
