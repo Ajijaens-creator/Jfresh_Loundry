@@ -11,13 +11,13 @@
   A.addParents({ 'PRD-HOM-001': [], 'PRD-TSK-001': [] });
   function cx() { return A.ctx(); }
   function demoNote() { return note(t(L('Data demo di browser ini, bukan data asli. Tidak ada yang dikirim ke server.', 'Demo data in this browser, not real data. Nothing is sent to a server.')), 'monitor', 'info'); }
-  function who(rec) { return '<small>' + P.cname(rec.cl) + (rec.prop ? ' · ' + P.pname(rec.prop) : '') + '</small>'; }
   function qtyLine(x) { return [x.qty != null ? P.pcs(x.qty) : null, x.kg != null ? P.kg(x.kg) : null].filter(Boolean).join(' · '); }
   function row(x, right) {
     var b = x.kind === 'batch' ? E.batch(x.rec) : null;
     return '<a class="q8" href="' + href(x.s, x.rec) + '"><span class="q8-i">' + ic(x.kind === 'rcv' ? 'inbox' : 'package') + '</span>' +
-      '<span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.rec) + '</b>' + P.priC(x.pri) + (x.rw ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (b ? P.slaC(b) : '') + '</span>' +
-      '<span class="q8-m"><span>' + t(x.act || x.why || L('', '')) + '</span>' + (qtyLine(x) ? '<span>' + qtyLine(x) + '</span>' : '') + '</span>' + who(x) + '</span>' +
+      // JF-FIX-PROD-002: customer first, batch / nota second (shared P.custHead).
+      '<span class="q8-b">' + P.custHead({ cl: x.cl, prop: x.prop, batch: b ? x.rec : null, rec: b ? null : x.rec, recLabel: L('Receiving', 'Receiving'), nota: b || (x.kind === 'rcv' && E.rcv ? E.rcv(x.rec) : null), chips: P.priC(x.pri) + (x.rw ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (b ? P.slaC(b) : '') }) +
+      '<span class="q8-m"><span>' + t(x.act || x.why || L('', '')) + '</span>' + (qtyLine(x) ? '<span>' + qtyLine(x) + '</span>' : '') + '</span></span>' +
       (right || '') + ic('chevr', 'q8-go') + '</a>';
   }
   function list(items, empty, right) { return items.length ? '<div class="ql8">' + items.map(function (x) { return row(x, right ? right(x) : ''); }).join('') + '</div>' : A.empty(empty); }
