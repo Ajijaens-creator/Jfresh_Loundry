@@ -189,6 +189,77 @@
     return { placed: true, type: 'outlet', brands: bs, outlets: uniq(list), primary: p.outlet, extra: (p.extra || []).filter(activeOutlet), dynamic: false };
   };
 
+  /* ---------- Organization context in the Global Header (JF-FIX-ARCH-005) ----------
+     The context a signed-in employee works in: Head Office, one managed brand, or one
+     outlet. Options come only from orgScope() of the PRIMARY placement, so a context
+     never widens scope and never grants a module or action permission. The choice is
+     kept per login session (a new login starts again at the primary placement) and is
+     stored apart from the master records: placements, plants, attendance sessions and
+     records are not touched. Client-side check only: the shared Supabase project is
+     not used from Beta, so server-side enforcement is not part of this demo. */
+  M.HO_LABEL = L('Head Office', 'Head Office');
+  // Outlet display: "Brand Name — Outlet Number" (NP §04), e.g. "J Fresh Laundry — 1".
+  M.contextLabel = function (sel) {
+    var s = S();
+    if (!sel || !sel.type) return L('Penempatan belum diatur', 'Placement not set');
+    if (sel.type === 'ho') return M.HO_LABEL;
+    if (sel.type === 'brand') { var b = by(s.brands, 'id', sel.id); return b ? nm(b) : L(sel.id, sel.id); }
+    var o = by(s.outlets, 'id', sel.id); if (!o) return L(sel.id || '—', sel.id || '—');
+    var br = by(s.brands, 'id', o.brand), t = (br ? T(nm(br)) : o.brand) + ' — ' + o.n;
+    return L(t, t);
+  };
+  function sameSel(a, b) { return !!(a && b && a.type === b.type && (a.type === 'ho' || a.id === b.id)); }
+  // Authorized options for one employee: { placed, primary, ho, brands[], outlets[], count }.
+  M.contextOptions = function (emp) {
+    var sc = M.orgScope(emp), s = S(), out = { placed: sc.placed, type: sc.type, primary: null, ho: null, brands: [], outlets: [], count: 0 };
+    if (!sc.placed) return out;
+    if (sc.type === 'ho') {
+      out.ho = { type: 'ho', id: s.ho.id, label: M.HO_LABEL };
+      out.primary = { type: 'ho', id: s.ho.id };
+      // Brand Selection: Head Office employees work across the brands they manage (EBR-18).
+      out.brands = sc.brands.map(function (id) { return { type: 'brand', id: id, label: M.contextLabel({ type: 'brand', id: id }) }; });
+    } else out.primary = { type: 'outlet', id: sc.primary };
+    out.outlets = sc.outlets.map(function (id) { var o = by(s.outlets, 'id', id); return { type: 'outlet', id: id, brand: o.brand, label: M.contextLabel({ type: 'outlet', id: id }) }; });
+    out.count = (out.ho ? 1 : 0) + out.brands.length + out.outlets.length;
+    if (sc.type === 'outlet' && out.primary && !out.outlets.some(function (x) { return x.id === out.primary.id; })) out.primary = out.outlets[0] ? { type: 'outlet', id: out.outlets[0].id } : null;
+    return out;
+  };
+  M.contextAllowed = function (emp, sel) {
+    var o = M.contextOptions(emp);
+    return [o.ho].concat(o.brands, o.outlets).some(function (x) { return x && sameSel(x, sel); });
+  };
+  function sid() { var ses = M.X && M.X.session ? M.X.session() : null; return ses ? ses.id : null; }
+  function empOf(ctx) { return ctx && ctx.employee ? ctx.employee.id : null; }
+  // Active context for this session; falls back to the primary placement when the stored
+  // choice is missing or no longer authorized (e.g. the outlet was deactivated).
+  M.activeContext = function (ctx) {
+    var emp = empOf(ctx);
+    if (!ctx || ctx.client || !emp) return null;
+    var opts = M.contextOptions(emp), s = S(), key = sid(), held = key && s.ctxSel ? s.ctxSel[key] : null;
+    var sel = held && held.emp === emp && M.contextAllowed(emp, held) ? { type: held.type, id: held.id } : opts.primary;
+    var o = sel && sel.type === 'outlet' ? by(s.outlets, 'id', sel.id) : null;
+    return { placed: opts.placed, type: sel ? sel.type : null, id: sel ? sel.id : null, brand: sel ? (sel.type === 'brand' ? sel.id : o ? o.brand : null) : null,
+      outlet: o ? o.id : null, label: M.contextLabel(sel), primary: !!(sel && sameSel(sel, opts.primary)), options: opts };
+  };
+  // Switch context without logout (ORG-AC-06/07). Never changes the placement, plant, permissions or sessions.
+  M.setContext = function (ctx, sel) {
+    var emp = empOf(ctx), X = M.X, key = sid();
+    if (!ctx || ctx.client || !emp || !key) return deny();
+    if (!sel || !M.contextAllowed(emp, sel)) {
+      if (X && X.audit) X.audit('ORG.CONTEXT_DENIED', { uid: ctx.uid, to: sel ? sel.type + ':' + (sel.id || '') : '—', reason: 'outside organization scope' });
+      return { ok: false, code: 'scope', msg: L('Lokasi ini di luar cakupan organisasi Anda.', 'This location is outside your organization scope.') };
+    }
+    var from = M.activeContext(ctx);
+    if (from && sameSel(from, sel)) return { ok: true, same: true, context: from };
+    var s = S(); s.ctxSel = s.ctxSel || {};
+    s.ctxSel[key] = { emp: emp, type: sel.type, id: sel.type === 'ho' ? s.ho.id : sel.id, at: nowIso() };
+    var keys = Object.keys(s.ctxSel); if (keys.length > 50) delete s.ctxSel[keys[0]];
+    save();
+    var to = M.activeContext(ctx);
+    if (X && X.audit) X.audit('ORG.CONTEXT_SWITCH', { uid: ctx.uid, from: from ? T(from.label) : '—', to: T(to.label) });
+    return { ok: true, context: to };
+  };
+
   /* ---------- Head Office (one only) ---------- */
   M.saveHeadOffice = function (ctx, f, reason) {
     if (!M.canManage(ctx)) return deny();
@@ -410,6 +481,7 @@
   M.install = function (C, X) {
     if (!C || C.__org) return; C.__org = true;
     M.C = C; M.X = X || null;
+    if (X && X.EVENTS) { X.EVENTS['ORG.CONTEXT_SWITCH'] = L('Ganti konteks organisasi', 'Organization context switched'); X.EVENTS['ORG.CONTEXT_DENIED'] = L('Konteks organisasi ditolak', 'Organization context denied'); }
     Object.keys(M.PERMS).forEach(function (k) { C.PERMS[k] = M.PERMS[k]; });
     applyPerms(C, X);
     // One nav group per authorized role (EBR-29). Existing menus are untouched.

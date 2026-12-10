@@ -107,6 +107,8 @@ body.auth { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--
 .hd-plant { display: inline-flex; align-items: center; gap: var(--jf-space-1); min-height: var(--jf-touch); padding: 0 var(--jf-space-3); border: 1px solid var(--jf-border); border-radius: var(--jf-radius-control); background: var(--jf-surface-card); font: inherit; font-size: var(--jf-fs-label); font-weight: var(--jf-weight-semibold); color: var(--jf-text-strong); cursor: pointer; white-space: nowrap; }
 .hd-plant .i { width: 18px; height: 18px; color: var(--jf-brand-deep); }
 .hd-plant.is-static { cursor: default; border-color: transparent; background: transparent; color: var(--jf-text-muted); font-weight: var(--jf-weight-medium); }
+.hd-plant.is-unset span { font-style: italic; color: var(--jf-text-muted); }
+#pop-plant .pop-cap + .pop-a, #pop-plant .pop-a + .pop-cap { margin-top: 2px; }
 .hd-meb { display: inline-flex; align-items: center; gap: var(--jf-space-2); min-height: var(--jf-touch); padding: 0 var(--jf-space-2); border: 0; border-radius: var(--jf-radius-control); background: transparent; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .hd-meb:hover { background: var(--jf-surface-page); }
 .hd-meb b { display: block; font-size: var(--jf-fs-label); color: var(--jf-text-strong); line-height: 1.2; }
