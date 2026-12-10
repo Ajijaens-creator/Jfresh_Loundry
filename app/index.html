@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="all.css">
 <link rel="stylesheet" href="org.css">
 <link rel="stylesheet" href="storage.css">
+<link rel="stylesheet" href="att.css">
 </head>
 <body class="app">
 <div id="app" aria-live="off"></div>
@@ -92,6 +93,8 @@
 <script>if (window.JFORG) JFORG.install(JFOS, JFACCESS);</script>
 <script src="../assets/js/jfos-storage.js"></script>
 <script>if (window.JFSTG) { JFSTG.install(JFOS, JFACCESS, window.JFPROD); if (window.JFPRODWS) JFPRODWS.useStorage(JFSTG); }</script>
+<script src="../assets/js/jfos-att.js"></script>
+<script>if (window.JFATT) { JFATT.install(JFOS, JFACCESS, { PR: window.JFPROD, LG: window.JFLOG, DL: window.JFDLV, ORG: window.JFORG }); if (window.JFPRODWS) JFPRODWS.useAttendance(JFATT); }</script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="screens-ops.js"></script>
@@ -113,6 +116,7 @@
 <script src="screens-prodws.js"></script>
 <script src="screens-org.js"></script>
 <script src="screens-storage.js"></script>
+<script src="screens-att.js"></script>
 <script src="screens-dlv.js"></script>
 <script src="screens-dlv2.js"></script>
 <script src="screens-dlv3.js"></script>
