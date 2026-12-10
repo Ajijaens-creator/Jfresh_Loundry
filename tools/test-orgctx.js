@@ -77,8 +77,11 @@ add('C05', 'ORG-AC-05 / §05: one authorized location (santi) = one option, no e
   fresh(); const a = ORG.activeContext(login('santi')); eq(a.options.count, 1); eq(lbl(a), 'J Fresh Laundry — 1');
 });
 add('C06', '§04: an account without placement gets no invented location; client portal gets no context', () => {
-  fresh(); const c = login('yoga'), a = ORG.activeContext(c); eq(a.placed, false); eq(a.type, null); eq(lbl(a), 'Penempatan belum diatur'); eq(a.options.count, 0);
+  // Employee without user account and placement (Putu Rahayu, EMP-061): nothing is invented for her.
+  fresh(); login('aji'); const c = Object.assign({}, cur(), { employee: { id: 'EMP-061' }, uid: 'X' }), a = ORG.activeContext(c); eq(a.placed, false); eq(a.type, null); eq(lbl(a), 'Penempatan belum diatur'); eq(a.options.count, 0);
   eq(ORG.setContext(c, { type: 'outlet', id: 'JF-001' }).ok, false, 'cannot pick');
+  // Demo accounts without a seeded placement get the example placement J Fresh Laundry — 1 (Aji 2026-12-10).
+  const y = ORG.activeContext(login('yoga')); eq(lbl(y), 'J Fresh Laundry — 1'); ok(ORG.placement('EMP-151').demo, 'marked demo');
   eq(ORG.activeContext(login('sari.grandvista')), null, 'client');
 });
 add('C07', 'ORG-AC-11/13 + no extra permission: switching keeps user, employee, placement, role, perms, plant and plant master', () => {
@@ -86,7 +89,7 @@ add('C07', 'ORG-AC-11/13 + no extra permission: switching keeps user, employee, 
   ['brand:RL', 'outlet:RL-001', 'outlet:JF-002', 'ho:HO-01'].forEach(k => { const [type, id] = k.split(':'); ok(ORG.setContext(cur(), { type, id }).ok, k); });
   const c1 = cur(); eq(c1.uid, c0.uid); eq(c1.employee.id, 'EMP-050'); eq(c1.roleKey, c0.roleKey); eq(c1.perms.slice().sort().join(), perms0, 'perms');
   eq(c1.plant, plant0, 'plant'); eq(JSON.stringify(ORG.placement('EMP-050')), pl0, 'primary placement'); eq(JSON.stringify(X.PLANTS), snapPlants, 'plant master');
-  eq(ORG.state().outlets.length, 3, 'no outlet created'); eq(ORG.state().placements.length, 7, 'no placement created'); eq(ORG.history().length, 0, 'org master history untouched');
+  eq(ORG.state().outlets.length, 3, 'no outlet created'); eq(ORG.state().placements.filter(p => !p.demo).length, 7, 'no placement created'); eq(ORG.history().length, 0, 'org master history untouched');
 });
 add('C08', 'ORG-AC-12: switching outlet does not open, close or duplicate the attendance session', () => {
   fresh(); const c = login('saras');

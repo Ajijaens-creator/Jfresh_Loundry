@@ -126,7 +126,9 @@ add('E02', 'Records in use cannot be deactivated; nothing can be deleted', () =>
   O._reset(); const c = as('aji');
   eq(O.setOutletActive(c, 'JF-001', false, R0).code, 'in_use', 'outlet is a primary placement'); eq(O.setBrandActive(c, 'JF', false, R0).code, 'in_use', 'brand has active outlets');
   eq(O.setDeptActive(c, 'DEP-OPS', false, R0).code, 'in_use', 'dept in use'); eq(O.setJobActive(c, 'JOB-004', false, R0).code, 'in_use', 'job in use');
-  ok(O.setJobActive(c, 'JOB-011', false, R0).ok, 'unused job can be deactivated'); eq(O.job('JOB-011').st, 'inactive', 'kept as inactive');
+  // Every seeded position is used since the demo placements (2026-12-10): add an unused one to deactivate.
+  const nj = O.saveJob(c, { n: 'Posisi Uji', dept: 'DEP-OPS' }, R0); ok(nj.ok, 'new job'); const jid = (nj.job || {}).id;
+  ok(O.setJobActive(c, jid, false, R0).ok, 'unused job can be deactivated'); eq(O.job(jid).st, 'inactive', 'kept as inactive');
   ok(Object.keys(O).every(k => !/delete|remove|purge/i.test(k)), 'no delete function');
 });
 add('E03', 'Masters: brand, department and position create/edit with duplicate checks', () => {
@@ -141,7 +143,8 @@ add('E03', 'Masters: brand, department and position create/edit with duplicate c
 add('F01', 'Identity mapping: plants to outlets, employees to placements and departments', () => {
   O._reset(); const m = O.mapping();
   eq(m.plants.filter(p => p.id === 'PL-01')[0].outlets.join(), 'JF-001,RL-001', 'PL-01 serves two outlets');
-  ok(m.counts.employees > m.counts.placed, 'unplaced employees are listed'); eq(m.counts.placed, 7, 'seeded placements');
+  ok(m.counts.employees > m.counts.placed, 'unplaced employees are listed (no user account)');
+  eq(O.placements().filter(p => !p.demo).length, 7, 'seeded placements'); ok(O.placements().filter(p => p.demo).every(p => p.outlet === 'JF-001' && p.type === 'outlet'), 'demo placements = JF-001 example');
   ok(m.employees.filter(e => e.emp === 'EMP-001')[0].deptMatch === 'DEP-OPS', 'Operasional matched');
 });
 add('F02', 'Demo store only: nothing calls a server', () => {

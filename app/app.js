@@ -266,16 +266,21 @@
   function swItem(act, key, icon, label, on) {
     return '<button type="button" class="pop-a' + (on ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + on + '" data-act="' + act + '" data-val="' + esc(key) + '">' + ic(icon) + '<span>' + t(label) + '</span></button>';
   }
+  function clientOrg() { var O = window.JFORG, ctx = AX.ctx; return O && O.clientContext && ctx && ctx.client ? O.clientContext(ctx.plant) : null; }
   function brandBtn() {
-    var O = window.JFORG, oc = orgCtx(); if (!oc) return '';
+    var O = window.JFORG, oc = orgCtx(), cc = clientOrg();
+    if (cc) return swBtn('hd-brand', 'layers', L('Brand', 'Brand'), t(cc.brandLabel), false, '');
+    if (!oc) return '';
     var ch = O.brandChoices(AX.ctx.employee.id);
     return swBtn('hd-brand', oc.type === 'ho' ? 'building' : 'layers', L('Brand', 'Brand'), t(O.brandLabel(oc)), ch.length > 1, oc.placed ? '' : ' is-unset');
   }
   function outletBtn() {
-    var O = window.JFORG, oc = orgCtx(); if (!oc) return '';
+    var O = window.JFORG, oc = orgCtx(), cc = clientOrg();
+    if (cc) return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(cc.outletLabel), false, '');
+    if (!oc) return '';
     // Always visible (Aji, 2026-12-10). Head Office context or no placement: shown disabled with the reason.
     if (!oc.type) return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(L('Penempatan belum diatur', 'Placement not set')), false, ' is-unset is-off');
-    if (oc.type === 'ho') return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(L('Tidak dipakai di Head Office', 'Not used at Head Office')), false, ' is-unset is-off');
+    if (oc.type === 'ho') return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(L('Semua Outlet', 'All Outlets')), false, ' is-off');
     var ch = O.outletChoices(AX.ctx);
     return swBtn('hd-outlet', 'pin', L('Outlet', 'Outlet'), t(O.outletLabel2(oc)), ch.length > 1, '');
   }
