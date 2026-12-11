@@ -286,7 +286,7 @@
   function pkInit(o) {
     var c0 = cx(), d = o.defaults;
     PK = { uid: c0.uid, err: {}, mode: 'pickup', sch: null, key: newKey(), busy: false, q: {},
-      f: { prop: d.prop, pic: d.pic, phone: d.phone, notes: '', instr: d.instr, date: K.today(), win: null },
+      f: { prop: d.prop, pic: d.pic, phone: d.phone, notes: '', instr: d.instr, date: K.today(), win: null, loc: { kind: d.prop === o.main ? 'main' : 'saved', name: '', addr: '', maps: '', notes: '' } }, main: o.main || d.prop,
       m: { linen: { on: false, speed: 'reg', lines: [] }, garment: { on: false, speed: 'reg', lines: [] }, kiloan: { on: false, svc: '', kg: '', soil: [] } } };
     var cat = CPR && CPR.catalog(c0); if (cat && cat.menus[2].services[0]) PK.m.kiloan.svc = cat.menus[2].services[0].key;
   }
@@ -296,6 +296,8 @@
     ['prop', 'pic', 'phone', 'notes', 'instr', 'date'].forEach(function (k) { if (k in v) PK.f[k] = v[k]; });
     if ('win' in v && v.win) PK.f.win = v.win.split('|');
     if ('sch' in v) PK.sch = v.sch || null;
+    ['name', 'addr', 'maps', 'notes'].forEach(function (k) { if (('loc_' + k) in v) PK.f.loc[k] = v['loc_' + k]; });
+    if (PK.f.loc.kind === 'custom') { var cb = box.querySelector('input[name=loc_save]'); PK.f.loc.save = !!(cb && cb.checked); }
     if ('sp_linen' in v) PK.m.linen.speed = v.sp_linen;
     if ('sp_garment' in v) PK.m.garment.speed = v.sp_garment;
     if ('kil_svc' in v) PK.m.kiloan.svc = v.kil_svc;
@@ -349,6 +351,39 @@
       pkF(L('Estimasi berat', 'Estimated weight'), '<span class="cp11-unit"><input name="kil_kg" type="number" inputmode="decimal" min="0.1" step="0.1" value="' + esc(st.kg) + '" placeholder="0,5"><em>kg</em></span><small class="cp11-mut">' + t(L('Tanpa minimum berat. Berat aktual ditimbang tim kami saat pickup.', 'No minimum weight. Our team weighs the actual load at pickup.')) + '</small>', 'kiloan.kg', { req: true }) +
       '<div class="cpr-sub"><span>' + esc((qm.pcs || 0) + ' pcs') + ' · ' + esc((qm.kg || 0) + ' kg') + (qm.rate != null ? ' × ' + esc(rp(qm.rate)) : '') + '</span><b>' + (qm.kg ? money(qm.sub) : '—') + '</b></div></div>';
   }
+  /* JF-FIX-CUST-003 §06–§08: Alamat Utama (the customer's main address from the Customer Master), Alamat Tersimpan
+     (the customer's other authorized addresses) or a Custom Location for this request only. Nothing here edits the
+     customer's own address; the location is saved on the request and the order as a snapshot. */
+  function locPick(props, p) {
+    var f = PK.f, lc = f.loc, main = props.filter(function (x) { return x.id === PK.main; })[0] || props[0], others = props.filter(function (x) { return x.id !== (main && main.id); });
+    var mine = K.savedAddresses ? K.savedAddresses(cx()) : [];
+    var kinds = [['main', K.LOC_KIND.main, 'home'], others.length || mine.length ? ['saved', K.LOC_KIND.saved, 'star'] : null, ['custom', K.LOC_KIND.custom, 'pin']].filter(Boolean);
+    var addr = function (x) { var r = K.prop(x.id) || {}; return esc([r.addr, r.city].filter(Boolean).join(', ') || '—'); };
+    var h = '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Lokasi pickup', 'Pickup location')) + ' <i>*</i></span><div class="ch7 cpr-loc" role="radiogroup">' + kinds.map(function (k) {
+      return '<label class="ch7-i"><input type="radio" name="loc_kind" value="' + k[0] + '"' + (lc.kind === k[0] ? ' checked' : '') + '><span>' + ic(k[2]) + t(k[1]) + '</span></label>';
+    }).join('') + '</div>' + ferr('loc') + '</div>';
+    if (lc.kind === 'custom') {
+      h += '<input type="hidden" name="prop" value="' + esc(main.id) + '">' +
+        pkF(L('Nama lokasi', 'Location name'), '<input name="loc_name" maxlength="80" value="' + esc(lc.name) + '" placeholder="' + esc(T(L('Contoh: Rumah orang tua, Kantor', 'E.g. Parents\' house, Office'))) + '">', 'locName', { req: true }) +
+        pkF(L('Alamat lengkap', 'Full address'), '<textarea name="loc_addr" rows="2" maxlength="300">' + esc(lc.addr) + '</textarea>', 'locAddr', { req: true, wide: true }) +
+        pkF(L('Link Google Maps', 'Google Maps link'), '<input name="loc_maps" type="url" inputmode="url" maxlength="500" value="' + esc(lc.maps) + '" placeholder="https://maps.app.goo.gl/…">', 'locMaps', { opt: true }) +
+        pkF(L('Catatan lokasi', 'Location notes'), '<input name="loc_notes" maxlength="300" value="' + esc(lc.notes) + '" placeholder="' + esc(T(L('Contoh: pagar hijau, titip satpam', 'E.g. green gate, leave with security'))) + '">', 'locNotes', { opt: true }) +
+        '<label class="cpr-save cp11-fl-w"><input type="checkbox" name="loc_save" value="1"' + (lc.save ? ' checked' : '') + '><span>' + t(L('Simpan alamat ini ke Alamat Tersimpan untuk pickup berikutnya', 'Save this address to Saved Addresses for later pickups')) + '</span></label>' +
+        '<div class="cp11-fl-w">' + note(t(L('Alamat utama Anda tidak berubah. Lokasi ini dicatat pada permintaan ini.', 'Your main address does not change. This location is recorded on this request.')), 'bulb', 'info') + '</div>';
+    } else if (lc.kind === 'saved') {
+      var cur = lc.addrId ? 'A:' + lc.addrId : 'P:' + f.prop, sa = lc.addrId ? mine.filter(function (x) { return x.id === lc.addrId; })[0] : null;
+      var opts = (others.length ? '<optgroup label="' + esc(T(L('Lokasi terdaftar', 'Registered locations'))) + '">' + others.map(function (x) { return '<option value="P:' + esc(x.id) + '"' + ('P:' + x.id === cur ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</optgroup>' : '') +
+        (mine.length ? '<optgroup label="' + esc(T(L('Disimpan oleh Anda', 'Saved by you'))) + '">' + mine.map(function (x) { return '<option value="A:' + esc(x.id) + '"' + ('A:' + x.id === cur ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</optgroup>' : '');
+      h += '<input type="hidden" name="prop" value="' + esc(f.prop) + '">' + pkF(K.LOC_KIND.saved, '<select name="loc_saved">' + opts + '</select>', 'loc', { req: true }) +
+        '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Alamat', 'Address')) + '</span><span class="cp11-fix">' + ic('pin') + (sa ? esc(sa.addr) : addr({ id: f.prop })) + '</span></div>' +
+        (sa ? '<div class="cp11-fl cp11-fl-w">' + (sa.notes ? '<small>' + ic('bulb') + esc(sa.notes) + '</small> ' : '') + (sa.maps ? '<a href="' + esc(sa.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Google Maps', 'Google Maps')) + '</a> ' : '') +
+          A.btn('ghost', L('Hapus dari Alamat Tersimpan', 'Remove from Saved Addresses'), 'trash', { act: 'pkAddrDel', val: sa.id, cls: 'btn-sm' }) + '</div>' : '');
+    } else {
+      h += '<input type="hidden" name="prop" value="' + esc(main.id) + '"><div class="cp11-fl"><span class="cp11-fl-l">' + t(K.LOC_KIND.main) + '</span><b class="cp11-fix">' + ic('building') + esc(main.n) + '</b></div>' +
+        '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Alamat', 'Address')) + '</span><span class="cp11-fix">' + ic('pin') + addr(main) + '</span></div>';
+    }
+    return h;
+  }
   function pkBody(o) {
     var f = PK.f, cat = CPR.catalog(cx()), q = CPR.quote(cx(), { menus: PK.m }), pf = cat.profile, props = o.props, today = K.today();
     PK.q = q;
@@ -357,8 +392,7 @@
     var s1 = '<section class="card cpr-sec">' + secH('01', L('Lokasi Pickup', 'Pickup Location')) +
       '<div class="cpr-who"><span class="cp11-av">' + esc(initials(pf.name)) + '</span><span><b>' + esc(pf.name) + '</b><small>' + A.chip(pf.tone, pf.catLabel) + (pf.benefit ? ' ' + t(pf.benefit) : '') + '</small></span></div>' +
       (pf.info ? note(t(pf.info), 'bulb', 'info') : '') + '<div class="cp11-form">' +
-      pkF(L('Lokasi pickup', 'Pickup location'), props.length > 1 ? '<select name="prop" data-cp11-pkprop="1">' + props.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === f.prop ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</select>' : '<input type="hidden" name="prop" value="' + esc(f.prop) + '"><b class="cp11-fix">' + ic('building') + esc(K.propName(f.prop)) + '</b>', 'prop', { req: true }) +
-      '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Alamat', 'Address')) + '</span><span class="cp11-fix">' + ic('pin') + esc([p.addr, p.city].filter(Boolean).join(', ') || '—') + '</span></div>' +
+      locPick(props, p) +
       pkF(L('Kontak di lokasi', 'Contact person'), '<input name="pic" value="' + esc(f.pic) + '" autocomplete="name">', 'pic', { req: true }) +
       pkF(L('Nomor telepon', 'Phone number'), '<input name="phone" type="tel" value="' + esc(f.phone) + '" autocomplete="tel">', 'phone', { req: true }) + '</div></section>';
     // 02 Menu selection (multi-select)
@@ -395,12 +429,12 @@
   function pkOpts() { return K.pickupOptions(cx(), PK ? PK.f.prop : undefined); }
   function pkPaint(keep) { var o = pkOpts(), box = document.getElementById('cp11-pk'); if (box && o) { var y = window.scrollY; box.innerHTML = pkBody(o); if (keep !== false) window.scrollTo(0, y); } }
   function pkSend(force, reason) {
-    var f = PK.f, body = { prop: f.prop, menus: PK.m, date: f.date, win: f.win || [], pic: f.pic, phone: f.phone, notes: f.notes, instr: f.instr };
+    var f = PK.f, body = { prop: f.prop, menus: PK.m, date: f.date, win: f.win || [], pic: f.pic, phone: f.phone, notes: f.notes, instr: f.instr, loc: f.loc };
     if (PK.mode === 'extra') body.sch = PK.sch;
     var opt = { force: force, reason: reason, key: PK.key };
     return PK.mode === 'extra' ? K.extraPickup(cx(), body, opt) : K.requestPickup(cx(), body, opt);
   }
-  function pkDone(r) { PK = null; goToast('CLP-004', r.request.id, K.MSG.sent); }
+  function pkDone(r) { PK = null; goToast('CLP-004', r.request.id, r.saved && r.saved.ok ? L('Permintaan terkirim. Alamat disimpan ke Alamat Tersimpan.', 'Request sent. The address was saved to Saved Addresses.') : r.saved && !r.saved.ok ? L('Permintaan terkirim. Alamat belum tersimpan: ' + T(r.saved.msg), 'Request sent. The address was not saved: ' + T(r.saved.msg)) : K.MSG.sent); }
   V['CLP-003'] = {
     title: function () { return L('Buat Permintaan Pickup', 'Create Pickup Request'); },
     render: function (c) {
@@ -430,6 +464,12 @@
         l.qty = Math.max(1, Math.min(9999, (Math.floor(+l.qty) || 0) + +a[2])); pkPaint();
       },
       pkDel: function (el) { pkCollect(); var a = el.getAttribute('data-val').split('|'), list = a[0] === 'soil' ? PK.m.kiloan.soil : PK.m[a[0]].lines; list.splice(+a[1], 1); PK.err = {}; pkPaint(); },
+      pkAddrDel: function (el) {
+        var id = el.getAttribute('data-val');
+        dlg({ title: L('Hapus alamat tersimpan?', 'Remove the saved address?'), icon: 'trash', ok: L('Hapus', 'Remove'),
+          sub: t(L('Alamat ini tidak muncul lagi di pilihan. Permintaan lama yang memakai alamat ini tidak berubah.', 'This address no longer appears as a choice. Past requests that used it do not change.')),
+          onOk: function () { var r = K.archiveAddress(cx(), id); if (!r.ok) return errMsg(r); PK.f.loc.addrId = null; PK.f.loc.kind = 'main'; PK.f.prop = PK.main; A.rerender(); A.toast(L('Alamat tersimpan dihapus.', 'Saved address removed.')); return true; } });
+      },
       pkDate: function (el) { pkCollect(); PK.f.date = el.getAttribute('data-val'); PK.f.win = null; pkPaint(); },
       pkExtra: function (el) {
         if (!PK) return; pkCollect(); var id = el.getAttribute('data-val'), o = pkOpts();
@@ -463,9 +503,25 @@
     if (add) { pkCollect(); var code = e.target.value; if (code) { (add === 'soil' ? PK.m.kiloan.soil : PK.m[add].lines).push({ item: code, qty: 1 }); } pkPaint(); return; }
     if (e.target.getAttribute && e.target.getAttribute('data-cpr-q')) return;
     if (e.target.name === 'prop') { pkCollect(); PK.sch = null; PK.mode = 'pickup'; var o = K.pickupOptions(cx(), PK.f.prop); if (o) PK.f.instr = o.defaults.instr; A.rerender(); return; }
+    if (e.target.name === 'loc_saved') {
+      pkCollect(); var sv = String(e.target.value || ''), was = PK.f.prop; delete PK.err.loc;
+      if (sv.indexOf('A:') === 0) { PK.f.loc.addrId = sv.slice(2); PK.f.prop = PK.main; } else { PK.f.loc.addrId = null; PK.f.prop = sv.slice(2); }
+      if (PK.f.prop !== was) { PK.sch = null; PK.mode = 'pickup'; A.rerender(); } else pkPaint(); return;
+    }
+    if (e.target.name === 'loc_kind') {
+      pkCollect(); var k = e.target.value, o0 = pkOpts(); PK.f.loc.kind = k; PK.f.loc.addrId = null; delete PK.err.loc;
+      if (k === 'saved') { var oth = (o0 ? o0.props : []).filter(function (x) { return x.id !== PK.main; }), mine0 = K.savedAddresses ? K.savedAddresses(cx()) : [];
+        if (oth[0]) { if (PK.f.prop === PK.main) PK.f.prop = oth[0].id; } else if (mine0[0]) PK.f.loc.addrId = mine0[0].id; }
+      else if (PK.f.prop !== PK.main) { PK.f.prop = PK.main; PK.sch = null; PK.mode = 'pickup'; A.rerender(); return; }
+      if (k === 'saved') { PK.sch = null; PK.mode = 'pickup'; A.rerender(); return; }
+      pkPaint(); return;
+    }
     if (e.target.name === 'mode' || e.target.name === 'date') { pkCollect(); if (e.target.name === 'mode') PK.mode = e.target.value; else PK.f.win = null; pkPaint(); return; }
     if (/^(sp_|kil_|q_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
     pkCollect();                                 // keep jam pickup, PIC, phone and notes when the app re-renders (e.g. on resize)
+    // A field the customer has just corrected no longer shows its old error (re-checked by the engine on send).
+    var ek = { loc_name: 'locName', loc_addr: 'locAddr', loc_maps: 'locMaps', loc_notes: 'locNotes', pic: 'pic', phone: 'phone', win: 'win', notes: 'notes' }[e.target.name];
+    if (ek && PK.err[ek]) { delete PK.err[ek]; var fl = e.target.closest('.has-err'); if (fl) { fl.classList.remove('has-err'); var fe = fl.querySelector('.cp11-ferr'); if (fe) fe.remove(); } }
   });
   // Item search: filters the add-item list of that menu without repainting the form.
   document.addEventListener('input', function (e) {
@@ -490,6 +546,8 @@
       });
       if (F.est) out.push([L('Estimasi total', 'Estimated total'), '<b>' + (F.est.total == null ? t(JFCPR.MSG.noprice) : esc(rp(F.est.total))) + '</b><br><small>' + esc(F.est.phys + ' pcs') + ' · ' + esc(F.est.pcsBill + ' pcs') + ' ' + t(L('ditagih per pcs', 'billed per piece')) + ' · ' + esc(F.est.kgBill + ' kg') + ' ' + t(L('ditagih per kg', 'billed per kg')) + '</small>']);
     }
+    if (F.loc) out.push([L('Lokasi pickup', 'Pickup location'), '<b>' + esc(F.loc.name) + '</b> · ' + t(K.LOC_KIND[F.loc.kind] || K.LOC_KIND.main) + '<br><small>' + esc([F.loc.addr, F.loc.city].filter(Boolean).join(', ')) + '</small>' +
+      (F.loc.maps ? '<br><a href="' + esc(F.loc.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Buka di Google Maps', 'Open in Google Maps')) + '</a>' : '') + (F.loc.notes ? '<br><small>' + esc(F.loc.notes) + '</small>' : '')]);
     if (F.pic) out.push([L('PIC', 'PIC'), esc(F.pic) + (F.phone ? ' · ' + esc(F.phone) : '')]);
     if (F.notes) out.push([L('Catatan', 'Notes'), tx(F.notes)]);
     if (F.instr) out.push([L('Instruksi khusus', 'Special instruction'), esc(F.instr)]);

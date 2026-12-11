@@ -45,7 +45,20 @@
     return '<span class="ra7' + (o.big ? ' ra7-b' : '') + '">' + (c.phone ? '<a class="btn btn-ghost btn-sm" href="tel:' + esc(waNum(c.phone)) + '">' + ic('phone') + '<span>' + t(L('Telepon', 'Call')) + '</span></a>' : '') +
       (c.wa || c.phone ? '<a class="btn btn-sm ra7-wa" href="https://wa.me/' + esc(waNum(c.wa || c.phone)) + '" target="_blank" rel="noopener">' + ic('message') + '<span>WhatsApp</span></a>' : '') + '</span>';
   }
-  function navUrl(o) { var p = E.prop(o.prop) || {}; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((p.n || '') + ', ' + (p.addr || '') + ', Bali'); }
+  function navUrl(o) { if (E.navUrl) return E.navUrl(o); var p = E.prop(o.prop) || {}; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((p.n || '') + ', ' + (p.addr || '') + ', Bali'); }
+  /* JF-FIX-CUST-003 §09: where Production goes for this order: the pickup location of the request (custom or saved),
+     with contact, phone, Maps link and notes. Orders without a snapshot show the property as before. */
+  function locName(o) { var l = E.pickupLoc ? E.pickupLoc(o) : null; return l && o.loc ? esc(l.name) : pname(o.prop); }
+  function locAddr(o) { var l = E.pickupLoc ? E.pickupLoc(o) : null; if (l && o.loc) return esc([l.addr, l.city].filter(Boolean).join(', ')); return esc((E.prop(o.prop) || {}).addr || ''); }
+  function bagsTxt(o) { return E.bagsLabel ? t(E.bagsLabel(o)) : o.bags + ' bag'; }
+  function locInfo(o) {
+    var l = o && o.loc; if (!l) return '';
+    var kind = { main: L('Alamat Utama', 'Main Address'), saved: L('Alamat Tersimpan', 'Saved Address'), custom: L('Lokasi Custom', 'Custom Location') }[l.kind];
+    var rows = [(kind ? '<b>' + t(kind) + '</b>' : '') + (l.kind === 'custom' ? ' · ' + t(L('berbeda dari alamat utama pelanggan', 'different from the customer\'s main address')) : ''),
+      (l.pic || l.phone) ? ic('user') + esc([l.pic, l.phone].filter(Boolean).join(' · ')) : '', l.notes ? ic('bulb') + esc(l.notes) : '',
+      l.maps ? '<a href="' + esc(l.maps) + '" target="_blank" rel="noopener noreferrer">' + ic('pin') + t(L('Buka link Google Maps pelanggan', 'Open the customer\'s Google Maps link')) + '</a>' : ''].filter(Boolean);
+    return note(rows.join('<br>'), 'pin', l.kind === 'custom' ? 'warn' : 'info');
+  }
   function contactOf(o) { var c = o.ct && E.contact(o.ct); if (c) return c; var p = E.prop(o.prop); return p && p.pick ? E.contact(p.pick) : null; }
   function instr(o) { return T(o.instr) ? note(esc(T(o.instr)), 'info', 'info') : ''; }
 
@@ -258,7 +271,7 @@
 
   G = {
     cx: cx, stC: stC, priC: priC, kindC: kindC, sevC: sevC, liveC: liveC, tripC: tripC, mfC: mfC, hm: hm, dts: dts, day: day, when: when, agoS: agoS, minT: minT, pname: pname, cname: cname, emp: emp, ordLink: ordLink, mob: mob,
-    after: after, fail: fail, vals: vals, opts: opts, av: av, reach: reach, navUrl: navUrl, contactOf: contactOf, instr: instr, etaBox: etaBox, freshC: freshC, trackBanner: trackBanner, map: map, driverMarks: driverMarks, legend: legend,
+    after: after, fail: fail, vals: vals, opts: opts, av: av, reach: reach, navUrl: navUrl, contactOf: contactOf, instr: instr, locName: locName, locAddr: locAddr, bagsTxt: bagsTxt, locInfo: locInfo, etaBox: etaBox, freshC: freshC, trackBanner: trackBanner, map: map, driverMarks: driverMarks, legend: legend,
     live: live, photoIn: photoIn, photos: photos, resetPh: resetPh, stepper: stepper, choice: choice, sigPad: sigPad, sigBind: sigBind, sigVal: sigVal, img: img, assignDlg: assignDlg, reschedDlg: reschedDlg, acts: acts, colorOf: colorOf, onPhoto: {}, tone: tone
   };
   A.P7 = G;
@@ -429,13 +442,13 @@
       var hd = '<section class="card c6-hd"><div class="c6-hd-m"><div class="c6-hd-t"><h1><span class="mono6">' + esc(o.id) + '</span> ' + kindC(o.kind) + stC(o) + (o.pri !== 'normal' ? priC(o.pri) : '') + '</h1><p><b>' + cname(o.cl) + '</b> · ' + pname(o.prop) + ' · ' + esc(day(o.date)) + ' ' + esc(o.win.join('–')) + '</p></div></div>' +
         lifecycle(o) + (b.length ? '<div class="c6-hd-a">' + b.join('') + '</div>' : '') + '</section>';
       var sum = card(L('Ringkasan order', 'Order summary'), kv([
-        [L('No. Order', 'Order No.'), '<span class="mono6">' + esc(o.id) + '</span>'], [L('Klien', 'Client'), cname(o.cl)], ['Property', pname(o.prop) + '<small class="sub5">' + esc(p.addr || '') + '</small>'],
+        [L('No. Order', 'Order No.'), '<span class="mono6">' + esc(o.id) + '</span>'], [L('Klien', 'Client'), cname(o.cl)], ['Property', pname(o.prop) + '<small class="sub5">' + esc(p.addr || '') + '</small>'], o.loc ? [L('Lokasi pickup', 'Pickup location'), locName(o) + '<small class="sub5">' + locAddr(o) + '</small>'] : null,
         [L('Kontak PIC', 'Contact PIC'), ct ? esc(ct.n) + '<small class="sub5">' + esc(T(ct.pos)) + '</small>' + (isC ? '' : reach(ct)) : '—'], [L('Layanan', 'Service'), esc(E.svcName(o.svc))], [L('Jenis', 'Type'), kindC(o.kind)],
         [L('Tanggal · jam', 'Date · time'), esc(day(o.date)) + ' · ' + esc(o.win.join('–'))], [L('Prioritas', 'Priority'), priC(o.pri, true)],
-        ['SLA', sl ? sl.tat + ' ' + t(L('jam', 'h')) + '<small class="sub5">' + esc(T(sl.rule.n)) + '</small>' : '—'], [L('Perkiraan', 'Estimate'), o.bags + ' bag' + (o.kg ? ' · ' + fmt.kg(o.kg) : '') + ' · ' + t(E.CAT[o.cat] || L(o.cat, o.cat))],
+        ['SLA', sl ? sl.tat + ' ' + t(L('jam', 'h')) + '<small class="sub5">' + esc(T(sl.rule.n)) + '</small>' : '—'], [L('Perkiraan', 'Estimate'), bagsTxt(o) + (o.kg ? ' · ' + fmt.kg(o.kg) : '') + ' · ' + t(E.CAT[o.cat] || L(o.cat, o.cat))],
         isC ? null : [L('Sumber', 'Source'), t(E.SRC[o.src]) + (o.sch ? ' · ' + lnk('SCHEDULE-002', o.sch, esc(o.sch)) : '') + (o.genAt ? '<small class="sub5">' + t(L('Dibuat otomatis ', 'Auto-generated ')) + esc(when(o.genAt)) + (o.ctr ? ' · ' + esc(o.ctr) : '') + '</small>' : '')],
         isC ? null : [L('Dibuat', 'Created'), emp(o.by) + '<small class="sub5">' + esc(when(o.at)) + '</small>'], ['Status', stC(o)]
-      ]) + instr(o) + (o.dupOf && !isC ? note(t(L('Dibuat walau mirip ', 'Created although similar to ')) + ordLink(o.dupOf) + ': ' + esc(o.dupReason || ''), 'alert', 'warn') : ''), { icon: 'file' });
+      ]) + locInfo(o) + instr(o) + (o.dupOf && !isC ? note(t(L('Dibuat walau mirip ', 'Created although similar to ')) + ordLink(o.dupOf) + ': ' + esc(o.dupReason || ''), 'alert', 'warn') : ''), { icon: 'file' });
       var drv = tr ? card(L('Driver & perjalanan', 'Driver & trip'), kv([[L('Driver', 'Driver'), esc(isC ? E.first(tr.drv) : E.empName(tr.drv))], isC ? null : [L('Kendaraan', 'Vehicle'), esc(E.vehName(tr.veh))], isC ? null : [L('Rute', 'Route'), tr.route ? lnk('ROUTE-002', tr.id, esc(tr.route + ' · ' + (E.route(tr.route) || {}).n)) : '—'], [L('Status perjalanan', 'Trip status'), tripC(E.tripStatus(o))]]) +
         (['assigned', 'ready', 'ontheway', 'arrived', 'inprogress'].indexOf(o.st) >= 0 ? etaBox(o) : '') + (!isC && open('TIMELINE-001') ? '<p>' + lnk('TIMELINE-001', tr.id, ic('history') + t(L('Timeline rute', 'Route timeline'))) + '</p>' : ''), { icon: 'truck' })
         : card(L('Driver & perjalanan', 'Driver & trip'), A.empty(L('Belum ada driver ditugaskan.', 'No driver assigned yet.')), { icon: 'truck' });

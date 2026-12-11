@@ -509,3 +509,9 @@ a.cp11-tile:hover { border-color: var(--tc); }
   .cpr-add { grid-template-columns: minmax(0, 1fr); }
   .cpr-kpi b { font-size: 15px; }
 }
+
+/* JF-FIX-CUST-003 · Lokasi Pickup (Alamat Utama / Alamat Tersimpan / Lokasi Custom) */
+.cpr-loc { flex-wrap: wrap; }
+.cpr-save { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.4; padding: 4px 0; cursor: pointer; }
+.cpr-save input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.cp11-form textarea[name=loc_addr] { width: 100%; min-height: 64px; }

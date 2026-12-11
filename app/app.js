@@ -305,7 +305,8 @@
   /* JF-IMP-ARCH-002 Universal Portal Access: the Portal Switcher always lists the four portals.
      Opening a portal never grants a module: its menu still comes from roles and permissions
      (jfos-portals.js). It sits beside the Organization Switcher (brand / outlet) above. */
-  function upa() { var P = window.JFPORTAL; return P && P.switchPortal && AX.ctx && AX.ctx.portal && !X.isCloud() ? P : null; }
+  // JF-FIX-CUST-003: external customers open only the Customer Portal, so they get no Portal Switcher at all.
+  function upa() { var P = window.JFPORTAL; return P && P.switchPortal && AX.ctx && AX.ctx.portal && !X.isCloud() && (!P.allowed || P.allowed(AX.ctx.uid).length > 1) ? P : null; }
   function portalBtn() {
     var P = upa(); if (!P) return '';
     var p = P.portal(AX.ctx.portal), label = t(p.n);

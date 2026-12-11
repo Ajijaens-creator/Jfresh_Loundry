@@ -50,7 +50,7 @@ add('P01', 'GHS-AC-01/04/10/11: one account opens all four portals without loggi
   eq(X.auditLog()[0].ev, 'AUTH.PORTAL_SWITCH');
 });
 add('P02', 'GHS-AC-13 / §07: opening a portal never adds a permission (no union of roles, full access never widens a template)', () => {
-  fresh(); ['santi', 'kasir', 'aji', 'saras', 'budi', 'sari.grandvista'].forEach(u => {
+  fresh(); ['santi', 'kasir', 'aji', 'saras', 'budi'].forEach(u => {
     const c0 = login(u), p0 = c0.perms.slice().sort().join();
     PT.PORTALS.forEach(p => { const c = portal(p.k); c.perms.forEach(x => ok(X.rolePerms(c.roleKey).concat(c.acc.grant).indexOf(x) >= 0, u + '@' + p.k + ' extra perm ' + x)); if (c.roleKey === c0.roleKey) eq(c.perms.slice().sort().join(), p0, u + '@' + p.k + ' perms'); });
     X.logout('user');
@@ -58,7 +58,8 @@ add('P02', 'GHS-AC-13 / §07: opening a portal never adds a permission (no union
 });
 add('P03', 'GHS-AC-04 §02: a portal without authorized modules shows "No Authorized Modules" (UPA-001), never a module', () => {
   fresh(); login('santi'); const c = portal('customer'); ok(c.noModules, 'customer empty'); eq(c.landing, 'UPA-001'); eq(c.nav.length, 1);
-  fresh(); login('sari.grandvista'); ['production', 'cashier', 'management'].forEach(k => { const x = portal(k); ok(x.noModules, 'client ' + k); });
+  // JF-FIX-CUST-003 supersedes Universal Portal Access for external customers: internal portals are refused, not shown empty.
+  fresh(); login('sari.grandvista'); ['production', 'cashier', 'management'].forEach(k => { const x = PT.switchPortal(k); eq(x.ok, false, 'client ' + k); eq(x.code, 'portal', 'client ' + k); });
 });
 add('P04', 'Own-role portal keeps the same menus and landing as before (santi Production, kasir Cashier, aji Management)', () => {
   fresh(); [['santi', 'production'], ['kasir', 'cashier'], ['aji', 'management'], ['made', 'production']].forEach(([u, k]) => {

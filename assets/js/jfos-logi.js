@@ -306,6 +306,21 @@
   M.client = function (id) { return CM ? CM.client(id) : null; };
   M.contact = function (id) { return CM ? CM.contact(id) : null; };
   M.propName = function (id) { var p = M.prop(id); return p ? p.n : id; };
+  /* JF-FIX-CUST-003 §09: Production works from the pickup location of the request (its snapshot), not always the
+     customer's main address. Orders without a snapshot (older orders, operations-created orders) use the property. */
+  M.pickupLoc = function (o) {
+    if (!o) return null;
+    if (o.loc) return o.loc;
+    var p = M.prop(o.prop) || {};
+    return { kind: 'prop', prop: o.prop, name: p.n || o.prop, addr: p.addr || '', city: p.city || '', maps: null, notes: null, pic: o.pic || null, phone: o.picPhone || null };
+  };
+  M.navUrl = function (o) {
+    var l = M.pickupLoc(o) || {};
+    if (l.maps && /^https:\/\//i.test(l.maps)) return l.maps;
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.name, l.addr, l.city || 'Bali'].filter(Boolean).join(', '));
+  };
+  // Multi-menu requests carry no bag count from the customer: Production records the actual bags at pickup.
+  M.bagsLabel = function (o) { return o && o.bags != null ? [o.bags + ' bag', o.bags + ' bag' + (o.bags === 1 ? '' : 's')] : ['Bag dicatat saat pickup', 'Bags recorded at pickup']; };
   M.clientName = function (id) { var c = M.client(id); return c ? c.n : id; };
   M.svcName = function (id) { return CM ? CM.svcName(id) : id; };
   M.empName = function (id) {
