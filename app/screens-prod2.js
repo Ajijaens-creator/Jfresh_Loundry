@@ -104,8 +104,8 @@
       var s = view.querySelector('[name=prog]'); if (s) s.addEventListener('change', function () { view.querySelector('#pg8').innerHTML = progInfo(this.value); });
     },
     act: {
-      start: function () { var v = vals(document.getElementById('view')), r = E.startWash(cx(), A.S.rec, { mach: v.mach, prog: v.prog, op: v.op }); if (!r.ok) return fail(r); after(L('Cuci dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Wash started. Expected finish ' + r.end.slice(11) + '.')); },
-      finish: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.finishWash(cx(), id, { op: v.op }); if (!r.ok) return fail(r); go('PROD-DRY-002', id); setTimeout(function () { A.toast(L('Cuci selesai. Pilih dryer.', 'Wash done. Choose a dryer.')); }, 300); },
+      start: function () { var v = vals(document.getElementById('view')), r = E.startWash(cx(), A.S.rec, { mach: v.mach, prog: v.prog }); if (!r.ok) return fail(r); after(L('Cuci dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Wash started. Expected finish ' + r.end.slice(11) + '.')); },
+      finish: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.finishWash(cx(), id, {}); if (!r.ok) return fail(r); go('PROD-DRY-002', id); setTimeout(function () { A.toast(L('Cuci selesai. Pilih dryer.', 'Wash done. Choose a dryer.')); }, 300); },
       issue: function () { var b = E.batch(A.S.rec); issueDlg({ stage: 'wash', batch: b.id, run: !!b.run, mach: b.run ? b.run.mach : null }); },
       resume: RESUME
     }
@@ -156,9 +156,9 @@
       var ps = view.querySelector('[name=prog]'); if (ps) ps.addEventListener('change', function () { var d = E.DRY_PROGS[this.value]; view.querySelector('[name=temp]').value = d.temp; view.querySelector('[name=dur]').value = d.min; });
     },
     act: {
-      start: function () { var v = vals(document.getElementById('view')), r = E.startDry(cx(), A.S.rec, { method: v.method, mach: v.mach, prog: v.prog, temp: num(v.temp), dur: num(v.dur), note: v.note, op: v.op }); if (!r.ok) return fail(r); after(L('Pengeringan dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Drying started. Expected finish ' + r.end.slice(11) + '.')); },
-      finish: function () { var v = vals(document.getElementById('view')), r = E.finishDry(cx(), A.S.rec, { cond: v.cond, op: v.op }); if (!r.ok) return fail(r); after(L('Kering. Kirim ke Finishing untuk finalisasi.', 'Dry. Send it to Finishing for finalization.')); },
-      send: function () { var r = E.send(cx(), A.S.rec, { op: vals(document.getElementById('view')).op }); if (!r.ok) return fail(r); go('PROD-DRY-001'); setTimeout(function () { A.toast(L('Dikirim ke Finishing.', 'Sent to Finishing.')); }, 300); },
+      start: function () { var v = vals(document.getElementById('view')), r = E.startDry(cx(), A.S.rec, { method: v.method, mach: v.mach, prog: v.prog, temp: num(v.temp), dur: num(v.dur), note: v.note }); if (!r.ok) return fail(r); after(L('Pengeringan dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Drying started. Expected finish ' + r.end.slice(11) + '.')); },
+      finish: function () { var v = vals(document.getElementById('view')), r = E.finishDry(cx(), A.S.rec, { cond: v.cond }); if (!r.ok) return fail(r); after(L('Kering. Kirim ke Finishing untuk finalisasi.', 'Dry. Send it to Finishing for finalization.')); },
+      send: function () { var r = E.send(cx(), A.S.rec, {}); if (!r.ok) return fail(r); go('PROD-DRY-001'); setTimeout(function () { A.toast(L('Dikirim ke Finishing.', 'Sent to Finishing.')); }, 300); },
       issue: function () { var b = E.batch(A.S.rec); issueDlg({ stage: 'dry', batch: b.id, run: !!b.run, mach: b.run ? b.run.mach : null }); },
       resume: RESUME
     }
@@ -227,9 +227,9 @@
       q.addEventListener('input', function () { view.querySelector('#fn8-n').hidden = !((num(this.value) || 0) < b.pcs); });
     },
     act: {
-      start: function () { var v = vals(document.getElementById('view')), r = E.startFin(cx(), A.S.rec, { method: v.method, line: v.line, op: v.op }); if (!r.ok) return fail(r); after(L('Finishing dimulai.', 'Finishing started.')); },
+      start: function () { var v = vals(document.getElementById('view')), r = E.startFin(cx(), A.S.rec, { method: v.method, line: v.line }); if (!r.ok) return fail(r); after(L('Finishing dimulai.', 'Finishing started.')); },
       progress: function () { var v = vals(document.getElementById('view')), r = E.finProgress(cx(), A.S.rec, v.done); if (!r.ok) return fail(r); after(L('Progres tersimpan.', 'Progress saved.')); },
-      finish: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.finishFin(cx(), id, { qty: num(v.qty), note: v.note, op: v.op }); if (!r.ok) { if (r.code === 'short') document.getElementById('fn8-n').hidden = false; return fail(r); } go('PROD-QC-002', id); setTimeout(function () { A.toast(L('Finishing selesai. Lanjut QC.', 'Finishing done. QC next.')); }, 300); },
+      finish: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.finishFin(cx(), id, { qty: num(v.qty), note: v.note }); if (!r.ok) { if (r.code === 'short') document.getElementById('fn8-n').hidden = false; return fail(r); } go('PROD-QC-002', id); setTimeout(function () { A.toast(L('Finishing selesai. Lanjut QC.', 'Finishing done. QC next.')); }, 300); },
       issue: function () { var b = E.batch(A.S.rec); issueDlg({ stage: 'fin', batch: b.id, run: !!b.run, mach: b.run ? b.run.mach : null }); },
       resume: RESUME
     }
@@ -279,7 +279,7 @@
         '<div class="qc8">' + xl('blue', L('LULUS', 'PASS'), 'checkc', { act: 'pass', cls: 'qc8-ok' }) + xl('danger', L('ADA MASALAH', 'ISSUE FOUND'), 'alert', { act: 'fail' }) + '</div>';
     },
     act: {
-      pass: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.qcPass(cx(), id, { checks: v.checks || [], op: v.op }); if (!r.ok) return fail(r); if (r.merged) { go('PROD-PACK-002', r.batch.parent); setTimeout(function () { A.toast(L('Rework lulus dan digabung ke ' + r.batch.parent + '.', 'Rework passed and merged into ' + r.batch.parent + '.')); }, 300); return; } go('PROD-PACK-002', id); setTimeout(function () { A.toast(L('QC lulus. Lanjut packing.', 'QC passed. Packing next.')); }, 300); },
+      pass: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.qcPass(cx(), id, { checks: v.checks || [] }); if (!r.ok) return fail(r); if (r.merged) { go('PROD-PACK-002', r.batch.parent); setTimeout(function () { A.toast(L('Rework lulus dan digabung ke ' + r.batch.parent + '.', 'Rework passed and merged into ' + r.batch.parent + '.')); }, 300); return; } go('PROD-PACK-002', id); setTimeout(function () { A.toast(L('QC lulus. Lanjut packing.', 'QC passed. Packing next.')); }, 300); },
       fail: function () { qcFailDlg(E.batch(A.S.rec)); },
       resume: RESUME
     }

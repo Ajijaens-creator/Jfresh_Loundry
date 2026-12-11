@@ -186,6 +186,8 @@
     PR.sync();
     var st = PR.state(), mine = me(ctx);
     function teamOk(t) { return PR.teamCan(ctx, t); }
+    var RUN_STEP = { washing: 'wash', drying: 'dry', finishing: 'fin' };
+    function joined(rec, stage) { if (!TK || !RUN_STEP[stage]) return false; var t = TK.current(RUN_STEP[stage], rec); return !!(t && t.st === 'active' && t.parts.some(function (p) { return p.emp === mine && (p.st === 'active' || p.st === 'paused'); })); }
     st.rcv.forEach(function (r) {
       if (['waiting', 'receiving', 'verified'].indexOf(r.st) >= 0 && teamOk('t1')) out.available.push({ kind: 'rcv', rec: r.id, s: 'PROD-RCV-002', act: L('Terima cucian', 'Receive laundry'), cl: r.cl, prop: r.prop, pri: r.pri, qty: r.estPcs, kg: r.estKg });
       else if (r.st === 'difference' && r.dis && r.dis.review === 'pending') out.hold.push({ kind: 'rcv', rec: r.id, s: 'PROD-RCV-002', why: L('Selisih quantity menunggu Supervisor', 'Quantity difference waiting for the Supervisor'), cl: r.cl, prop: r.prop });
@@ -194,7 +196,7 @@
     st.batches.forEach(function (b) {
       var x = STAGE_TASK[b.stage], run = RUN_TASK[b.stage];
       if (x && teamOk(x[0])) out.available.push({ kind: 'batch', rec: b.id, s: x[1], act: x[2], cl: b.cl, prop: b.prop, pri: b.pri, qty: b.pcs, kg: b.kg, sla: b.sla, rw: !!b.parent });
-      else if (run && teamOk(run[0])) out.active.push({ kind: 'batch', rec: b.id, s: run[1], act: run[2], cl: b.cl, prop: b.prop, pri: b.pri, qty: b.pcs, kg: b.kg, sla: b.sla, op: b.run ? b.run.op : null, mine: !!(b.run && b.run.op === mine) || b.assignee === mine });
+      else if (run && teamOk(run[0])) out.active.push({ kind: 'batch', rec: b.id, s: run[1], act: run[2], cl: b.cl, prop: b.prop, pri: b.pri, qty: b.pcs, kg: b.kg, sla: b.sla, op: b.run ? b.run.op : null, mine: !!(b.run && b.run.op === mine) || b.assignee === mine || joined(b.id, b.stage) });
       else if (b.stage === 'hold') out.hold.push({ kind: 'batch', rec: b.id, s: 'PROD-TRACE-001', why: b.hold ? L(String(b.hold.reason || ''), String(b.hold.reason || '')) : L('Ditahan Supervisor', 'On hold by the Supervisor'), cl: b.cl, prop: b.prop });
     });
     ['t1', 't2', 't3'].forEach(function (t) { PR.teamHistory(t).forEach(function (h) { if (h.by === mine && !out.done.some(function (d) { return d.at === h.at && d.k === h.k && d.rec === (h.batch || h.rcv); })) out.done.push({ k: h.k, rec: h.batch || h.rcv, at: h.at }); }); });
@@ -216,6 +218,9 @@
   // JF-IMP-ATT-001: Global Attendance (JFATT) is the only source of attendance hours and working sessions.
   var ATT = null;
   M.useAttendance = function (A2) { ATT = A2 || null; };
+  // JF-FIX-PROD-003: verified participation records (JFTASK) for collaborative tasks and productive hours.
+  var TK = null;
+  M.useTasks = function (T2) { TK = T2 || null; };
 
   function plantOk(ctx, plant) {
     if (!ctx) return false;
@@ -418,17 +423,21 @@
     var wf = M.WORKFLOWS.map(function (w) {
       var all = rows.filter(function (r) { return r.wf === w.k; }), my = all.filter(function (r) { return r.by === mine; });
       function q(list) { var v = list.filter(function (r) { return r.qty != null; }); return v.length ? v.reduce(function (s, r) { return s + r.qty; }, 0) : 0; }
-      return { k: w.k, n: w.n, unit: w.unit, menu: w.menu, myTasks: my.length, allTasks: all.length, myQty: q(my), allQty: q(all), participationRate: null, quantityContribution: null };
+      return { k: w.k, n: w.n, unit: w.unit, menu: w.menu, myTasks: my.length, allTasks: all.length, myQty: q(my), allQty: q(all), participationRate: null, quantityContribution: null, myJoined: null };
     });
+    var tk = TK && mine ? TK.summary(mine, per.from, per.to) : null;
+    if (tk) wf.forEach(function (w) { w.myJoined = tk.byWorkflow[w.k] || 0; });
     var myAll = rows.filter(function (r) { return r.by === mine; });
     var att = ATT && ATT.hours && mine ? ATT.hours(mine, per.from, per.to) : null;
     var pend = { collaborativeTasks: 'task', attendanceHours: 'att', productiveHours: 'task', workingSessions: 'att', taskContribution: 'D-1', quantityContribution: 'D-2', workUtilization: 'D-3' };
     if (att) { delete pend.attendanceHours; delete pend.workingSessions; }
+    if (tk) { delete pend.collaborativeTasks; delete pend.productiveHours; }
     return {
       period: per, me: mine, workflows: wf,
       overview: {
         completedTasks: myAll.length,
-        collaborativeTasks: null, attendanceHours: att ? att.attendanceHours : null, productiveHours: null, workingSessions: att ? att.sessions : null,
+        collaborativeTasks: tk ? tk.collaborative : null, attendanceHours: att ? att.attendanceHours : null, productiveHours: tk ? Math.round(tk.productiveMinutes / 6) / 10 : null, workingSessions: att ? att.sessions : null,
+        participations: tk ? tk.participations : null,
         taskContribution: null, quantityContribution: null, workUtilization: null
       },
       recent: myAll.slice(0, 8),

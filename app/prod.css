@@ -614,6 +614,31 @@ h3.wc8-t { font-size: 20px; }
 }
 .hr8 > .mx8, .ho8 > .mx8 { margin-top: 4px; } .hr8 > .mx8 { margin-top: 14px; }
 
+/* JF-FIX-PROD-003 · read-only executor identity + task participants (NP Production Revision v2.7) */
+.who8-ro { align-items: center; }
+.who8-me { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; background: var(--card, #fff); border: 1px solid var(--line, #d6e0ef); font-size: 16px; }
+.who8-me .ic, .who8-me svg { width: 18px; height: 18px; }
+.who8-n { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.who8-n svg { width: 14px; height: 14px; }
+.tp8 { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line, #d6e0ef); background: var(--card, #fff); }
+.tp8-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.tp8-h b { font-size: 15px; }
+.tp8-f { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin-bottom: 10px; }
+.tp8-f span { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tp8-f b { font-size: 14px; }
+.tp8-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tp8-p { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); }
+.tp8-p.is-me { outline: 2px solid var(--blue, #0b57b7); outline-offset: -2px; }
+.tp8-av { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; background: var(--card, #fff); }
+.tp8-av svg { width: 16px; height: 16px; }
+.tp8-pn { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tp8-pn small { color: var(--muted); font-size: 12px; }
+.tp8-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tp8-b { min-height: 44px; }
+.tp8-w { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--warn-ink, #8a5a00); font-size: 13px; font-weight: 600; }
+.tp8-w svg { width: 16px; height: 16px; }
+.tp8-n { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
 /* JF-FIX-PROD-005 · Packing Completion: package list with destination per package */
 .pk8-f { margin-top: 0; padding-top: 0; border-top: 0; margin-bottom: 12px; }
 .pk8-w { overflow-x: auto; margin: 4px 0 8px; }
