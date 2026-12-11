@@ -263,13 +263,15 @@
      M.driver() finds both, so a trip can be assigned to and executed by a Production employee; every
      trip action still requires that the trip is assigned to the signed-in employee (ownsOrder). */
   var CREW = [];
-  // Aji 2026-12-11: plant operational hours 06:00-20:00 (outlet open 08:00-20:00), 3 shifts (pagi, middle, siang).
-  // Which employee works which shift, and the exact shift times, are not known yet: a crew member's window is the operational day.
+  // Aji 2026-12-11: plant operational hours 06:00-20:00 (outlet open 08:00-20:00), 3 production shifts.
+  M.SHIFTS = { pagi: ['06:00', '14:00'], middle: ['10:00', '18:00'], siang: ['12:00', '20:00'] };
+  // Which employee works which shift is not known yet: until then a crew member's window is the whole operational day.
   M.CREW_SHIFT = ['06:00', '20:00'];
   M.registerCrew = function (list) {
     (list || []).forEach(function (p) {
       if (!p || !p.id || by(CREW, 'id', p.id)) return;
-      CREW.push({ id: p.id, n: p.n, short: p.short || String(p.n).split(' ')[0], phone: null, shift: M.CREW_SHIFT.slice(), veh: null, area: L('Produksi', 'Production'), crew: true, shiftDemo: true, license: null });
+      var sk = p.shiftKey && M.SHIFTS[p.shiftKey] ? p.shiftKey : null;
+      CREW.push({ id: p.id, n: p.n, short: p.short || String(p.n).split(' ')[0], phone: null, shift: (sk ? M.SHIFTS[sk] : M.CREW_SHIFT).slice(), shiftKey: sk, veh: null, area: L('Produksi', 'Production'), crew: true, shiftDemo: !sk, license: null });
     });
   };
   M.crewList = function () { return CREW.map(function (c) { return Object.assign({}, c); }); };
