@@ -37,7 +37,9 @@ function ok(v, what) { if (!v) throw new Error(what || 'expected true'); }
 function eq(a, b, what) { if (a !== b) throw new Error((what || 'value') + ': expected ' + JSON.stringify(b) + ', got ' + JSON.stringify(a)); }
 function as(u) { const us = X.USERS.filter(x => x.u === u)[0]; if (!us) throw new Error('no user ' + u); const c = X.resolve(us.id); if (!c || !c.ok) throw new Error('resolve ' + u + ' failed: ' + (c && c.code)); return c; }
 function flat(nav) { return nav.reduce((a, n) => a.concat(n.sub ? n.sub : [n]), []); }
-function reset() { PR._reset(); STG._reset && STG._reset(); LG._reset && LG._reset(); DL._reset && DL._reset(); }
+// JF-FIX-PROD-004: the actual machines start "Belum diverifikasi"; a Supervisor releases them before work (BR-56).
+function releaseMachines() { const spv = { uid: 'T-spv', roleKey: 'supervisor', perms: ['prod.spv'], employee: { id: 'EMP-021' } }; PR.state().mach.filter(m => m.mm === 2).forEach(m => { const r = PR.setMachine(spv, m.id, 'normal', 'Release awal (fixture tes)'); if (!r.ok) throw new Error('release ' + m.id + ': ' + r.code); }); }
+function reset() { PR._reset(); releaseMachines(); STG._reset && STG._reset(); LG._reset && LG._reset(); DL._reset && DL._reset(); }
 // A context whose employee is another person: attribution follows the employee the engine wrote on the event.
 function asEmp(u, emp) { const c = as(u); return Object.assign({}, c, { employee: Object.assign({}, c.employee, { id: emp }) }); }
 function wf(pf, k) { return pf.workflows.filter(w => w.k === k)[0]; }
@@ -194,14 +196,14 @@ add('D09', 'DASH-AC-16 / DASH-AC-38: no fabricated scores; unapproved formulas a
 });
 add('D10', 'DASH-AC-04..06: Machine Availability by function from the Machine Master; a multifunction machine counts once', () => {
   reset(); const c = as('santi'), m = W.machineAvailability(c), st = PR.state();
-  eq(m.groups.map(g => g.k).join(','), 'washing,spinning,drying,finishing', 'functions');
-  ok(m.groups.filter(g => g.k === 'spinning')[0].na, 'spinning not in master = N/A');
+  eq(m.groups.map(g => g.k).join(','), 'washing,spinning,drying,ironing', 'functions (JF-FIX-PROD-004)');
   const g = k => m.groups.filter(x => x.k === k)[0];
-  eq(g('washing').total, st.mach.filter(x => x.type === 'washer').length, 'washers'); eq(g('drying').total, st.mach.filter(x => x.type === 'dryer').length, 'dryers');
-  m.groups.filter(x => !x.na).forEach(x => eq(x.available + x.inUse + x.unavailable, x.total, x.k + ' adds up'));
+  eq(g('spinning').total, 10, 'spinning registered on the 10 washers');
+  eq(g('washing').total, st.mach.filter(x => x.type === 'washer' && !x.retired).length, 'washers'); eq(g('drying').total, st.mach.filter(x => x.type === 'dryer' && !x.retired).length, 'dryers');
+  m.groups.forEach(x => eq(x.available + x.inUse + x.unavailable, x.total, x.k + ' adds up'));
   eq(g('washing').locked, null, 'Locked = N/A'); eq(g('washing').pendingRelease, null, 'Pending Release = N/A');
-  const phys = m.physical; const w = st.mach.filter(x => x.type === 'washer')[0]; w.functions = ['washing', 'drying'];
-  const m2 = W.machineAvailability(c); delete w.functions;
+  const phys = m.physical; const w = st.mach.filter(x => x.type === 'washer' && !x.retired)[0], f0 = w.functions; w.functions = ['washing', 'drying'];
+  const m2 = W.machineAvailability(c); w.functions = f0;
   eq(m2.physical, phys, 'physical assets unchanged'); ok(m2.groups.filter(x => x.k === 'drying')[0].ids.indexOf(w.id) >= 0, 'listed under drying too');
 });
 add('D11', 'DASH-AC-02: Logistics Overview keeps Pickup and Dispatch & Delivery apart, numbers from the engines', () => {

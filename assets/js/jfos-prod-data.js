@@ -117,6 +117,29 @@
     iron: [L('Manual steam iron', 'Steam iron manual')], ironer: [L('Manual flatwork ironer', 'Flatwork ironer manual')], boiler: [L('Izin & manual boiler', 'Boiler permit & manual')], filter: [L('Manual water filter', 'Water filter manual')], ipal: [L('Izin & SOP IPAL', 'IPAL permit & SOP')]
   };
 
+  /* ---------- Machine Master v2 (JF-FIX-PROD-004, MAC-01..11) ----------
+     Actual machine list from PIC (Google Sheet "Modul" › Mesin A1:G20): 18 physical machines, 28 functions.
+     Stable Machine ID ≠ machine name: the name is kept exactly as the source ("01", "1", "A"), because a
+     name can repeat across machine kinds. Plant PL-01 approved by Aji 2026-12-11; brand/outlet are not
+     set per machine (scope stays plant level). No operational record exists yet, so every machine starts
+     "unverified" (not Available) until a Supervisor/Admin releases it (BR-56). No maintenance history is
+     invented for these machines. The 16 Phase 8 demo machines above are retired, never deleted: their
+     batches, runs, work orders, downtime, maintenance and asset-register links keep pointing at them. */
+  D.MACH_MASTER_V = 2;
+  D.MACH_RETIRED = ['W-01', 'W-02', 'W-03', 'W-04', 'D-01', 'D-02', 'D-03', 'D-04', 'D-05', 'FL-01', 'FL-02', 'IR-01', 'IR-02', 'BL-01', 'WF-01', 'IP-01'];
+  D.MACH_KIND = { washer: L('Washing Machine', 'Washing Machine'), dryer: L('Dryer', 'Dryer'), iron: L('Steam Iron', 'Steam Iron') };
+  D.MACH_FUNCTIONS = ['washing', 'spinning', 'drying', 'ironing'];
+  function mc2(id, name, type, spec, cap, fns) {
+    var k = D.MACH_KIND[type];
+    return { id: id, name: name, type: type, n: L(k[0] + ' ' + name, k[1] + ' ' + name), spec: spec, cap: cap, functions: fns, fnSt: {}, plant: D.plant,
+      loc: null, brand: null, serial: null, st: 'unverified', hours: null, cycles: null, batch: null, since: null, mm: 2, src: 'Sheet Modul › Mesin A1:G20' };
+  }
+  D.MACHINES_V2 = [];
+  ['01', '02', '03', '04', '05', '06', '07', '08'].forEach(function (n) { D.MACHINES_V2.push(mc2('MC-WM-' + n, n, 'washer', 'LG 18 Kg', 18, ['washing', 'spinning'])); });
+  ['09', '10'].forEach(function (n) { D.MACHINES_V2.push(mc2('MC-WM-' + n, n, 'washer', 'XGG 30 Kg', 30, ['washing', 'spinning'])); });
+  ['1', '2', '3', '4'].forEach(function (n) { D.MACHINES_V2.push(mc2('MC-DR-0' + n, n, 'dryer', 'Manual 30 Kg', 30, ['drying'])); });
+  ['A', 'B', 'C', 'D'].forEach(function (n, i) { D.MACHINES_V2.push(mc2('MC-SI-0' + (i + 1), n, 'iron', 'Boiler 30 Kg', null, ['ironing'])); });
+
   /* ---------- Machine SOP baselines (§70–§72) ---------- */
   function sop(code, n, freq, x) { return Object.assign({ code: code, n: n, freq: freq }, x || {}); }
   D.SOP = {

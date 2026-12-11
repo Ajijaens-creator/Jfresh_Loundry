@@ -459,11 +459,19 @@
     ok(C.ROLES.supervisor.perms.indexOf('prod.spv') >= 0 && C.ROLES.supervisor.perms.indexOf('mnt.do') < 0, 'supervisor perms');
   });
 
+  /* JF-FIX-PROD-004: the default Machine Master is now the 18 actual machines (unverified until released) and the
+     16 Phase 8 demo machines are retired. These Phase 8 cases test the engine rules against the Phase 8 machine
+     fixture (W-01.., D-01.., FL-01..), so each case re-activates that fixture. The new master has its own cases
+     in tools/test-machine.js. */
+  function phase8Fixture(M) {
+    var mach = M.state().mach;
+    for (var i = mach.length - 1; i >= 0; i--) { if (mach[i].mm === 2) mach.splice(i, 1); else delete mach[i].retired; }
+  }
   function run(M) {
     return T.map(function (c) {
       NOW = M.ms('2026-10-06 10:30'); M._setClock(function () { return NOW; });
       if (M.LG && M.LG._setClock) { M.LG._setClock(function () { return NOW; }); M.LG._reset(); }
-      M._reset();
+      M._reset(); phase8Fixture(M);
       try { c.fn(M); return { group: c.group, id: c.id, n: c.n, ok: true }; } catch (e) { return { group: c.group, id: c.id, n: c.n, ok: false, err: e.message }; }
     });
   }
