@@ -206,7 +206,7 @@
   /* Assign dialog (§15, §21): driver + vehicle with the capacity check before saving. */
   function assignDlg(ordId, preDrv) {
     var o = E.order(ordId), t0 = E.tripOf(o);
-    var drvs = E.drivers(cx()), vs = E.vehicles();
+    var drvs = E.drivers(cx(), { crew: true }), vs = E.vehicles();   // JF-FIX-PROD-006: Production employees can be assigned too
     var dOpt = drvs.map(function (d) { return [d.d.id, [d.d.n + ' · ' + T(E.AVAIL[d.avail][0]) + (d.veh ? ' · ' + d.veh : ''), d.d.n + ' · ' + E.AVAIL[d.avail][0][1] + (d.veh ? ' · ' + d.veh : '')]]; });
     var dv = preDrv || (t0 ? t0.drv : o.prefDrv) || drvs.filter(function (d) { return d.avail === 'available'; }).map(function (d) { return d.d.id; })[0] || drvs[0].d.id;
     function vehFor(d) { var cur = drvs.filter(function (x) { return x.d.id === d; })[0]; return cur && cur.veh ? cur.veh : (o.prefVeh && E.vehicle(o.prefVeh).maint !== 'repair' ? o.prefVeh : vs.filter(function (v) { return !v.trip && v.v.maint !== 'repair'; }).map(function (v) { return v.v.id; })[0]); }

@@ -38,17 +38,32 @@
 
   /* Group X.DEMO by portal. Accounts that are not active or have no role go to
      `tests` (sign-in scenarios), so a portal never lists an account that cannot open it. */
+  /* JF-FIX-PROD-006 §08: a portal may have an approved demo roster (X.DEMO_ROSTER[portal], set by the
+     engine that owns it, e.g. the 9 Production employees of the access matrix). Demo accounts of that
+     portal that are not on the roster are HIDDEN from the demo panel only: the account, employee, user ID,
+     roles and history are untouched and it can still sign in by typing its username. Hiding is limited to
+     accounts whose main role belongs to that portal, so System Admin, recovery accounts and accounts of
+     other portals are never hidden. */
   M.group = function (X) {
-    var out = { tests: [] };
+    var out = { tests: [], hidden: [] }, R = X.DEMO_ROSTER || {};
     M.PORTALS.forEach(function (p) { out[p.k] = { main: [], legacy: [] }; });
     (X.DEMO || []).forEach(function (d) {
       var u = (X.USERS || []).filter(function (z) { return z.u === d.u; })[0];
       var rk = u && u.status === 'active' ? mainRole(u) : null;
       if (!u || !rk || !(X.ROLES || {})[rk]) { out.tests.push(d); return; }
-      var g = out[M.portalOf(rk)];
+      var pk = M.portalOf(rk), g = out[pk];
+      if (R[pk] && R[pk].indexOf(d.u) < 0) { out.hidden.push(d); return; }
       (M.LEGACY.indexOf(rk) >= 0 ? g.legacy : g.main).push(d);
     });
     return out;
+  };
+  // Audit list of the hidden demo accounts (§08): username, name, role, portal, reason.
+  M.hiddenRegister = function (X) {
+    return M.group(X).hidden.map(function (d) {
+      var u = X.USERS.filter(function (z) { return z.u === d.u; })[0], e = u && X.employee ? X.employee(u.emp) : null, rk = mainRole(u);
+      return { u: d.u, uid: u.id, emp: u.emp || null, n: e ? e.n : d.u, role: rk, portal: M.portalOf(rk), legacy: M.LEGACY.indexOf(rk) >= 0,
+        reason: L('Tidak ada di daftar 9 karyawan Production (Sheet Portal Production)', 'Not on the list of 9 Production employees (sheet Portal Production)') };
+    });
   };
 
 
