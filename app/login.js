@@ -218,6 +218,8 @@
       if (p && p.type === 'ho') org = t(O.HO_LABEL);
       else if (p && p.outlet) org = t(O.contextLabel({ type: 'outlet', id: p.outlet })) + (p.demo ? ' · ' + t(L('contoh', 'example')) : '');
     }
+    var G = window.JFLOG, cr = G && G.isCrew && u && u.emp && G.isCrew(u.emp) ? G.driver(u.emp) : null;
+    if (cr && cr.shiftKey) role += ' · ' + (cr.off ? t(L('Libur', 'Day off')) : 'Shift ' + cr.shiftKey + ' ' + cr.shift.join('–'));
     return { n: e ? e.n : u && u.client ? t(d.d) : d.u, role: role, org: org || t(L('Penempatan belum diatur', 'Placement not set')) };
   }
   function accList(list, search) {

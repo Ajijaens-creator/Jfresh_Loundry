@@ -193,6 +193,18 @@ add('E01', 'Ganti Akun Demo: new identity, check-in of the previous employee is 
   X.logout('user');
 });
 
+/* ---------- Shift of the demo day (Aji 2026-12-11) ---------- */
+add('F01', 'Shift: 3 pagi, 1 middle, 3 siang, 2 libur; hours from JFLOG.SHIFTS; day off / outside shift = dispatcher warning', () => {
+  eq(JSON.stringify(LG.SHIFTS), JSON.stringify({ pagi: ['06:00', '14:00'], middle: ['10:00', '18:00'], siang: ['12:00', '20:00'] }), 'shift hours');
+  const cnt = {}; NINE.forEach(u => { const d = LG.driver(user(u).emp); cnt[d.shiftKey] = (cnt[d.shiftKey] || 0) + 1; if (d.shiftKey !== 'libur') eq(d.shift.join(), LG.SHIFTS[d.shiftKey].join(), u + ' hours'); });
+  eq(JSON.stringify(cnt), JSON.stringify({ pagi: 3, middle: 1, siang: 3, libur: 2 }), 'shift counts');
+  reset();
+  ok(LG.checkAssign('ORD-2610-141', 'EMP-177', 'JF-05').warns.some(w => w[0] === 'dayoff'), 'libur: day-off warning');
+  ok(LG.checkAssign('ORD-2610-143', 'EMP-170', 'JF-05').warns.some(w => w[0] === 'shift'), 'pagi (06-14) for a 17:00 pickup: outside-shift warning');
+  ok(!LG.checkAssign('ORD-2610-143', 'EMP-174', 'JF-05').warns.some(w => w[0] === 'shift'), 'siang (12-20) for a 17:00 pickup: no shift warning');
+  eq(LG.drivers(SPV(), { crew: true }).filter(x => x.d.id === 'EMP-178')[0].avail, 'off', 'libur shown as off in the assign picker');
+});
+
 /* ---------- Report ---------- */
 let pass = 0, fail = 0, blocked = 0;
 T.forEach(t => { try { t.fn(); pass++; console.log('PASS  ' + t.id + '  ' + t.n); } catch (e) { if (e.blocked) { blocked++; console.log('BLOCKED  ' + t.id + '  ' + t.n + '\n      ' + e.message); } else { fail++; console.log('FAIL  ' + t.id + '  ' + t.n + '\n      ' + e.message); } } });
