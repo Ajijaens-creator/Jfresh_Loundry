@@ -219,8 +219,10 @@
     title: function () { return L('Hari Ini', 'Today'); },
     render: function () {
       var c0 = cx(), h = E.driverHome(c0);
-      if (!E.myDriver(c0)) return A.stateCard('noperm', L('Layar ini khusus driver.', 'This screen is for drivers.'), A.backBtn('blue'));
-      if (!h) return A.pageHead(L('Halo, ' + (c0.name || ''), 'Hello, ' + (c0.name || '')), esc(day(E.TODAY))) + trackBanner(null) + A.stateCard('empty', L('Belum ada tugas hari ini. Supervisor akan menugaskan rute.', 'No task today yet. The supervisor will assign a route.'));
+      // JF-FIX-PROD-006: access follows the module permission (lg.drv.task, checked by the router), not the Driver Master.
+      // Trip data and every trip action stay limited to trips assigned to the signed-in employee.
+      if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Pickup.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
+      if (!h) return A.pageHead(L('Halo, ' + (c0.name || ''), 'Hello, ' + (c0.name || '')), esc(day(E.TODAY))) + trackBanner(null) + A.stateCard('empty', L('Belum ada tugas pickup atau delivery yang ditugaskan ke Anda hari ini. Supervisor akan menugaskan rute.', 'No pickup or delivery is assigned to you today yet. The supervisor will assign a route.'), H.open('PRD-TSK-001') ? A.btn('blue', L('Ke Tugas Saya', 'To My Tasks'), 'clipboard', { go: 'PRD-TSK-001' }) : '');
       var tr = h.trip, v = E.vehicle(tr.veh), r = E.route(tr.route), d = E.driver(tr.drv), os = h.orders;
       var hello = '<div class="hi7"><div><h1>' + t(L('Halo, ', 'Hello, ')) + esc(d.short) + '</h1><p>' + esc(day(E.TODAY)) + ' · ' + esc(dts(E.TODAY)) + ' · ' + esc(tr.veh + ' ' + v.plate) + (r ? ' · ' + esc(r.n) : '') + '</p></div>' + liveC(E.liveStatus(tr)) + '</div>';
       var st = tiles([

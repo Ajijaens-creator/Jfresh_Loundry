@@ -94,6 +94,32 @@
       user: { id: 'USR-151', u: 'yoga', email: 'yoga@jfreshlaundry.app', emp: 'EMP-151', status: 'active', roles: [{ k: 'production', def: true }], plants: ['PL-01'], lang: 'id' },
       demo: { u: 'yoga', d: L('Production · akun individu kedua', 'Production · second individual account') } }
   ];
+  /* JF-FIX-PROD-006 Demo Production Account Register (Section 04). Source: Google Sheet "Modul", sheet
+     "Portal Production", header E1:M1, read 2026-12-11. Isolated demo accounts on Beta only: no Live
+     account, no real credential, nothing written to HG Core. Employee and user IDs are new (EMP-170..178,
+     USR-170..178): none of these names existed in the demo before (audit in the PR report).
+     Usernames are the proposed configuration from the NP. Plant PL-01 = the convention of santi / yoga.
+     Brand and outlet come from the demo placement of JFORG (J Fresh Laundry — 1, flagged as example). */
+  // Shift of the demo day (Aji 2026-12-11: 3 pagi, 1 middle, 2 libur, the rest siang; who is on which shift chosen
+  // freely for the demo). Shift hours live in JFLOG.SHIFTS. A real roster rotates and comes from HG later.
+  M.REGISTER = [
+    ['EMP-170', 'USR-170', 'Ni Wayan Balik', 'Balik', 'wayan.balik', 'pagi'],
+    ['EMP-171', 'USR-171', 'Kadek Suriani', 'Suriani', 'kadek.suriani', 'pagi'],
+    ['EMP-172', 'USR-172', 'A.A Istri Mayuniari', 'Mayuniari', 'istri.mayuniari', 'pagi'],
+    ['EMP-173', 'USR-173', 'I Putu Andika Yasa', 'Andika', 'andika.yasa', 'middle'],
+    ['EMP-174', 'USR-174', 'I Ketut Ganti', 'Ganti', 'ketut.ganti', 'siang'],
+    ['EMP-175', 'USR-175', 'Desak Putu Eka Sriani', 'Eka', 'eka.sriani', 'siang'],
+    ['EMP-176', 'USR-176', 'Ni Nyoman Lestari', 'Lestari', 'nyoman.lestari', 'siang'],
+    ['EMP-177', 'USR-177', 'Putu Adri S. Putra', 'Adri', 'adri.putra', 'libur'],
+    ['EMP-178', 'USR-178', 'Putu Astri', 'Astri', 'putu.astri', 'libur']
+  ];
+  M.SHIFT_OF = {}; M.REGISTER.forEach(function (r) { M.SHIFT_OF[r[0]] = r[5]; });
+  M.REGISTER.forEach(function (r) {
+    M.PEOPLE.push({ emp: { id: r[0], n: r[2], short: r[3], dept: L('Produksi', 'Production'), status: 'active' },
+      user: { id: r[1], u: r[4], email: r[4] + '@demo.jfreshlaundry.app', emp: r[0], status: 'active', roles: [{ k: 'production', def: true }], plants: ['PL-01'], lang: 'id' },
+      demo: { u: r[4], d: L('Production · ' + r[2], 'Production · ' + r[2]), sheet: true } });
+  });
+  M.SHEET_USERS = M.REGISTER.map(function (r) { return r[4]; });
 
   function can(ctx, p) { return !!(ctx && ctx.perms && ctx.perms.indexOf(p) >= 0); }
   function me(ctx) { return ctx && (ctx.employee ? ctx.employee.id : ctx.emp || ctx.uid) || null; }
@@ -442,8 +468,18 @@
       M.PEOPLE.forEach(function (pp) {
         if (!X.employee(pp.emp.id)) X.EMPLOYEES.push(JSON.parse(JSON.stringify(pp.emp)));
         if (!X.USERS.some(function (u) { return u.u === pp.user.u; })) X.USERS.push(JSON.parse(JSON.stringify(pp.user)));
-        if (!X.DEMO.some(function (d) { return d.u === pp.demo.u; })) { var at = X.DEMO.map(function (d) { return d.u; }).indexOf('luh'); X.DEMO.splice(at >= 0 ? at + 1 : X.DEMO.length, 0, JSON.parse(JSON.stringify(pp.demo))); }
+        if (!X.DEMO.some(function (d) { return d.u === pp.demo.u; })) { var dd = { u: pp.demo.u, d: pp.demo.d }, us = X.DEMO.map(function (d) { return d.u; }), at = us.indexOf('luh');
+          // sheet accounts follow each other in register order, right after the Production accounts
+          if (pp.demo.sheet) { var prev = M.SHEET_USERS.filter(function (u) { return us.indexOf(u) >= 0; }).pop(); at = prev ? us.indexOf(prev) : Math.max(us.indexOf('santi'), us.indexOf('yoga')); }
+          X.DEMO.splice(at >= 0 ? at + 1 : X.DEMO.length, 0, dd); }
       });
+    }
+    // JF-FIX-PROD-006 §08: demo panel roster of the Production portal = the 9 employees of the access matrix.
+    if (X) { X.DEMO_ROSTER = X.DEMO_ROSTER || {}; X.DEMO_ROSTER.production = M.SHEET_USERS.slice(); }
+    // JF-FIX-PROD-006: every active Production employee may be assigned Pickup / Delivery trips (crew register of the logistics engine).
+    if (LG && LG.registerCrew && X) {
+      LG.registerCrew(X.USERS.filter(function (u) { return u.status === 'active' && (u.roles || []).some(function (r) { return r.k === 'production'; }); })
+        .map(function (u) { var e = X.employee(u.emp); return e ? { id: e.id, n: e.n, short: e.short, shiftKey: M.SHIFT_OF[e.id] || null } : null; }).filter(Boolean));
     }
     var orig = C.screen, extra = {};
     M.SCREENS.forEach(function (s) { extra[s.id] = s; });
