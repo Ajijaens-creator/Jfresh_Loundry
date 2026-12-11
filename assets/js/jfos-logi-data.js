@@ -31,11 +31,18 @@
     { id: 'EMP-063', n: 'Gede Wira', short: 'Gede', phone: '+62 812 3801 0063', shift: ['06:00', '14:00'], veh: 'JF-02', area: L('Denpasar', 'Denpasar') }
   ];
   D.VEHICLES = [
-    { id: 'JF-01', plate: 'DK 1234 AB', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'ok', next: '2026-11-02' },
-    { id: 'JF-02', plate: 'DK 5678 CD', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'repair', next: '2026-10-07', note: L('Rem depan diperiksa di bengkel', 'Front brakes checked at the workshop') },
-    { id: 'JF-03', plate: 'DK 9012 EF', type: 'pickup', cap: { bags: 30, kg: 300 }, maint: 'ok', next: '2026-10-20' },
-    { id: 'JF-04', plate: 'DK 3456 GH', type: 'pickup', cap: { bags: 20, kg: 180 }, maint: 'ok', next: '2026-12-01' },
-    { id: 'JF-05', plate: 'DK 7788 IJ', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'ok', next: '2026-11-18', note: L('Kendaraan cadangan', 'Spare vehicle') }
+    { id: 'JF-01', legacy: true, plate: 'DK 1234 AB', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'ok', next: '2026-11-02' },
+    { id: 'JF-02', legacy: true, plate: 'DK 5678 CD', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'repair', next: '2026-10-07', note: L('Rem depan diperiksa di bengkel', 'Front brakes checked at the workshop') },
+    { id: 'JF-03', legacy: true, plate: 'DK 9012 EF', type: 'pickup', cap: { bags: 30, kg: 300 }, maint: 'ok', next: '2026-10-20' },
+    { id: 'JF-04', legacy: true, plate: 'DK 3456 GH', type: 'pickup', cap: { bags: 20, kg: 180 }, maint: 'ok', next: '2026-12-01' },
+    { id: 'JF-05', legacy: true, plate: 'DK 7788 IJ', type: 'van', cap: { bags: 40, kg: 400 }, maint: 'ok', next: '2026-11-18', note: L('Kendaraan cadangan', 'Spare vehicle') },
+    /* JF-FIX-PROD-008 Vehicle Master (operational vehicles). Source: Google Sheet "Modul", sheet "Motor"
+       (columns Nama Motor, Plat), read 2026-12-11. The sheet has no capacity, so none is stored (cap: null)
+       and no capacity warning is computed. Vehicle class (motor / mobil) is not in the sheet either: the
+       class below is a PROPOSAL for the driving licence check (Scoopy = SIM C, Carry = SIM A), to confirm. */
+    { id: 'VH-01', n: 'Scoopy Hitam', plate: 'DK 1234 XX', type: 'motor', cls: 'C', clsTbc: true, cap: null, maint: 'ok', next: null, plant: 'PL-01', master: true, src: 'Sheet Modul · Motor' },
+    { id: 'VH-02', n: 'Scoopy Putih', plate: 'DK 9876 YY', type: 'motor', cls: 'C', clsTbc: true, cap: null, maint: 'ok', next: null, plant: 'PL-01', master: true, src: 'Sheet Modul · Motor' },
+    { id: 'VH-03', n: 'Carry', plate: 'DK 0000 ZZ', type: 'mobil', cls: 'A', clsTbc: true, cap: null, maint: 'ok', next: null, plant: 'PL-01', master: true, src: 'Sheet Modul · Motor' }
   ];
   D.ROUTES = [
     { id: 'R-01', n: 'Ubud Area', area: 'Ubud', start: '07:30', end: '14:30', min: 300, km: 52, maxStops: 7, drv: 'EMP-002', veh: 'JF-01', stops: ['PR-07A', 'PR-01A', 'PR-01B', 'PR-06A', 'PR-03B', 'PR-08A'], status: 'active' },

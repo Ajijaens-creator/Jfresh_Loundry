@@ -330,6 +330,8 @@
       if (!X.DEMO.some(function (d) { return d.u === M.HG.demo.u; })) X.DEMO.push(clone(M.HG.demo));
     }
     gate(PR, M.GATES.PR); gate(LG, M.GATES.LG); gate(DL, M.GATES.DL);
+    // JF-FIX-PROD-008: staff working right now (open Operational Check In) feed the personal-vehicle choice.
+    if (LG && LG.useWorking) LG.useWorking(function () { return S().sessions.filter(function (x) { return x.st === 'open'; }).map(function (x) { return x.emp; }); });
     var orig = C.screen, extra = {};
     M.SCREENS.forEach(function (s) { extra[s.id] = s; });
     C.screen = function (id) { return extra[id] || orig(id); };

@@ -134,7 +134,7 @@
   M.DAYS = [L('Min', 'Sun'), L('Sen', 'Mon'), L('Sel', 'Tue'), L('Rab', 'Wed'), L('Kam', 'Thu'), L('Jum', 'Fri'), L('Sab', 'Sat')];
   M.HOL_KIND = { public: L('Libur nasional', 'Public holiday'), closed: L('Klien tutup', 'Client closed'), event: L('Acara khusus', 'Special event'), manual: L('Pengecualian manual', 'Manual exception') };
   M.HOL_RULE = { skip: L('Lewati', 'Skip'), earlier: L('Majukan', 'Move earlier'), later: L('Mundurkan', 'Move later'), confirm: L('Perlu konfirmasi', 'Require confirmation') };
-  M.VEH_TYPE = { van: L('Van', 'Van'), pickup: L('Pick-up', 'Pick-up'), motor: L('Motor + box', 'Motorbike + box') };
+  M.VEH_TYPE = { van: L('Van', 'Van'), pickup: L('Pick-up', 'Pick-up'), motor: L('Motor + box', 'Motorbike + box'), mobil: L('Mobil', 'Car') };
   M.MAINT = { ok: [L('Siap jalan', 'Ready'), 'ok'], service: [L('Jadwal servis', 'Service due'), 'warn'], repair: [L('Perawatan', 'Maintenance'), 'crit'] };
   M.MF_ST = { intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'At Plant'), 'info'], handed: [L('Sudah Diserahkan', 'Handed Over'), 'ok'], discrepancy: [L('Selisih Handover', 'Handover Difference'), 'crit'], received: [L('Diterima Receiving', 'Received'), 'ok'] };
   M.BAG_ST = { picked: [L('Diambil', 'Picked Up'), 'info'], intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'At Plant'), 'ok'], received: [L('Diterima', 'Received'), 'ok'], missing: [L('Hilang', 'Missing'), 'crit'], removed: [L('Dilepas', 'Removed'), 'mute'], delivered: [L('Diserahkan', 'Delivered'), 'ok'] };
@@ -203,7 +203,7 @@
   function seed() {
     var s = {
       v: 1, orders: clone(D.ORDERS), trips: clone(D.TRIPS), manifests: clone(D.MANIFESTS), issues: clone(D.ISSUES), schedules: clone(D.SCHEDULES), holidays: clone(D.HOLIDAYS),
-      routes: clone(D.ROUTES), drivers: clone(D.DRIVERS), vehicles: clone(D.VEHICLES), bags: [], evidence: [], chat: [], notifs: [], locLog: [], audit: [], reads: {}, gen: {}, seq: { ord: 150, sch: 14, iss: 5, mf: 6, trp: 5, ev: 1, msg: 1, nt: 1 },
+      routes: clone(D.ROUTES), drivers: clone(D.DRIVERS), vehicles: clone(D.VEHICLES), elig: {}, vhUse: [], bags: [], evidence: [], chat: [], notifs: [], locLog: [], audit: [], reads: {}, gen: {}, seq: { ord: 150, sch: 14, iss: 5, mf: 6, trp: 5, ev: 1, msg: 1, nt: 1 },
       cfg: { nearMin: 10, nearM: 500, delayMin: 10, delayStep: 10, staleSec: 120, offlineSec: 900, pingSec: 20, stopMin: 15, speed: 4, retention: 30, genAt: '06:00', dual: true, spvReview: true, ownerReason: true }
     };
     s.orders.forEach(function (o) { var sc0 = o.sch && by(s.schedules, 'id', o.sch); if (sc0) { o.prefRoute = sc0.route; o.prefDrv = sc0.drv; o.prefVeh = sc0.veh; } o.ev = o.ev.map(function (e) { return [e[0], full(e[1]), e[2]]; }); o.flags = {}; if (o.st === 'ontheway' || o.st === 'arrived') o.flags.started = true; o.genAt = o.src === 'scheduled' ? D.today + ' 06:00' : null; });
@@ -230,8 +230,16 @@
     if (st) return st;
     try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; st = raw ? JSON.parse(raw) : null; } catch (e) { st = null; }
     if (!st || st.v !== 1) { st = seed(); save(); }
-    else if (st.simAt && st.simAt > SIM) { SIM = st.simAt; T0 = Date.now(); }   // the simulated day continues where it stopped
+    else if (migrateVeh(st)) save();
+    if (st.simAt && st.simAt > SIM) { SIM = st.simAt; T0 = Date.now(); }   // the simulated day continues where it stopped
     return st;
+  }
+  // JF-FIX-PROD-008: a stored demo state from before the Vehicle Master gets the master vehicles added and
+  // the old demo vehicles flagged legacy (kept, never deleted: trips and history still point to them).
+  function migrateVeh(x) {
+    var ch = false; x.vehicles = x.vehicles || []; x.elig = x.elig || {}; if (!x.vhUse) { x.vhUse = []; ch = true; }
+    D.VEHICLES.forEach(function (v) { var cur = by(x.vehicles, 'id', v.id); if (!cur) { x.vehicles.push(clone(v)); ch = true; } else if (v.legacy && !cur.legacy) { cur.legacy = true; ch = true; } });
+    return ch;
   }
   function save() { if (!st) return; st.simAt = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
   M.state = S; M.save = save;
@@ -277,7 +285,18 @@
   M.crewList = function () { return CREW.map(function (c) { return Object.assign({}, c); }); };
   M.driver = function (id) { return by(S().drivers, 'id', id) || by(CREW, 'id', id); };
   M.isCrew = function (id) { return !by(S().drivers, 'id', id) && !!by(CREW, 'id', id); };
-  M.vehicle = function (id) { return by(S().vehicles, 'id', id); };
+  /* JF-FIX-PROD-008 Vehicle Master. Operational vehicles = company vehicles of the master (Sheet "Motor");
+     old demo vehicles stay as history (legacy) and are hidden from every new selection. A personal vehicle is
+     not a company asset: it is never stored in the vehicle list; it is referenced as PV-<owner employee id>
+     ("Motor <owner name>"), without plate or capacity, and its owner is kept apart from the executor. */
+  M.PV = 'PV-';
+  M.isPersonal = function (id) { return String(id || '').indexOf(M.PV) === 0; };
+  M.pvOwner = function (id) { return M.isPersonal(id) ? String(id).slice(M.PV.length) : null; };
+  M.vehicle = function (id) {
+    if (M.isPersonal(id)) { var ow = M.pvOwner(id); return { id: id, n: 'Motor ' + M.empName(ow), plate: '', type: 'personal', cls: 'C', cap: null, maint: 'ok', personal: true, owner: ow }; }
+    return by(S().vehicles, 'id', id);
+  };
+  M.vehName = function (id) { var v = M.vehicle(id); return !v ? (id || '—') : v.personal ? v.n : (v.n ? v.n + (v.plate ? ' — ' + v.plate : '') : v.id + (v.plate ? ' · ' + v.plate : '')); };
   M.manifest = function (id) { return by(S().manifests, 'id', id); };
   M.mfOf = function (ord) { return by(S().manifests, 'ord', ord); };
   M.issue = function (id) { return by(S().issues, 'id', id); };
@@ -495,7 +514,7 @@
     if (!f.days || !f.days.length) return L('Pilih minimal satu hari.', 'Choose at least one day.');
     if (!f.eff) return L('Isi tanggal berlaku.', 'Enter the effective date.');
     if (f.end && f.end < f.eff) return L('Tanggal akhir sebelum tanggal berlaku.', 'The end date is before the effective date.');
-    if (f.veh && M.vehicle(f.veh) && M.vehicle(f.veh).cap.bags < (+f.bags || 0)) return L('Perkiraan bag melebihi kapasitas kendaraan pilihan.', 'Estimated bags exceed the preferred vehicle capacity.');
+    if (f.veh && M.vehicle(f.veh) && M.vehicle(f.veh).cap && M.vehicle(f.veh).cap.bags < (+f.bags || 0)) return L('Perkiraan bag melebihi kapasitas kendaraan pilihan.', 'Estimated bags exceed the preferred vehicle capacity.');
     return null;
   }
   M.saveSchedule = function (ctx, id, f) {
@@ -825,7 +844,7 @@
       // current load: bags on board now (picked up and not handed over + deliveries still on board)
       var on = t ? sum(M.tripOrders(t).map(function (o) { if (o.kind === 'pickup') return ['completed'].indexOf(o.st) >= 0 && !(M.mfOf(o.id) && ['handed', 'received'].indexOf(M.mfOf(o.id).st) >= 0) ? (o.exec ? o.exec.bags : o.bags) : 0; return ['completed', 'cancelled'].indexOf(o.st) < 0 ? o.bags : 0; })) : 0;
       var cur = !t ? (v.maint === 'repair' ? 'maint' : 'idle') : t.track && t.track.on ? 'onroute' : 'planned';
-      return { v: v, trip: t, drv: t ? t.drv : null, route: t ? t.route : null, plan: ld, onboard: on, cur: cur };
+      return { v: v, trip: t, drv: t ? t.drv : null, route: t ? t.route : null, plan: ld, onboard: on, cur: cur, st: M.vehStatus(v.id), legacy: !!v.legacy };
     });
   };
   M.VEH_CUR = { idle: [L('Siap di Plant', 'Ready at Plant'), 'ok'], onroute: [L('Di Rute', 'On Route'), 'info'], planned: [L('Rute Siap', 'Route Planned'), 'info'], maint: [L('Perawatan', 'Maintenance'), 'crit'] };
@@ -892,10 +911,10 @@
     if (o.trip && cur && o.trip !== cur.id) warns.push(['ordDouble', L('Order sudah ada di rute ' + M.first(M.trip(o.trip).drv) + '. Order akan dipindah.', 'The order is on ' + M.first(M.trip(o.trip).drv) + '\'s route. It will be moved.')]);
     // JF-FIX-PROD-006: driving eligibility (licence, vehicle class) of a Production employee is not recorded yet: the dispatcher confirms it with a reason.
     if (M.isCrew(drv) && d.off) warns.push(['dayoff', L(d.short + ' sedang libur hari ini.', d.short + ' is off today.')]);
-    if (M.isCrew(drv)) warns.push(['license', L('Kelayakan mengemudi ' + d.short + ' (SIM, jenis kendaraan) belum tercatat di sistem. Pastikan sebelum menugaskan.', d.short + '\'s driving eligibility (licence, vehicle class) is not recorded yet. Confirm it before assigning.')]);
+    if (M.isCrew(drv) && !M.eligibleFor(drv, veh)) warns.push(['license', L('Kelayakan mengemudi ' + d.short + ' (SIM, jenis kendaraan) belum tercatat di sistem. Pastikan sebelum menugaskan.', d.short + '\'s driving eligibility (licence, vehicle class) is not recorded yet. Confirm it before assigning.')]);
     if (!onShift(d, at(o.date, o.win[0]))) warns.push(['shift', L('Jam order di luar shift ' + d.short + ' (' + d.shift.join('–') + ').', 'The order time is outside ' + d.short + '\'s shift (' + d.shift.join('–') + ').')]);
     var useV = cur ? M.vehicle(cur.veh) : v, ld = cur ? M.load(cur) : { bags: 0, kg: 0, stops: 0 };
-    if (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bag, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
+    if (useV.cap && (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg)) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bag, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
     var r = M.route(cur ? cur.route : (o.prefRoute || null)), maxS = r ? r.maxStops : 7;
     if (ld.stops + 1 > maxS) warns.push(['stops', L('Terlalu banyak stop: ' + (ld.stops + 1) + ' dari maksimal ' + maxS + '.', 'Too many stops: ' + (ld.stops + 1) + ' of max ' + maxS + '.')]);
     // projected timing with the new stop appended
@@ -955,29 +974,103 @@
     if (!M.canClaim(ctx)) return [];
     return S().orders.filter(function (o) { return claimOk(ctx, o, kind); }).sort(function (a, b) { return String(a.win[0]).localeCompare(b.win[0]) || M.priRank(b.pri) - M.priRank(a.pri); });
   };
-  M.claimCheck = function (ctx, ordId, veh) {
+  /* ---------- JF-FIX-PROD-008 · Vehicle Master, availability, personal vehicle, driving eligibility ---------- */
+  M.VEH_ST = { available: [L('Tersedia', 'Available'), 'ok'], inuse: [L('Sedang Digunakan', 'In Use'), 'info'], unavailable: [L('Tidak Tersedia', 'Unavailable'), 'crit'] };
+  M.PV_REASONS = { inuse: L('Kendaraan operasional sedang digunakan', 'Operational vehicles are in use'), broken: L('Kendaraan operasional rusak', 'Operational vehicle broken down') };
+  M.VEH_KIND = { op: L('Kendaraan Operasional', 'Operational Vehicle'), pv: L('Kendaraan Pribadi', 'Personal Vehicle') };
+  M.LIC = { C: L('SIM C (motor)', 'Licence C (motorbike)'), A: L('SIM A (mobil)', 'Licence A (car)') };
+  function activeTripOf(veh) { return S().trips.filter(function (x) { return x.veh === veh && x.st !== 'done'; })[0] || null; }
+  // Available / In Use / Unavailable (breakdown = detail of Unavailable). A personal vehicle has no status of its own:
+  // it is only "in use" while a running trip references it; a Check In never proves that it is available.
+  M.vehStatus = function (id) {
+    var v = M.vehicle(id); if (!v) return null; var t = activeTripOf(id);
+    if (!v.personal && (v.maint === 'repair' || v.unavail)) return { st: 'unavailable', detail: v.maint === 'repair' ? L('Rusak / perbaikan', 'Breakdown / repair') : v.unavail, trip: t };
+    return t ? { st: 'inuse', trip: t, drv: t.drv } : { st: 'available', trip: null };
+  };
+  function plantOkV(ctx, v) { var pl = ctx && ctx.plants; return !v.plant || !ctx || ctx.allPlants || !pl || !pl.length || pl.indexOf(v.plant) >= 0; }
+  // Operational vehicles of the master in the account's scope (legacy demo vehicles are history only).
+  M.opVehicles = function (ctx) { return S().vehicles.filter(function (v) { return v.master && !v.legacy && plantOkV(ctx, v); }).map(function (v) { return { v: v, s: M.vehStatus(v.id) }; }); };
+  // Staff working right now = open Operational Check In (JFATT, attached with useWorking). Never a fixed list.
+  var WORKING = null;
+  M.useWorking = function (fn) { WORKING = typeof fn === 'function' ? fn : null; };
+  M.workingStaff = function () { return WORKING ? (WORKING() || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : []; };
+  M.pvOptions = function (ctx) { return M.workingStaff().map(function (emp) { var id = M.PV + emp; return { id: id, owner: emp, n: 'Motor ' + M.empName(emp), s: M.vehStatus(id) }; }); };
+  // Reason check against the operational fleet data that exists.
+  M.pvReasonCheck = function (ctx, reason) {
+    if (!M.PV_REASONS[reason]) return L('Pilih alasan penggunaan kendaraan pribadi.', 'Choose why a personal vehicle is used.');
+    var ops = M.opVehicles(ctx), avail = ops.filter(function (x) { return x.s.st === 'available'; }), inuse = ops.filter(function (x) { return x.s.st === 'inuse'; }), down = ops.filter(function (x) { return x.s.st === 'unavailable'; });
+    if (avail.length) return L('Masih ada kendaraan operasional tersedia: ' + avail.map(function (x) { return M.vehName(x.v.id); }).join(', ') + '. Gunakan kendaraan operasional.', 'An operational vehicle is still available: ' + avail.map(function (x) { return M.vehName(x.v.id); }).join(', ') + '. Use the operational vehicle.');
+    if (reason === 'inuse' && !inuse.length) return L('Tidak ada kendaraan operasional yang sedang digunakan.', 'No operational vehicle is in use.');
+    if (reason === 'broken' && !down.length) return L('Tidak ada kendaraan operasional yang tercatat rusak.', 'No operational vehicle is recorded as broken down.');
+    return null;
+  };
+  /* Driving eligibility. Existing Driver Master drivers keep their existing eligibility. A Production employee
+     is eligible after a one-time verification of the licence class by the supervisor (lg.dispatch), stored per
+     employee (demo, Beta). No licence data is invented: until HG Core provides it, nobody else is verified. */
+  M.eligibility = function (emp) { var e = S().elig && S().elig[emp]; return e ? clone(e) : null; };
+  M.eligibleFor = function (emp, veh) {
+    if (by(S().drivers, 'id', emp)) return true;
+    var v = M.vehicle(veh), e = S().elig && S().elig[emp]; if (!e || !v) return false;
+    return e.cls.indexOf(v.cls || 'A') >= 0;
+  };
+  M.verifyDriver = function (ctx, emp, cls, note) {
+    if (!can(ctx, 'lg.dispatch')) return deny(ctx, emp);
+    if (!M.driver(emp)) return bad(M.MSG.notfound);
+    cls = [].concat(cls || []).filter(function (c) { return M.LIC[c]; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
+    if (!cls.length) return bad(L('Pilih golongan SIM yang sudah diperiksa.', 'Choose the licence class that was checked.'), 'cls');
+    var prev = S().elig[emp] || null; S().elig[emp] = { cls: cls, by: empId(ctx), at: isoT(M.now()), note: String(note || '').trim() || null, prev: prev };
+    M.audit('DRIVER.ELIGIBILITY', ctx, { rec: emp, from: prev ? prev.cls.join(',') : null, to: cls.join(','), reason: String(note || '').trim() || null }); save();
+    return { ok: true, elig: clone(S().elig[emp]) };
+  };
+  function eligMsg(emp, veh) { var v = M.vehicle(veh); return L('Kelayakan mengemudi ' + M.first(emp) + ' untuk ' + T(M.LIC[(v && v.cls) || 'A']) + ' belum terverifikasi. Minta Supervisor memverifikasi SIM sekali.', M.first(emp) + '\'s driving eligibility for ' + M.LIC[(v && v.cls) || 'A'][1] + ' is not verified yet. Ask the supervisor to verify the licence once.'); }
+  M.eligMsg = eligMsg;
+  /* Ambil Tugas: sel = { kind: 'op' | 'pv', veh (operational id) | owner (employee id), reason (pv only) }.
+     Operational: no reason. Personal: one of the two confirmed reasons, the owner is a staff member working now. */
+  function selVeh(sel) { sel = sel || {}; return sel.kind === 'pv' ? (sel.owner ? M.PV + sel.owner : null) : sel.veh || null; }
+  M.claimCheck = function (ctx, ordId, sel) {
     var o = M.order(ordId), me = empId(ctx);
+    if (typeof sel === 'string') sel = { kind: 'op', veh: sel };
+    sel = sel || {};
     if (!o) return { blocks: [['missing', M.MSG.notfound]], warns: [] };
     if (!M.canClaim(ctx)) return { blocks: [['noperm', M.MSG.noperm]], warns: [] };
     if (o.trip) { var t0 = M.tripOf(o); return { blocks: [['taken', L('Tugas ini sudah ditugaskan ke ' + M.empName(t0.drv) + '. Pemindahan tugas lewat Supervisor.', 'This task is already assigned to ' + M.empName(t0.drv) + '. Reassignment goes through the supervisor.')]], warns: [] }; }
     if (!claimOk(ctx, o)) return { blocks: [['jump', L('Tugas ini belum atau tidak lagi bisa diambil.', 'This task cannot be taken (yet).')]], warns: [] };
     var cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
-    return M.checkAssign(ordId, me, cur ? cur.veh : veh);
+    var veh = cur ? cur.veh : selVeh(sel), blocks = [], warns = [];
+    if (!veh) return { blocks: [['veh', sel.kind === 'pv' ? L('Pilih motor pemilik.', 'Choose the owner\'s motorbike.') : L('Pilih kendaraan.', 'Choose a vehicle.')]], warns: [] };
+    var v = M.vehicle(veh); if (!v) return { blocks: [['veh', L('Kendaraan tidak ditemukan.', 'Vehicle not found.')]], warns: [] };
+    if (!cur) {
+      if (sel.kind === 'pv') {
+        if (M.workingStaff().indexOf(v.owner) < 0) blocks.push(['owner', L(M.empName(v.owner) + ' tidak sedang bekerja (belum Check In).', M.empName(v.owner) + ' is not working now (no Check In).')]);
+        var rm = M.pvReasonCheck(ctx, sel.reason); if (rm) blocks.push(['reason', rm]);
+      } else {
+        if (!v.master || v.legacy) blocks.push(['veh', L('Pilih kendaraan dari Vehicle Master.', 'Choose a vehicle from the Vehicle Master.')]);
+        else if (!plantOkV(ctx, v)) blocks.push(['scope', L('Kendaraan di luar scope outlet Anda.', 'The vehicle is outside your outlet scope.')]);
+      }
+      var vs = M.vehStatus(veh);
+      if (vs.st === 'unavailable') blocks.push(['maint', L(M.vehName(veh) + ' tidak tersedia: ' + T(vs.detail) + '.', M.vehName(veh) + ' is unavailable: ' + (Array.isArray(vs.detail) ? vs.detail[1] : vs.detail) + '.')]);
+      else if (vs.st === 'inuse' && vs.drv !== me) blocks.push(['vehDouble', L(M.vehName(veh) + ' sedang digunakan ' + M.first(vs.drv) + '.', M.vehName(veh) + ' is in use by ' + M.first(vs.drv) + '.')]);
+    }
+    if (!M.eligibleFor(me, veh)) blocks.push(['license', eligMsg(me, veh)]);
+    return { blocks: blocks, warns: warns, veh: veh, cur: cur ? cur.id : null };
   };
-  M.claim = function (ctx, ordId, veh, opt) {
-    opt = opt || {};
+  M.claim = function (ctx, ordId, sel, opt) {
+    opt = opt || {}; if (typeof sel === 'string') sel = { kind: 'op', veh: sel };
     var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);
     if (!M.canClaim(ctx)) return deny(ctx, ordId);
-    var me = empId(ctx), cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
-    if (cur) veh = cur.veh;
-    var chk = M.claimCheck(ctx, ordId, veh);
-    if (chk.blocks.length && chk.blocks[0][0] !== 'missing') return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
-    if (!veh || !M.vehicle(veh)) return bad(L('Pilih kendaraan.', 'Choose a vehicle.'), 'veh');
+    var me = empId(ctx), chk = M.claimCheck(ctx, ordId, sel);
     if (chk.blocks.length) return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
-    if (chk.warns.length && !opt.force) return bad(L('Periksa dan konfirmasi peringatan sebelum mengambil tugas.', 'Check and confirm the warnings before taking the task.'), 'warn', { check: chk });
-    if (chk.warns.length && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { check: chk });
-    return place(ctx, o, me, veh, { reason: opt.reason, claim: true }, chk);
+    var veh = chk.veh, v = M.vehicle(veh), cur = chk.cur, r = place(ctx, o, me, veh, { claim: true, reason: null }, chk);
+    if (!r.ok) return r;
+    if (!cur) {
+      var use = { trip: r.trip.id, ord: o.id, veh: veh, kind: v.personal ? 'pv' : 'op', owner: v.personal ? v.owner : null, exec: me, reason: v.personal ? sel.reason : null, at: isoT(M.now()) };
+      r.trip.vinfo = use; S().vhUse.push(use);
+      M.audit('VEHICLE.USE', ctx, { ord: o.id, rec: r.trip.id, to: M.vehName(veh), from: v.personal ? M.empName(v.owner) : null, reason: v.personal ? T(M.PV_REASONS[sel.reason]) : null });
+      save();
+    }
+    return r;
   };
+  M.vehUsage = function (f) { f = f || {}; return clone((S().vhUse || []).filter(function (u) { return (!f.owner || u.owner === f.owner) && (!f.exec || u.exec === f.exec); })); };
   M.markReady = function (ctx, ordId) {
     var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);
     if (!can(ctx, 'lg.dispatch') && !(can(ctx, 'lg.drv.task') && M.ownsOrder(ctx, o))) return deny(ctx, ordId);
@@ -1015,7 +1108,7 @@
       var d = M.driver(t.drv), pl = M.plan(t);
       if (pl.end > at(D.today, d.shift[1])) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Rute ' + d.short + ' selesai ± ' + hm(pl.end) + ', melewati shift ' + d.shift[1], d.short + '\'s route ends ~' + hm(pl.end) + ', past shift end ' + d.shift[1]), trip: t.id, at: pl.end });
       var ld = M.load(t), v = M.vehicle(t.veh);
-      if (ld.bags > v.cap.bags) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Muatan ' + t.veh + ' melebihi kapasitas (' + ld.bags + '/' + v.cap.bags + ' bag)', t.veh + ' load over capacity (' + ld.bags + '/' + v.cap.bags + ' bags)'), trip: t.id, at: now });
+      if (v.cap && ld.bags > v.cap.bags) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Muatan ' + t.veh + ' melebihi kapasitas (' + ld.bags + '/' + v.cap.bags + ' bag)', t.veh + ' load over capacity (' + ld.bags + '/' + v.cap.bags + ' bags)'), trip: t.id, at: now });
       if (v.maint === 'repair') out.push({ sev: 'crit', kind: 'vehicle', txt: L('Kendaraan ' + v.id + ' dalam perawatan tapi ada di rute ' + d.short, 'Vehicle ' + v.id + ' in maintenance but on ' + d.short + '\'s route'), trip: t.id, at: now });
       var lst = M.liveStatus(t); if (lst === 'offline' || lst === 'weak') out.push({ sev: lst === 'offline' ? 'crit' : 'warn', kind: 'offline', txt: L('Sinyal ' + d.short + (lst === 'offline' ? ' hilang' : ' lemah') + ' · lokasi terakhir ' + Math.round(M.position(t).age / 60) + ' menit lalu', d.short + '\'s signal ' + (lst === 'offline' ? 'lost' : 'weak') + ' · last location ' + Math.round(M.position(t).age / 60) + ' min ago'), trip: t.id, at: now });
       var dbl = S().trips.filter(function (x) { return x !== t && x.drv === t.drv && x.st !== 'done'; }); if (dbl.length) out.push({ sev: 'crit', kind: 'drvconflict', txt: L(d.short + ' punya dua rute aktif', d.short + ' has two active routes'), trip: t.id, at: now });
@@ -1062,6 +1155,8 @@
     if (M.curOrder(t)) return bad(L('Selesaikan stop yang sedang berjalan dulu.', 'Finish the current stop first.'), 'busy');
     if (['assigned', 'ready'].indexOf(o.st) < 0) return bad(M.MSG.jump, 'jump');
     if (M.vehicle(t.veh).maint === 'repair') return bad(M.MSG.maint, 'maint');
+    // JF-FIX-PROD-008: no departure as driver without verified driving eligibility (Driver Master drivers keep theirs).
+    if (!M.eligibleFor(t.drv, t.veh)) return bad(eligMsg(t.drv, t.veh), 'license');
     var first = !t.track.on;
     if (o.st === 'assigned') setSt(o, 'ready', ctx, T(L('Kendaraan dimuat', 'Vehicle loaded')));
     setSt(o, 'ontheway', ctx); o.flags.started = true;
