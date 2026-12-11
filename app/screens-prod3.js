@@ -31,7 +31,7 @@
     return tiles([
       tile({ k: L('Antrian', 'Queue'), v: x.queue, s: t(L('semua tahap', 'all stages')) }), tile({ k: L('Diproses', 'In process'), v: x.proc, s: t(L('mesin & meja kerja', 'machines & stations')) }),
       tile({ k: L('Risiko SLA', 'SLA risk'), v: x.risk, tone: x.risk ? 'warn' : '', s: t(L('batch', 'batches')) }), tile({ k: L('Terlambat', 'Late'), v: x.late, tone: x.late ? 'crit' : '', s: t(L('batch', 'batches')) }),
-      tile({ k: L('Rework terbuka', 'Open rework'), v: x.rework, tone: x.rework ? 'warn' : '', href: href('PROD-REWASH-001'), s: t(L('QC → proses ulang', 'QC → reprocess')) }), tile({ k: L('Siap kirim', 'Ready to deliver'), v: x.rtd, tone: 'ok', href: href('PROD-READY-001'), s: t(L('menunggu Logistics', 'waiting for Logistics')) })
+      tile({ k: L('Rework terbuka', 'Open rework'), v: x.rework, tone: x.rework ? 'warn' : '', href: href('PROD-REWASH-001'), s: t(L('QC → proses ulang', 'QC → reprocess')) }), tile({ k: L('Siap kirim', 'Ready to deliver'), v: x.rtd, tone: 'ok', href: href('PROD-READY-001'), s: t(L('menunggu pengiriman', 'waiting for delivery')) })
     ], 'tls8');
   }
   var INS_IC = { util: 'gauge', growth: 'arrowup', down: 'wrench', staff: 'users', slow: 'clock', sla: 'alert' };
@@ -196,7 +196,7 @@
       var x = c.rec ? E.trace(c.rec) : null;
       if (!x) {
         var qs = String(c.q.s || '').toLowerCase(), B = E.state().batches.filter(function (b) { return !qs || (b.id + ' ' + E.clientName(b.cl) + ' ' + E.propName(b.prop) + ' ' + (b.dlv || '')).toLowerCase().indexOf(qs) >= 0; }).slice().reverse();
-        return A.pageHead(null, t(L('Cari batch, klien, property atau order untuk melihat perjalanannya dari manifest sampai Logistics.', 'Search a batch, client, property or order to see its journey from manifest to Logistics.'))) +
+        return A.pageHead(null, t(L('Cari batch, klien, property atau order untuk melihat perjalanannya dari manifest sampai pengiriman.', 'Search a batch, client, property or order to see its journey from manifest to delivery.'))) +
           '<form class="sr8" data-act="search" onsubmit="return false"><input type="search" name="s" value="' + esc(c.q.s || '') + '" placeholder="' + esc(T(L('mis. B-2610-004 atau nama hotel', 'e.g. B-2610-004 or a hotel name'))) + '" aria-label="' + esc(T(L('Cari batch', 'Search batch'))) + '">' + A.btn('blue', L('Cari', 'Search'), 'search', { act: 'search' }) + '</form>' +
           qlist(B.map(function (b) { return qrow(b, href('PROD-TRACE-001', b.id), { chip: stgC(b) }); }), L('Batch tidak ditemukan.', 'No batch found.'));
       }
@@ -327,7 +327,7 @@
             fld(L('Mesin', 'Machine'), sel('mach', [['', L('Tidak terkait mesin', 'Not machine related')]].concat(E.state().mach.map(function (m) { return [m.id, m.id + ' · ' + T(m.n)]; })), d.mach || ''), { wide: true, hint: t(L('Wajib jika tindak lanjut maintenance.', 'Required for a maintenance follow-up.')) }) +
             fld(L('Tingkat keparahan', 'Severity'), choice('sev', Object.keys(E.SEV).map(function (k) { return [k, E.SEV[k][0], null, k === 'crit' || k === 'high' ? 'crit' : null]; }), d.cat === 'safety' ? 'high' : 'med'), { wide: true }) +
             fld(L('Foto', 'Photo'), photoIn('chki8', L('Ambil Foto', 'Take Photo')), { wide: true }),
-          onOk: function (v, e2) { v = vals(e2); var r = E.chkIssue(cx(), id, code, { note: v.note, follow: v.follow, mach: v.mach || null, sev: v.sev, photo: photos('chki8')[0] || null, val: v0.val, op: v0.op }); if (!r.ok) return r.msg; var nx = nextPending(c0, code); if (nx) go('CHK-002', id, { code: nx }); else go('CHK-001', null, { tab: c0.tab }); setTimeout(function () { A.toast(L('Masalah tercatat: ' + r.follow, 'Issue recorded: ' + r.follow), 'warn'); }, 300); return true; } });
+          onOk: function (v, e2) { v = vals(e2); var r = E.chkIssue(cx(), id, code, { note: v.note, follow: v.follow, mach: v.mach || null, sev: v.sev, photo: photos('chki8')[0] || null, val: v0.val }); if (!r.ok) return r.msg; var nx = nextPending(c0, code); if (nx) go('CHK-002', id, { code: nx }); else go('CHK-001', null, { tab: c0.tab }); setTimeout(function () { A.toast(L('Masalah tercatat: ' + r.follow, 'Issue recorded: ' + r.follow), 'warn'); }, 300); return true; } });
       }
     }
   };

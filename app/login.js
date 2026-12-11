@@ -206,7 +206,31 @@
   }
   /* Four demo portals (JF-IMP-PROD-001 v2.2 Phase 01): Customer, Production, Cashier, Management.
      A portal card only lists that portal's demo accounts; picking one fills the normal sign-in form. */
-  function accList(list) { return '<div class="au-demo__acc">' + list.map(function (d) { return '<button type="button" data-fill="' + esc(d.u) + '"><b>' + esc(d.u) + '</b><small>' + t(d.d) + '</small></button>'; }).join('') + '</div>'; }
+  /* JF-FIX-PROD-006 §08: each demo account shows Full Name, username, role and authorized Brand / Outlet,
+     with a search box and the selected account. Picking still only fills the normal sign-in form. */
+  function selU() { try { return sessionStorage.getItem('jfos-demo-sel') || ''; } catch (e) { return ''; } }
+  function accInfo(d) {
+    var u = X.USERS.filter(function (z) { return z.u === d.u; })[0], e = u && u.emp && X.employee ? X.employee(u.emp) : null;
+    var rd = u ? (u.roles || []).filter(function (r) { return r.def; })[0] || (u.roles || [])[0] : null, role = rd && X.ROLES[rd.k] ? t(X.ROLES[rd.k].n) : '—';
+    var O = window.JFORG, org = '';
+    if (O && u && u.emp && !u.client) {
+      var p = O.placement(u.emp);
+      if (p && p.type === 'ho') org = t(O.HO_LABEL);
+      else if (p && p.outlet) org = t(O.contextLabel({ type: 'outlet', id: p.outlet })) + (p.demo ? ' · ' + t(L('contoh', 'example')) : '');
+    }
+    var G = window.JFLOG, cr = G && G.isCrew && u && u.emp && G.isCrew(u.emp) ? G.driver(u.emp) : null;
+    if (cr && cr.shiftKey) role += ' · ' + (cr.off ? t(L('Libur', 'Day off')) : 'Shift ' + cr.shiftKey + ' ' + cr.shift.join('–'));
+    return { n: e ? e.n : u && u.client ? t(d.d) : d.u, role: role, org: org || t(L('Penempatan belum diatur', 'Placement not set')) };
+  }
+  function accList(list, search) {
+    var sel = selU(), cur = list.filter(function (d) { return d.u === sel; })[0];
+    return (search ? '<label class="au-demo__q"><span class="sr">' + t(L('Cari akun', 'Search account')) + '</span>' + ic('search') + '<input type="search" data-acc-search placeholder="' + esc(t(L('Cari nama atau username…', 'Search name or username…'))) + '" autocomplete="off"></label>' : '') +
+      (search && cur ? '<p class="au-demo__sel" aria-live="polite">' + ic('checkc') + '<span>' + t(L('Akun dipilih: ', 'Selected account: ')) + '<b>' + esc(accInfo(cur).n) + '</b> (' + esc(cur.u) + ')</span></p>' : '') +
+      '<div class="au-demo__acc">' + list.map(function (d) {
+        var i = accInfo(d), on = d.u === sel;
+        return '<button type="button" data-fill="' + esc(d.u) + '" data-q="' + esc((i.n + ' ' + d.u + ' ' + i.role).toLowerCase()) + '"' + (on ? ' class="is-sel" aria-pressed="true"' : '') + '><b>' + esc(i.n) + '</b><small>' + esc(d.u) + ' · ' + esc(i.role) + '</small><small class="au-demo__org">' + ic('building') + esc(i.org) + '</small></button>';
+      }).join('') + '</div><p class="au-demo__note" data-acc-none hidden>' + t(L('Tidak ada akun yang cocok.', 'No matching account.')) + '</p>';
+  }
   function portals(sug) {
     var P = window.JFPORTAL;
     if (!P) return '<h3>' + t(L('Akun demo', 'Demo accounts')) + '</h3>' + accList(X.DEMO);
@@ -223,7 +247,7 @@
     if (sel === 'tests') body = '<h3>' + t(L('Skenario akun (uji login)', 'Account scenarios (sign-in tests)')) + '</h3>' + accList(g.tests);
     else {
       var cur = g[sel], pp = P.portal(sel);
-      body = '<h3>' + t(L('Akun demo portal', 'Demo accounts for')) + ' ' + t(pp.n) + '</h3>' + (cur.main.length ? accList(cur.main) : '<p class="au-demo__note">' + t(L('Belum ada akun demo untuk portal ini.', 'No demo account for this portal yet.')) + '</p>') +
+      body = '<h3>' + t(L('Akun demo portal', 'Demo accounts for')) + ' ' + t(pp.n) + '</h3>' + (cur.main.length ? accList(cur.main, true) : '<p class="au-demo__note">' + t(L('Belum ada akun demo untuk portal ini.', 'No demo account for this portal yet.')) + '</p>') +
         (cur.legacy.length ? '<h3>' + t(L('Akun lama (transisi)', 'Legacy accounts (transition)')) + '</h3><p class="au-demo__note">' + t(L('Workspace lama tetap bisa dipakai sampai penggantinya disetujui.', 'Legacy workspaces stay usable until their replacement is approved.')) + '</p>' + accList(cur.legacy) : '');
     }
     return '<h3>' + t(L('Portal demo', 'Demo portals')) + '</h3><div class="au-portals" role="group">' + cards + '</div>' + body +
@@ -273,13 +297,23 @@
     if (x) { LANG = x.getAttribute('data-lang'); try { localStorage.setItem('jfresh-lang', LANG); } catch (er) {} X.setLang(LANG); render(); return; }
     if ((x = e.target.closest('[data-fill]'))) {
       if (route().v !== '') go('');
-      setTimeout(function () { var u = card.querySelector('input[name="username"]'), p = card.querySelector('input[name="password"]'); if (u) u.value = x.getAttribute('data-fill'); if (p) { p.value = X.DEMO_PASSWORD; p.focus(); } }, 30);
+      try { sessionStorage.setItem('jfos-demo-sel', x.getAttribute('data-fill')); } catch (er) {}
+      var fill = x.getAttribute('data-fill');
+      if (x.closest('#demo')) demo();
+      setTimeout(function () { var u = card.querySelector('input[name="username"]'), p = card.querySelector('input[name="password"]'); if (u) u.value = fill; if (p) { p.value = X.DEMO_PASSWORD; p.focus(); } }, 30);
       return;
     }
     if ((x = e.target.closest('[data-net]'))) { X.setNet(x.getAttribute('data-net')); demo(); return; }
     if ((x = e.target.closest('[data-portal]'))) { try { sessionStorage.setItem('jfos-demo-portal', x.getAttribute('data-portal')); } catch (er) {} demo(); return; }
     if ((x = e.target.closest('[data-reset-acc]'))) { X._resetStore(); go(''); render(); return; }
     if ((x = e.target.closest('[data-reveal]'))) { DS.reveal(x); return; }
+  });
+  document.addEventListener('input', function (e) {
+    var q = e.target.closest && e.target.closest('[data-acc-search]'); if (!q) return;
+    var v = String(q.value || '').trim().toLowerCase(), box = document.querySelector('#demo .au-demo__acc'), n = 0;
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-fill]'), function (b) { var hit = !v || (b.getAttribute('data-q') || '').indexOf(v) >= 0; b.hidden = !hit; if (hit) n++; });
+    var none = document.querySelector('#demo [data-acc-none]'); if (none) none.hidden = n > 0;
   });
   window.addEventListener('hashchange', render);
   window.addEventListener('offline', function () { go('koneksi'); });

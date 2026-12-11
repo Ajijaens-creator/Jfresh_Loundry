@@ -65,7 +65,7 @@ add('PKG-AC-03', 'Direct Handover only for QC-passed packed batches and only wit
   eq(PR.directHandover(saras, 'B-2610-003', {}).code, 'jump', 'not packed (still in QC) refused');
   eq(PR.directHandover(saras, 'B-2610-002', {}).code, 'reason', 'gap (4 pcs in rework) needs a supervisor reason');
   const r = PR.directHandover(saras, 'B-2610-002', { reason: 'Klien minta kirim sebagian hari ini' }); ok(r.ok, 'supervisor direct handover');
-  eq(r.batch.stage, 'ho3l', 'waiting for the driver'); eq(PR.STAGE.ho3l[0][0], 'Direct Handover · Menunggu Driver', 'status names the real destination');
+  eq(r.batch.stage, 'ho3l', 'waiting for the delivery employee'); eq(PR.STAGE.ho3l[0][0], 'Direct Handover · Menunggu Pelaksana', 'status names the real destination (JF-FIX-PROD-007: no Driver team)');
   ok(r.ho.direct && r.ho.kind === 't3log', 'direct handover record'); eq(r.ho.sender, 'EMP-021', 'sender = saras'); eq(G.waiting(santi).length, 0, 'not in the storage queue');
   // QC cannot be skipped: packing by supervisor override without QC → Direct Handover refused.
   reset(); const b = PR.batch('B-2610-003'); b.stage = 'pack_q';

@@ -38,14 +38,16 @@ add('P01', 'Demo panel has exactly four portals: Customer, Production, Cashier, 
 });
 add('P02', 'Every demo account appears exactly once (portal, legacy or sign-in scenario)', () => {
   const g = PT.group(X), seen = [];
-  PT.PORTALS.forEach(p => { g[p.k].main.concat(g[p.k].legacy).forEach(d => seen.push(d.u)); }); g.tests.forEach(d => seen.push(d.u));
+  PT.PORTALS.forEach(p => { g[p.k].main.concat(g[p.k].legacy).forEach(d => seen.push(d.u)); }); g.tests.forEach(d => seen.push(d.u)); g.hidden.forEach(d => seen.push(d.u));
   eq(seen.length, X.DEMO.length, 'count'); eq(new Set(seen).size, seen.length, 'no duplicates');
   X.DEMO.forEach(d => ok(seen.indexOf(d.u) >= 0, 'listed: ' + d.u));
 });
 add('P03', 'Accounts land in the portal of their main role; legacy Production workspaces are marked transition', () => {
   const g = PT.group(X), u = l => l.map(d => d.u);
-  ['santi', 'yoga'].forEach(x => ok(u(g.production.main).indexOf(x) >= 0, x + ' in Production'));
-  ['made', 'putu', 'arta', 'luh', 'ketut'].forEach(x => ok(u(g.production.legacy).indexOf(x) >= 0, x + ' in Production legacy'));
+  // JF-FIX-PROD-006 §08: the Production portal lists only the 9 employees of the access matrix; older Production demo accounts are hidden (not deleted).
+  eq(u(g.production.main).join(), 'wayan.balik,kadek.suriani,istri.mayuniari,andika.yasa,ketut.ganti,eka.sriani,nyoman.lestari,adri.putra,putu.astri', 'Production roster');
+  eq(g.production.legacy.length, 0, 'no legacy Production account listed');
+  ['santi', 'yoga', 'made', 'putu', 'arta', 'luh', 'ketut'].forEach(x => ok(u(g.hidden).indexOf(x) >= 0, x + ' hidden from the demo panel'));
   ok(u(g.cashier.main).indexOf('kasir') >= 0, 'kasir in Cashier');
   ['aji', 'saras', 'budi', 'adit', 'rama'].forEach(x => ok(u(g.management.main).indexOf(x) >= 0, x + ' in Management'));
   ['sari.grandvista', 'arya.jaens'].forEach(x => ok(u(g.customer.main).indexOf(x) >= 0, x + ' in Customer'));

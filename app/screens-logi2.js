@@ -215,12 +215,25 @@
       (o.st === 'ontheway' || ['assigned', 'ready'].indexOf(o.st) >= 0 ? '<div id="dm7-eta">' + etaBox(o) + '</div>' : '') + instr(o) +
       '<div class="nx7-a">' + main + '</div><div class="nx7-s">' + reach(ct) + A.btn('ghost', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) + A.btn('ghost', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'ISSUE-001', rec: o.id, cls: 'btn-sm' }) + '</div></section>';
   }
+  /* JF-FIX-PROD-007: Pickup queue. Any authorized Production employee sees the open pickups of today and takes one
+     with their own account (JFLOG.claim: vehicle, driving eligibility and shift warnings confirmed, Check In required).
+     Orders already assigned to someone else are not listed: reassignment stays with the supervisor. */
+  function pickQueue(c0) {
+    if (!E.canClaim || !E.canClaim(c0)) return '';
+    var list = E.claimable(c0, 'pickup');
+    return card(L('Antrean Pickup', 'Pickup Queue'), list.length ? '<ol class="ds7l">' + list.map(function (o) {
+      return '<li class="ds7"><span class="ds7-r"><span class="ds7-n">' + ic('package') + '</span><span class="ds7-b"><b>' + pname(o.prop) + '</b><small>' + cname(o.cl) + ' · ' + esc(o.win.join('–')) + ' · ' + o.bags + ' bag' + (o.pri !== 'normal' ? ' · ' + t(E.PRI[o.pri][0]) : '') + '</small></span>' +
+        A.btn('primary', L('AMBIL TUGAS PICKUP', 'TAKE PICKUP TASK'), 'user', { act: 'claim', val: o.id, cls: 'btn-sm' }) + '</span></li>';
+    }).join('') + '</ol>' : A.empty(L('Tidak ada pickup terbuka hari ini.', 'No open pickup today.')), { icon: 'package', count: list.length });
+  }
   V['DRIVER-MOB-001'] = {
     title: function () { return L('Hari Ini', 'Today'); },
     render: function () {
       var c0 = cx(), h = E.driverHome(c0);
-      if (!E.myDriver(c0)) return A.stateCard('noperm', L('Layar ini khusus driver.', 'This screen is for drivers.'), A.backBtn('blue'));
-      if (!h) return A.pageHead(L('Halo, ' + (c0.name || ''), 'Hello, ' + (c0.name || '')), esc(day(E.TODAY))) + trackBanner(null) + A.stateCard('empty', L('Belum ada tugas hari ini. Supervisor akan menugaskan rute.', 'No task today yet. The supervisor will assign a route.'));
+      // JF-FIX-PROD-006: access follows the module permission (lg.drv.task, checked by the router), not the Driver Master.
+      // Trip data and every trip action stay limited to trips assigned to the signed-in employee.
+      if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Pickup.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
+      if (!h) return A.pageHead(L('Halo, ' + (c0.name || ''), 'Hello, ' + (c0.name || '')), esc(day(E.TODAY))) + trackBanner(null) + pickQueue(c0) + A.stateCard('empty', E.canClaim && E.canClaim(c0) ? L('Belum ada tugas pickup atau delivery atas nama Anda hari ini. Ambil tugas dari Antrean Pickup di atas atau dari Dispatch & Delivery, atau tunggu penugasan Supervisor.', 'No pickup or delivery under your name today yet. Take a task from the Pickup Queue above or from Dispatch & Delivery, or wait for a supervisor assignment.') : L('Belum ada tugas pickup atau delivery yang ditugaskan ke Anda hari ini. Supervisor akan menugaskan rute.', 'No pickup or delivery is assigned to you today yet. The supervisor will assign a route.'), H.open('PRD-TSK-001') ? A.btn('blue', L('Ke Tugas Saya', 'To My Tasks'), 'clipboard', { go: 'PRD-TSK-001' }) : '');
       var tr = h.trip, v = E.vehicle(tr.veh), r = E.route(tr.route), d = E.driver(tr.drv), os = h.orders;
       var hello = '<div class="hi7"><div><h1>' + t(L('Halo, ', 'Hello, ')) + esc(d.short) + '</h1><p>' + esc(day(E.TODAY)) + ' · ' + esc(dts(E.TODAY)) + ' · ' + esc(tr.veh + ' ' + v.plate) + (r ? ' · ' + esc(r.n) : '') + '</p></div>' + liveC(E.liveStatus(tr)) + '</div>';
       var st = tiles([
@@ -234,7 +247,7 @@
       }).join('') + '</ol>';
       var nts = E.notifs(c0).slice(0, 4);
       var nt = nts.length ? card(L('Notifikasi', 'Notifications'), '<ul class="nt7">' + nts.map(function (n) { return '<li>' + ic((E.NOTIF[n.kind] || ['', 'bell'])[1]) + '<span><b>' + t((E.NOTIF[n.kind] || [L(n.kind, n.kind)])[0]) + '</b> ' + t(E.notifText(n)) + '<small>' + esc(when(n.at)) + '</small></span></li>'; }).join('') + '</ul>', { icon: 'bell' }) : '';
-      return hello + trackBanner(tr) + nextCard(h) + st + card(L('Stop hari ini', 'Today\'s stops'), list, { icon: 'route', count: os.length, link: ['TIMELINE-001', L('Timeline', 'Timeline'), tr.id] }) + nt;
+      return hello + trackBanner(tr) + nextCard(h) + st + card(L('Stop hari ini', 'Today\'s stops'), list, { icon: 'route', count: os.length, link: ['TIMELINE-001', L('Timeline', 'Timeline'), tr.id] }) + pickQueue(c0) + nt;
     },
     after: function () {
       var h = E.driverHome(cx()); if (!h || !h.focus) return;
@@ -242,6 +255,7 @@
       live('dm7-eta', function () { return etaBox(E.order(id)); }, 15);
     },
     act: {
+      claim: function (el) { var P8 = A.P8; if (P8 && P8.claimDlg) P8.claimDlg(el.getAttribute('data-val')); },
       start: function (el) {
         var r = E.startTrip(cx(), el.getAttribute('data-val'));
         if (!r.ok) return fail(r);

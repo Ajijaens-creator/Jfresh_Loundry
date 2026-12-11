@@ -65,7 +65,7 @@
     'prod.t1': L('Workspace Receiving & Sorting: receiving, timbang, sorting, batch', 'Receiving & Sorting workspace: receiving, weighing, sorting, batch'),
     'prod.t2': L('Workspace Washing & Drying: washing & drying', 'Washing & Drying workspace: washing & drying'),
     'prod.t3': L('Workspace Finishing, QC & Packing: finishing, QC, rewash, packing', 'Finishing, QC & Packing workspace: finishing, QC, rewash, packing'),
-    'prod.ho12': L('Handover Receiving & Sorting → Washing & Drying', 'Handover Receiving & Sorting → Washing & Drying'), 'prod.ho23': L('Handover Washing & Drying → Finishing', 'Handover Washing & Drying → Finishing'), 'prod.ho3l': L('Handover Packing → Logistics', 'Handover Packing → Logistics'),
+    'prod.ho12': L('Handover Receiving & Sorting → Washing & Drying', 'Handover Receiving & Sorting → Washing & Drying'), 'prod.ho23': L('Handover Washing & Drying → Finishing', 'Handover Washing & Drying → Finishing'), 'prod.ho3l': L('Handover Packing → Dispatch & Delivery (terima paket untuk pengiriman)', 'Handover Packing → Dispatch & Delivery (accept packages for delivery)'),
     'prod.issue': L('Laporkan masalah produksi (ADA MASALAH)', 'Report production issues (ADA MASALAH)'), 'prod.issue.manage': L('Putuskan masalah produksi', 'Decide production issues'),
     'prod.cmd': L('Production Command Center & kapasitas', 'Production Command Center & capacity'), 'prod.spv': L('Tindakan supervisor & override terkontrol', 'Supervisor actions & controlled override'),
     'prod.mach': L('Status mesin live', 'Machine live status'), 'prod.kpi': L('KPI produksi & Ambidex', 'Production KPI & Ambidex'), 'prod.trace': L('Telusur batch', 'Batch traceability'),
@@ -116,14 +116,14 @@
     // JF-FIX-PROD-005 (PKG-01..08): Packing Completion is not Ready to Deliver. After packing a package goes to
     // Storage & Staging (normal) or, with authority, to a Direct Handover. Each destination has its own status.
     stg: [L('Diserahkan ke Storage & Staging', 'Handed to Storage & Staging'), 'ok', 'stg'],
-    rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Direct Handover · Menunggu Driver', 'Direct Handover · Waiting for Driver'), 'appr', 't3'],
-    handed: [L('Diterima Driver', 'Accepted by Driver'), 'ok', 'log'], merged: [L('Digabung ke batch asal', 'Merged into the original batch'), 'mute', 't3'], hold: [L('Ditahan', 'On Hold'), 'crit', 'spv']
+    rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Direct Handover · Menunggu Pelaksana', 'Direct Handover · Waiting for an Executor'), 'appr', 't3'],
+    handed: [L('Diterima Pelaksana Pengiriman', 'Accepted by the Delivery Employee'), 'ok', 'log'], merged: [L('Digabung ke batch asal', 'Merged into the original batch'), 'mute', 't3'], hold: [L('Ditahan', 'On Hold'), 'crit', 'spv']
   };
   M.FLOW = ['ready', 'ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23', 'fin_q', 'finishing', 'qc_q', 'pack_q', 'packed', 'stg', 'rtd', 'ho3l', 'handed'];
   M.stageIdx = function (st) { return M.FLOW.indexOf(st); };
   M.HO_KIND = {
     log1: { from: 'log', to: 't1', n: L('Logistics → Receiving & Sorting', 'Logistics → Receiving & Sorting'), no: 1 }, t1t2: { from: 't1', to: 't2', n: L('Receiving & Sorting → Washing & Drying', 'Receiving & Sorting → Washing & Drying'), no: 2, perm: 'prod.ho12', send: 'ready', wait: 'ho12', next: 'wash_q' },
-    t2t3: { from: 't2', to: 't3', n: L('Washing & Drying → Finishing', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Packing → Direct Handover (Driver)', 'Packing → Direct Handover (Driver)'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' },
+    t2t3: { from: 't2', to: 't3', n: L('Washing & Drying → Finishing', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Packing → Dispatch & Delivery (Direct Handover)', 'Packing → Dispatch & Delivery (Direct Handover)'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' },
     // JF-FIX-PROD-005: normal destination after packing. Received by Storage & Staging at Put Away (JFSTG), never automatically.
     t3stg: { from: 't3', to: 'stg', n: L('Packing → Storage & Staging', 'Packing → Storage & Staging'), no: 4, perm: 'prod.t3' }
   };
@@ -970,6 +970,72 @@
     if (!rec.ok) M.audit('SUPERVISOR.OVERRIDE', ctx, { rec: id, batch: id, reason: str(f.reason), note: 'direct handover with reconciliation gap' });
     save(); return { ok: true, ho: h, batch: b };
   };
+  /* ---------- JF-FIX-PROD-007 · Dispatch & Delivery stages (PROD-READY-001) ----------
+     One Production team runs Dispatch & Delivery; there is no separate Logistics or Driver team dependency.
+     The five operational stages are a VIEW over statuses that already exist (no new stored status):
+       waiting  Menunggu Pengiriman  batch rtd/ho3l/handed/stg or packed with a destination, and no executor yet
+                                     (no delivery order, or a JFLOG order without trip: draft/requested/scheduled)
+       taken    Tugas Diambil        JFLOG order assigned/ready (a trip with an executor, Delivery Employee)
+       moving   Dalam Pengiriman     JFLOG ontheway/arrived/inprogress (issue = failed delivery, shown here)
+       received Diterima Pelanggan   JFLOG completed (POD saved, customer receipt confirmation)
+       done     Selesai              JFDLV delivery completed (service closure)
+     Partial delivery, failed delivery, Return to Rack and the receipt confirmation keep their own records in
+     JFDLV / JFSTG; this view only reads them. */
+  M.DLV_STAGES = [
+    ['waiting', L('Menunggu Pengiriman', 'Waiting for Delivery'), 'hourglass', 'appr'],
+    ['taken', L('Tugas Diambil', 'Task Taken'), 'user', 'info'],
+    ['moving', L('Dalam Pengiriman', 'Out for Delivery'), 'truck', 'info'],
+    ['received', L('Diterima Pelanggan', 'Received by Customer'), 'checkc', 'ok'],
+    ['done', L('Selesai', 'Completed'), 'flag', 'ok']
+  ];
+  var LG_STAGE = { draft: 'waiting', requested: 'waiting', scheduled: 'waiting', assigned: 'taken', ready: 'taken', ontheway: 'moving', arrived: 'moving', inprogress: 'moving', issue: 'moving', completed: 'received', cancelled: 'waiting' };
+  M.dlvStageOf = function (o, d) {
+    if (d && d.st === 'completed') return 'done';
+    if (d && d.st === 'returned') return 'waiting';
+    if (!o) return 'waiting';
+    var st = LG_STAGE[o.st] || 'waiting';
+    if (st === 'taken' && !o.trip) st = 'waiting';
+    return st;
+  };
+  M.DLV_BATCH = ['rtd', 'ho3l', 'handed', 'stg'];
+  // ext: { dlvOf(ordId) → JFDLV delivery or null, stgPkgs: JFSTG packages (stored / retrieved) }.
+  M.dispatchUnits = function (ctx, ext) {
+    ext = ext || {}; var out = [], seen = {}, sp = ext.stgPkgs || [];
+    S().batches.forEach(function (b) {
+      if (!b.pack || !b.pack.pkgs.length || b.stage === 'merged') return;
+      var inFlow = M.DLV_BATCH.indexOf(b.stage) >= 0 || (b.stage === 'packed' && b.pack.pkgs.some(function (p) { return p.to; }));
+      if (!inFlow) return;
+      var o = b.dlv ? M.order(b.dlv) : null, d = o && ext.dlvOf ? ext.dlvOf(o.id) : null, st = M.dlvStageOf(o, d), t = o && LG && LG.tripOf ? LG.tripOf(o) : null;
+      if ((st === 'done' || st === 'received') && o && o.date < M.TODAY) return;
+      var mine = sp.filter(function (p) { return p.batch === b.id; });
+      out.push({ b: b, o: o, d: d, st: st, exec: t ? t.drv : null, veh: t ? t.veh : null, custody: b.stage === 'ho3l' ? 'direct' : b.stage === 'rtd' ? 'legacy' : null,
+        racks: mine.filter(function (p) { return p.st === 'stored'; }).map(function (p) { return p.rack; }).filter(function (x, i, a) { return a.indexOf(x) === i; }),
+        stored: mine.filter(function (p) { return p.st === 'stored'; }).length, retrieved: mine.filter(function (p) { return p.st === 'retrieved'; }).length,
+        pkgs: b.pack.pkgs.length, qty: packedQty(b), kg: b.kg, sla: b.sla, sched: o ? { date: o.date, win: o.win } : null });
+      seen[b.id] = true;
+    });
+    // Packages on a rack from batches this Production store does not hold (earlier days): still waiting for delivery.
+    var g = {};
+    sp.forEach(function (p) { if (seen[p.batch] || ['stored', 'retrieved'].indexOf(p.st) < 0) return; (g[p.ord] = g[p.ord] || []).push(p); });
+    Object.keys(g).forEach(function (ord) {
+      var list = g[ord], p0 = list[0], o = M.order(ord), d = o && ext.dlvOf ? ext.dlvOf(o.id) : null, t = o && LG && LG.tripOf ? LG.tripOf(o) : null;
+      out.push({ b: null, ord: ord, batch: p0.batch, cl: p0.cl, clN: p0.clN, propN: p0.propN, o: o, d: d, st: M.dlvStageOf(o, d), exec: t ? t.drv : null, veh: t ? t.veh : null, custody: null,
+        racks: list.filter(function (p) { return p.st === 'stored'; }).map(function (p) { return p.rack; }).filter(function (x, i, a) { return a.indexOf(x) === i; }),
+        stored: list.filter(function (p) { return p.st === 'stored'; }).length, retrieved: list.filter(function (p) { return p.st === 'retrieved'; }).length,
+        pkgs: list.length, qty: sum(list.map(function (p) { return p.qty; })), kg: r1(sum(list.map(function (p) { return p.kg; }))), sla: null, sched: o ? { date: o.date, win: o.win } : { text: p0.sched } });
+    });
+    // Delivery orders not tied to a batch here (ext.orders: open delivery tasks of today, own delivery tasks).
+    var have = {}; out.forEach(function (u) { if (u.o) have[u.o.id] = true; });
+    (ext.orders || []).forEach(function (o) {
+      if (!o || have[o.id] || o.kind !== 'delivery') return; have[o.id] = true;
+      var d = ext.dlvOf ? ext.dlvOf(o.id) : null, t = LG && LG.tripOf ? LG.tripOf(o) : null;
+      out.push({ b: null, ord: o.id, batch: null, cl: o.cl, o: o, d: d, st: M.dlvStageOf(o, d), exec: t ? t.drv : null, veh: t ? t.veh : null, custody: null, racks: [], stored: 0, retrieved: 0,
+        pkgs: d ? d.pkgs : o.bags, qty: d ? d.qty : null, kg: d ? d.kg : o.kg, sla: null, sched: { date: o.date, win: o.win } });
+    });
+    var rank = { waiting: 0, taken: 1, moving: 2, received: 3, done: 4 };
+    return out.sort(function (a, c) { return rank[a.st] - rank[c.st] || String(a.sla || '9').localeCompare(String(c.sla || '9')); });
+  };
+
   M.label = function (b, pkg) {
     var o = M.order(b.dlv), r = M.rcv(b.rcvs[0]);
     return { batch: b.id, pkg: pkg.id, n: pkg.n, of: b.pack.pkgs.length, qty: pkg.qty, kg: pkg.kg, cl: M.clientName(b.cl), prop: M.propName(b.prop), ord: (r && r.ord) || b.ords[0] || b.dlv || '—', date: o ? o.date + ' ' + o.win.join('–') : (b.sla ? b.sla.slice(0, 10) : D.today), cat: b.cat, qr: 'JFRESH|PKG|' + pkg.id + '|' + b.id + '|' + (b.dlv || '-') };
@@ -1509,8 +1575,8 @@
     sc('PROD-REWASH-001', L('Rewash / Proses Ulang', 'Rewash / Reprocess'), 'T05', 'prod.t3', 'NP-08', 'NV-08', 'refresh', L('Setiap rework: alasan, asal, tahap penyebab, qty, bukti, dampak waktu & SLA.', 'Each rework: reason, origin, responsible stage, qty, evidence, time & SLA impact.'), L('Tidak ada rework terbuka.', 'No open rework.'), { team: 't3' }),
     sc('PROD-PACK-001', L('Antrian Packing', 'Packing Queue'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Klien, property, batch, qty, berat, SLA, jadwal kirim, status QC.', 'Client, property, batch, qty, weight, SLA, delivery schedule, QC status.'), L('Tidak ada batch menunggu packing.', 'No batch waiting for packing.'), { team: 't3' }),
     sc('PROD-PACK-002', L('Detail Packing', 'Packing Detail'), 'T04', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Jumlah paket, berat per paket, label + QR, rekonsiliasi, PACKING SELESAI / SIAP DIKIRIM.', 'Package count, weight per package, label + QR, reconciliation, PACKING SELESAI / SIAP DIKIRIM.'), null, { team: 't3' }),
-    sc('PROD-READY-001', L('Siap Kirim', 'Ready to Deliver'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'truck', L('Paket siap kirim dan SERAHKAN KE LOGISTICS.', 'Ready packages and SERAHKAN KE LOGISTICS.'), L('Belum ada paket siap kirim.', 'No package ready to deliver yet.'), { team: 't3' }),
-    sc('PROD-HO-003', L('Handover Packing → Logistics', 'Packing → Logistics Handover'), 'T04', 'prod.ho3l', 'NP-09', 'NV-09', 'truck', L('Handover 4: paket, qty, berat, label → Logistics menerima → delivery Fase 7.', 'Handover 4: packages, qty, weight, labels → Logistics accepts → Phase 7 delivery.'), L('Tidak ada paket menunggu diambil.', 'No packages waiting for pickup.')),
+    sc('PROD-READY-001', L('Dispatch & Delivery', 'Dispatch & Delivery'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'truck', L('Antrean pengiriman: Menunggu Pengiriman, Tugas Diambil, Dalam Pengiriman, Diterima Pelanggan, Selesai.', 'Delivery queue: Waiting, Task Taken, Out for Delivery, Received by Customer, Completed.'), L('Belum ada paket siap kirim.', 'No package ready to deliver yet.'), { team: 't3' }),
+    sc('PROD-HO-003', L('Handover Packing → Dispatch & Delivery', 'Packing → Dispatch & Delivery Handover'), 'T04', 'prod.ho3l', 'NP-09', 'NV-09', 'truck', L('Handover 4: paket, qty, berat, label → pelaksana pengiriman menerima → Dispatch & Delivery.', 'Handover 4: packages, qty, weight, labels → the delivery employee accepts → Dispatch & Delivery.'), L('Tidak ada paket menunggu diambil.', 'No packages waiting for pickup.')),
     sc('PROD-ISSUE-002', L('Masalah Tim', 'Team Issues'), 'T06', 'prod.issue', 'NP-10', 'NV-10', 'alert', L('ADA MASALAH: jenis → keparahan → bukti → catatan → tindakan; daftar masalah tim.', 'ADA MASALAH: type → severity → evidence → notes → action; team issue list.'), L('Tidak ada masalah terbuka.', 'No open issue.')),
     sc('PROD-HIS-001', L('Riwayat Tim', 'Team History'), 'T05', 'prod.history', 'NP-10', 'NV-10', 'history', L('Pekerjaan tim yang selesai hari ini.', 'The team\'s finished work today.'), L('Belum ada pekerjaan selesai hari ini.', 'No finished work today yet.')),
     sc('PROD-CMD-001', L('Production Command Center', 'Production Command Center'), 'T08', 'prod.cmd', 'NP-10', 'NV-10', 'gauge', L('Live board 8 tahap, KPI utama, kapasitas, mesin, bottleneck, tindakan supervisor.', 'Live board of 8 stages, top KPI, capacity, machines, bottlenecks, supervisor actions.'), null, { lvl: 3 }),

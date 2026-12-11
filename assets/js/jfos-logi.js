@@ -257,7 +257,26 @@
   M.order = function (id) { return by(S().orders, 'id', id); };
   M.trip = function (id) { return by(S().trips, 'id', id); };
   M.route = function (id) { return by(S().routes, 'id', id); };
-  M.driver = function (id) { return by(S().drivers, 'id', id); };
+  /* JF-FIX-PROD-006: every Production employee may run Pickup and Dispatch & Delivery with their own
+     account. They are not in the Driver Master, so they are kept in a separate crew register (filled by
+     the Production Workspace from the account list, never stored, never added to the Driver Master).
+     M.driver() finds both, so a trip can be assigned to and executed by a Production employee; every
+     trip action still requires that the trip is assigned to the signed-in employee (ownsOrder). */
+  var CREW = [];
+  // Aji 2026-12-11: plant operational hours 06:00-20:00 (outlet open 08:00-20:00), 3 production shifts.
+  M.SHIFTS = { pagi: ['06:00', '14:00'], middle: ['10:00', '18:00'], siang: ['12:00', '20:00'] };
+  // Which employee works which shift is not known yet: until then a crew member's window is the whole operational day.
+  M.CREW_SHIFT = ['06:00', '20:00'];
+  M.registerCrew = function (list) {
+    (list || []).forEach(function (p) {
+      if (!p || !p.id || by(CREW, 'id', p.id)) return;
+      var sk = p.shiftKey && (M.SHIFTS[p.shiftKey] || p.shiftKey === 'libur') ? p.shiftKey : null, off = sk === 'libur';
+      CREW.push({ id: p.id, n: p.n, short: p.short || String(p.n).split(' ')[0], phone: null, shift: (sk && !off ? M.SHIFTS[sk] : M.CREW_SHIFT).slice(), shiftKey: sk, off: off, veh: null, area: L('Produksi', 'Production'), crew: true, shiftDemo: !sk, license: null });
+    });
+  };
+  M.crewList = function () { return CREW.map(function (c) { return Object.assign({}, c); }); };
+  M.driver = function (id) { return by(S().drivers, 'id', id) || by(CREW, 'id', id); };
+  M.isCrew = function (id) { return !by(S().drivers, 'id', id) && !!by(CREW, 'id', id); };
   M.vehicle = function (id) { return by(S().vehicles, 'id', id); };
   M.manifest = function (id) { return by(S().manifests, 'id', id); };
   M.mfOf = function (ord) { return by(S().manifests, 'ord', ord); };
@@ -788,11 +807,11 @@
 
   /* ---------- Fleet: drivers, vehicles, routes (§17–§20) ---------- */
   function onShift(d, now) { var s = at(D.today, d.shift[0]), e = at(D.today, d.shift[1]); return now >= s - 60 * MIN && now <= e; }
-  M.drivers = function (ctx) {
-    var now = M.now();
-    return S().drivers.map(function (d) {
+  M.drivers = function (ctx, opt) {
+    var now = M.now(), list = S().drivers.concat(opt && opt.crew ? CREW : []);
+    return list.map(function (d) {
       var t = M.driverTrip(d.id), os = t ? M.tripOrders(t) : [], p = t ? M.position(t) : null, live = t ? M.liveStatus(t) : 'idle';
-      var avail = !onShift(d, now) ? 'off' : !t || t.st === 'done' ? (live === 'ended' ? 'done' : 'available') : t.track && t.track.on ? 'onroute' : 'planned';
+      var avail = d.off || !onShift(d, now) ? 'off' : !t || t.st === 'done' ? (live === 'ended' ? 'done' : 'available') : t.track && t.track.on ? 'onroute' : 'planned';
       return { d: d, trip: t, pick: os.filter(function (o) { return o.kind === 'pickup' && o.st !== 'cancelled'; }).length, del: os.filter(function (o) { return o.kind === 'delivery' && o.st !== 'cancelled'; }).length,
         left: os.filter(function (o) { return ['completed', 'atplant', 'received', 'cancelled'].indexOf(o.st) < 0; }).length, avail: avail, live: live,
         veh: t && t.st !== 'done' ? t.veh : null, route: t ? t.route : null, pos: p && M.canSeeLocation(ctx, t) ? p : null };
@@ -871,6 +890,9 @@
     var cur = S().trips.filter(function (x) { return x.drv === drv && x.st !== 'done'; })[0];
     if (cur && cur.veh !== veh) warns.push(['drvDouble', L(M.first(drv) + ' sudah memakai ' + cur.veh + ' hari ini. Kendaraan trip tidak diganti.', M.first(drv) + ' already uses ' + cur.veh + ' today. The trip vehicle stays.')]);
     if (o.trip && cur && o.trip !== cur.id) warns.push(['ordDouble', L('Order sudah ada di rute ' + M.first(M.trip(o.trip).drv) + '. Order akan dipindah.', 'The order is on ' + M.first(M.trip(o.trip).drv) + '\'s route. It will be moved.')]);
+    // JF-FIX-PROD-006: driving eligibility (licence, vehicle class) of a Production employee is not recorded yet: the dispatcher confirms it with a reason.
+    if (M.isCrew(drv) && d.off) warns.push(['dayoff', L(d.short + ' sedang libur hari ini.', d.short + ' is off today.')]);
+    if (M.isCrew(drv)) warns.push(['license', L('Kelayakan mengemudi ' + d.short + ' (SIM, jenis kendaraan) belum tercatat di sistem. Pastikan sebelum menugaskan.', d.short + '\'s driving eligibility (licence, vehicle class) is not recorded yet. Confirm it before assigning.')]);
     if (!onShift(d, at(o.date, o.win[0]))) warns.push(['shift', L('Jam order di luar shift ' + d.short + ' (' + d.shift.join('–') + ').', 'The order time is outside ' + d.short + '\'s shift (' + d.shift.join('–') + ').')]);
     var useV = cur ? M.vehicle(cur.veh) : v, ld = cur ? M.load(cur) : { bags: 0, kg: 0, stops: 0 };
     if (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bag, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
@@ -896,6 +918,9 @@
     var moving = o.trip && M.trip(o.trip).drv !== drv;
     if ((chk.warns.length || moving) && !opt.force) return bad(L('Periksa peringatan kapasitas sebelum menugaskan.', 'Check the capacity warnings before assigning.'), 'warn', { check: chk });
     if ((chk.warns.length || moving) && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { check: chk });
+    return place(ctx, o, drv, veh, opt, chk);
+  };
+  function place(ctx, o, drv, veh, opt, chk) {
     var oldT = M.tripOf(o), oldDrv = oldT ? oldT.drv : null;
     removeFromTrip(o);
     var t = tripFor(drv, veh, opt.route || o.prefRoute || (M.route(o.prefRoute) ? o.prefRoute : null), o.date);
@@ -908,9 +933,50 @@
     M.audit('DRIVER.ASSIGN', ctx, { ord: o.id, rec: o.id, from: oldDrv ? M.empName(oldDrv) : null, to: M.empName(drv), reason: opt.reason || null });
     M.audit('VEHICLE.ASSIGN', ctx, { ord: o.id, rec: o.id, from: oldT ? oldT.veh : null, to: t.veh });
     if (oldDrv && oldDrv !== drv) { notify(oldDrv, 'routechange', o, { txt: o.id + ' dipindah ke ' + M.first(drv), txtEn: o.id + ' moved to ' + M.first(drv) }); M.audit('ROUTE.CHANGE', ctx, { ord: o.id, rec: t.id, from: oldT.id, to: t.id, reason: opt.reason }); sysChat(o, 'routechange', M.first(drv)); }
-    notify(drv, 'task', o); notify(o.cl, 'assigned', o); sysChat(o, 'assigned', M.first(drv));
+    if (opt.claim) M.audit('TASK.CLAIM', ctx, { ord: o.id, rec: o.id, to: M.empName(drv) + ' · ' + t.veh, reason: opt.reason || null });
+    if (!opt.claim) notify(drv, 'task', o); notify(o.cl, 'assigned', o); sysChat(o, 'assigned', M.first(drv));
     save();
     return { ok: true, order: o, trip: t, check: chk };
+  }
+  /* JF-FIX-PROD-007 Unified Production Workflow: an authorized Production employee takes an open Pickup or
+     Delivery task with their own account (Ambil Tugas). No Driver role or Driver Master entry is needed; the
+     signed-in employee becomes the executor (Delivery Employee), never a name picked from a list.
+     Kept: an order already assigned to someone else is not taken over here (reassignment stays with the
+     dispatcher / supervisor, lg.dispatch); the vehicle and capacity blocks of checkAssign still stop it; and
+     every warning (driving eligibility: licence and vehicle class, shift, day off, load) must be confirmed with
+     a reason, exactly like a dispatcher assignment. Operational Check In is required (JFATT gate). */
+  M.CLAIM_ST = ['requested', 'scheduled'];
+  // Plant scope of the account (brand / outlet scope stays as resolved by JFACCESS): every logistics order runs from its plant (recordOf).
+  function plantOk(ctx, o) { var r = M.recordOf(o.id), pl = ctx && ctx.plants; if (!r || !r.plant || ctx.allPlants || !pl || !pl.length) return true; return pl.indexOf(r.plant) >= 0; }
+  function claimOk(ctx, o, kind) { return !!o && (!kind || o.kind === kind) && !o.trip && M.CLAIM_ST.indexOf(o.st) >= 0 && o.date === M.TODAY && plantOk(ctx, o); }
+  M.canClaim = function (ctx) { return can(ctx, 'lg.drv.task') && !!M.driver(empId(ctx)); };
+  // Open tasks a Production employee may take today (read-only queue; only order facts needed to decide).
+  M.claimable = function (ctx, kind) {
+    if (!M.canClaim(ctx)) return [];
+    return S().orders.filter(function (o) { return claimOk(ctx, o, kind); }).sort(function (a, b) { return String(a.win[0]).localeCompare(b.win[0]) || M.priRank(b.pri) - M.priRank(a.pri); });
+  };
+  M.claimCheck = function (ctx, ordId, veh) {
+    var o = M.order(ordId), me = empId(ctx);
+    if (!o) return { blocks: [['missing', M.MSG.notfound]], warns: [] };
+    if (!M.canClaim(ctx)) return { blocks: [['noperm', M.MSG.noperm]], warns: [] };
+    if (o.trip) { var t0 = M.tripOf(o); return { blocks: [['taken', L('Tugas ini sudah ditugaskan ke ' + M.empName(t0.drv) + '. Pemindahan tugas lewat Supervisor.', 'This task is already assigned to ' + M.empName(t0.drv) + '. Reassignment goes through the supervisor.')]], warns: [] }; }
+    if (!claimOk(ctx, o)) return { blocks: [['jump', L('Tugas ini belum atau tidak lagi bisa diambil.', 'This task cannot be taken (yet).')]], warns: [] };
+    var cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
+    return M.checkAssign(ordId, me, cur ? cur.veh : veh);
+  };
+  M.claim = function (ctx, ordId, veh, opt) {
+    opt = opt || {};
+    var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);
+    if (!M.canClaim(ctx)) return deny(ctx, ordId);
+    var me = empId(ctx), cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
+    if (cur) veh = cur.veh;
+    var chk = M.claimCheck(ctx, ordId, veh);
+    if (chk.blocks.length && chk.blocks[0][0] !== 'missing') return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
+    if (!veh || !M.vehicle(veh)) return bad(L('Pilih kendaraan.', 'Choose a vehicle.'), 'veh');
+    if (chk.blocks.length) return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
+    if (chk.warns.length && !opt.force) return bad(L('Periksa dan konfirmasi peringatan sebelum mengambil tugas.', 'Check and confirm the warnings before taking the task.'), 'warn', { check: chk });
+    if (chk.warns.length && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { check: chk });
+    return place(ctx, o, me, veh, { reason: opt.reason, claim: true }, chk);
   };
   M.markReady = function (ctx, ordId) {
     var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);

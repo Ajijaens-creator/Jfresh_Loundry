@@ -68,7 +68,7 @@ add('A03', 'No blanket inheritance: Admin/Supervisor perms and screens stay out'
 add('A04', 'Existing roles, permissions, menus and demo users are unchanged', () => {
   Object.keys(snapRoles).forEach(k => eq(JSON.stringify(noStg((C.ROLES[k].perms || []).slice().sort())) + '|' + JSON.stringify((C.ROLES[k].nav || []).map(n => n.k).filter(x => x !== 'stg')), snapRoles[k], 'role ' + k));
   Object.keys(snapX).forEach(k => eq(JSON.stringify(noStg(X.rolePerms(k).slice().sort())), snapX[k], 'access role ' + k));
-  eq(JSON.stringify(X.USERS.filter(u => ['santi', 'yoga'].indexOf(u.u) < 0).map(u => [u.u, u.roles])), snapUsers, 'users');
+  eq(JSON.stringify(X.USERS.filter(u => ['santi', 'yoga'].indexOf(u.u) < 0 && !/^USR-17[0-8]$/.test(u.id))   /* + JF-FIX-PROD-006 register */.map(u => [u.u, u.roles])), snapUsers, 'users');
   ['operator', 'prod1', 'prod2', 'prod3', 'driver'].forEach(k => ok(X.ROLES[k], 'demo role kept: ' + k));
 });
 add('A05', 'Team scope: production sees every team; prod1 still only Team 1', () => {
