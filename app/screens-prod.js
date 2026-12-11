@@ -96,7 +96,14 @@
   function rcvC(r) { var x = E.RCV_ST[r.st] || ['', 'mute']; if (r.st === 'received') { var m = { wgt: L('Menunggu timbang', 'Waiting for weighing'), sort: L('Menunggu sorting', 'Waiting for sorting'), batch: L('Siap batch', 'Ready for batch'), done: L('Masuk batch', 'In a batch') }; return A.chip(r.stage === 'done' ? 'ok' : 'info', m[r.stage] || x[0]); } return A.chip(x[1], x[0]); }
   function srcC(k) { var x = E.SRC[k] || E.SRC.manifest; return '<span class="src8">' + ic(x[1]) + '<span>' + t(x[0]) + '</span></span>'; }
   function catC(k) { var c = E.CATS[k]; return c ? '<span class="cat8 cat8-' + k + '">' + ic(c.icon) + '<span>' + t(c.n) + '</span></span>' : ''; }
-  function machC(m) { var x = E.MACH_ST[m.st] || ['', 'mute']; return A.chip(x[1], x[0]); }
+  function machC(m) {
+    if (m.retired) return A.chip('mute', L('Tidak aktif (retired)', 'Retired'), 'lock');
+    var x = E.MACH_ST[m.st] || ['', 'mute'], fd = E.fnDown && E.fnDown(m) ? Object.keys(m.fnSt).filter(function (k) { return m.fnSt[k] === 'breakdown'; }) : [];
+    if (fd.length && ['normal', 'idle'].indexOf(m.st) >= 0) x = [L('Tidak tersedia', 'Unavailable'), 'crit'];
+    return A.chip(x[1], x[0]) + fd.map(function (k) { return ' ' + A.chip('crit', L(fnName(k)[0] + ' rusak', fnName(k)[1] + ' broken'), 'alert'); }).join('');
+  }
+  var FN_N = { washing: ['Washing', 'Washing'], spinning: ['Spinning', 'Spinning'], drying: ['Drying', 'Drying'], ironing: ['Ironing', 'Ironing'] };
+  function fnName(k) { return FN_N[k] || [k, k]; }
   function flagsC(list) { return (list || []).map(function (k) { var f = E.FLAGS[k]; return f ? A.chip(f[1], f[0], f[2]) : ''; }).join(' '); }
   function teamName(k) { var x = E.TEAMS[k]; return x ? t(x.short) : k === 'log' ? 'Logistics' : esc(k || '—'); }
   function stIcon(k) { return { t1: 'basket', t2: 'droplet', t3: 'shirt', log: 'truck', spv: 'user', mnt: 'wrench' }[k] || 'dot'; }
@@ -211,7 +218,7 @@
   window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
   var P = {
-    cx: cx, team: team, me: me, hm: hm, kg: kg, pcs: pcs, cname: cname, pname: pname, emp: emp, first: first, priC: priC, stgC: stgC, slaC: slaC, rcvC: rcvC, srcC: srcC, catC: catC, machC: machC, flagsC: flagsC, teamName: teamName, stIcon: stIcon,
+    cx: cx, team: team, me: me, hm: hm, kg: kg, pcs: pcs, cname: cname, pname: pname, emp: emp, first: first, priC: priC, stgC: stgC, slaC: slaC, rcvC: rcvC, srcC: srcC, catC: catC, machC: machC, fnName: fnName, flagsC: flagsC, teamName: teamName, stIcon: stIcon,
     bLink: bLink, sevC: sevC, empFull: empFull, propNeeded: propNeeded, propNeededN: propNeededN, propLine: propLine, notaOf: notaOf, notaC: notaC, refC: refC, mixOf: mixOf, custHead: custHead, mixBox: mixBox, whoPick: whoPick, qrow: qrow, qlist: qlist, hero: hero, abar: abar, xl: xl, step8: step8, bigCount: bigCount, nextCard: nextCard, hello: hello, shiftLine: shiftLine, chkMini: chkMini,
     issueDlg: issueDlg, reasonDlg: reasonDlg, live: live, runBox: runBox, utilBar: utilBar, freshTag: freshTag, go: go
   };

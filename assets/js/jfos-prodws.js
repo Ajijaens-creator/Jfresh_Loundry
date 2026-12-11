@@ -109,7 +109,7 @@
     var lg = LG && LG.state ? LG.state().orders : [];
     var pickups = lg.filter(function (o) { return o.kind === 'pickup' && o.date === today() && ['completed', 'cancelled', 'atplant', 'received'].indexOf(o.st) < 0; });
     var tasks = M.myTasks(ctx);
-    var mach = st.mach.filter(function (m) { return ['washer', 'dryer', 'ironer', 'fold', 'iron'].indexOf(m.type) >= 0; });
+    var mach = st.mach.filter(function (m) { return !m.retired && ['washer', 'dryer', 'ironer', 'fold', 'iron'].indexOf(m.type) >= 0; });
     var machOk = mach.filter(function (m) { return PR.machAvail(m); });
     var issues = PR.issueList(ctx, { open: true });
     var kpi = {
@@ -127,7 +127,7 @@
     var att = [];
     R.filter(function (r) { return r.st === 'difference' && r.dis && r.dis.review === 'pending'; }).forEach(function (r) { att.push({ k: 'qty', rec: r.id, s: 'PROD-RCV-002', note: r.dis.gap }); });
     B.filter(function (b) { return b.stage === 'hold'; }).forEach(function (b) { att.push({ k: 'hold', rec: b.id, s: 'PROD-TRACE-001', note: b.hold ? b.hold.reason : null }); });
-    st.mach.filter(function (m) { return ['error', 'repair'].indexOf(m.st) >= 0; }).forEach(function (m) { att.push({ k: 'mach', rec: m.id, s: 'PROD-MACH-001', note: m.st }); });
+    st.mach.filter(function (m) { return !m.retired && (['error', 'repair'].indexOf(m.st) >= 0 || (PR.fnDown && PR.fnDown(m))); }).forEach(function (m) { att.push({ k: 'mach', rec: m.id, s: 'PROD-MACH-001', note: ['error', 'repair'].indexOf(m.st) >= 0 ? m.st : 'fungsi rusak' }); });
     PR.reworks({ open: true }).filter(function (r) { return r.st === 'claim' || r.st === 'review'; }).forEach(function (r) { att.push({ k: 'damage', rec: r.id, s: 'PROD-REWASH-001', note: r.qty }); });
     issues.filter(function (i) { return i.type === 'missing'; }).forEach(function (i) { att.push({ k: 'missing', rec: i.id, s: 'PROD-ISSUE-002', note: i.note }); });
     B.filter(function (b) { return b.sla && ['handed', 'merged'].indexOf(b.stage) < 0 && PR.slaState(b) === 'late'; }).forEach(function (b) { att.push({ k: 'sla', rec: b.id, s: 'PROD-TRACE-001', note: b.sla }); });
@@ -248,28 +248,39 @@
     });
   };
 
-  /* ---------- Section 4 · Machine Availability by function (v2.4 §06) ----------
-     Function comes from the Machine Master (one type per machine today). A physical machine is counted
-     once per function it has, never twice in a total of assets. Spinning, multifunction machines and the
-     Locked / Pending Release states are not in the Machine Master yet (D-14): shown as N/A, not invented. */
+  /* ---------- Section 4 · Machine Availability by function (v2.4 §06, JF-FIX-PROD-004) ----------
+     Source: the active Machine Master (retired Phase 8 demo machines are left out). Functions come from each
+     machine's functions[] (actual list: Washing, Spinning, Drying, Ironing). One physical machine is counted once
+     as an asset however many functions it has: 18 machines, 28 registered functions.
+     Status per function comes only from recorded operational state, never from "it is registered":
+       In Use       the physical machine runs a batch, so every function of it is in use (one allocation slot;
+                    simultaneous Washing + Spinning is not confirmed, so it is never offered)
+       Available    machine released (normal/idle), no batch, no function recorded broken
+       Unavailable  not verified yet, breakdown/repair/error, maintenance, offline, this function broken, or
+                    another function of the same machine broken (safety not confirmed, BR-59)
+     Locked and Pending Release are not defined yet (rest of D-14): shown as N/A. */
   M.MACH_FN = [
     { k: 'washing', n: L('Washing', 'Washing'), types: ['washer'], icon: 'washer' },
-    { k: 'spinning', n: L('Spinning', 'Spinning'), types: [], icon: 'refresh', na: true },
+    { k: 'spinning', n: L('Spinning', 'Spinning'), types: [], icon: 'refresh' },
     { k: 'drying', n: L('Drying', 'Drying'), types: ['dryer'], icon: 'wind' },
-    { k: 'finishing', n: L('Finishing', 'Finishing'), types: ['ironer', 'fold', 'iron'], icon: 'iron' }
+    { k: 'ironing', n: L('Ironing', 'Ironing'), types: ['iron'], icon: 'iron' }
   ];
-  M.MACH_UNAVAIL = { breakdown: ['error', 'repair'], maintenance: ['maintenance'], offline: ['offline'] };
+  M.MACH_UNAVAIL = { breakdown: ['error', 'repair'], maintenance: ['maintenance'], offline: ['offline'], unverified: ['unverified'] };
   function fnsOf(m) { return Array.isArray(m.functions) && m.functions.length ? m.functions : M.MACH_FN.filter(function (f) { return f.types.indexOf(m.type) >= 0; }).map(function (f) { return f.k; }); }
+  M.fnsOf = fnsOf;
   M.machineAvailability = function (ctx) {
     if (!PR || !can(ctx, 'prod.ws')) return null;
-    var mach = plantOk(ctx, prPlant()) ? PR.state().mach : [];
+    var mach = (plantOk(ctx, prPlant()) ? PR.state().mach : []).filter(function (m) { return !m.retired; });
     var groups = M.MACH_FN.map(function (f) {
-      if (f.na) return { k: f.k, n: f.n, icon: f.icon, na: true };
       var ms = mach.filter(function (m) { return fnsOf(m).indexOf(f.k) >= 0; });
-      var g = { k: f.k, n: f.n, icon: f.icon, total: ms.length, available: 0, inUse: 0, unavailable: 0, breakdown: 0, maintenance: 0, offline: 0, locked: null, pendingRelease: null, other: 0, ids: ms.map(function (m) { return m.id; }) };
+      var g = { k: f.k, n: f.n, icon: f.icon, total: ms.length, available: 0, inUse: 0, unavailable: 0, unverified: 0, breakdown: 0, fnBreakdown: 0, otherFnDown: 0, maintenance: 0, offline: 0, locked: null, pendingRelease: null, other: 0, ids: ms.map(function (m) { return m.id; }) };
       ms.forEach(function (m) {
+        var fs = m.fnSt || {}, own = fs[f.k] === 'breakdown', other = !own && Object.keys(fs).some(function (k) { return k !== f.k && fs[k] === 'breakdown'; });
         if (m.batch || m.st === 'running') g.inUse++;
+        else if (own) { g.unavailable++; g.fnBreakdown++; }
+        else if (other) { g.unavailable++; g.otherFnDown++; }
         else if (PR.machAvail(m)) g.available++;
+        else if (M.MACH_UNAVAIL.unverified.indexOf(m.st) >= 0) { g.unavailable++; g.unverified++; }
         else if (M.MACH_UNAVAIL.breakdown.indexOf(m.st) >= 0) { g.unavailable++; g.breakdown++; }
         else if (M.MACH_UNAVAIL.maintenance.indexOf(m.st) >= 0) { g.unavailable++; g.maintenance++; }
         else if (M.MACH_UNAVAIL.offline.indexOf(m.st) >= 0) { g.unavailable++; g.offline++; }
@@ -278,7 +289,7 @@
       return g;
     });
     var assets = {}; mach.forEach(function (m) { if (fnsOf(m).length) assets[m.id] = 1; });
-    return { groups: groups, physical: Object.keys(assets).length };
+    return { groups: groups, physical: Object.keys(assets).length, functions: groups.reduce(function (a, g) { return a + g.total; }, 0) };
   };
 
   /* ---------- Performance period (v2.4 §09, v2.5 §06) ----------
