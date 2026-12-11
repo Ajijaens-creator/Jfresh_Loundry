@@ -51,7 +51,7 @@ const NINE = M.USERS;
 const units = (c) => PR.dispatchUnits(c, { dlvOf: DL.byOrd, stgPkgs: STG.pkgs(c, { st: ['stored', 'retrieved'] }), orders: LG.claimable(c, 'delivery') });
 const BAD = /Menunggu driver|Menunggu Driver|Menunggu diambil Logistics|Handover menuju Logistics|SERAHKAN KE LOGISTICS|Diterima Logistics|Diterima Driver/;
 
-add('U01', 'UPW-AC-01/18/19: each of the 9 takes a Pickup with their own account (no Driver role), after Check In, with eligibility confirmed', () => {
+add('U01', 'UPW-AC-01/18/19: each of the 9 takes a Pickup with their own account (no Driver role), after Check In, without any SIM requirement', () => {
   NINE.forEach(u => {
     reset(); const c = as(u), emp = user(u).emp;
     ok(c.roles ? c.roles.every(r => (r.k || r) !== 'driver') : true, u + ' has no driver role');
@@ -60,8 +60,6 @@ add('U01', 'UPW-AC-01/18/19: each of the 9 takes a Pickup with their own account
     eq(LG.claim(c, 'ORD-2610-141', { kind: 'op', veh: 'VH-01' }).code, 'clockin', u + ' Ambil Tugas needs Operational Check In');
     clockIn(c);
     eq(LG.claim(c, 'ORD-2610-141', 'JF-05').code, 'veh', u + ' JF-FIX-PROD-008: an old demo vehicle cannot be chosen');
-    eq(LG.claim(c, 'ORD-2610-141', { kind: 'op', veh: 'VH-01' }).code, 'license', u + ' JF-FIX-PROD-008: no driving task before the licence is verified');
-    ok(LG.verifyDriver(SPV(), emp, ['C'], 'SIM C dicek (tes)').ok, u + ' supervisor verifies the licence once');
     const r = LG.claim(c, 'ORD-2610-141', { kind: 'op', veh: 'VH-01' }); ok(r.ok, u + ' claim: ' + JSON.stringify(r.msg || r.code));
     eq(LG.tripOf(LG.order('ORD-2610-141')).drv, emp, u + ' executor = signed-in account');
     ok(LG.state().audit.some(a => a.ev === 'TASK.CLAIM' && a.rec === 'ORD-2610-141'), u + ' TASK.CLAIM audited');
@@ -74,7 +72,7 @@ add('U02', 'UPW-AC-02/07: each of the 9 takes a Delivery task (Ambil Tugas Pengi
     reset(); const c = as(u), emp = user(u).emp;
     const l = DL.dispatchLink(SPV(), 'DLV-2610-011'); ok(l.ok, 'dispatch link');
     const un = units(c).filter(x => x.o && x.o.id === l.ord)[0]; ok(un, u + ' sees the open delivery task in Dispatch & Delivery'); eq(un.st, 'waiting', 'Menunggu Pengiriman');
-    clockIn(c); LG.verifyDriver(SPV(), emp, ['C'], 'tes'); const r = LG.claim(c, l.ord, { kind: 'op', veh: 'VH-02' }); ok(r.ok, u + ' claim delivery: ' + JSON.stringify(r.msg || r.code));
+    clockIn(c); const r = LG.claim(c, l.ord, { kind: 'op', veh: 'VH-02' }); ok(r.ok, u + ' claim delivery: ' + JSON.stringify(r.msg || r.code));
     eq(units(c).concat(PR.dispatchUnits(c, { dlvOf: DL.byOrd, orders: [LG.order(l.ord)] })).filter(x => x.o && x.o.id === l.ord)[0].st, 'taken', 'Tugas Diambil');
     DL.sync(); eq(DL.driverDeliveries(c).map(d => d.id).join(), 'DLV-2610-011', u + ' Delivery Employee = own account');
     const s = LG.startTrip(c, l.ord); ok(s.ok, u + ' start delivery: ' + JSON.stringify(s.msg || s.code));
@@ -83,7 +81,6 @@ add('U02', 'UPW-AC-02/07: each of the 9 takes a Delivery task (Ambil Tugas Pengi
 });
 add('U03', 'UPW-AC-15 + reassignment rule: an assigned task cannot be taken over; no dispatcher power; no claim without the module permission', () => {
   reset(); const a = as('wayan.balik'), b2 = as('kadek.suriani'); clockIn(a); clockIn(b2);
-  LG.verifyDriver(SPV(), a.user.emp || user('wayan.balik').emp, ['C'], 'tes'); LG.verifyDriver(SPV(), user('kadek.suriani').emp, ['C'], 'tes');
   ok(LG.claim(a, 'ORD-2610-141', { kind: 'op', veh: 'VH-01' }).ok, 'balik takes it');
   const r = LG.claim(b2, 'ORD-2610-141', { kind: 'op', veh: 'VH-02' }); eq(r.code, 'taken', 'second employee is told it is assigned');
   ok(/Supervisor/.test(r.msg[0]), 'reassignment goes through the supervisor');

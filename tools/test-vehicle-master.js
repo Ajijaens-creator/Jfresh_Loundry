@@ -50,7 +50,6 @@ const NINE = M.USERS;
 const finBefore = (() => { const s = F.state(); return ['exp', 'apays', 'pays', 'jv', 'cashTx', 'inv'].map(k => k + ':' + s[k].length).join(); })();
 const OP = (veh) => ({ kind: 'op', veh }), PV = (owner, reason) => ({ kind: 'pv', owner, reason });
 const emp = (u) => user(u).emp;
-function verify(u, cls) { const r = LG.verifyDriver(SPV(), emp(u), cls || ['C'], 'SIM dicek (tes)'); if (!r.ok) throw new Error('verify ' + u + ': ' + r.code); }
 function busy(c, ord, veh) { const r = LG.claim(c, ord, OP(veh)); if (!r.ok) throw new Error('claim ' + ord + ' ' + veh + ': ' + JSON.stringify(r.msg || r.code)); return r; }
 const OPEN = ['ORD-2610-141', 'ORD-2610-142', 'ORD-2610-143'];
 
@@ -67,7 +66,7 @@ add('V01', 'VMA-AC-01/02/03/16: Vehicle Master = 3 vehicles of Sheet "Motor" ("N
   ok(LG.opVehicles(c).some(x => x.v.id === 'VH-99'), 'selection follows the Vehicle Master data (not a hardcoded list)');
 });
 add('V02', 'VMA-AC-03/20: operational vehicles follow the outlet scope; only available vehicles can be allocated; no reason needed', () => {
-  reset(); const c = as('wayan.balik'); clockIn(c); verify('wayan.balik');
+  reset(); const c = as('wayan.balik'); clockIn(c);
   eq(LG.opVehicles(Object.assign({}, c, { plants: ['PL-02'] })).length, 0, 'other plant scope sees no PL-01 vehicle');
   ok(LG.setVehicle(SPV(), 'VH-01', 'repair', 'Rem blong (tes)').ok, 'supervisor marks VH-01 broken');
   eq(LG.vehStatus('VH-01').st, 'unavailable', 'breakdown = Unavailable'); ok(LG.vehStatus('VH-01').detail, 'breakdown is the detail');
@@ -87,11 +86,11 @@ add('V03', 'VMA-AC-04/05/06/07: personal vehicle list = staff working now (open 
   clockIn(d); ok(LG.pvOptions(a).some(x => x.owner === emp('andika.yasa')), 'after Check In the staff appears');
   clk += 30 * 60000; ok(A.clockOut(b, { loc: 'PL-01', photo: PHOTO, source: 'camera', cam: 'user', gps: { lat: PIN['PL-01'][0], lng: PIN['PL-01'][1], acc: 8, at: '2026-10-06T09:30:00Z' } }).ok, 'suriani clocks out');
   ok(!LG.pvOptions(a).some(x => x.owner === emp('kadek.suriani')), 'after Clock Out no new choice of her motorbike');
-  verify('wayan.balik');
+ 
   eq(LG.claim(a, OPEN[0], PV(emp('kadek.suriani'), 'inuse')).code, 'owner', 'engine refuses an owner who is not working');
 });
 add('V04', 'VMA-AC-08/09/10: personal vehicle reason is required, only the 2 confirmed reasons, validated against the operational fleet', () => {
-  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b); verify('wayan.balik');
+  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b);
   eq(Object.keys(LG.PV_REASONS).join(), 'inuse,broken', 'two reasons'); eq(LG.PV_REASONS.inuse[0], 'Kendaraan operasional sedang digunakan'); eq(LG.PV_REASONS.broken[0], 'Kendaraan operasional rusak');
   const o = emp('kadek.suriani');
   eq(LG.claim(a, OPEN[0], PV(o, '')).code, 'reason', 'reason required'); eq(LG.claim(a, OPEN[0], PV(o, 'lainnya')).code, 'reason', 'no other / free text');
@@ -99,13 +98,13 @@ add('V04', 'VMA-AC-08/09/10: personal vehicle reason is required, only the 2 con
   // all three in use by other verified employees -> "sedang digunakan" valid, "rusak" not
   const l = DL.dispatchLink(SPV(), 'DLV-2610-011'); ok(l.ok, 'dispatch link');
   const ords = [OPEN[1], OPEN[2], l.ord];
-  ['kadek.suriani', 'andika.yasa', 'ketut.ganti'].forEach((u, i) => { const c = as(u); if (i) clockIn(c); verify(u, ['A', 'C']); busy(c, ords[i], ['VH-01', 'VH-02', 'VH-03'][i]); });
+  ['kadek.suriani', 'andika.yasa', 'ketut.ganti'].forEach((u, i) => { const c = as(u); if (i) clockIn(c); busy(c, ords[i], ['VH-01', 'VH-02', 'VH-03'][i]); });
   eq(LG.pvReasonCheck(a, 'broken') !== null, true, 'rusak refused when nothing is broken');
   const r = LG.claim(a, OPEN[0], PV(o, 'inuse')); ok(r.ok, 'personal claim with a valid reason: ' + JSON.stringify(r.msg || r.code));
   const ck = LG.claimCheck(a, OPEN[0], OP('VH-01')); ok(ck.blocks.every(x => x[0] !== 'reason'), 'an operational selection never asks for a reason');
 });
 add('V05', 'VMA-AC-11/12/13/14: owner and executor stored apart; contribution = executor; usage history kept; no reimbursement; no supervisor approval per trip', () => {
-  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b); verify('wayan.balik');
+  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b);
   ok(LG.setVehicle(SPV(), 'VH-01', 'repair', 'Mogok (tes)').ok && LG.setVehicle(SPV(), 'VH-02', 'repair', 'Ban bocor (tes)').ok && LG.setVehicle(SPV(), 'VH-03', 'repair', 'Servis (tes)').ok, 'fleet broken');
   const auditN = LG.state().audit.length;
   const r = LG.claim(a, OPEN[0], PV(emp('kadek.suriani'), 'broken')); ok(r.ok, 'claim with Motor Kadek Suriani: ' + JSON.stringify(r.msg || r.code));
@@ -121,7 +120,7 @@ add('V05', 'VMA-AC-11/12/13/14: owner and executor stored apart; contribution = 
   ok(!/reimburs|allowance|tunjangan/i.test(fs.readFileSync(path.join(__dirname, '..', 'assets/js/jfos-logi.js'), 'utf8').split('JF-FIX-PROD-008')[1].replace(/no reimbursement|tanpa plat, kapasitas, penggantian biaya atau tunjangan/gi, '')), 'no reimbursement logic in the claim engine');
 });
 add('V06', 'VMA-AC-15: conflicting allocations prevented (same operational vehicle, same personal-vehicle owner)', () => {
-  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'), d = as('andika.yasa'); clockIn(a); clockIn(b); clockIn(d); verify('wayan.balik'); verify('kadek.suriani'); verify('andika.yasa');
+  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'), d = as('andika.yasa'); clockIn(a); clockIn(b); clockIn(d);
   busy(a, OPEN[0], 'VH-01');
   eq(LG.claim(b, OPEN[1], OP('VH-01')).code, 'vehDouble', 'VH-01 in use by Balik');
   ['VH-01', 'VH-02', 'VH-03'].forEach(v => LG.setVehicle(SPV(), v, v === 'VH-01' ? 'ok' : 'repair', 'tes'));
@@ -130,32 +129,29 @@ add('V06', 'VMA-AC-15: conflicting allocations prevented (same operational vehic
   ok(!LG.pvOptions(d).some(x => x.owner === emp('andika.yasa') && x.s.st === 'available'), 'owner motorbike in use is not offered as available');
 });
 add('V07', 'VMA-AC-17/18: Pickup and Delivery use the same vehicle source and the same rules; no Driver role needed', () => {
-  reset(); const a = as('wayan.balik'); clockIn(a); verify('wayan.balik');
+  reset(); const a = as('wayan.balik'); clockIn(a);
   const l = DL.dispatchLink(SPV(), 'DLV-2610-011'); ok(l.ok, 'dispatch link');
   eq(LG.order(l.ord).kind, 'delivery');
   eq(LG.claim(a, l.ord, 'JF-05').code, 'veh', 'delivery: old demo vehicle refused too');
-  const r = LG.claim(a, l.ord, OP('VH-03')); eq(r.code, 'license', 'Carry needs SIM A: same eligibility rule on delivery');
-  LG.verifyDriver(SPV(), emp('wayan.balik'), ['A', 'C']); ok(LG.claim(a, l.ord, OP('VH-03')).ok, 'delivery claim with the master vehicle');
+  ok(LG.claim(a, l.ord, OP('VH-03')).ok, 'delivery claim with the master vehicle (Carry), no SIM asked');
   ok(!(a.roles || []).some(x => (x.k || x) === 'driver'), 'no Driver role');
 });
-add('V08', 'VMA-AC-19: driving eligibility kept: unverified cannot take or depart; verified is not asked again; owner name is not proof; Driver Master unchanged', () => {
+add('V08', 'SIM-AC-01..05 (v1.2): no SIM input, verification, warning or block anywhere in Pickup / Delivery (frontend and engine)', () => {
   reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b);
-  eq(LG.claimCheck(a, OPEN[0], OP('VH-01')).blocks[0][0], 'license', 'unverified: blocked');
-  eq(LG.claimCheck(a, OPEN[0], PV(emp('kadek.suriani'), 'inuse')).blocks.some(x => x[0] === 'license'), true, 'choosing another owner is not proof of eligibility');
-  eq(LG.verifyDriver(a, emp('wayan.balik'), ['C']).code, 'noperm', 'an employee cannot verify themselves');
-  verify('wayan.balik');
-  const ck = LG.claimCheck(a, OPEN[0], OP('VH-01')); eq(ck.blocks.length + ck.warns.length, 0, 'verified: no confirmation, no reason asked');
-  eq(LG.claimCheck(a, OPEN[0], OP('VH-03')).blocks[0][0], 'license', 'SIM C does not cover the Carry (SIM A)');
-  ok(LG.state().audit.some(x => x.ev === 'DRIVER.ELIGIBILITY' && x.rec === emp('wayan.balik')), 'verification audited');
-  // dispatcher path: unverified employee cannot depart even when assigned
-  LG.assign(SPV(), OPEN[1], emp('kadek.suriani'), 'VH-02', { force: true, reason: 'tes' });
-  eq(LG.startTrip(b, OPEN[1]).code, 'license', 'no departure without eligibility');
-  ok(LG.state().drivers.every(d => LG.eligibleFor(d.id, 'VH-03')), 'existing Driver Master drivers keep their eligibility');
+  const ck = LG.claimCheck(a, OPEN[0], OP('VH-03')); eq(ck.blocks.length + ck.warns.length, 0, 'no SIM data on record: claim not blocked or warned (any vehicle)');
+  ok(LG.claim(a, OPEN[0], OP('VH-03')).ok, 'claim'); ok(LG.startTrip(a, OPEN[0]).ok, 'departure not blocked by missing SIM data');
+  ok(!LG.checkAssign(OPEN[1], emp('kadek.suriani'), 'VH-02').warns.some(w => w[0] === 'license'), 'dispatcher: no SIM warning, no reason demanded for it');
+  ok(LG.assign(SPV(), OPEN[1], emp('kadek.suriani'), 'VH-02', {}).ok || LG.assign(SPV(), OPEN[1], emp('kadek.suriani'), 'VH-02', { force: true, reason: 'shift' }).ok, 'dispatcher assign works');
+  ok(LG.startTrip(b, OPEN[1]).ok, 'assigned Production employee departs without SIM data');
+  ['verifyDriver', 'eligibleFor', 'eligibility', 'LIC', 'eligMsg'].forEach(k => eq(LG[k], undefined, 'engine has no ' + k));
+  ok(LG.opVehicles(a).every(x => x.v.cls === undefined), 'no licence class on vehicles');
+  const files = ['app/screens-prod2.js', 'app/screens-logi.js', 'app/screens-logi2.js', 'app/screens-logi3.js', 'assets/js/jfos-logi.js', 'assets/js/jfos-help-data.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+  ok(!/Verifikasi SIM|Golongan SIM|Nomor SIM|Foto SIM|Kelayakan mengemudi|Kelayakan Mengemudi|SIM C \(motor\)|SIM A \(mobil\)/.test(files), 'no SIM wording in the UI / help');
+  ok(!/'license'/.test(fs.readFileSync(path.join(__dirname, '..', 'assets/js/jfos-logi.js'), 'utf8')), 'no license block / warning code in the engine');
 });
-add('V09', 'VMA-AC-20: RBAC unchanged: only lg.dispatch verifies licences / changes vehicle status; no claim without lg.drv.task', () => {
+add('V09', 'VMA-AC-20 / SIM-AC-12: RBAC unchanged: only lg.dispatch changes vehicle status; no claim without lg.drv.task', () => {
   reset(); const a = as('wayan.balik'), sales = X.resolve(X.USERS.filter(x => x.u === 'ayu')[0].id);
   eq(LG.setVehicle(a, 'VH-01', 'repair', 'x').code, 'noperm', 'production cannot change vehicle status');
-  eq(LG.verifyDriver(sales, emp('wayan.balik'), ['C']).code, 'noperm', 'sales cannot verify');
   eq(LG.claimCheck(sales, OPEN[0], OP('VH-01')).blocks[0][0], 'noperm', 'no lg.drv.task: blocked');
   ['lg.dispatch', 'prod.spv', 'dlv.release'].forEach(p => ok(a.perms.indexOf(p) < 0, 'not granted ' + p));
 });

@@ -468,7 +468,7 @@
     function check(el) {
       var v = vals(el), c = LG.claimCheck(cx(), ordId, cur ? { kind: 'op', veh: cur.veh } : selOf(v)), box = el.querySelector('#cl7-c');
       box.innerHTML = c.blocks.map(function (b) { return '<li class="cv7-b">' + ic('xc') + t(b[1]) + '</li>'; }).join('') +
-        (!c.blocks.length ? '<li class="cv7-ok">' + ic('checkc') + t(L('Kendaraan dan kelayakan mengemudi aman.', 'Vehicle and driving eligibility are fine.')) + '</li>' : '');
+        (!c.blocks.length ? '<li class="cv7-ok">' + ic('checkc') + t(L('Kendaraan siap dipakai.', 'The vehicle is ready to use.')) + '</li>' : '');
     }
     dlg({ title: o.kind === 'pickup' ? L('Ambil Tugas Pickup', 'Take the Pickup Task') : L('Ambil Tugas Pengiriman', 'Take the Delivery Task'), icon: 'truck',
       sub: '<b class="mono6">' + esc(o.id) + '</b> · ' + esc(cn),

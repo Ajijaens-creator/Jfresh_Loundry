@@ -279,7 +279,7 @@
     (list || []).forEach(function (p) {
       if (!p || !p.id || by(CREW, 'id', p.id)) return;
       var sk = p.shiftKey && (M.SHIFTS[p.shiftKey] || p.shiftKey === 'libur') ? p.shiftKey : null, off = sk === 'libur';
-      CREW.push({ id: p.id, n: p.n, short: p.short || String(p.n).split(' ')[0], phone: null, shift: (sk && !off ? M.SHIFTS[sk] : M.CREW_SHIFT).slice(), shiftKey: sk, off: off, veh: null, area: L('Produksi', 'Production'), crew: true, shiftDemo: !sk, license: null });
+      CREW.push({ id: p.id, n: p.n, short: p.short || String(p.n).split(' ')[0], phone: null, shift: (sk && !off ? M.SHIFTS[sk] : M.CREW_SHIFT).slice(), shiftKey: sk, off: off, veh: null, area: L('Produksi', 'Production'), crew: true, shiftDemo: !sk });
     });
   };
   M.crewList = function () { return CREW.map(function (c) { return Object.assign({}, c); }); };
@@ -293,7 +293,7 @@
   M.isPersonal = function (id) { return String(id || '').indexOf(M.PV) === 0; };
   M.pvOwner = function (id) { return M.isPersonal(id) ? String(id).slice(M.PV.length) : null; };
   M.vehicle = function (id) {
-    if (M.isPersonal(id)) { var ow = M.pvOwner(id); return { id: id, n: 'Motor ' + M.empName(ow), plate: '', type: 'personal', cls: 'C', cap: null, maint: 'ok', personal: true, owner: ow }; }
+    if (M.isPersonal(id)) { var ow = M.pvOwner(id); return { id: id, n: 'Motor ' + M.empName(ow), plate: '', type: 'personal', cap: null, maint: 'ok', personal: true, owner: ow }; }
     return by(S().vehicles, 'id', id);
   };
   M.vehName = function (id) { var v = M.vehicle(id); return !v ? (id || '—') : v.personal ? v.n : (v.n ? v.n + (v.plate ? ' — ' + v.plate : '') : v.id + (v.plate ? ' · ' + v.plate : '')); };
@@ -909,9 +909,8 @@
     var cur = S().trips.filter(function (x) { return x.drv === drv && x.st !== 'done'; })[0];
     if (cur && cur.veh !== veh) warns.push(['drvDouble', L(M.first(drv) + ' sudah memakai ' + cur.veh + ' hari ini. Kendaraan trip tidak diganti.', M.first(drv) + ' already uses ' + cur.veh + ' today. The trip vehicle stays.')]);
     if (o.trip && cur && o.trip !== cur.id) warns.push(['ordDouble', L('Order sudah ada di rute ' + M.first(M.trip(o.trip).drv) + '. Order akan dipindah.', 'The order is on ' + M.first(M.trip(o.trip).drv) + '\'s route. It will be moved.')]);
-    // JF-FIX-PROD-006: driving eligibility (licence, vehicle class) of a Production employee is not recorded yet: the dispatcher confirms it with a reason.
+    // JF-FIX-PROD-008 v1.2: no SIM / driving-licence warning (handled operationally outside the system).
     if (M.isCrew(drv) && d.off) warns.push(['dayoff', L(d.short + ' sedang libur hari ini.', d.short + ' is off today.')]);
-    if (M.isCrew(drv) && !M.eligibleFor(drv, veh)) warns.push(['license', L('Kelayakan mengemudi ' + d.short + ' (SIM, jenis kendaraan) belum tercatat di sistem. Pastikan sebelum menugaskan.', d.short + '\'s driving eligibility (licence, vehicle class) is not recorded yet. Confirm it before assigning.')]);
     if (!onShift(d, at(o.date, o.win[0]))) warns.push(['shift', L('Jam order di luar shift ' + d.short + ' (' + d.shift.join('–') + ').', 'The order time is outside ' + d.short + '\'s shift (' + d.shift.join('–') + ').')]);
     var useV = cur ? M.vehicle(cur.veh) : v, ld = cur ? M.load(cur) : { bags: 0, kg: 0, stops: 0 };
     if (useV.cap && (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg)) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bag, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
@@ -962,7 +961,7 @@
      signed-in employee becomes the executor (Delivery Employee), never a name picked from a list.
      Kept: an order already assigned to someone else is not taken over here (reassignment stays with the
      dispatcher / supervisor, lg.dispatch); the vehicle and capacity blocks of checkAssign still stop it; and
-     every warning (driving eligibility: licence and vehicle class, shift, day off, load) must be confirmed with
+     every warning (shift, day off, load) must be confirmed with
      a reason, exactly like a dispatcher assignment. Operational Check In is required (JFATT gate). */
   M.CLAIM_ST = ['requested', 'scheduled'];
   // Plant scope of the account (brand / outlet scope stays as resolved by JFACCESS): every logistics order runs from its plant (recordOf).
@@ -974,11 +973,10 @@
     if (!M.canClaim(ctx)) return [];
     return S().orders.filter(function (o) { return claimOk(ctx, o, kind); }).sort(function (a, b) { return String(a.win[0]).localeCompare(b.win[0]) || M.priRank(b.pri) - M.priRank(a.pri); });
   };
-  /* ---------- JF-FIX-PROD-008 · Vehicle Master, availability, personal vehicle, driving eligibility ---------- */
+  /* ---------- JF-FIX-PROD-008 · Vehicle Master, availability, personal vehicle (no SIM check, v1.2) ---------- */
   M.VEH_ST = { available: [L('Tersedia', 'Available'), 'ok'], inuse: [L('Sedang Digunakan', 'In Use'), 'info'], unavailable: [L('Tidak Tersedia', 'Unavailable'), 'crit'] };
   M.PV_REASONS = { inuse: L('Kendaraan operasional sedang digunakan', 'Operational vehicles are in use'), broken: L('Kendaraan operasional rusak', 'Operational vehicle broken down') };
   M.VEH_KIND = { op: L('Kendaraan Operasional', 'Operational Vehicle'), pv: L('Kendaraan Pribadi', 'Personal Vehicle') };
-  M.LIC = { C: L('SIM C (motor)', 'Licence C (motorbike)'), A: L('SIM A (mobil)', 'Licence A (car)') };
   function activeTripOf(veh) { return S().trips.filter(function (x) { return x.veh === veh && x.st !== 'done'; })[0] || null; }
   // Available / In Use / Unavailable (breakdown = detail of Unavailable). A personal vehicle has no status of its own:
   // it is only "in use" while a running trip references it; a Check In never proves that it is available.
@@ -1004,26 +1002,9 @@
     if (reason === 'broken' && !down.length) return L('Tidak ada kendaraan operasional yang tercatat rusak.', 'No operational vehicle is recorded as broken down.');
     return null;
   };
-  /* Driving eligibility. Existing Driver Master drivers keep their existing eligibility. A Production employee
-     is eligible after a one-time verification of the licence class by the supervisor (lg.dispatch), stored per
-     employee (demo, Beta). No licence data is invented: until HG Core provides it, nobody else is verified. */
-  M.eligibility = function (emp) { var e = S().elig && S().elig[emp]; return e ? clone(e) : null; };
-  M.eligibleFor = function (emp, veh) {
-    if (by(S().drivers, 'id', emp)) return true;
-    var v = M.vehicle(veh), e = S().elig && S().elig[emp]; if (!e || !v) return false;
-    return e.cls.indexOf(v.cls || 'A') >= 0;
-  };
-  M.verifyDriver = function (ctx, emp, cls, note) {
-    if (!can(ctx, 'lg.dispatch')) return deny(ctx, emp);
-    if (!M.driver(emp)) return bad(M.MSG.notfound);
-    cls = [].concat(cls || []).filter(function (c) { return M.LIC[c]; }).filter(function (c, i, a) { return a.indexOf(c) === i; });
-    if (!cls.length) return bad(L('Pilih golongan SIM yang sudah diperiksa.', 'Choose the licence class that was checked.'), 'cls');
-    var prev = S().elig[emp] || null; S().elig[emp] = { cls: cls, by: empId(ctx), at: isoT(M.now()), note: String(note || '').trim() || null, prev: prev };
-    M.audit('DRIVER.ELIGIBILITY', ctx, { rec: emp, from: prev ? prev.cls.join(',') : null, to: cls.join(','), reason: String(note || '').trim() || null }); save();
-    return { ok: true, elig: clone(S().elig[emp]) };
-  };
-  function eligMsg(emp, veh) { var v = M.vehicle(veh); return L('Kelayakan mengemudi ' + M.first(emp) + ' untuk ' + T(M.LIC[(v && v.cls) || 'A']) + ' belum terverifikasi. Minta Supervisor memverifikasi SIM sekali.', M.first(emp) + '\'s driving eligibility for ' + M.LIC[(v && v.cls) || 'A'][1] + ' is not verified yet. Ask the supervisor to verify the licence once.'); }
-  M.eligMsg = eligMsg;
+  /* JF-FIX-PROD-008 v1.2 (Aji, business decision confirmed): JFresh OS holds no SIM data and never checks it.
+     Driving eligibility, a valid licence and road safety are the responsibility of operations outside the system.
+     Records stored in demo state by v1.1 (state.elig, audit DRIVER.ELIGIBILITY) are kept as history, unused. */
   /* Ambil Tugas: sel = { kind: 'op' | 'pv', veh (operational id) | owner (employee id), reason (pv only) }.
      Operational: no reason. Personal: one of the two confirmed reasons, the owner is a staff member working now. */
   function selVeh(sel) { sel = sel || {}; return sel.kind === 'pv' ? (sel.owner ? M.PV + sel.owner : null) : sel.veh || null; }
@@ -1051,7 +1032,6 @@
       if (vs.st === 'unavailable') blocks.push(['maint', L(M.vehName(veh) + ' tidak tersedia: ' + T(vs.detail) + '.', M.vehName(veh) + ' is unavailable: ' + (Array.isArray(vs.detail) ? vs.detail[1] : vs.detail) + '.')]);
       else if (vs.st === 'inuse' && vs.drv !== me) blocks.push(['vehDouble', L(M.vehName(veh) + ' sedang digunakan ' + M.first(vs.drv) + '.', M.vehName(veh) + ' is in use by ' + M.first(vs.drv) + '.')]);
     }
-    if (!M.eligibleFor(me, veh)) blocks.push(['license', eligMsg(me, veh)]);
     return { blocks: blocks, warns: warns, veh: veh, cur: cur ? cur.id : null };
   };
   M.claim = function (ctx, ordId, sel, opt) {
@@ -1155,8 +1135,6 @@
     if (M.curOrder(t)) return bad(L('Selesaikan stop yang sedang berjalan dulu.', 'Finish the current stop first.'), 'busy');
     if (['assigned', 'ready'].indexOf(o.st) < 0) return bad(M.MSG.jump, 'jump');
     if (M.vehicle(t.veh).maint === 'repair') return bad(M.MSG.maint, 'maint');
-    // JF-FIX-PROD-008: no departure as driver without verified driving eligibility (Driver Master drivers keep theirs).
-    if (!M.eligibleFor(t.drv, t.veh)) return bad(eligMsg(t.drv, t.veh), 'license');
     var first = !t.track.on;
     if (o.st === 'assigned') setSt(o, 'ready', ctx, T(L('Kendaraan dimuat', 'Vehicle loaded')));
     setSt(o, 'ontheway', ctx); o.flags.started = true;

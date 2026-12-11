@@ -149,31 +149,8 @@
       ], function (d) { return { t: esc(d.d.n), r: esc(d.d.shift.join('–')), s: (d.veh ? esc(d.veh) + ' · ' : '') + d.left + ' ' + t(L('tugas tersisa', 'tasks left')), chip: A.chip(E.AVAIL[d.avail][1], E.AVAIL[d.avail][0]) }; },
         function (d) { return d.trip ? href(d.trip.track && d.trip.track.on && open('TRACK-002') ? 'TRACK-002' : 'ROUTE-002', d.trip.id) : null; }, { empty: L('Tidak ada driver dengan status ini.', 'No driver with this status.') });
       return A.pageHead(null, t(L('Siapa yang tersedia, sedang di rute, dan berapa tugas yang tersisa. Tugaskan order dari Dispatch Board.', 'Who is available, on a route, and how many tasks are left. Assign orders from the Dispatch Board.')),
-        A.pbtn('lg.dispatch', 'primary', L('Ke Dispatch Board', 'To Dispatch Board'), 'columns', { go: 'DISPATCH-001' })) + strip + card(L('Driver', 'Drivers'), tbl, { icon: 'users', count: list.length }) + eligCard() +
+        A.pbtn('lg.dispatch', 'primary', L('Ke Dispatch Board', 'To Dispatch Board'), 'columns', { go: 'DISPATCH-001' })) + strip + card(L('Driver', 'Drivers'), tbl, { icon: 'users', count: list.length }) +
         note(t(L('Lokasi driver hanya tampil selama perjalanan aktif. Di luar shift tidak ada pelacakan.', 'A driver location only shows during an active trip. Outside the shift there is no tracking.')), 'lock', 'info');
-    }
-  };
-
-  /* JF-FIX-PROD-008 · Kelayakan mengemudi Tim Production: the supervisor verifies the licence class once per employee
-     (Beta demo, until HG Core provides licence data). A verified employee is never asked again. */
-  function eligCard() {
-    var crew = E.crewList ? E.crewList() : []; if (!crew.length) return '';
-    var dsp = can('lg.dispatch');
-    var rows = '<ul class="is7l">' + crew.map(function (d) {
-      var e = E.eligibility(d.id);
-      return '<li><b>' + esc(d.n) + '</b> · ' + (e ? A.chip('ok', L('Terverifikasi', 'Verified'), 'checkc') + ' ' + e.cls.map(function (c) { return t(E.LIC[c]); }).join(', ') + '<small> · ' + esc(E.empName(e.by)) + ' · ' + esc(String(e.at).replace('T', ' ').slice(0, 16)) + '</small>' : A.chip('warn', L('Belum terverifikasi · belum bisa mengemudi', 'Not verified · cannot drive yet'), 'lock')) +
-        (dsp ? ' ' + A.btn('ghost', e ? L('Ubah SIM', 'Change Licence') : L('Verifikasi SIM', 'Verify Licence'), 'idcard', { act: 'elig', val: d.id, cls: 'btn-sm' }) : '') + '</li>';
-    }).join('') + '</ul>';
-    return card(L('Kelayakan Mengemudi Tim Production', 'Production Team Driving Eligibility'), rows + '<p class="sub5">' + ic('info') + t(L('Supervisor memeriksa SIM asli sekali per karyawan. Sumber data: verifikasi Supervisor (Beta). Data SIM dari HG Core belum tersedia.', 'The supervisor checks the original licence once per employee. Data source: supervisor verification (Beta). Licence data from HG Core is not available yet.')) + '</p>', { icon: 'idcard', count: crew.length });
-  }
-  V['DRIVER-001'].act = {
-    elig: function (el) {
-      var id = el.getAttribute('data-val'), e = E.eligibility(id) || { cls: [] }, box0 = null;
-      var box = '<div class="ck6">' + Object.keys(E.LIC).map(function (c) { return '<label class="ck6-i"><input type="checkbox" name="cls" data-multi="1" value="' + c + '"' + (e.cls.indexOf(c) >= 0 ? ' checked' : '') + '><span>' + t(E.LIC[c]) + '</span></label>'; }).join('') + '</div>';
-      dlg({ title: L('Verifikasi SIM · ' + E.empName(id), 'Verify Licence · ' + E.empName(id)), icon: 'idcard', sub: t(L('Centang golongan SIM yang aktif dan sudah Anda periksa. Cukup sekali; karyawan tidak ditanya lagi saat mengambil tugas.', 'Tick the valid licence classes you checked. Once is enough; the employee is not asked again when taking a task.')),
-        body: fld(L('Golongan SIM', 'Licence class'), box, { req: true, wide: true }) + fld(L('Catatan (opsional)', 'Note (optional)'), inp('note', ''), { wide: true }),
-        ok: L('Simpan Verifikasi', 'Save Verification'), after: function (el) { box0 = el; },
-        onOk: function (v) { var cls = box0 ? [].slice.call(box0.querySelectorAll('[name=cls]:checked')).map(function (x) { return x.value; }) : [], r = E.verifyDriver(cx(), id, cls, v.note); if (!r.ok) return r.msg; after(L('Kelayakan mengemudi ' + E.empName(id) + ' tersimpan.', E.empName(id) + '\'s driving eligibility saved.')); return true; } });
     }
   };
 
@@ -253,7 +230,7 @@
       '<div class="nx7-a">' + main + '</div><div class="nx7-s">' + reach(ct) + A.btn('ghost', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) + A.btn('ghost', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'ISSUE-001', rec: o.id, cls: 'btn-sm' }) + '</div></section>';
   }
   /* JF-FIX-PROD-007: Pickup queue. Any authorized Production employee sees the open pickups of today and takes one
-     with their own account (JFLOG.claim: Vehicle Master or a personal vehicle, verified driving eligibility, Check In required (JF-FIX-PROD-008)).
+     with their own account (JFLOG.claim: Vehicle Master or a personal vehicle, Check In required; no SIM check (JF-FIX-PROD-008 v1.2)).
      Orders already assigned to someone else are not listed: reassignment stays with the supervisor. */
   function pickQueue(c0) {
     if (!E.canClaim || !E.canClaim(c0)) return '';
