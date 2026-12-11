@@ -26,8 +26,10 @@
   M.MENU = {}; M.MENUS.forEach(function (m) { M.MENU[m.k] = m; });
   M.SPEED_KEYS = ['reg', 'oneday', 'express'];
   M.CATEGORY = {
-    umum: [L('Umum', 'General'), 'mute'], member: [L('Member', 'Member'), 'info'], mitra: [L('Partnership', 'Partnership'), 'ok'],
-    staf: [L('Staf Internal', 'Internal Staff'), 'appr'], kontrak: [L('Klien Kontrak', 'Contract Client'), 'info']
+    // JF-FIX-CUST-003 §05: customer-facing labels follow the Customer Type Master (Direct / Member / Partner / Staff).
+    // Internal keys stay as they were. Member tiers (Silver / Gold / Platinum) are a pricing detail, never a category.
+    umum: [L('Direct', 'Direct'), 'mute'], member: [L('Member', 'Member'), 'info'], mitra: [L('Partner', 'Partner'), 'ok'],
+    staf: [L('Staff', 'Staff'), 'appr'], kontrak: [L('Klien Kontrak', 'Contract Client'), 'info']
   };
   M.MSG = {
     perm: L('Anda tidak memiliki izin untuk membuat pickup.', 'You do not have permission to create a pickup.'),
@@ -64,8 +66,8 @@
       cat = pc.type;
       if (cat === 'member') {
         var on = POS.memberActive(pc), tier = POS.D.TIERS[pc.tier];
-        benefit = on ? L('Member ' + tier.n[0] + ' · diskon ' + tier.pct + '% (berlaku sampai ' + pc.until + ')', tier.n[1] + ' member · ' + tier.pct + '% discount (valid until ' + pc.until + ')')
-          : L('Keanggotaan ' + tier.n[0] + ' sudah berakhir · harga umum', tier.n[1] + ' membership expired · standard price');
+        benefit = on ? L('Diskon member ' + tier.pct + '% (berlaku sampai ' + pc.until + ')', 'Member discount ' + tier.pct + '% (valid until ' + pc.until + ')')
+          : L('Keanggotaan sudah berakhir · harga standar', 'Membership expired · standard price');
       } else if (cat === 'mitra') {
         benefit = L('Harga mitra sesuai kesepakatan' + (pc.disc ? ' · diskon ' + pc.disc + '% untuk tarif standar' : ''), 'Partner prices as agreed' + (pc.disc ? ' · ' + pc.disc + '% off standard tariffs' : ''));
       } else if (cat === 'staf') {

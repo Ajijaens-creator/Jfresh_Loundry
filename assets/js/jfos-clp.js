@@ -495,7 +495,7 @@
     if (s.props.indexOf(p) < 0) { deny(ctx, p, 'scope'); return null; }
     var svcs = (CM && CM.svcConfig ? CM.svcConfig(p) : []).filter(function (x) { return x.active !== false; }).map(function (x) { var sv = CM.service(x.svc) || {}; return { svc: x.svc, n: sv.n || x.svc, unit: sv.unit || 'kg', sla: x.sla || sv.sla || null, express: !!x.express || x.svc === 'SV-002' || x.svc === 'SV-003', desc: sv.desc || null }; });
     var ct = CM && CM.contacts ? null : null, me = rec(ctx.uid), pr = M.prop(p);
-    return { props: M.props(ctx), prop: p, svcs: svcs, windows: M.WINDOWS.map(function (w) { return w.slice(); }), minDate: M.today(), schedules: M.schedules(ctx, p),
+    return { props: M.props(ctx), prop: p, main: s.props[0], svcs: svcs, windows: M.WINDOWS.map(function (w) { return w.slice(); }), minDate: M.today(), schedules: M.schedules(ctx, p),
       defaults: { prop: p, svc: svcs[0] ? svcs[0].svc : null, date: M.today(), win: null, bags: null, kg: null, pcs: null, pic: me ? me.name : ctx.fullName || ctx.name, phone: me ? me.phone : '', notes: '', instr: pr && pr.instr ? T(pr.instr) : '' },
       info: [L('Pastikan linen sudah dikemas rapi sesuai kategori.', 'Make sure the linen is packed neatly by category.'), L('Driver akan menghubungi Anda sebelum tiba.', 'The driver will contact you before arriving.'), L('Untuk permintaan mendesak, hubungi tim kami.', 'For urgent requests, contact our team.')] };
   };
@@ -513,6 +513,16 @@
       if (!str(f.pic)) e.pic = L('Isi nama PIC di lokasi.', 'Enter the on-site PIC name.');
       if (!/^\+?[0-9 ()-]{8,20}$/.test(String(f.phone || '').trim())) e.phone = L('Isi nomor telepon yang valid.', 'Enter a valid phone number.');
       if (String(f.notes || '').length > 500) e.notes = L('Catatan maksimal 500 karakter.', 'Notes can be at most 500 characters.');
+      // JF-FIX-CUST-003 §06–§10: Alamat Utama / Alamat Tersimpan use an authorized property; a Custom Location is checked here.
+      var lc = f.loc || null;
+      if (lc && ['main', 'saved', 'custom'].indexOf(lc.kind) < 0) e.loc = L('Pilih lokasi pickup.', 'Choose a pickup location.');
+      if (lc && lc.kind === 'saved' && lc.addrId && !savedOf(s, lc.addrId)) e.loc = L('Alamat tersimpan tidak ditemukan atau sudah dihapus.', 'The saved address was not found or has been removed.');
+      if (lc && lc.kind === 'custom') {
+        if (!str(lc.name)) e.locName = L('Isi nama lokasi.', 'Enter the location name.'); else if (str(lc.name).length > 80) e.locName = L('Nama lokasi maksimal 80 karakter.', 'The location name can be at most 80 characters.');
+        if (str(lc.addr).length < 10) e.locAddr = L('Isi alamat lengkap (minimal 10 karakter).', 'Enter the full address (at least 10 characters).'); else if (str(lc.addr).length > 300) e.locAddr = L('Alamat maksimal 300 karakter.', 'The address can be at most 300 characters.');
+        if (str(lc.maps) && !M.mapsOk(lc.maps)) e.locMaps = L('Link Google Maps tidak valid. Kosongkan bila tidak ada.', 'The Google Maps link is not valid. Leave it empty if you have none.');
+        if (str(lc.notes).length > 300) e.locNotes = L('Catatan lokasi maksimal 300 karakter.', 'Location notes can be at most 300 characters.');
+      }
       if (String(f.instr || '').length > 500) e.instr = L('Instruksi maksimal 500 karakter.', 'Instructions can be at most 500 characters.');
     }
     if (step >= 2) {
@@ -529,6 +539,61 @@
     S().reqs.unshift(r); return r;
   }
   function reqLog(r, by, stt, note) { r.st = stt; r.log.push({ at: M.nowS(), by: by, st: stt, note: note == null ? null : note }); }
+  // Optional Google Maps link (JF-FIX-CUST-003 §07): https only, Google Maps hosts only; never required, no GPS.
+  M.mapsOk = function (u) { return /^https:\/\/((www\.)?google\.[a-z.]{2,8}\/maps|maps\.google\.[a-z.]{2,8}|maps\.app\.goo\.gl|goo\.gl\/maps)(\/|\?|$)[^\s<>"']*$/i.test(String(u || '').trim()) && String(u).length <= 500; };
+  /* Pickup location snapshot (JF-FIX-CUST-003 §08): stored on the request and on the order, so a later change of the
+     customer's address never rewrites a past pickup. A Custom Location never changes the customer's own address. */
+  function locSnap(f) {
+    var lc = f.loc || { kind: 'main' }, pr = M.prop(f.prop) || {};
+    var base = { kind: lc.kind === 'custom' ? 'custom' : lc.kind === 'saved' ? 'saved' : 'main', prop: f.prop, pic: str(f.pic), phone: String(f.phone || '').trim(), at: M.nowS() };
+    if (base.kind === 'custom') return Object.assign(base, { name: str(lc.name), addr: str(lc.addr), city: '', maps: str(lc.maps) || null, notes: str(lc.notes) || null });
+    var sa = base.kind === 'saved' && lc.addrId ? savedOf(null, lc.addrId) : null;
+    if (sa) return Object.assign(base, { addrId: sa.id, name: sa.n, addr: sa.addr, city: '', maps: sa.maps || null, notes: sa.notes || null });
+    return Object.assign(base, { name: pr.n || f.prop, addr: pr.addr || '', city: pr.city || '', maps: null, notes: null });
+  }
+  /* Saved addresses (JF-FIX-CUST-003, Aji's choice 2026-12-11): a customer may save a Custom Location for later pickups.
+     The record belongs to the customer (client) and lives in the Customer Portal store only: it never changes the
+     Customer Master, the main address or any property. Removing one archives it (kept for history and audit). */
+  function addrs() { var st0 = S(); st0.addrs = st0.addrs || []; return st0.addrs; }
+  function savedOf(s, id) { var a = addrs().filter(function (x) { return x.id === id && x.st === 'active'; })[0] || null; return a && (!s || a.cl === s.cl) ? a : null; }
+  function addrView(a) { return { id: a.id, n: a.n, addr: a.addr, maps: a.maps || null, notes: a.notes || null, at: a.at, by: a.by }; }
+  M.savedAddresses = function (ctx) { var g = gate(ctx, 'pickup', 'ADDRESS'); if (g.e || !g.s.client) return []; return addrs().filter(function (a) { return a.cl === g.s.cl && a.st === 'active'; }).map(addrView); };
+  M.saveAddress = function (ctx, lc) {
+    var g = gate(ctx, 'pickup', 'ADDRESS'); if (g.e) return g.e; var s = g.s; if (!s.client) return deny(ctx, 'ADDRESS');
+    lc = lc || {}; var e = {};
+    if (!str(lc.name)) e.locName = L('Isi nama lokasi.', 'Enter the location name.'); else if (str(lc.name).length > 80) e.locName = L('Nama lokasi maksimal 80 karakter.', 'The location name can be at most 80 characters.');
+    if (str(lc.addr).length < 10) e.locAddr = L('Isi alamat lengkap (minimal 10 karakter).', 'Enter the full address (at least 10 characters).'); else if (str(lc.addr).length > 300) e.locAddr = L('Alamat maksimal 300 karakter.', 'The address can be at most 300 characters.');
+    if (str(lc.maps) && !M.mapsOk(lc.maps)) e.locMaps = L('Link Google Maps tidak valid. Kosongkan bila tidak ada.', 'The Google Maps link is not valid. Leave it empty if you have none.');
+    if (str(lc.notes).length > 300) e.locNotes = L('Catatan lokasi maksimal 300 karakter.', 'Location notes can be at most 300 characters.');
+    if (Object.keys(e).length) return bad(M.MSG.invalid, 'invalid', { errors: e });
+    var mine = addrs().filter(function (a) { return a.cl === s.cl && a.st === 'active'; });
+    var same = mine.filter(function (a) { return a.n.toLowerCase() === str(lc.name).toLowerCase() && a.addr.toLowerCase() === str(lc.addr).toLowerCase(); })[0];
+    if (same) return { ok: true, address: addrView(same), existing: true };
+    if (mine.length >= M.ADDR_MAX) return bad(L('Maksimal ' + M.ADDR_MAX + ' alamat tersimpan. Hapus salah satu terlebih dulu.', 'At most ' + M.ADDR_MAX + ' saved addresses. Remove one first.'), 'limit');
+    var st0 = S(); st0.seq.addr = st0.seq.addr || 1;
+    var a = { id: 'ADR-' + String(st0.seq.addr++).padStart(4, '0'), cl: s.cl, n: str(lc.name), addr: str(lc.addr), maps: str(lc.maps) || null, notes: str(lc.notes) || null, by: ctx.uid, at: M.nowS(), st: 'active', archivedAt: null, archivedBy: null };
+    addrs().push(a);
+    M.audit('ADDRESS.CREATE', ctx, { rec: a.id, after: { n: a.n, addr: a.addr } });
+    save(); return { ok: true, address: addrView(a) };
+  };
+  M.archiveAddress = function (ctx, id) {
+    var g = gate(ctx, 'pickup', id); if (g.e) return g.e; var s = g.s; if (!s.client) return deny(ctx, id);
+    var a = addrs().filter(function (x) { return x.id === id; })[0];
+    if (!a || a.st !== 'active') return bad(M.MSG.notfound, 'notfound');
+    if (a.cl !== s.cl) return deny(ctx, id, 'scope');
+    a.st = 'archived'; a.archivedAt = M.nowS(); a.archivedBy = ctx.uid;
+    M.audit('ADDRESS.ARCHIVE', ctx, { rec: a.id, before: { n: a.n, addr: a.addr } });
+    save(); return { ok: true };
+  };
+  M.ADDR_MAX = 20;
+  // "Simpan alamat ini": only after the request itself was saved; a failure to save the address never undoes the request.
+  function keepAddr(ctx, f, loc, o, q) {
+    if (!(f.loc && f.loc.kind === 'custom' && f.loc.save)) return null;
+    var r = M.saveAddress(ctx, f.loc); if (!r.ok) return { ok: false, msg: r.msg, code: r.code };
+    loc.savedAs = r.address.id; if (o.loc) o.loc.savedAs = r.address.id; LG.save();
+    return { ok: true, address: r.address, existing: !!r.existing };
+  }
+  M.LOC_KIND = { main: L('Alamat Utama', 'Main Address'), saved: L('Alamat Tersimpan', 'Saved Address'), custom: L('Lokasi Custom', 'Custom Location') };
   /* Create pickup / extra pickup (§7–§8): a real Phase 7 order (source Client App) carrying the Request ID. */
   M.requestPickup = function (ctx, f, opt) {
     f = f || {}; opt = opt || {};
@@ -546,14 +611,16 @@
       return r.code === 'noperm' ? deny(ctx, f.prop) : r;
     }
     var o = r.order;
-    var fields = { svc: f.svc, date: f.date, win: [f.win[0], f.win[1]], bags: +f.bags, kg: o.kg, pcs: f.pcs ? +f.pcs : null, pic: str(f.pic), phone: String(f.phone).trim(), notes: str(f.notes), instr: str(f.instr) };
+    var loc = locSnap(f);
+    var fields = { svc: f.svc, date: f.date, win: [f.win[0], f.win[1]], bags: +f.bags, kg: o.kg, pcs: f.pcs ? +f.pcs : null, pic: str(f.pic), phone: String(f.phone).trim(), notes: str(f.notes), instr: str(f.instr), loc: loc };
     var q = newReq(ctx, s, type, f.prop, fields, { ord: o.id, sch: sch ? sch.id : null });
-    o.req = q.id; o.pcs = fields.pcs; o.pic = fields.pic; o.picPhone = fields.phone; if (sch) { o.sch = sch.id; o.extra = true; } LG.save();
+    o.req = q.id; o.pcs = fields.pcs; o.pic = fields.pic; o.picPhone = fields.phone; o.loc = clone(loc); if (sch) { o.sch = sch.id; o.extra = true; } LG.save();
+    var saved = keepAddr(ctx, f, loc, o, q);
     M.audit('REQUEST.CREATE', ctx, { rec: q.id, after: { type: type, ord: o.id, prop: f.prop, date: f.date, win: f.win.join('–'), bags: +f.bags }, reason: opt.reason || null });
     notify({ cl: s.cl, prop: f.prop, kind: 'req.sent', rec: q.id, perm: 'order' });
     notify({ staff: 'lg.dispatch', kind: 'req.new', rec: q.id, cl: s.cl, prop: f.prop });
     save();
-    return { ok: true, request: q, order: o, dupConfirmed: (r.dup || []).length > 0 };
+    return { ok: true, request: q, order: o, saved: saved, dupConfirmed: (r.dup || []).length > 0 };
   };
   /* JF-NP-CUST-MASTER-001: one Pickup Request with several menus (CSM-01, CSM-14). The estimate is priced again by JFCPR
      with the Cashier engine; the order keeps the original estimate (menus, est) apart from what Production records later. */
@@ -575,15 +642,17 @@
       return r.code === 'noperm' ? deny(ctx, f.prop) : r;
     }
     var o = r.order;
-    var fields = { menus: b.menus, est: b.est, date: f.date, win: [f.win[0], f.win[1]], kg: b.kg, pcs: b.est.phys, pic: str(f.pic), phone: String(f.phone).trim(), notes: str(f.notes), instr: str(f.instr) };
+    var loc = locSnap(f);
+    var fields = { menus: b.menus, est: b.est, date: f.date, win: [f.win[0], f.win[1]], kg: b.kg, pcs: b.est.phys, pic: str(f.pic), phone: String(f.phone).trim(), notes: str(f.notes), instr: str(f.instr), loc: loc };
     var q = newReq(ctx, s, type, f.prop, fields, { ord: o.id, sch: sch ? sch.id : null });
-    o.req = q.id; o.pcs = b.est.phys; o.pic = fields.pic; o.picPhone = fields.phone; if (sch) { o.sch = sch.id; o.extra = true; } LG.save();
+    o.req = q.id; o.pcs = b.est.phys; o.pic = fields.pic; o.picPhone = fields.phone; o.loc = clone(loc); if (sch) { o.sch = sch.id; o.extra = true; } LG.save();
+    var saved = keepAddr(ctx, f, loc, o, q);
     if (opt.key) st0.done[opt.key] = q.id;
-    M.audit('REQUEST.CREATE', ctx, { rec: q.id, after: { type: type, ord: o.id, prop: f.prop, date: f.date, win: f.win.join('–'), menus: b.menus.map(function (m) { return m.menu + ':' + m.speed; }).join(','), pcs: b.est.phys, kg: b.kg, est: b.est.total }, reason: opt.reason || null });
+    M.audit('REQUEST.CREATE', ctx, { rec: q.id, after: { type: type, ord: o.id, prop: f.prop, date: f.date, win: f.win.join('–'), menus: b.menus.map(function (m) { return m.menu + ':' + m.speed; }).join(','), pcs: b.est.phys, kg: b.kg, est: b.est.total, loc: loc.kind + ' · ' + loc.name }, reason: opt.reason || null });
     notify({ cl: s.cl, prop: f.prop, kind: 'req.sent', rec: q.id, perm: 'order' });
     notify({ staff: 'lg.dispatch', kind: 'req.new', rec: q.id, cl: s.cl, prop: f.prop });
     save();
-    return { ok: true, request: q, order: o, quote: b.quote, dupConfirmed: (r.dup || []).length > 0 };
+    return { ok: true, request: q, order: o, quote: b.quote, saved: saved, dupConfirmed: (r.dup || []).length > 0 };
   }
   M.extraPickup = function (ctx, f, opt) { return M.requestPickup(ctx, Object.assign({}, f, { type: 'extra' }), opt); };
   function early(o) { return ['requested', 'scheduled'].indexOf(o.st) >= 0; }

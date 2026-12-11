@@ -8,7 +8,9 @@
   var V = A.V, T = A.T, L = A.L, t = A.t, esc = A.esc, ic = A.ic, can = A.can, fmt = A.fmt, href = A.href;
   var open = H.open, lnk = H.lnk, tabs = H.tabs, card = H.card, kv = H.kv, note = H.note, tile = H.tile, tiles = H.tiles, dlg = H.dlg, fld = H.fld, inp = H.inp, sel = H.sel, area = H.area, num = H.num;
   var cx = G.cx, stC = G.stC, priC = G.priC, kindC = G.kindC, sevC = G.sevC, liveC = G.liveC, tripC = G.tripC, mfC = G.mfC, hm = G.hm, dts = G.dts, day = G.day, when = G.when, agoS = G.agoS, minT = G.minT;
-  var pname = G.pname, cname = G.cname, emp = G.emp, ordLink = G.ordLink, mob = G.mob, after = G.after, fail = G.fail, vals = G.vals, opts = G.opts, av = G.av, reach = G.reach, navUrl = G.navUrl, contactOf = G.contactOf, instr = G.instr;
+  var pname = G.pname, cname = G.cname, emp = G.emp, ordLink = G.ordLink, mob = G.mob, after = G.after, fail = G.fail, vals = G.vals, opts = G.opts, av = G.av, reach = G.reach, navUrl = G.navUrl, contactOf = G.contactOf, instr = G.instr,
+    locName = G.locName || function (o) { return pname(o.prop); }, locAddr = G.locAddr || function (o) { return esc((E.prop(o.prop) || {}).addr || ''); },
+    bagsTxt = G.bagsTxt || function (o) { return o.bags + ' bag'; }, locInfo = G.locInfo || function () { return ''; };
   var etaBox = G.etaBox, freshC = G.freshC, trackBanner = G.trackBanner, map = G.map, driverMarks = G.driverMarks, legend = G.legend, live = G.live, photoIn = G.photoIn, photos = G.photos, resetPh = G.resetPh, stepper = G.stepper, choice = G.choice;
   var sigPad = G.sigPad, sigBind = G.sigBind, sigVal = G.sigVal, img = G.img, acts = G.acts;
   var DONE = ['completed', 'atplant', 'received', 'cancelled'];
@@ -224,8 +226,8 @@
         (openMf(tr).length ? '<p>' + ic('clipboard') + openMf(tr).length + ' ' + t(L('manifest perlu diserahkan ke receiving', 'manifest(s) to hand over to receiving')) + '</p>' : '') + '<div class="nx7-a">' + main + '</div></section>';
     }
     return '<section class="card nx7' + (h.cur ? ' is-cur' : '') + '"><span class="nx7-k">' + t(h.cur ? L('Tugas sekarang', 'Current task') : L('Tugas berikutnya', 'Next task')) + '</span>' +
-      '<div class="nx7-h">' + kindC(o.kind) + stC(o) + (o.pri !== 'normal' ? priC(o.pri) : '') + '</div><h2>' + pname(o.prop) + '</h2><p class="sub5">' + cname(o.cl) + ' · ' + esc((E.prop(o.prop) || {}).addr || '') + '</p>' +
-      '<div class="nx7-m"><span>' + ic('clock') + '<b class="num">' + esc(o.win.join('–')) + '</b></span><span>' + ic('package') + o.bags + ' bag</span>' + (ct ? '<span>' + ic('user') + esc(ct.n) + '</span>' : '') + '</div>' +
+      '<div class="nx7-h">' + kindC(o.kind) + stC(o) + (o.pri !== 'normal' ? priC(o.pri) : '') + '</div><h2>' + locName(o) + '</h2><p class="sub5">' + cname(o.cl) + ' · ' + locAddr(o) + '</p>' +
+      '<div class="nx7-m"><span>' + ic('clock') + '<b class="num">' + esc(o.win.join('–')) + '</b></span><span>' + ic('package') + bagsTxt(o) + '</span>' + (ct ? '<span>' + ic('user') + esc(ct.n) + '</span>' : '') + '</div>' +
       (o.st === 'ontheway' || ['assigned', 'ready'].indexOf(o.st) >= 0 ? '<div id="dm7-eta">' + etaBox(o) + '</div>' : '') + instr(o) +
       '<div class="nx7-a">' + main + '</div><div class="nx7-s">' + reach(ct) + A.btn('ghost', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) + A.btn('ghost', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'ISSUE-001', rec: o.id, cls: 'btn-sm' }) + '</div></section>';
   }
@@ -236,7 +238,7 @@
     if (!E.canClaim || !E.canClaim(c0)) return '';
     var list = E.claimable(c0, 'pickup');
     return card(L('Antrean Pickup', 'Pickup Queue'), list.length ? '<ol class="ds7l">' + list.map(function (o) {
-      return '<li class="ds7"><span class="ds7-r"><span class="ds7-n">' + ic('package') + '</span><span class="ds7-b"><b>' + pname(o.prop) + '</b><small>' + cname(o.cl) + ' · ' + esc(o.win.join('–')) + ' · ' + o.bags + ' bag' + (o.pri !== 'normal' ? ' · ' + t(E.PRI[o.pri][0]) : '') + '</small></span>' +
+      return '<li class="ds7"><span class="ds7-r"><span class="ds7-n">' + ic('package') + '</span><span class="ds7-b"><b>' + locName(o) + '</b><small>' + cname(o.cl) + ' · ' + locAddr(o) + ' · ' + esc(o.win.join('–')) + ' · ' + bagsTxt(o) + (o.pri !== 'normal' ? ' · ' + t(E.PRI[o.pri][0]) : '') + '</small></span>' +
         A.btn('primary', L('AMBIL TUGAS PICKUP', 'TAKE PICKUP TASK'), 'user', { act: 'claim', val: o.id, cls: 'btn-sm' }) + '</span></li>';
     }).join('') + '</ol>' : A.empty(L('Tidak ada pickup terbuka hari ini.', 'No open pickup today.')), { icon: 'package', count: list.length });
   }
@@ -256,7 +258,7 @@
       ], 'tls5-4 tls7-d');
       var list = '<ol class="ds7l">' + os.map(function (o, i) {
         var cur = h.cur && h.cur.id === o.id, nx = !h.cur && h.next && h.next.id === o.id, tg = stopTarget(o), lk = !isDone(o) && o.st !== 'cancelled';
-        var inner = '<span class="ds7-n">' + (isDone(o) && o.st !== 'cancelled' ? ic('check') : i + 1) + '</span><span class="ds7-b"><b>' + pname(o.prop) + '</b><small>' + t(E.KIND[o.kind]) + ' · ' + esc(o.win.join('–')) + ' · ' + o.bags + ' bag</small></span>' + stC(o);
+        var inner = '<span class="ds7-n">' + (isDone(o) && o.st !== 'cancelled' ? ic('check') : i + 1) + '</span><span class="ds7-b"><b>' + locName(o) + '</b><small>' + t(E.KIND[o.kind]) + ' · ' + esc(o.win.join('–')) + ' · ' + bagsTxt(o) + '</small></span>' + stC(o);
         return '<li class="ds7' + (cur ? ' is-cur' : nx ? ' is-next' : '') + (isDone(o) ? ' is-done' : '') + '">' + (lk ? '<a href="' + href(tg[0], tg[1]) + '">' + inner + '</a>' : '<span class="ds7-r">' + inner + '</span>') + '</li>';
       }).join('') + '</ol>';
       var nts = E.notifs(c0).slice(0, 4);
@@ -309,10 +311,10 @@
       else cta = A.btn('primary', L('Ke Hari Ini', 'To Today'), 'calendar', { go: 'DRIVER-MOB-001', cls: 'btn-xl' });
       var mk = pos ? [{ trip: tr, p: pos, st: E.liveStatus(tr), n: T(L('Saya', 'Me')) }] : [];
       return '<div class="dm7">' + trackBanner(tr) + weakNote(tr) +
-        '<section class="card dm7-h"><div class="nx7-h">' + kindC(o.kind) + stC(o) + (o.pri !== 'normal' ? priC(o.pri) : '') + '</div><h1>' + pname(o.prop) + '</h1><p class="sub5">' + cname(o.cl) + '</p><p>' + ic('pin') + esc(p.addr || '') + '</p>' +
-        '<div class="nx7-m"><span>' + ic('clock') + t(L('Jendela ', 'Window ')) + '<b class="num">' + esc(o.win.join('–')) + '</b></span><span>' + ic('package') + o.bags + ' bag · ' + t(E.CAT[o.cat] || L(o.cat, o.cat)) + '</span></div>' +
+        '<section class="card dm7-h"><div class="nx7-h">' + kindC(o.kind) + stC(o) + (o.pri !== 'normal' ? priC(o.pri) : '') + '</div><h1>' + locName(o) + '</h1><p class="sub5">' + cname(o.cl) + '</p><p>' + ic('pin') + locAddr(o) + '</p>' +
+        '<div class="nx7-m"><span>' + ic('clock') + t(L('Jendela ', 'Window ')) + '<b class="num">' + esc(o.win.join('–')) + '</b></span><span>' + ic('package') + bagsTxt(o) + ' · ' + t(E.CAT[o.cat] || L(o.cat, o.cat)) + '</span></div>' +
         '<div id="dm2-eta">' + (['ontheway', 'assigned', 'ready'].indexOf(o.st) >= 0 ? etaBox(o, { big: true }) : '') + '</div></section>' +
-        '<div class="dm7-cta">' + cta + '</div>' +
+        '<div class="dm7-cta">' + cta + '</div>' + locInfo(o) +
         card(L('Peta', 'Map'), map({ trips: [tr], fit: true, focus: tr.id, drivers: mk, dests: [{ p: E.loc(o.prop), n: E.propName(o.prop) }], stopLabels: false, labels: false }) + '<a class="btn btn-ghost" href="' + navUrl(o) + '" target="_blank" rel="noopener">' + ic('route') + '<span>' + t(L('Buka Navigasi', 'Open Navigation')) + '</span></a>', { icon: 'pin' }) +
         (pin ? note('<b>' + t(L('Titik ambil: ', 'Pickup point: ')) + esc(T(pin[0])) + '</b>', 'pin', 'info') : '') + instr(o) +
         card(L('Kontak di lokasi', 'Contact on site'), ct ? '<p><b>' + esc(ct.n) + '</b> · ' + esc(T(ct.pos)) + '</p>' + reach(ct, { big: true }) : A.empty(L('Belum ada kontak. Hubungi CS lewat chat.', 'No contact yet. Contact CS through chat.')), { icon: 'user' }) +

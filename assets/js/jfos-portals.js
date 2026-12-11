@@ -103,6 +103,22 @@
   function valid(k) { return k && M.portal(k) ? k : null; }
 
   M.X = null;
+  /* JF-FIX-CUST-003 (CUP-AC-01..05): account classification decides which portals an account may open.
+     - customer: an account linked to a customer (client) and holding no employee identity. External customers
+       only ever open the Customer Portal; the Portal Switcher is hidden and every other portal is refused here,
+       in the engine, not only in the header. A pricing category "Staff" on the customer record is not an
+       employee identity, so it never opens an internal portal.
+     - staff: an account with an employee identity. Universal Portal Access (JF-IMP-ARCH-002) stays: the four
+       portals, with modules still limited by role, permissions and scope.
+     No role, permission or account record changes. */
+  M.classOf = function (uid) {
+    var X = M.X, u = X && X.user(uid); if (!u) return 'none';
+    if (u.emp) return 'staff';
+    if (u.client) return 'customer';
+    return 'staff';
+  };
+  M.allowed = function (uid) { return M.classOf(uid) === 'customer' ? ['customer'] : M.PORTALS.map(function (p) { return p.k; }); };
+  M.canOpen = function (uid, k) { return M.allowed(uid).indexOf(k) >= 0; };
   function accRoles(uid) { var X = M.X, a = X.account(uid); return a ? (a.roles || []).filter(function (r) { return X.ROLES[r.k]; }) : []; }
   // Main portal = portal of the account's main (default) role.
   M.mainPortal = function (uid) { var rs = accRoles(uid), d = rs.filter(function (r) { return r.def; })[0] || rs[0]; return d ? M.portalOf(d.k) : 'management'; };
@@ -127,6 +143,7 @@
     if (X.EVENTS) {
       X.EVENTS['AUTH.PORTAL_SWITCH'] = L('Ganti portal', 'Portal switched');
       X.EVENTS['AUTH.PORTAL_DEFAULT'] = L('Ubah portal default', 'Default portal changed');
+      X.EVENTS['AUTH.PORTAL_DENIED'] = L('Portal ditolak', 'Portal refused');
     }
     var res0 = X.resolve;
     X.resolve = function (uid, o) {
@@ -136,6 +153,10 @@
       if (!u || !a) return res0.apply(X, arguments);
       var ses = X.session(), own = ses && ses.uid === uid && ses.status === 'active' ? ses : null;
       var P = valid(o.portal) || (own && valid(own.portal)) || M.defaultPortal(uid);
+      if (!M.canOpen(uid, P)) {
+        if (valid(o.portal)) return { ok: false, code: 'portal', portal: o.portal };   // explicit request for a portal this account may not open
+        P = M.allowed(uid)[0];                                                       // stale session or default: back to the own portal
+      }
       var rs = accRoles(uid), keys = rs.map(function (r) { return r.k; }), def = (rs.filter(function (r) { return r.def; })[0] || rs[0] || {}).k;
       var inP = keys.filter(function (k) { return M.portalOf(k) === P; }), role = o.role;
       if (inP.length) role = inP.indexOf(o.role) >= 0 ? o.role : inP.indexOf(def) >= 0 ? def : inP[0];
@@ -171,7 +192,7 @@
   // What the account would see in each portal (for the switcher): own roles, module count.
   M.overview = function (ctx) {
     var X = M.X; if (!X || !ctx) return [];
-    return M.PORTALS.map(function (p) {
+    return M.PORTALS.filter(function (p) { return M.canOpen(ctx.uid, p.k); }).map(function (p) {
       var own = M.rolesIn(ctx, p.k), n;
       if (p.k === ctx.portal) n = ctx.noModules ? 0 : countMods(ctx.nav);
       else { var c = X.resolve(ctx.uid, { role: ctx.roleKey, plant: ctx.plant, portal: p.k }); n = c && c.ok && !c.noModules ? countMods(c.nav) : 0; }
@@ -182,6 +203,7 @@
   M.switchPortal = function (k) {
     var X = M.X, v = X.validate(); if (!v.ok) return v;
     if (!valid(k)) return { ok: false, code: 'noportal' };
+    if (!M.canOpen(v.ses.uid, k)) { X.audit('AUTH.PORTAL_DENIED', { uid: v.ses.uid, target: M.portal(k).n[0], reason: 'customer' }); return { ok: false, code: 'portal' }; }
     var ses = v.ses, from = v.ctx.portal;
     if (from === k) return { ok: true, ctx: v.ctx, same: true };
     var c = X.resolve(ses.uid, { role: ses.role, plant: ses.plant, portal: k });
@@ -193,6 +215,7 @@
   M.setDefault = function (ctx, k) {
     var X = M.X;
     if (!ctx || !ctx.ok || !valid(k)) return { ok: false, code: 'noportal' };
+    if (!M.canOpen(ctx.uid, k)) return { ok: false, code: 'portal' };
     var s = load(), before = M.defaultPortal(ctx.uid);
     s.def[ctx.uid] = k; save();
     X.audit('AUTH.PORTAL_DEFAULT', { uid: ctx.uid, from: M.portal(before).n[0], to: M.portal(k).n[0] });
