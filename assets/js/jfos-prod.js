@@ -112,17 +112,23 @@
     wash_q: [L('Siap Cuci', 'Ready to Wash'), 'info', 't2'], washing: [L('Sedang Dicuci', 'Washing'), 'info', 't2'], dry_q: [L('Menunggu Dryer', 'Waiting for Dryer'), 'info', 't2'], drying: [L('Sedang Dikeringkan', 'Drying'), 'info', 't2'],
     fin_ready: [L('Siap Finalisasi', 'Ready for Finalization'), 'ok', 't2'], ho23: [L('Handover ke Finishing', 'Handover to Finishing'), 'appr', 't2'],
     fin_q: [L('Menunggu Finishing', 'Waiting for Finishing'), 'info', 't3'], finishing: [L('Sedang Finishing', 'Finishing'), 'info', 't3'], qc_q: [L('Menunggu QC', 'Waiting for QC'), 'info', 't3'],
-    pack_q: [L('Menunggu Packing', 'Waiting for Packing'), 'info', 't3'], packed: [L('Packing Selesai', 'Packed'), 'ok', 't3'], rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Handover ke Logistics', 'Handover to Logistics'), 'appr', 't3'],
-    handed: [L('Diterima Logistics', 'With Logistics'), 'ok', 'log'], merged: [L('Digabung ke batch asal', 'Merged into the original batch'), 'mute', 't3'], hold: [L('Ditahan', 'On Hold'), 'crit', 'spv']
+    pack_q: [L('Menunggu Packing', 'Waiting for Packing'), 'info', 't3'], packed: [L('Packing Selesai', 'Packing Completed'), 'ok', 't3'],
+    // JF-FIX-PROD-005 (PKG-01..08): Packing Completion is not Ready to Deliver. After packing a package goes to
+    // Storage & Staging (normal) or, with authority, to a Direct Handover. Each destination has its own status.
+    stg: [L('Diserahkan ke Storage & Staging', 'Handed to Storage & Staging'), 'ok', 'stg'],
+    rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Direct Handover · Menunggu Driver', 'Direct Handover · Waiting for Driver'), 'appr', 't3'],
+    handed: [L('Diterima Driver', 'Accepted by Driver'), 'ok', 'log'], merged: [L('Digabung ke batch asal', 'Merged into the original batch'), 'mute', 't3'], hold: [L('Ditahan', 'On Hold'), 'crit', 'spv']
   };
-  M.FLOW = ['ready', 'ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23', 'fin_q', 'finishing', 'qc_q', 'pack_q', 'packed', 'rtd', 'ho3l', 'handed'];
+  M.FLOW = ['ready', 'ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23', 'fin_q', 'finishing', 'qc_q', 'pack_q', 'packed', 'stg', 'rtd', 'ho3l', 'handed'];
   M.stageIdx = function (st) { return M.FLOW.indexOf(st); };
   M.HO_KIND = {
     log1: { from: 'log', to: 't1', n: L('Logistics → Receiving & Sorting', 'Logistics → Receiving & Sorting'), no: 1 }, t1t2: { from: 't1', to: 't2', n: L('Receiving & Sorting → Washing & Drying', 'Receiving & Sorting → Washing & Drying'), no: 2, perm: 'prod.ho12', send: 'ready', wait: 'ho12', next: 'wash_q' },
-    t2t3: { from: 't2', to: 't3', n: L('Washing & Drying → Finishing', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Packing → Logistics', 'Packing → Logistics'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' }
+    t2t3: { from: 't2', to: 't3', n: L('Washing & Drying → Finishing', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Packing → Direct Handover (Driver)', 'Packing → Direct Handover (Driver)'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' },
+    // JF-FIX-PROD-005: normal destination after packing. Received by Storage & Staging at Put Away (JFSTG), never automatically.
+    t3stg: { from: 't3', to: 'stg', n: L('Packing → Storage & Staging', 'Packing → Storage & Staging'), no: 4, perm: 'prod.t3' }
   };
   M.HO_ST = { waiting: [L('Menunggu', 'Waiting'), 'appr'], accepted: [L('Diterima', 'Accepted'), 'ok'], difference: [L('Ada Selisih', 'Difference'), 'crit'], returned: [L('Dikembalikan', 'Returned'), 'warn'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
-  M.MACH_ST = { normal: [L('Tersedia', 'Available'), 'ok'], running: [L('Berjalan', 'Running'), 'info'], idle: [L('Idle', 'Idle'), 'mute'], maintenance: [L('Maintenance', 'Maintenance'), 'warn'], repair: [L('Perbaikan', 'Repair'), 'crit'], error: [L('Error', 'Error'), 'crit'], offline: [L('Offline', 'Offline'), 'mute'] };
+  M.MACH_ST = { unverified: [L('Belum diverifikasi', 'Not verified'), 'warn'], normal: [L('Tersedia', 'Available'), 'ok'], running: [L('Berjalan', 'Running'), 'info'], idle: [L('Idle', 'Idle'), 'mute'], maintenance: [L('Maintenance', 'Maintenance'), 'warn'], repair: [L('Perbaikan', 'Repair'), 'crit'], error: [L('Error', 'Error'), 'crit'], offline: [L('Offline', 'Offline'), 'mute'] };
   M.SEV = { low: [L('Rendah', 'Low'), 'info'], med: [L('Sedang', 'Medium'), 'warn'], high: [L('Tinggi', 'High'), 'crit'], crit: [L('Kritis', 'Critical'), 'crit'] };
   // Issue reasons per stage (§22, §25, §31) and the production issue master (§80).
   M.REASONS = {
@@ -163,12 +169,14 @@
   try { ls = root.localStorage || null; if (ls) { ls.setItem('__jfp', '1'); ls.removeItem('__jfp'); } } catch (e) { ls = null; }
   function S() {
     if (st) return st;
-    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } return st; } } } catch (e) {}
+    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } if (machMasterV2(st)) save(); return st; } } } catch (e) {}
     st = seed(); save(); return st;
   }
   function save() { if (!st) return; st.simAt = clock(); st.upd = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
   M._reset = function () { SIM = ms(D.simNow); T0 = Date.now(); st = seed(); save(); };
   M._setClock = function (fn) { clock = fn; };
+  // Test hook: replace the stored state with a raw JSON string and read it back as a browser reload would.
+  M._loadRaw = function (raw) { if (ls) ls.setItem(KEY, raw); else mem[KEY] = raw; st = null; return S(); };
   M.now = function () { S(); return clock(); };
   M.state = function () { return S(); };
   M.cfg = function () { return S().cfg; };
@@ -259,7 +267,17 @@
       s.plans.push(p); mkTask(s, p);
     });
     s.mhist.sort(function (a, b) { return ms(b.at) - ms(a.at); });
+    machMasterV2(s);
     return s;
+  }
+  /* Machine Master v2 (JF-FIX-PROD-004): additive, runs once per stored state. Retires the Phase 8 demo machines
+     (flag only: status, batches, runs, work orders, downtime and plans are kept) and adds the 18 actual machines.
+     Never adds a machine ID that already exists, so it cannot duplicate an asset. */
+  function machMasterV2(s) {
+    if (s.mmV >= D.MACH_MASTER_V) return false;
+    s.mach.forEach(function (m) { if (D.MACH_RETIRED.indexOf(m.id) >= 0 && !m.retired) { m.retired = true; m.retiredAt = D.today; m.retiredWhy = 'JF-FIX-PROD-004'; } });
+    D.MACHINES_V2.forEach(function (m) { if (!by(s.mach, 'id', m.id)) s.mach.push(clone(m)); });
+    s.mmV = D.MACH_MASTER_V; return true;
   }
   function slaOf(b, r0, s) {
     var o = b.dlv && LG && LG.order ? LG.order(b.dlv) : null;
@@ -344,7 +362,7 @@
     return m;
   };
   M.slaState = function (b) {
-    if (!b.sla || ['handed', 'merged'].indexOf(b.stage) >= 0) return 'ok';
+    if (!b.sla || ['handed', 'merged', 'stg'].indexOf(b.stage) >= 0) return 'ok';
     if (['rtd', 'ho3l'].indexOf(b.stage) >= 0) return M.now() > ms(b.sla) && !b.rtdAt ? 'late' : 'ok';
     var now = M.now(), s = ms(b.sla);
     if (now > s) return 'late';
@@ -515,11 +533,17 @@
 
   /* ---------- NP-04 Batch Creation & Production Planning ---------- */
   M.lotsOpen = function () { return S().lots.filter(function (l) { return !l.batch; }); };
-  function machOk(m) { return m && ['normal', 'idle', 'running'].indexOf(m.st) >= 0; }
-  M.machAvail = function (m) { return !!m && ['normal', 'idle'].indexOf(m.st) >= 0 && !m.batch; };
-  M.washers = function () { return S().mach.filter(function (m) { return m.type === 'washer'; }); };
-  M.dryers = function () { return S().mach.filter(function (m) { return m.type === 'dryer'; }); };
-  M.finLines = function () { return S().mach.filter(function (m) { return ['ironer', 'fold', 'iron'].indexOf(m.type) >= 0; }); };
+  /* A retired machine keeps its history but takes no new work. A machine with a function recorded as broken
+     (BR-59) takes no new work on any function until released: running another function of a damaged machine
+     is not confirmed safe yet (JF-FIX-PROD-004 §07). One physical machine has one allocation slot (m.batch),
+     so Washing and Spinning of one washer are never allocated to two batches at once. */
+  M.fnDown = function (m) { return !!m && Object.keys(m.fnSt || {}).some(function (k) { return m.fnSt[k] === 'breakdown'; }); };
+  function machOk(m) { return !!m && !m.retired && !M.fnDown(m) && ['normal', 'idle', 'running'].indexOf(m.st) >= 0; }
+  M.machAvail = function (m) { return !!m && !m.retired && !M.fnDown(m) && ['normal', 'idle'].indexOf(m.st) >= 0 && !m.batch; };
+  function active(m) { return !m.retired || !!m.batch; }
+  M.washers = function () { return S().mach.filter(function (m) { return m.type === 'washer' && active(m); }); };
+  M.dryers = function () { return S().mach.filter(function (m) { return m.type === 'dryer' && active(m); }); };
+  M.finLines = function () { return S().mach.filter(function (m) { return ['ironer', 'fold', 'iron'].indexOf(m.type) >= 0 && active(m); }); };
   // Auto batch recommendation (§15): compatible lots, best machine fit, program, SLA, duration.
   M.recommend = function () {
     var groups = {}, out = [];
@@ -639,7 +663,7 @@
     var now = M.now(), sh = isoT(now + 60 * MIN), late = sh.slice(11) > '19:00', date = late ? addDays(D.today, 1) : D.today, w0 = late ? '09:00' : hm(Math.ceil((now + 60 * MIN) / (30 * MIN)) * 30 * MIN), w1 = late ? '10:00' : hm(ms(date + ' ' + w0) + 60 * MIN);
     var cat = { white: 'linen', color: 'linen', heavy: 'linen', towel: 'towel', spa: 'spa', uniform: 'uniform', delicate: 'garment', special: 'garment' }[b.cat] || 'linen';
     var svc = (M.rcv(b.rcvs[0]) || {}).svc || 'SV-006';
-    var r = LG.createOrder({ uid: 'system', roleKey: 'system', perms: ['lg.order.create'], employee: { id: 'system' } }, { prop: b.prop, kind: 'delivery', date: date, win: [w0, w1], svc: svc, bags: b.pack.pkgs.length, kg: b.kg, cat: cat, pri: b.pri, src: 'manual', instr: T(L('Dari produksi ', 'From production ')) + b.id }, { force: true, reason: T(L('Dibuat otomatis dari Handover 4 produksi', 'Created automatically from production Handover 4')) });
+    var r = LG.createOrder({ uid: 'system', roleKey: 'system', perms: ['lg.order.create'], employee: { id: 'system' } }, { prop: b.prop, kind: 'delivery', date: date, win: [w0, w1], svc: svc, bags: directPkgs(b).length, kg: b.kg, cat: cat, pri: b.pri, src: 'manual', instr: T(L('Dari produksi ', 'From production ')) + b.id }, { force: true, reason: T(L('Dibuat otomatis dari Handover 4 produksi', 'Created automatically from production Handover 4')) });
     if (r.ok) { b.dlv = r.order.id; b.dlvAt = nowS(); return { order: r.order, created: true }; }
     return null;
   }
@@ -806,7 +830,7 @@
     M.audit('QC.FAILED', ctx, { rec: id, batch: id, reason: f.reason, note: qty + ' pcs → ' + act });
     save(); return { ok: true, batch: b, rework: rw, child: rw.child ? M.batch(rw.child) : null };
   };
-  function pickWasher(kg) { var w = M.washers().filter(machOk).sort(function (a, b) { return a.cap - b.cap; }).filter(function (m) { return m.cap >= kg; })[0]; return w ? w.id : 'W-03'; }
+  function pickWasher(kg) { var w = M.washers().filter(machOk).sort(function (a, b) { return a.cap - b.cap; }).filter(function (m) { return m.cap >= kg; })[0]; return w ? w.id : null; }
   M.reworks = function (f) { f = f || {}; return S().rework.filter(function (r) { return (!f.open || ['open', 'claim', 'review'].indexOf(r.st) >= 0) && (!f.batch || r.batch === f.batch || r.child === f.batch); }).sort(function (a, b) { return ms(b.at) - ms(a.at); }); };
   M.rwDecide = function (ctx, rwId, dec, note) {
     var rw = M.rw(rwId); if (!rw) return bad(M.MSG.notfound); if (!can(ctx, 'prod.spv')) return deny(ctx, rwId); if (!str(note)) return bad(M.MSG.reason, 'reason');
@@ -871,9 +895,84 @@
     if (!rec.ok) M.audit('SUPERVISOR.OVERRIDE', ctx, { rec: id, batch: id, reason: str(f.reason), note: 'ready with reconciliation gap' });
     save(); return { ok: true, batch: b };
   };
+  /* ---------- JF-FIX-PROD-005 · Packing Completion → Storage & Staging / Direct Handover ----------
+     A package belongs to exactly one handover (pk.ho). Packages without pk.ho are still at the packing table.
+     Partial packing, partial storage and a later Direct Handover of the rest are allowed; a package is never
+     handed twice and its quantity is counted once. The actor is always the signed-in account (no picker). */
+  function pendingPkgs(b) { return b && b.pack ? b.pack.pkgs.filter(function (p) { return !p.ho; }) : []; }
+  // Legacy batches (before this change) sent every package to Logistics without a per-package mark.
+  function directPkgs(b) { if (!b || !b.pack) return []; var d = b.pack.pkgs.filter(function (p) { return p.to === 'direct'; }); return d.length || b.pack.pkgs.some(function (p) { return p.to; }) ? d : b.pack.pkgs; }
+  M.pendingPkgs = function (b) { return pendingPkgs(typeof b === 'string' ? M.batch(b) : b); };
+  M.pkgDest = function (pk) { return pk && pk.to ? pk.to : null; };
+  function packDone(b) { return !pendingPkgs(b).length && M.reconcile(b).ok; }
+  M.toStorage = function (ctx, id, f) {
+    var b = M.batch(id); if (!b) return bad(M.MSG.notfound); if (!can(ctx, 'prod.t3')) return deny(ctx, id);
+    if (b.stage !== 'packed') return bad(b.stage === 'hold' ? M.MSG.review : M.MSG.jump, 'jump');
+    f = f || {}; var pend = pendingPkgs(b), want = f.pkgs ? [].concat(f.pkgs) : pend.map(function (p) { return p.id; });
+    want = want.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!want.length) return bad(pend.length ? L('Pilih minimal satu paket.', 'Pick at least one package.') : L('Semua paket sudah diserahkan.', 'Every package has been handed over already.'), pend.length ? 'pick' : 'done');
+    var list = [];
+    for (var i = 0; i < want.length; i++) {
+      var pk = (b.pack.pkgs.filter(function (p) { return p.id === want[i]; }))[0];
+      if (!pk) return bad(M.MSG.notfound, 'pkg', { pkg: want[i] });
+      if (pk.ho) return bad(L('Paket ' + pk.id + ' sudah diserahkan (' + pk.ho + '). Serah terima ganda dicegah.', 'Package ' + pk.id + ' was already handed over (' + pk.ho + '). Duplicate handover is blocked.'), 'dup', { pkg: pk.id, ho: pk.ho });
+      list.push(pk);
+    }
+    var at = nowS(), h = { id: nid('ho', 'HO-2610-', 3), kind: 't3stg', from: 't3', to: 'stg', batch: b.id, rcv: null, mf: null, ord: b.ords[0] || b.dlv || null, dlv: b.dlv || null, cl: b.cl, prop: b.prop,
+      kg: r1(sum(list.map(function (p) { return p.kg; }))), qty: sum(list.map(function (p) { return p.qty; })), bags: list.length, pkgs: list.map(function (p) { return p.id; }), cat: b.cat,
+      cond: 'good', sender: empId(ctx), at: at, receiver: null, recAt: null, ev: [], diff: null, st: 'waiting', sla: b.sla, pri: b.pri, note: str(f.note), issues: [] };
+    list.forEach(function (p) { p.ho = h.id; p.to = 'stg'; p.hoAt = at; });
+    S().ho.push(h); b.ev.push(['ho.t3stg.sent', at, h.sender]);
+    if (packDone(b)) b.stage = 'stg';
+    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Dikirim ke Storage & Staging: ', 'Sent to Storage & Staging: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
+    save(); return { ok: true, ho: h, batch: b, done: b.stage === 'stg' };
+  };
+  // Packages handed to Storage & Staging (valid t3stg handover). JFSTG lists those not yet put away.
+  M.stgPackages = function () {
+    var out = [];
+    S().batches.forEach(function (b) { if (!b.pack) return; b.pack.pkgs.forEach(function (p) { if (p.to === 'stg' && p.ho) out.push({ b: b, pk: p, ho: M.ho(p.ho) }); }); });
+    return out;
+  };
+  // Called by Storage & Staging after a successful Put Away (rack assignment). Receipt = Put Away, not the send.
+  M.stgReceived = function (ctx, ids) {
+    ids = [].concat(ids || []); var touched = {}, at = nowS();
+    S().batches.forEach(function (b) { if (!b.pack) return; b.pack.pkgs.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && p.to === 'stg' && !p.stgAt) { p.stgAt = at; if (p.ho) touched[p.ho] = b; } }); });
+    Object.keys(touched).forEach(function (hid) {
+      var h = M.ho(hid), b = touched[hid]; if (!h || h.st !== 'waiting') return;
+      var all = b.pack.pkgs.filter(function (p) { return p.ho === hid; });
+      if (all.every(function (p) { return p.stgAt; })) { h.st = 'accepted'; h.receiver = empId(ctx); h.recAt = at; b.ev.push(['ho.t3stg', at, h.receiver]); M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Diterima Storage & Staging (Put Away)', 'Received by Storage & Staging (Put Away)')) }); }
+    });
+    save(); return { ok: true };
+  };
+  // Direct Handover: only QC-passed, packed packages, only with existing authority (Admin Outlet / Supervisor;
+  // in the demo prod.spv = Supervisor and Operations Manager). It does not record customer receipt: that stays
+  // with the driver's proof of delivery.
+  M.canDirect = function (ctx) { return can(ctx, 'prod.spv'); };
+  M.directCheck = function (ctx, id) {
+    var b = M.batch(id); if (!b) return bad(M.MSG.notfound);
+    if (!M.canDirect(ctx)) return bad(L('Direct Handover hanya untuk Admin Outlet / Supervisor.', 'Direct Handover is for Admin Outlet / Supervisor only.'), 'noperm');
+    if (b.stage !== 'packed') return bad(M.MSG.jump, 'jump');
+    if (!b.qc || !(b.qc.pass > 0) || (b.pack && b.pack.ovr)) return bad(L('Direct Handover tidak boleh melewati QC. Paket harus lulus QC.', 'Direct Handover cannot skip QC. Packages must pass QC.'), 'qc');
+    var pend = pendingPkgs(b); if (!pend.length) return bad(L('Tidak ada paket yang belum diserahkan.', 'No package left to hand over.'), 'done');
+    return { ok: true, batch: b, pkgs: pend, rec: M.reconcile(b) };
+  };
+  M.directHandover = function (ctx, id, f) {
+    var c = M.directCheck(ctx, id); if (!c.ok) return c.code === 'noperm' ? Object.assign(deny(ctx, id), { msg: c.msg }) : c;
+    f = f || {}; var b = c.batch, rec = c.rec, at = nowS();
+    if (!rec.ok) { if (!str(f.reason)) return bad(M.MSG.reason, 'reason', { rec: rec }); b.recOvr = { by: empId(ctx), reason: str(f.reason), at: at, gaps: rec.gaps.map(T) }; }
+    var h = { id: nid('ho', 'HO-2610-', 3), kind: 't3log', from: 't3', to: 'log', batch: b.id, rcv: null, mf: null, ord: b.dlv || b.ords[0] || null, cl: b.cl, prop: b.prop,
+      kg: r1(sum(c.pkgs.map(function (p) { return p.kg; }))), qty: sum(c.pkgs.map(function (p) { return p.qty; })), bags: c.pkgs.length, pkgs: c.pkgs.map(function (p) { return p.id; }), cat: b.cat, direct: true,
+      cond: 'good', sender: empId(ctx), at: at, receiver: null, recAt: null, ev: [], diff: null, st: 'waiting', sla: b.sla, pri: b.pri, note: str(f.note), issues: S().issues.filter(function (i) { return i.batch === b.id && i.st !== 'resolved'; }).map(function (i) { return i.id; }) };
+    c.pkgs.forEach(function (p) { p.ho = h.id; p.to = 'direct'; p.hoAt = at; });
+    b.rtdAt = [at, empId(ctx)]; b.direct = { by: empId(ctx), at: at, ho: h.id, reason: str(f.reason) || null };
+    S().ho.push(h); b.stage = 'ho3l'; b.ev.push(['direct', at, h.sender]); b.ev.push(['ho.t3log.sent', at, h.sender]);
+    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'log', note: T(L('Direct Handover: ', 'Direct Handover: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
+    if (!rec.ok) M.audit('SUPERVISOR.OVERRIDE', ctx, { rec: id, batch: id, reason: str(f.reason), note: 'direct handover with reconciliation gap' });
+    save(); return { ok: true, ho: h, batch: b };
+  };
   M.label = function (b, pkg) {
     var o = M.order(b.dlv), r = M.rcv(b.rcvs[0]);
-    return { batch: b.id, pkg: pkg.id, n: pkg.n, of: b.pack.pkgs.length, qty: pkg.qty, kg: pkg.kg, cl: M.clientName(b.cl), prop: M.propName(b.prop), ord: b.dlv || (r && r.ord) || b.ords[0] || '—', date: o ? o.date + ' ' + o.win.join('–') : (b.sla ? b.sla.slice(0, 10) : D.today), cat: b.cat, qr: 'JFRESH|PKG|' + pkg.id + '|' + b.id + '|' + (b.dlv || '-') };
+    return { batch: b.id, pkg: pkg.id, n: pkg.n, of: b.pack.pkgs.length, qty: pkg.qty, kg: pkg.kg, cl: M.clientName(b.cl), prop: M.propName(b.prop), ord: (r && r.ord) || b.ords[0] || b.dlv || '—', date: o ? o.date + ' ' + o.win.join('–') : (b.sla ? b.sla.slice(0, 10) : D.today), cat: b.cat, qr: 'JFRESH|PKG|' + pkg.id + '|' + b.id + '|' + (b.dlv || '-') };
   };
 
   /* ---------- Issues (§80–§81) ---------- */
@@ -964,7 +1063,7 @@
     return out;
   };
   M.machinesLive = function (types) {
-    return S().mach.filter(function (m) { return !types || types.indexOf(m.type) >= 0; }).map(function (m) {
+    return S().mach.filter(function (m) { return (!types || types.indexOf(m.type) >= 0) && active(m); }).map(function (m) {
       var b = m.batch ? M.batch(m.batch) : null, end = b ? M.runEnd(b) : null, plans = S().plans.filter(function (p) { return p.mach === m.id && p.active; }).sort(function (a, b2) { return ms(a.next) - ms(b2.next); });
       var runMin = runMinutes(m.id), avail = Math.max(1, Math.round((M.now() - ms(D.today + ' 06:00')) / MIN));
       return { m: m, b: b, start: b && b.run ? b.run.start : null, end: end ? isoT(end) : null, util: m.cap && ['washer', 'dryer', 'ironer'].indexOf(m.type) >= 0 ? Math.min(100, Math.round(runMin / avail * 100)) : null, load: b && m.cap ? Math.round(b.kg / m.cap * 100) : null, pm: plans[0] || null, wo: S().wo.filter(function (w) { return w.mach === m.id && w.st !== 'ready'; })[0] || null };
@@ -984,7 +1083,7 @@
       if (x.pct >= c.capWarn) out.push({ k: 'util', sev: x.st === 'crit' ? 'crit' : 'warn', stage: k, pct: x.pct, growth: g, txt: L(T(M.BOARD[k]) + ' utilisasi ' + x.pct + '%.' + (g >= c.growth ? ' Antrian naik ' + g + '% dalam dua jam terakhir.' : ''), M.BOARD[k][1] + ' utilization ' + x.pct + '%.' + (g >= c.growth ? ' Queue increased ' + g + '% during the last two hours.' : '')) });
       else if (g >= c.growth * 2 && x.load > 40) out.push({ k: 'growth', sev: 'info', stage: k, growth: g, txt: L('Antrian ' + T(M.BOARD[k]) + ' naik ' + g + '% dalam dua jam terakhir.', M.BOARD[k][1] + ' queue increased ' + g + '% during the last two hours.') });
     });
-    S().mach.filter(function (m) { return ['error', 'repair'].indexOf(m.st) >= 0 || (m.st === 'maintenance' && ['washer', 'dryer'].indexOf(m.type) >= 0); }).forEach(function (m) {
+    S().mach.filter(function (m) { return !m.retired && (['error', 'repair'].indexOf(m.st) >= 0 || (m.st === 'maintenance' && ['washer', 'dryer'].indexOf(m.type) >= 0)); }).forEach(function (m) {
       var d = S().dt.filter(function (x) { return x.mach === m.id && !x.end; })[0], min = d ? Math.round((now - ms(d.start)) / MIN) : 0;
       out.push({ k: 'down', sev: m.st === 'maintenance' ? 'info' : 'warn', mach: m.id, txt: L(m.id + ' ' + T(M.MACH_ST[m.st][0]).toLowerCase() + (d ? ' sejak ' + d.start.slice(11) + ' (' + min + ' menit)' : '') + '. Kapasitas ' + T(D.MACH_TYPES[m.type][0]).toLowerCase() + ' berkurang ' + m.cap + ' kg.', m.id + ' ' + M.MACH_ST[m.st][0][1].toLowerCase() + (d ? ' since ' + d.start.slice(11) + ' (' + min + ' min)' : '') + '. ' + D.MACH_TYPES[m.type][0][1] + ' capacity down ' + m.cap + ' kg.') });
     });
@@ -1326,10 +1425,26 @@
   M.workOrders = function (f) { f = f || {}; return S().wo.filter(function (w) { return (!f.mach || w.mach === f.mach) && (!f.open || w.st !== 'ready'); }).sort(function (a, b) { return (a.st === 'ready') - (b.st === 'ready') || ms(b.at) - ms(a.at); }); };
   M.setMachine = function (ctx, id, stt, reason) {
     var m = M.machine(id); if (!m) return bad(M.MSG.notfound); if (!can(ctx, 'mnt.manage') && !can(ctx, 'prod.spv')) return deny(ctx, id);
+    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Machine Master.', 'This machine is retired from the Machine Master.'), 'retired');
+    if (stt !== 'offline' && M.fnDown(m)) return bad(L('Ada fungsi mesin yang rusak. Lepaskan fungsi itu dulu.', 'A machine function is broken. Release that function first.'), 'fn');
     if (['normal', 'idle', 'offline'].indexOf(stt) < 0) return bad(M.MSG.invalid); if (m.batch) return bad(L('Mesin sedang dipakai.', 'The machine is in use.'), 'busy'); if (!str(reason)) return bad(M.MSG.reason, 'reason');
     if (['repair', 'error'].indexOf(m.st) >= 0 && stt !== 'offline') return bad(L('Selesaikan work order dan verifikasi supervisor dulu.', 'Finish the work order and supervisor verification first.'), 'wo');
     var from = m.st; m.st = stt; m.why = stt === 'offline' ? L(str(reason), str(reason)) : null;
     M.audit('MACHINE.STATUS', ctx, { rec: id, from: from, to: stt, reason: str(reason) }); save(); return { ok: true, machine: m };
+  };
+  /* BR-59 · damage per machine function (e.g. Spinning broken, Washing fine). Report: Production, Admin, Supervisor
+     (BR-58). Release back to ok: Admin/Supervisor only (BR-56). The status is kept per function; availability
+     stays conservative (see M.fnDown). */
+  M.setMachineFn = function (ctx, id, fn, stt, reason) {
+    var m = M.machine(id); if (!m) return bad(M.MSG.notfound);
+    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Machine Master.', 'This machine is retired from the Machine Master.'), 'retired');
+    if ((m.functions || []).indexOf(fn) < 0) return bad(L('Fungsi ini tidak terdaftar untuk mesin tersebut.', 'This function is not registered for the machine.'), 'fn');
+    if (['ok', 'breakdown'].indexOf(stt) < 0) return bad(M.MSG.invalid);
+    if (stt === 'breakdown' && !can(ctx, 'prod.issue') && !can(ctx, 'mnt.manage') && !can(ctx, 'prod.spv')) return deny(ctx, id);
+    if (stt === 'ok' && !can(ctx, 'mnt.manage') && !can(ctx, 'prod.spv')) return deny(ctx, id);
+    if (!str(reason)) return bad(M.MSG.reason, 'reason');
+    m.fnSt = m.fnSt || {}; var from = m.fnSt[fn] || 'ok'; if (stt === 'ok') delete m.fnSt[fn]; else m.fnSt[fn] = stt;
+    M.audit('MACHINE.FUNCTION', ctx, { rec: id, from: fn + ':' + from, to: fn + ':' + stt, reason: str(reason) }); save(); return { ok: true, machine: m };
   };
   // Downtime (§77) and the maintenance metrics; Phase 10 keeps cost, vendor and asset value (§79).
   M.downtime = function (f) { f = f || {}; var now = M.now(); return S().dt.filter(function (d) { return !f.mach || d.mach === f.mach; }).map(function (d) { return Object.assign({}, d, { dur: Math.round(((d.end ? ms(d.end) : now) - ms(d.start)) / MIN) }); }).sort(function (a, b) { return ms(b.start) - ms(a.start); }); };

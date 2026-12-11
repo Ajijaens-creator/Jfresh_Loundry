@@ -18,10 +18,11 @@
     var mix = b.mixed ? P.mixOf(b) : null;
     return hero({ id: b.id, ids: P.refC(L('Batch', 'Batch'), b.id) + P.notaC(b), icon: (E.CATS[b.cat] || {}).icon, title: mix ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(b.cl),
       sub: mix ? mix.length + ' ' + t(L('pelanggan', 'customers')) + ': ' + mix.map(function (m) { return cname(m.cl); }).join(', ') : P.propLine(b.cl, b.prop),
-      chips: stgC(b) + priC(b.pri) + (b.parent ? A.chip('appr', L('Rework dari ', 'Rework of ') + b.parent, 'refresh') : '') + slaC(b, true),
+      chips: stgC(b) + priC(b.pri) + (b.parent ? A.chip('appr', L('Rework dari ', 'Rework of ') + b.parent, 'refresh') : '') + slaC(b, 'hero'),
       facts: [[L('Kategori', 'Category'), catC(b.cat)], [L('Berat', 'Weight'), kg(b.kg), 'num'], [L('Jumlah', 'Quantity'), pcs(b.finQty != null && b.stage !== 'finishing' ? b.finQty : b.pcs), 'num'],
-        o.mach !== false ? [L('Mesin · program', 'Machine · program'), esc(b.mach || '—') + ' · ' + t((E.WASH_PROGS[b.prog] || {}).n)] : null, b.sla ? [L('Batas SLA', 'SLA deadline'), hm(b.sla) + (b.sla.slice(0, 10) !== E.TODAY ? ' · ' + G.dts(b.sla) : ''), 'num'] : null,
-        b.dlv ? [L('Delivery', 'Delivery'), '<span class="mono6">' + esc(b.dlv) + '</span>'] : null].concat(o.facts || []),
+        o.mach !== false ? [L('Mesin · program', 'Machine · program'), esc(b.mach || '—') + ' · ' + t((E.WASH_PROGS[b.prog] || {}).n)] : null, b.sla ? [L('Batas Waktu Penyelesaian', 'Completion deadline'), hm(b.sla) + (b.sla.slice(0, 10) !== E.TODAY ? ' · ' + G.dts(b.sla) : ''), 'num'] : null,
+        // The delivery order is shown only when it is a different document from the Nota (JF-FIX-PROD-005).
+        b.dlv && b.dlv !== P.notaOf(b) ? [L('Delivery Order', 'Delivery Order'), '<span class="mono6">' + esc(b.dlv) + '</span>'] : null].concat(o.facts || []),
       extra: P.mixBox(b) + (b.flags && b.flags.length ? '<div class="hr8-x">' + flagsC(b.flags) + '</div>' : '') + (sp ? note(esc(sp), 'info', 'warn') : '') + (b.hold ? note(t(L('Ditahan supervisor: ', 'On hold by the supervisor: ')) + esc(b.hold.reason), 'pause', 'crit') : '') + (o.extra || '') });
   }
   function holdGate(b) { return b.stage === 'hold' ? note(t(L('Batch ini ditahan supervisor. Tunggu instruksi sebelum lanjut.', 'This batch is on hold by the supervisor. Wait for instructions before continuing.')), 'pause', 'crit') + (can('prod.spv') ? '<div class="bt8">' + A.btn('blue', L('Lanjutkan Batch', 'Resume Batch'), 'play', { act: 'resume' }) + '</div>' : '') : ''; }
@@ -170,7 +171,7 @@
     var qc = E.batches(['qc_q'])[0], pk = E.batches(['pack_q'])[0], pd = E.batches(['packed'])[0], fq = E.batches(['fin_q'])[0], rt = E.batches(['rtd'])[0];
     var risk = [qc, pk, pd, fq].filter(Boolean).sort(function (a, b) { var r = { late: 0, risk: 1, ok: 2 }; return r[E.slaState(a)] - r[E.slaState(b)]; })[0];
     if (risk && risk === qc) return { icon: 'search', title: esc(qc.id) + ' · ' + cname(qc.cl), sub: pcs(qc.finQty || qc.pcs) + ' · ' + t(L('menunggu QC', 'waiting for QC')), l: L('MULAI QC', 'START QC'), bi: 'search', go: 'PROD-QC-002', rec: qc.id };
-    if (risk && (risk === pk || risk === pd)) return { icon: 'package', title: esc(risk.id) + ' · ' + cname(risk.cl), sub: t(risk.stage === 'packed' ? L('Packing selesai, cek rekonsiliasi', 'Packed, check reconciliation') : L('Menunggu packing', 'Waiting for packing')), l: risk.stage === 'packed' ? L('SIAP DIKIRIM', 'READY TO DELIVER') : L('MULAI PACKING', 'START PACKING'), bi: 'package', go: 'PROD-PACK-002', rec: risk.id };
+    if (risk && (risk === pk || risk === pd)) return { icon: 'package', title: esc(risk.id) + ' · ' + cname(risk.cl), sub: t(risk.stage === 'packed' ? L('Packing selesai, cek rekonsiliasi', 'Packed, check reconciliation') : L('Menunggu packing', 'Waiting for packing')), l: risk.stage === 'packed' ? L('PILIH TUJUAN PAKET', 'CHOOSE PACKAGE DESTINATION') : L('MULAI PACKING', 'START PACKING'), bi: 'package', go: 'PROD-PACK-002', rec: risk.id };
     if (fq && E.finLines().some(E.machAvail)) return { icon: 'iron', title: esc(fq.id) + ' · ' + cname(fq.cl), sub: kg(fq.kg) + ' · ' + t(E.FIN_METHODS[(E.CATS[fq.cat] || {}).fin] || ''), l: L('MULAI FINISHING', 'START FINISHING'), bi: 'play', go: 'PROD-FIN-002', rec: fq.id };
     if (rt) return { icon: 'truck', title: esc(rt.id) + ' · ' + cname(rt.cl), sub: rt.pack.pkgs.length + ' ' + t(L('paket siap', 'packages ready')), l: L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), go: 'PROD-READY-001' };
     var fn = E.batches(['finishing'])[0];
@@ -320,9 +321,9 @@
   V['PROD-PACK-001'] = {
     render: function () {
       var q = E.batches(['pack_q']), pd = E.batches(['packed']);
-      return A.pageHead(null, t(L('Hanya barang lulus QC yang dipacking. Rekonsiliasi dicek sebelum Siap Kirim.', 'Only QC-passed items are packed. Reconciliation is checked before Ready to Deliver.'))) +
+      return A.pageHead(null, t(L('Hanya barang lulus QC yang dipacking. Setelah Packing Selesai, paket dikirim ke Storage & Staging atau Direct Handover (berwenang).', 'Only QC-passed items are packed. After Packing Completed, packages go to Storage & Staging or an authorized Direct Handover.'))) +
         card(L('Menunggu packing', 'Waiting for packing'), qlist(q.map(function (b) { return qrow(b, href('PROD-PACK-002', b.id), { chip: qcChip(b), meta: dlvLine(b) }); }), L('Tidak ada batch menunggu packing.', 'No batch waiting for packing.')), { icon: 'package', count: q.length }) +
-        card(L('Packing selesai · cek Siap Kirim', 'Packed · check Ready to Deliver'), qlist(pd.map(function (b) { var rc = E.reconcile(b); return qrow(b, href('PROD-PACK-002', b.id), { chip: rc.ok ? A.chip('ok', L('Rekonsiliasi sesuai', 'Reconciled'), 'checkc') : A.chip('crit', L('Ada selisih', 'Gap'), 'alert'), meta: '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' + dlvLine(b) }); }), L('Belum ada.', 'None yet.')), { icon: 'checkc', count: pd.length });
+        card(L('Packing Selesai · menunggu tujuan paket', 'Packing Completed · waiting for package destination'), qlist(pd.map(function (b) { var rc = E.reconcile(b); return qrow(b, href('PROD-PACK-002', b.id), { chip: rc.ok ? A.chip('ok', L('Rekonsiliasi sesuai', 'Reconciled'), 'checkc') : A.chip('crit', L('Ada selisih', 'Gap'), 'alert'), meta: '<span>' + ic('package') + '<b class="num">' + E.pendingPkgs(b).length + '/' + b.pack.pkgs.length + '</b> ' + t(L('paket belum diserahkan', 'packages not handed over')) + '</span>' + dlvLine(b) }); }), L('Belum ada.', 'None yet.')), { icon: 'checkc', count: pd.length });
     }
   };
   // A drawn QR-style code for the prototype label (deterministic from the payload).
@@ -347,39 +348,85 @@
       (rc.claims ? '<p class="sub5">' + t(L('Klaim kerusakan disetujui: ', 'Approved damage claims: ')) + rc.claims + ' pcs</p>' : '') +
       (rc.ok ? '<p class="rec8-m">' + ic('checkc') + t(L('Rekonsiliasi sesuai.', 'Reconciliation matches.')) + '</p>' : '<ul class="rec8-g">' + rc.gaps.map(function (g) { return '<li>' + ic('alert') + t(g) + '</li>'; }).join('') + '</ul>') + '</div>';
   }
+  /* JF-FIX-PROD-005 (PKG-01..08): Packing Completion is its own activity. The progress ends at Packing Selesai;
+     the next step is chosen per package: Kirim ke Storage & Staging (normal) or Direct Handover (authorized).
+     No manual actor: the engine records the signed-in account. */
+  var DEST = { stg: ['ok', L('Dikirim ke Storage & Staging', 'Sent to Storage & Staging'), 'layers'], direct: ['appr', L('Direct Handover', 'Direct Handover'), 'truck'] };
+  function pkgSt(b, pk) {
+    if (!pk.ho) return A.chip('mute', L('Belum diserahkan', 'Not handed over'), 'package');
+    if (pk.to === 'stg') {
+      var G0 = window.JFSTG, sp = G0 && G0.pkg ? G0.pkg(pk.id) : null;
+      if (sp && sp.st === 'stored') return A.chip('ok', L('Stored · rak ' + ((G0.rack(sp.rack) || {}).code || '—'), 'Stored · rack ' + ((G0.rack(sp.rack) || {}).code || '—')), 'layers');
+      if (sp && sp.st === 'retrieved') return A.chip('info', L('Retrieval dari rak', 'Retrieved from rack'), 'arrow');
+      if (sp && sp.st === 'qc_return') return A.chip('warn', L('Kembali ke QC', 'Back to QC'), 'refresh');
+      return A.chip('appr', L('Menunggu Put Away', 'Waiting for Put Away'), 'hourglass');
+    }
+    var x = DEST[pk.to] || DEST.direct; return A.chip(x[0], x[1], x[2]);
+  }
+  function legacyAll(b) { return b.pack && !b.pack.pkgs.some(function (p) { return p.to; }); }
+  function pkgTable(b, pick) {
+    var legacy = legacyAll(b) && ['rtd', 'ho3l', 'handed'].indexOf(b.stage) >= 0;
+    return '<div class="pk8-w"><table class="pk8-t"><thead><tr>' + (pick ? '<th class="pk8-c"></th>' : '') + '<th>' + t(L('Package ID', 'Package ID')) + '</th><th class="num">' + t(L('Quantity', 'Quantity')) + '</th><th class="num">' + t(L('Berat', 'Weight')) + '</th><th>' + t(L('Status', 'Status')) + '</th><th>' + t(L('Handover', 'Handover')) + '</th></tr></thead><tbody>' +
+      b.pack.pkgs.map(function (pk) {
+        var free = !pk.ho && !legacy;
+        return '<tr>' + (pick ? '<td class="pk8-c">' + (free ? '<input type="checkbox" data-multi="1" name="pk" value="' + esc(pk.id) + '" checked aria-label="' + esc(pk.id) + '">' : '') + '</td>' : '') + '<td class="mono6">' + esc(pk.id) + '</td><td class="num">' + pcs(pk.qty) + '</td><td class="num">' + kg(pk.kg) + '</td><td>' +
+          (legacy ? A.chip('appr', L('Direct Handover (data lama)', 'Direct Handover (legacy)'), 'truck') : pkgSt(b, pk)) + '</td><td class="mono6">' + esc(pk.ho || '—') + (pk.hoAt ? ' <small class="num">' + hm(pk.hoAt) + '</small>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  // Partial fulfillment (PKG-07): order total, packed, still to pack. Nothing is counted twice.
+  function partLine(b) {
+    var rc = E.reconcile(b), total = rc.rcv - rc.claims, packed = rc.packed, sent = b.pack ? b.pack.pkgs.filter(function (p) { return p.ho; }).reduce(function (a, p) { return a + p.qty; }, 0) : 0;
+    return '<div class="hr8-f pk8-f"><div><span>' + t(L('Total pesanan', 'Order total')) + '</span><b class="num">' + pcs(total) + '</b></div><div><span>' + t(L('Packing selesai', 'Packing completed')) + '</span><b class="num">' + pcs(packed) + '</b></div><div><span>' + t(L('Pending Packing', 'Pending Packing')) + '</span><b class="num">' + pcs(Math.max(0, total - packed)) + '</b></div><div><span>' + t(L('Sudah diserahkan', 'Handed over')) + '</span><b class="num">' + pcs(sent) + '</b></div></div>';
+  }
+  function meLine() { return '<p class="sub5">' + ic('user') + t(L('Tercatat otomatis atas nama akun login: ', 'Recorded automatically under the signed-in account: ')) + '<b>' + esc(P.empFull(E.empId(cx()))) + '</b></p>'; }
   V['PROD-PACK-002'] = {
     title: function (rec) { return rec ? L('Packing ' + rec, 'Packing ' + rec) : null; },
     render: function (c) {
       var b = E.batch(c.rec); if (!b) return A.stateCard('empty', L('Batch tidak ditemukan.', 'Batch not found.'), A.backBtn('blue'));
-      var steps = step8([L('Finishing', 'Finishing'), L('QC', 'QC'), L('Packing', 'Packing'), L('Siap Kirim', 'Ready')], b.stage === 'pack_q' ? 2 : 3), o = E.order(b.dlv);
+      var steps = step8([L('Finishing', 'Finishing'), L('QC', 'QC'), L('Packing', 'Packing'), L('Packing Selesai', 'Packing Completed')], b.stage === 'pack_q' ? 2 : 4), o = E.order(b.dlv);
       var h0 = bHero(b, { mach: false, facts: [[L('Status QC', 'QC status'), qcChip(b)], o ? [L('Jadwal kirim', 'Delivery schedule'), G.day(o.date) + ' · ' + esc(o.win.join('–')), 'num'] : null] });
+      var lbl = b.pack && b.pack.pkgs.length ? card(L('Label', 'Labels'), '<div class="lb8l">' + b.pack.pkgs.slice(0, 2).map(function (p) { return labelBox(b, p); }).join('') + '</div>' + (b.pack.pkgs.length > 2 ? '<p class="sub5">+ ' + (b.pack.pkgs.length - 2) + ' ' + t(L('label lain', 'more labels')) + '</p>' : '') + '<div class="bt8">' + A.btn('ghost', L('Cetak Label', 'Print Labels'), 'print', { act: 'print' }) + '</div>', { icon: 'tag', count: b.pack.pkgs.length }) : '';
       if (b.stage === 'pack_q') {
         var qcOk = b.qc && b.qc.pass > 0, avail = (qcOk ? b.qc.pass : (b.finQty || b.pcs)) - E.packedQty(b), sug = Math.max(1, Math.ceil(avail / ((E.CATS[b.cat] || {}).kgPc > 0.45 ? 20 : 25)));
         resetPh('pk8');
-        return h0 + steps + card(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale' }) +
+        return h0 + steps + card(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale' }) + (b.pack && b.pack.pkgs.length ? card(L('Paket sebelumnya', 'Earlier packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) : '') +
           (!qcOk ? (can('prod.spv') ? note(t(L('Batch ini belum lulus QC. Packing hanya dengan override supervisor dan alasan.', 'This batch has not passed QC. Packing only with a supervisor override and a reason.')), 'lock', 'crit') + fld(L('Alasan override', 'Override reason'), inp('reason', ''), { req: true, wide: true }) : A.stateCard('noperm', L('Hanya barang yang lulus QC yang boleh dipacking.', 'Only items that passed QC can be packed.'), A.btn('primary', L('Ke QC', 'Go to QC'), 'search', { go: 'PROD-QC-001' }), L('Belum lulus QC', 'Not QC passed'))) : '') +
           (qcOk || can('prod.spv') ? card(L('Paket', 'Packages'), '<p class="sub5">' + t(L('Dikemas sekarang: ', 'Packing now: ')) + '<b class="num">' + avail + ' pcs</b></p><div class="g8-2">' + fld(L('Jumlah paket', 'Package count'), stepper('pkgs', sug, L('paket', 'packages'), { big: true, max: 60, label: L('Paket', 'Packages') })) +
-            fld(L('Label', 'Label'), choice('label', Object.keys(E.LABELS).map(function (k) { return [k, E.LABELS[k]]; }), 'qr')) + '</div>' + fld(L('Foto packing (opsional)', 'Packing photo (optional)'), photoIn('pk8'), { wide: true }) + fld(L('Catatan', 'Notes'), inp('note', ''), { wide: true }) + whoPick('t3', L('Dikemas oleh', 'Packed by')), { icon: 'package' }) +
-            abar(xl('primary', L('PACKING SELESAI', 'PACKING DONE'), 'checkc', { act: 'pack' })) : '');
+            fld(L('Label', 'Label'), choice('label', Object.keys(E.LABELS).map(function (k) { return [k, E.LABELS[k]]; }), 'qr')) + '</div>' + fld(L('Foto packing (opsional)', 'Packing photo (optional)'), photoIn('pk8'), { wide: true }) + fld(L('Catatan', 'Notes'), inp('note', ''), { wide: true }) + meLine(), { icon: 'package' }) +
+            abar(xl('primary', L('PACKING SELESAI', 'PACKING COMPLETED'), 'checkc', { act: 'pack' })) : '');
       }
       if (b.stage === 'packed') {
-        var rc = E.reconcile(b);
+        var rc = E.reconcile(b), pend = E.pendingPkgs(b), dc = E.directCheck(cx(), b.id), canStg = can('prod.t3') && pend.length;
+        var info = !rc.ok ? note(t(L('Rekonsiliasi belum sesuai. Paket yang sudah selesai Packing tetap boleh dikirim ke Storage & Staging (partial). Direct Handover dengan selisih memerlukan alasan Supervisor.', 'Reconciliation does not match. Packages already packed may still go to Storage & Staging (partial). A Direct Handover with a gap needs a supervisor reason.')), 'info', 'warn') : '';
+        var dirNote = dc.ok ? '' : dc.code === 'qc' ? note(t(dc.msg), 'lock', 'warn') : '';
         return h0 + steps + card(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale', cls: rc.ok ? '' : 'card-crit7' }) +
-          card(L('Label', 'Labels'), '<div class="lb8l">' + b.pack.pkgs.slice(0, 2).map(function (p) { return labelBox(b, p); }).join('') + '</div>' + (b.pack.pkgs.length > 2 ? '<p class="sub5">+ ' + (b.pack.pkgs.length - 2) + ' ' + t(L('label lain', 'more labels')) + '</p>' : '') + '<div class="bt8">' + A.btn('ghost', L('Cetak Label', 'Print Labels'), 'print', { act: 'print' }) + '</div>', { icon: 'tag', count: b.pack.pkgs.length }) +
-          (!rc.ok && !can('prod.spv') ? note(t(L('Rekonsiliasi belum sesuai. Selesaikan selisih atau minta persetujuan supervisor.', 'Reconciliation does not match. Resolve it or ask for supervisor approval.')), 'lock', 'crit') : '') + whoPick('t3') +
-          abar(rc.ok || can('prod.spv') ? xl('primary', L('SIAP DIKIRIM', 'READY TO DELIVER'), 'truck', { act: 'ready' }) : '', b.qc && b.qc.pass > E.packedQty(b) ? A.btn('ghost', L('Tambah Paket', 'Add Packages'), 'plus', { act: 'more', cls: 'btn-xl' }) : '');
+          card(L('Paket · tujuan berikutnya', 'Packages · next destination'), partLine(b) + pkgTable(b, canStg) + info + dirNote + meLine(), { icon: 'package', count: b.pack.pkgs.length }) + lbl +
+          abar((canStg ? xl('primary', L('KIRIM KE STORAGE & STAGING', 'SEND TO STORAGE & STAGING'), 'layers', { act: 'stg' }) : ''),
+            (dc.ok ? A.btn('blue', L('Direct Handover', 'Direct Handover'), 'truck', { act: 'direct', cls: 'btn-xl' }) : '') + (b.qc && b.qc.pass > E.packedQty(b) ? A.btn('ghost', L('Tambah Paket', 'Add Packages'), 'plus', { act: 'more', cls: 'btn-xl' }) : ''));
       }
-      if (b.stage === 'rtd' || b.stage === 'ho3l' || b.stage === 'handed') return h0 + steps + A.stateCard('success', b.stage === 'rtd' ? L('Siap Kirim. Serahkan paket ke Logistics.', 'Ready to Deliver. Hand the packages to Logistics.') : b.stage === 'ho3l' ? L('Menunggu Logistics mengambil paket.', 'Waiting for Logistics to collect the packages.') : L('Sudah diterima Logistics.', 'Already accepted by Logistics.'), b.stage === 'rtd' ? A.btn('primary', L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), 'truck', { go: 'PROD-READY-001' }) : '') + card(L('Label', 'Labels'), '<div class="lb8l">' + b.pack.pkgs.slice(0, 2).map(function (p) { return labelBox(b, p); }).join('') + '</div>', { icon: 'tag', count: b.pack.pkgs.length });
+      if (b.stage === 'stg') return h0 + steps + A.stateCard('success', L('Packing Selesai. Semua paket sudah diserahkan ke Storage & Staging. Status Stored tercatat setelah Put Away dan penempatan rak.', 'Packing Completed. Every package has been handed to Storage & Staging. Stored is recorded after Put Away and rack assignment.'), A.btn('primary', L('Buka Storage & Staging', 'Open Storage & Staging'), 'layers', { go: 'STG-001', qs: 'tab=put' })) +
+        card(L('Paket', 'Packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) + lbl;
+      if (b.stage === 'rtd' || b.stage === 'ho3l' || b.stage === 'handed') {
+        var msg = b.stage === 'rtd' ? L('Packing Selesai (data lama: Siap Kirim). Lanjutkan di Dispatch & Delivery.', 'Packing Completed (legacy: Ready to Deliver). Continue in Dispatch & Delivery.') : b.stage === 'ho3l' ? L('Direct Handover: menunggu driver menerima paket. Customer receipt dicatat dari bukti terima (POD), bukan dari Packing.', 'Direct Handover: waiting for the driver to accept the packages. Customer receipt comes from the proof of delivery, not from Packing.') : L('Diterima driver. Customer receipt menunggu bukti terima (POD).', 'Accepted by the driver. Customer receipt waits for the proof of delivery.');
+        return h0 + steps + A.stateCard('success', msg, b.stage === 'rtd' ? A.btn('primary', L('Ke Dispatch & Delivery', 'Go to Dispatch & Delivery'), 'truck', { go: 'PROD-READY-001' }) : '') + card(L('Paket', 'Packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) + lbl;
+      }
       return h0 + steps + A.stateCard('warning', L('Batch belum siap packing. Status: ' + T((E.STAGE[b.stage] || [L('—')])[0]) + '.', 'The batch is not ready for packing. Status: ' + (E.STAGE[b.stage] || [['', '—']])[0][1] + '.'), A.backBtn('ghost'));
     },
     act: {
-      pack: function () { var v = vals(document.getElementById('view')), r = E.pack(cx(), A.S.rec, { pkgs: v.pkgs, label: v.label, note: v.note, photo: photos('pk8')[0] || null, reason: v.reason }); if (!r.ok) return fail(r); after(L('Packing selesai: ' + r.batch.pack.pkgs.length + ' paket. Cek rekonsiliasi lalu SIAP DIKIRIM.', 'Packed: ' + r.batch.pack.pkgs.length + ' packages. Check reconciliation, then READY TO DELIVER.')); },
+      pack: function () { var v = vals(document.getElementById('view')), r = E.pack(cx(), A.S.rec, { pkgs: v.pkgs, label: v.label, note: v.note, photo: photos('pk8')[0] || null, reason: v.reason }); if (!r.ok) return fail(r); after(L('Packing Selesai: ' + r.batch.pack.pkgs.length + ' paket. Pilih tujuan: Storage & Staging atau Direct Handover.', 'Packing Completed: ' + r.batch.pack.pkgs.length + ' packages. Choose the destination: Storage & Staging or Direct Handover.')); },
       more: function () { var b = E.batch(A.S.rec); b.stage = 'pack_q'; A.rerender(); },
       print: function () { window.print(); },
-      ready: function () {
-        var id = A.S.rec, b = E.batch(id), rc = E.reconcile(b), v = vals(document.getElementById('view'));
-        if (!rc.ok) { reasonDlg({ title: L('Siap kirim dengan selisih', 'Ready with a gap'), sub: rc.gaps.map(function (g) { return t(g); }).join('<br>'), label: L('Alasan persetujuan supervisor', 'Supervisor approval reason'), icon: 'lock', fn: function (n0) { return E.ready(cx(), id, { reason: n0 }); }, done: L('Siap Kirim dengan persetujuan supervisor.', 'Ready to Deliver with supervisor approval.') }); return; }
-        var r = E.ready(cx(), id, {}); if (!r.ok) return fail(r); go('PROD-READY-001'); setTimeout(function () { A.toast(L('Siap Kirim. Serahkan ke Logistics.', 'Ready to Deliver. Hand over to Logistics.')); }, 300);
+      stg: function () {
+        var v = vals(document.getElementById('view')), ids = [].concat(v.pk || []);
+        if (!ids.length) { A.toast(L('Pilih minimal satu paket.', 'Pick at least one package.'), 'warn'); return; }
+        var r = E.toStorage(cx(), A.S.rec, { pkgs: ids }); if (!r.ok) return fail(r);
+        after(L(r.ho.bags + ' paket (' + r.ho.qty + ' pcs) dikirim ke Storage & Staging · ' + r.ho.id + '. Menunggu Put Away.', r.ho.bags + ' packages (' + r.ho.qty + ' pcs) sent to Storage & Staging · ' + r.ho.id + '. Waiting for put away.'));
+      },
+      direct: function () {
+        var id = A.S.rec, b = E.batch(id), rc = E.reconcile(b), n = E.pendingPkgs(b).length;
+        if (!rc.ok) { reasonDlg({ title: L('Direct Handover dengan selisih', 'Direct Handover with a gap'), sub: rc.gaps.map(function (g) { return t(g); }).join('<br>'), label: L('Alasan persetujuan supervisor', 'Supervisor approval reason'), icon: 'lock', fn: function (n0) { return E.directHandover(cx(), id, { reason: n0 }); }, done: L('Direct Handover dicatat. Menunggu driver.', 'Direct Handover recorded. Waiting for the driver.') }); return; }
+        var r = E.directHandover(cx(), id, {}); if (!r.ok) return fail(r);
+        after(L('Direct Handover ' + n + ' paket · ' + r.ho.id + '. Menunggu driver menerima.', 'Direct Handover of ' + n + ' packages · ' + r.ho.id + '. Waiting for the driver.'));
       }
     }
   };

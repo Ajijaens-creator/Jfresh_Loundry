@@ -82,7 +82,7 @@
   // Every JFPROD action that used to accept an executor id from the screen (opOf).
   M.ID_FNS = ['rcvStart', 'rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh', 'sortDone', 'createBatch', 'send', 'accept', 'hoDiff',
     'startWash', 'finishWash', 'startDry', 'finishDry', 'startFin', 'finishFin', 'qcPass', 'qcFail', 'pack', 'ready',
-    'chkDo', 'chkIssue', 'chkSubmit', 'mntStart'];
+    'chkDo', 'chkIssue', 'chkSubmit', 'mntStart', 'toStorage', 'directHandover'];
 
   /* ---------- Audit ---------- */
   function audit(ev, ctx, o) {

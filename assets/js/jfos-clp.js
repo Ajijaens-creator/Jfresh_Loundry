@@ -123,7 +123,7 @@
   };
   M.STEPS = [['pickup', L('Pickup', 'Pickup'), 'truck'], ['proc', L('Proses', 'Process'), 'washer'], ['pack', L('Packing', 'Packing'), 'package'], ['dlv', L('Delivery', 'Delivery'), 'truck'], ['done', L('Selesai', 'Complete'), 'flag']];
   var PRIO = ['issue', 'dotw', 'otw', 'darrived', 'arrived', 'dassigned', 'assigned', 'ready', 'packing', 'finishing', 'washing', 'process', 'sched', 'requested', 'delivered', 'returned', 'done', 'cancelled'];
-  var WASH = ['wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23'], FINI = ['fin_q', 'finishing', 'qc_q'], PACK = ['pack_q', 'packed'], RTD = ['rtd', 'ho3l', 'handed'];
+  var WASH = ['wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23'], FINI = ['fin_q', 'finishing', 'qc_q'], PACK = ['pack_q', 'packed', 'stg'], RTD = ['rtd', 'ho3l', 'handed'];
   function stageSt(stage) { if (!stage) return 'process'; if (WASH.indexOf(stage) >= 0) return 'washing'; if (FINI.indexOf(stage) >= 0) return 'finishing'; if (PACK.indexOf(stage) >= 0) return 'packing'; if (RTD.indexOf(stage) >= 0) return 'ready'; if (stage === 'hold') return 'process'; return 'process'; }
 
   /* ---------- Requests (§7–§10) and cases (§20–§23) ---------- */

@@ -2,7 +2,7 @@
    JFRESH OS — Storage & Staging engine · JF-IMP-PROD-001 v2.2 (NV-P14), demo, Beta only.
    Master NP Production v2.2 Section 22 and BR-84..BR-106.
 
-   Packages packed in Production (JFPROD, stage packed / rtd / ho3l) can be put
+   Packages handed from Packing (JFPROD handover t3stg, JF-FIX-PROD-005) can be put
    away on a rack, moved, retrieved, returned to a rack and, after an issue
    report, sent back to QC with Admin/Supervisor authorization.
 
@@ -44,8 +44,10 @@
     opsmgr: ['stg.view', 'stg.move', 'stg.issue', 'stg.qc', 'stg.rack', 'stg.label'],
     owner: ['stg.view']
   };
-  // Stages in Production where packed packages are still physically at the plant.
-  M.ELIGIBLE = ['packed', 'rtd', 'ho3l'];
+  // JF-FIX-PROD-005: only packages with a valid Packing → Storage & Staging handover (JFPROD t3stg) wait for
+  // Put Away. A package of a Direct Handover (to the driver) or of a legacy Siap Kirim batch never shows here,
+  // so one package is never both on a rack and with the driver. Batch stages that can hold such packages:
+  M.ELIGIBLE = ['packed', 'stg'];
 
   M.MSG = {
     noperm: L('Anda tidak memiliki izin untuk tindakan ini.', 'You do not have permission for this action.'),
@@ -136,16 +138,15 @@
 
   /* ---------- Production packages (read only) ---------- */
   function prodPackages() {
-    var PR = M.PR; if (!PR || !PR.batches) return [];
+    var PR = M.PR; if (!PR || !PR.stgPackages) return [];
     var out = [];
-    PR.batches(M.ELIGIBLE).forEach(function (b) {
+    PR.stgPackages().forEach(function (x) {
+      var b = x.b, pk = x.pk, h = x.ho;
       // The package sits at the plant where it was produced (JFPROD recordOf), not the client's home plant.
       var rec = PR.recordOf ? PR.recordOf(b.id) : null, plant = rec && rec.plant || 'PL-01';
-      if (!b.pack || !b.pack.pkgs) return;
-      b.pack.pkgs.forEach(function (pk) {
-        var lb = PR.label(b, pk), ord = lb.ord && lb.ord !== '—' ? lb.ord : b.id;
-        out.push({ id: pk.id, batch: b.id, ord: ord, cl: b.cl, clN: lb.cl, propN: lb.prop, qty: pk.qty, kg: pk.kg, sched: lb.date, plant: plant, src: 'prod', stage: b.stage });
-      });
+      var lb = PR.label(b, pk), ord = lb.ord && lb.ord !== '—' ? lb.ord : b.id;
+      out.push({ id: pk.id, batch: b.id, ord: ord, cl: b.cl, clN: lb.cl, propN: lb.prop, qty: pk.qty, kg: pk.kg, sched: lb.date, plant: plant, src: 'prod', stage: b.stage,
+        ho: pk.ho, hoAt: h ? h.at : pk.hoAt || null, sender: h ? h.sender : null });
     });
     return out;
   }
@@ -267,9 +268,11 @@
     e = singleRack(uniq(list.map(function (p) { return p.ord; })), rackId); if (e) return e;
     var warn = capWarn(rackId, list.length), at = nowIso(), s = S();
     list.forEach(function (w) {
-      var p = { id: w.id, batch: w.batch, ord: w.ord, cl: w.cl, clN: w.clN, propN: w.propN, qty: w.qty, kg: w.kg, sched: w.sched, plant: w.plant, st: 'stored', rack: rackId, storedAt: at, lastAt: at, src: 'prod', qcIssue: null };
-      s.pkgs.push(p); hist(ctx, 'PUTAWAY', p, null, rackId, '');
+      var p = { id: w.id, batch: w.batch, ord: w.ord, cl: w.cl, clN: w.clN, propN: w.propN, qty: w.qty, kg: w.kg, sched: w.sched, plant: w.plant, st: 'stored', rack: rackId, storedAt: at, lastAt: at, src: 'prod', qcIssue: null, ho: w.ho || null };
+      s.pkgs.push(p); hist(ctx, 'PUTAWAY', p, null, rackId, '', w.ho ? { ho: w.ho } : null);
     });
+    // Stored is recorded only now (rack assignment done); the Packing → Storage handover is received here.
+    if (M.PR && M.PR.stgReceived) M.PR.stgReceived(ctx, list.map(function (w) { return w.id; }));
     save(); return { ok: true, n: list.length, rack: rackId, warn: warn };
   };
 
