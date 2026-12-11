@@ -140,7 +140,8 @@ add('D03', 'DASH-AC-27: Dispatch & Delivery counts delivered handovers for the e
   ok(w.myTasks >= 1, 'delivery counted'); ok(w.myQty >= ds[0].qty, 'delivered quantity counted');
 });
 add('D04', 'DASH-AC-28: Storage & Staging put away by santi shows in the contribution of santi', () => {
-  reset(); const c = as('santi'), p = STG.waiting(c)[0]; ok(p, 'a package waits for put away');
+  reset(); const c = as('santi'); PR.pack(c, 'B-2610-002', { pkgs: 2, label: 'qr' }); PR.toStorage(c, 'B-2610-002', {}); // JF-FIX-PROD-005 fixture
+  const p = STG.waiting(c)[0]; ok(p, 'a package waits for put away');
   const before = wf(W.performance(c, { p: 'today' }), 'stg').myTasks;
   ok(STG.putAway(c, [p.id], 'RK-002').ok, 'put away');
   const w = wf(W.performance(c, { p: 'today' }), 'stg');
