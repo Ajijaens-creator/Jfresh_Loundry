@@ -50,7 +50,7 @@
     invalid: L('Periksa data dan coba lagi.', 'Check the data and try again.'),
     reason: L('Alasan wajib diisi.', 'A reason is required.'),
     jump: L('Langkah ini belum bisa dilakukan. Ikuti urutan proses.', 'This step is not possible yet. Follow the process order.'),
-    notrel: L('Barang belum di-release ke Logistics.', 'The goods have not been released to Logistics yet.'),
+    notrel: L('Barang belum di-release untuk pengiriman. Delivery Release dilakukan Supervisor.', 'The goods have not been released for delivery yet. The supervisor does the Delivery Release.'),
     notready: L('Barang belum siap kirim di produksi.', 'The goods are not ready to deliver in production yet.'),
     held: L('Pengiriman ditahan supervisor.', 'The delivery is on hold by the supervisor.'),
     podFail: L('POD belum berhasil disimpan. Coba Lagi.', 'POD could not be saved. Try Again.'),
