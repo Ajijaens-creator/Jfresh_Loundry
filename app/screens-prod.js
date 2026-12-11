@@ -51,11 +51,13 @@
   // storage "Nota / Order"). Nothing is generated: without an order the card says so.
   function notaOf(x) {
     if (!x) return null;
-    if (x.ords) return x.dlv || x.ords[0] || null;
+    // JF-FIX-PROD-005: Nota = the customer order. The delivery order (dlv) is a separate document; it only stands in
+    // for the nota on demo batches that were seeded without a customer order.
+    if (x.ords) return x.ords[0] || x.dlv || null;
     return x.ord || null;
   }
   function notaC(x) {
-    var n = notaOf(x), more = x && x.ords && !x.dlv && x.ords.length > 1 ? ' +' + (x.ords.length - 1) : '';
+    var n = notaOf(x), more = x && x.ords && x.ords.length > 1 ? ' +' + (x.ords.length - 1) : '';
     return '<span class="wc8-r"><span>' + t(L('Nota', 'Nota')) + '</span> ' + (n ? '<b class="mono6">' + esc(n) + more + '</b>' : '<i>' + t(L('belum ada', 'not yet')) + '</i>') + '</span>';
   }
   function refC(label, id) { return id ? '<span class="wc8-r"><span>' + t(label) + '</span> <b class="mono6">' + esc(id) + '</b></span>' : ''; }
@@ -88,10 +90,13 @@
   function slaC(b, big) {
     if (!b.sla) return '';
     var s = E.slaState(b), left = E.slaLeft(b), x = E.SLA_ST[s];
-    if (['handed', 'merged'].indexOf(b.stage) >= 0) return '';
+    if (['handed', 'merged', 'stg'].indexOf(b.stage) >= 0) return '';
+    // JF-FIX-PROD-005 (PKG-AC-16): one statement per chip, no "Terlambat · Terlambat …". In the detail hero the
+    // deadline is a fact of its own, so the chip there only appears when the batch is at risk or late.
+    if (big === 'hero' && s === 'ok') return '';
     var txt = s === 'late' ? L('Terlambat ' + minT(-left), minT(-left) + ' late') : L('Sisa ' + minT(left), minT(left) + ' left');
     if (['rtd', 'ho3l'].indexOf(b.stage) >= 0 && s === 'ok') txt = L('Batas ' + hm(b.sla), 'Due ' + hm(b.sla));
-    return '<span class="sla8 sla8-' + s + (big ? ' sla8-b' : '') + '" title="' + esc(T(L('Sisa Waktu Penyelesaian · batas ', 'Time left to complete · due ')) + b.sla.replace('T', ' ').slice(0, 16)) + '">' + ic(s === 'ok' ? 'clock' : 'alert') + '<span>' + t(s === 'ok' ? txt : [T(x[0]) + ' · ' + T(txt), x[0][1] + ' · ' + (Array.isArray(txt) ? txt[1] : txt)]) + '</span></span>';
+    return '<span class="sla8 sla8-' + s + (big ? ' sla8-b' : '') + '" title="' + esc(T(L('Sisa Waktu Penyelesaian · batas ', 'Time left to complete · due ')) + b.sla.replace('T', ' ').slice(0, 16)) + '">' + ic(s === 'ok' ? 'clock' : 'alert') + '<span>' + t(s === 'ok' || s === 'late' ? txt : [T(x[0]) + ' · ' + T(txt), x[0][1] + ' · ' + (Array.isArray(txt) ? txt[1] : txt)]) + '</span></span>';
   }
   function rcvC(r) { var x = E.RCV_ST[r.st] || ['', 'mute']; if (r.st === 'received') { var m = { wgt: L('Menunggu timbang', 'Waiting for weighing'), sort: L('Menunggu sorting', 'Waiting for sorting'), batch: L('Siap batch', 'Ready for batch'), done: L('Masuk batch', 'In a batch') }; return A.chip(r.stage === 'done' ? 'ok' : 'info', m[r.stage] || x[0]); } return A.chip(x[1], x[0]); }
   function srcC(k) { var x = E.SRC[k] || E.SRC.manifest; return '<span class="src8">' + ic(x[1]) + '<span>' + t(x[0]) + '</span></span>'; }

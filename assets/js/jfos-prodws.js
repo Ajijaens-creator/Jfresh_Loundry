@@ -117,7 +117,7 @@
       pickup: cnt(pickups),
       production: cnt(bs(['washing', 'drying', 'finishing'])),
       finQ: cnt(bs(['fin_q'])), qcQ: cnt(bs(['qc_q'])), packQ: cnt(bs(['pack_q'])),
-      ready: cnt(bs(['packed', 'rtd', 'ho3l'])),
+      ready: cnt(bs(['rtd', 'ho3l'])),
       machAvail: cnt(machOk), machTotal: cnt(mach),
       issues: cnt(issues)
     };

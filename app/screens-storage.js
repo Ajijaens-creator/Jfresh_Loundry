@@ -90,14 +90,20 @@
   }
 
   /* ---------- Put Away ---------- */
+  // JF-FIX-PROD-005: the Packing → Storage handover behind the waiting packages (record, sender, time).
+  function hoLine(ps) {
+    var PR = window.JFPROD, ids = ps.map(function (p) { return p.ho; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    if (!ids.length) return '';
+    return ' · ' + ids.map(function (id) { var p0 = ps.filter(function (p) { return p.ho === id; })[0]; return T(L('Handover ', 'Handover ')) + esc(id) + (p0.sender && PR ? ' · ' + T(L('dikirim ', 'sent by ')) + esc(PR.first(p0.sender)) : '') + (p0.hoAt ? ' ' + esc(String(p0.hoAt).slice(11, 16)) : ''); }).join('; ');
+  }
   function tabPut() {
     var w = G.waiting(cx()), g = {}; w.forEach(function (p) { (g[p.ord] = g[p.ord] || []).push(p); });
     var keys = Object.keys(g);
     return card(L('Menunggu Put Away', 'Waiting Put Away'), keys.length ? keys.map(function (k) {
       var ps = g[k], rk = G.orderRack(k);
-      return '<section class="stg-o"><header>' + oHead(k, ps[0].cl, ps[0].clN, ps[0].propN, ps.length + ' ' + t(L('paket lulus QC & Packing', 'packages passed QC & packing')) + ' · ' + ps.reduce(function (a, p) { return a + p.qty; }, 0) + ' pcs') +
+      return '<section class="stg-o"><header>' + oHead(k, ps[0].cl, ps[0].clN, ps[0].propN, ps.length + ' ' + t(L('paket diserahkan dari Packing', 'packages handed over from Packing')) + ' · ' + ps.reduce(function (a, p) { return a + p.qty; }, 0) + ' pcs' + hoLine(ps)) +
         '<div>' + (rk ? t(L('Wajib rak', 'Must use rack')) + ' ' + rackChip(rk) + ' ' : '') + (can('stg.move') ? btn('primary', L('Put Away', 'Put Away'), 'package', 'stg-put', k) : '') + '</div></header></section>';
-    }).join('') : A.empty(L('Tidak ada paket menunggu Put Away. Paket muncul di sini setelah QC lulus dan Packing disimpan.', 'No package waits for put away. Packages appear here after QC passes and packing is saved.')), { icon: 'package', count: w.length }) +
+    }).join('') : A.empty(L('Tidak ada paket menunggu Put Away. Paket muncul di sini setelah Packing Selesai dan dikirim ke Storage & Staging.', 'No package waits for put away. Packages appear here after Packing Completed and Send to Storage & Staging.')), { icon: 'package', count: w.length }) +
       note(t(L('Alur: pilih/scan paket → validasi QC dan Packing → pilih rak → konfirmasi. Partial Storage boleh, tetapi semua paket aktif satu order harus di satu rak (Single Rack Rule, BR-88).', 'Flow: pick/scan packages → validate QC and packing → choose a rack → confirm. Partial storage is allowed, but all active packages of one order stay on one rack (Single Rack Rule, BR-88).')), 'help');
   }
 

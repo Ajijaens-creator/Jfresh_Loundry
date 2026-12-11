@@ -35,8 +35,11 @@ function ok(v, what) { if (!v) throw new Error(what || 'expected true'); }
 function eq(a, b, what) { if (a !== b) throw new Error((what || 'value') + ': expected ' + JSON.stringify(b) + ', got ' + JSON.stringify(a)); }
 function as(u) { const us = X.USERS.filter(x => x.u === u)[0]; if (!us) throw new Error('no user ' + u); const c = X.resolve(us.id); if (!c || !c.ok) throw new Error('resolve ' + u + ' failed: ' + (c && c.code)); return c; }
 function flat(nav) { return nav.reduce((a, n) => a.concat(n.sub ? n.sub : [n]), []); }
-function reset() { PR._reset(); G._reset(); }
-const KAY = 'ORD-2610-105';
+// JF-FIX-PROD-005: packages wait for Put Away only after a valid Packing → Storage & Staging handover.
+// The seed has no such package, so every reset packs B-2610-002 (QC passed 68 pcs) into 4 packages and sends
+// them to Storage & Staging as santi. Legacy B-2610-001 (Direct Handover to the driver) never waits here.
+function reset() { PR._reset(); G._reset(); const c = as('santi'); const p = PR.pack(c, 'B-2610-002', { pkgs: 4, label: 'qr' }); if (!p.ok) throw new Error('fixture pack: ' + p.msg); const s = PR.toStorage(c, 'B-2610-002', {}); if (!s.ok) throw new Error('fixture storage: ' + s.msg); }
+const KAY = 'ORD-2610-113';
 function kay(c) { return G.waiting(c).filter(p => p.ord === KAY).map(p => p.id); }
 
 /* ---------- FIX-STG: menu, position, route, single module ---------- */
@@ -134,8 +137,8 @@ add('S04', 'Partial Retrieval, then Dynamic Rack Reassignment once the order has
   ok(G.history(c, { pkg: 'PKG-2610-092-01' }).some(h => h.ev === 'RETRIEVE' && h.from === 'RK-004'), 'old location recorded');
 });
 add('S05', 'Retrieval is not customer receipt: package is retrieved, not delivered, and production data is untouched', () => {
-  reset(); const c = as('santi'), before = JSON.stringify(PR.state());
-  ok(G.putAway(c, kay(c), 'RK-002').ok, 'put away'); ok(G.retrieve(c, kay(c).concat(G.pkgs(c, { ord: KAY }).map(p => p.id)), '').ok, 'retrieve');
+  reset(); const c = as('santi');
+  ok(G.putAway(c, kay(c), 'RK-002').ok, 'put away'); const before = JSON.stringify(PR.state()); ok(G.retrieve(c, kay(c).concat(G.pkgs(c, { ord: KAY }).map(p => p.id)), '').ok, 'retrieve');
   ok(G.pkgs(c, { ord: KAY }).every(p => p.st === 'retrieved'), 'state retrieved');
   eq(JSON.stringify(PR.state()), before, 'JFPROD batches unchanged (no stage change, no POD)');
 });
