@@ -129,14 +129,12 @@ add('C03', 'Reconciliation: 1,341 mappings, 0 missing; conflicts and pending lis
 add('D01', 'Authorized: dispatcher assigns a pickup to each Production employee; that employee runs it after Clock In', () => {
   NINE.forEach((u, i) => {
     reset(); const c = as(u), emp = user(u).emp, other = as(NINE[(i + 1) % 9]);
-    const chk = LG.checkAssign('ORD-2610-141', emp, 'JF-05'); ok(chk.warns.some(w => w[0] === 'license'), u + ' driving eligibility is confirmed by the dispatcher');
+    const chk = LG.checkAssign('ORD-2610-141', emp, 'JF-05'); ok(!chk.warns.some(w => w[0] === 'license'), u + ' JF-FIX-PROD-008 v1.2: no SIM warning for the dispatcher');
     const a = LG.assign(SPV(), 'ORD-2610-141', emp, 'JF-05', { force: true, reason: 'SIM dicek supervisor (tes)' }); ok(a.ok, u + ' assign: ' + JSON.stringify(a.msg || a.code));
     eq(LG.startTrip(c, 'ORD-2610-141').code, 'clockin', u + ' Start needs Operational Check In');
     clockIn(c);
     eq(LG.startTrip(other, 'ORD-2610-141').code, 'clockin', u + ': another employee is first stopped by Clock In'); clockIn(other);
     eq(LG.startTrip(other, 'ORD-2610-141').code, 'noperm', u + ': another (checked-in) employee cannot run this trip');
-    eq(LG.startTrip(c, 'ORD-2610-141').code, 'license', u + ' JF-FIX-PROD-008: no departure before the supervisor verified the licence');
-    ok(LG.verifyDriver(SPV(), emp, ['A', 'C'], 'SIM dicek supervisor (tes)').ok, u + ' licence verified once by the supervisor');
     const r = LG.startTrip(c, 'ORD-2610-141'); ok(r.ok, u + ' start trip: ' + JSON.stringify(r.msg || r.code));
     eq(LG.order('ORD-2610-141').st, 'ontheway', u + ' on the way');
     const evs = LG.order('ORD-2610-141').ev.filter(e => e[0] === 'ontheway'); eq(evs[evs.length - 1][2], emp, u + ' actor recorded automatically');
@@ -151,7 +149,7 @@ add('D02', 'Authorized: delivery assigned to a Production employee shows in Disp
     const a = LG.assign(SPV(), l.ord, emp, 'JF-05', { force: true, reason: 'SIM dicek supervisor (tes)' }); ok(a.ok, u + ' assign delivery: ' + JSON.stringify(a.msg || a.code));
     DL.sync(); const mine = DL.driverDeliveries(c); eq(mine.map(d => d.id).join(), 'DLV-2610-011', u + ' sees only the delivery assigned to them');
     eq(DL.driverDeliveries(as(NINE[(NINE.indexOf(u) + 1) % 9])).length, 0, u + ': other employees do not see it');
-    clockIn(c); LG.verifyDriver(SPV(), emp, ['A', 'C'], 'SIM dicek supervisor (tes)'); const r = LG.startTrip(c, l.ord); ok(r.ok, u + ' start delivery: ' + JSON.stringify(r.msg || r.code));
+    clockIn(c); const r = LG.startTrip(c, l.ord); ok(r.ok, u + ' start delivery: ' + JSON.stringify(r.msg || r.code));
     results.actions.push({ u, action: 'delivery.startTrip', ok: true });
   });
 });
