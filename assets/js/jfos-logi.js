@@ -263,7 +263,9 @@
      M.driver() finds both, so a trip can be assigned to and executed by a Production employee; every
      trip action still requires that the trip is assigned to the signed-in employee (ownsOrder). */
   var CREW = [];
-  M.CREW_SHIFT = ['07:00', '15:00'];   // demo placeholder (same as the Driver Master day shift), not from HG Core
+  // Aji 2026-12-11: plant operational hours 06:00-20:00 (outlet open 08:00-20:00), 3 shifts (pagi, middle, siang).
+  // Which employee works which shift, and the exact shift times, are not known yet: a crew member's window is the operational day.
+  M.CREW_SHIFT = ['06:00', '20:00'];
   M.registerCrew = function (list) {
     (list || []).forEach(function (p) {
       if (!p || !p.id || by(CREW, 'id', p.id)) return;
