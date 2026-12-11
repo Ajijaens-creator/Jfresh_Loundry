@@ -975,7 +975,15 @@
   };
   /* ---------- JF-FIX-PROD-008 · Vehicle Master, availability, personal vehicle (no SIM check, v1.2) ---------- */
   M.VEH_ST = { available: [L('Tersedia', 'Available'), 'ok'], inuse: [L('Sedang Digunakan', 'In Use'), 'info'], unavailable: [L('Tidak Tersedia', 'Unavailable'), 'crit'] };
-  M.PV_REASONS = { inuse: L('Kendaraan operasional sedang digunakan', 'Operational vehicles are in use'), broken: L('Kendaraan operasional rusak', 'Operational vehicle broken down') };
+  /* JF-FIX-PROD-008 v1.3 (Aji, confirmed): exactly five reasons, one per use, no free text, no "Lainnya".
+     Keys 'inuse' and 'broken' are kept from v1.1 so stored usage records keep their meaning (history). */
+  M.PV_REASONS = {
+    inuse: L('Kendaraan operasional sedang digunakan', 'Operational vehicles are in use'),
+    broken: L('Kendaraan operasional rusak / dalam perawatan', 'Operational vehicle broken down / under maintenance'),
+    notatoutlet: L('Kendaraan operasional tidak tersedia di outlet', 'No operational vehicle available at the outlet'),
+    sameway: L('Searah perjalanan karyawan', 'On the employee\'s own route'),
+    urgent: L('Kebutuhan operasional mendesak', 'Urgent operational need')
+  };
   M.VEH_KIND = { op: L('Kendaraan Operasional', 'Operational Vehicle'), pv: L('Kendaraan Pribadi', 'Personal Vehicle') };
   function activeTripOf(veh) { return S().trips.filter(function (x) { return x.veh === veh && x.st !== 'done'; })[0] || null; }
   // Available / In Use / Unavailable (breakdown = detail of Unavailable). A personal vehicle has no status of its own:
@@ -993,14 +1001,10 @@
   M.useWorking = function (fn) { WORKING = typeof fn === 'function' ? fn : null; };
   M.workingStaff = function () { return WORKING ? (WORKING() || []).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : []; };
   M.pvOptions = function (ctx) { return M.workingStaff().map(function (emp) { var id = M.PV + emp; return { id: id, owner: emp, n: 'Motor ' + M.empName(emp), s: M.vehStatus(id) }; }); };
-  // Reason check against the operational fleet data that exists.
+  // v1.3: a personal vehicle may be used for any one of the five reasons; the reason is required, nothing else is
+  // derived from the operational fleet (v1.1 restriction "only when in use / broken" removed by Aji's decision).
   M.pvReasonCheck = function (ctx, reason) {
-    if (!M.PV_REASONS[reason]) return L('Pilih alasan penggunaan kendaraan pribadi.', 'Choose why a personal vehicle is used.');
-    var ops = M.opVehicles(ctx), avail = ops.filter(function (x) { return x.s.st === 'available'; }), inuse = ops.filter(function (x) { return x.s.st === 'inuse'; }), down = ops.filter(function (x) { return x.s.st === 'unavailable'; });
-    if (avail.length) return L('Masih ada kendaraan operasional tersedia: ' + avail.map(function (x) { return M.vehName(x.v.id); }).join(', ') + '. Gunakan kendaraan operasional.', 'An operational vehicle is still available: ' + avail.map(function (x) { return M.vehName(x.v.id); }).join(', ') + '. Use the operational vehicle.');
-    if (reason === 'inuse' && !inuse.length) return L('Tidak ada kendaraan operasional yang sedang digunakan.', 'No operational vehicle is in use.');
-    if (reason === 'broken' && !down.length) return L('Tidak ada kendaraan operasional yang tercatat rusak.', 'No operational vehicle is recorded as broken down.');
-    return null;
+    return M.PV_REASONS[reason] ? null : L('Pilih alasan penggunaan kendaraan pribadi.', 'Choose why a personal vehicle is used.');
   };
   /* JF-FIX-PROD-008 v1.2 (Aji, business decision confirmed): JFresh OS holds no SIM data and never checks it.
      Driving eligibility, a valid licence and road safety are the responsibility of operations outside the system.

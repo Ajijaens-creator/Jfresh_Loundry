@@ -89,19 +89,24 @@ add('V03', 'VMA-AC-04/05/06/07: personal vehicle list = staff working now (open 
  
   eq(LG.claim(a, OPEN[0], PV(emp('kadek.suriani'), 'inuse')).code, 'owner', 'engine refuses an owner who is not working');
 });
-add('V04', 'VMA-AC-08/09/10: personal vehicle reason is required, only the 2 confirmed reasons, validated against the operational fleet', () => {
-  reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b);
-  eq(Object.keys(LG.PV_REASONS).join(), 'inuse,broken', 'two reasons'); eq(LG.PV_REASONS.inuse[0], 'Kendaraan operasional sedang digunakan'); eq(LG.PV_REASONS.broken[0], 'Kendaraan operasional rusak');
-  const o = emp('kadek.suriani');
-  eq(LG.claim(a, OPEN[0], PV(o, '')).code, 'reason', 'reason required'); eq(LG.claim(a, OPEN[0], PV(o, 'lainnya')).code, 'reason', 'no other / free text');
-  eq(LG.claim(a, OPEN[0], PV(o, 'inuse')).code, 'reason', 'refused while an operational vehicle is still available');
-  // all three in use by other verified employees -> "sedang digunakan" valid, "rusak" not
-  const l = DL.dispatchLink(SPV(), 'DLV-2610-011'); ok(l.ok, 'dispatch link');
-  const ords = [OPEN[1], OPEN[2], l.ord];
-  ['kadek.suriani', 'andika.yasa', 'ketut.ganti'].forEach((u, i) => { const c = as(u); if (i) clockIn(c); busy(c, ords[i], ['VH-01', 'VH-02', 'VH-03'][i]); });
-  eq(LG.pvReasonCheck(a, 'broken') !== null, true, 'rusak refused when nothing is broken');
-  const r = LG.claim(a, OPEN[0], PV(o, 'inuse')); ok(r.ok, 'personal claim with a valid reason: ' + JSON.stringify(r.msg || r.code));
-  const ck = LG.claimCheck(a, OPEN[0], OP('VH-01')); ok(ck.blocks.every(x => x[0] !== 'reason'), 'an operational selection never asks for a reason');
+add('V04', 'VR-AC-01..09 (v1.3): exactly 5 confirmed reasons, required for a personal vehicle only, each usable, stored on the usage record; old records kept', () => {
+  const NAMES = ['Kendaraan operasional sedang digunakan', 'Kendaraan operasional rusak / dalam perawatan', 'Kendaraan operasional tidak tersedia di outlet', 'Searah perjalanan karyawan', 'Kebutuhan operasional mendesak'];
+  eq(Object.keys(LG.PV_REASONS).length, 5, 'exactly five reasons'); eq(Object.keys(LG.PV_REASONS).map(k => LG.PV_REASONS[k][0]).join(' | '), NAMES.join(' | '), 'names as confirmed, in order');
+  ok(!Object.keys(LG.PV_REASONS).some(k => /lain|other/i.test(k + LG.PV_REASONS[k][0])), 'no "Lainnya"');
+  eq(LG.PV_REASONS.inuse[0], NAMES[0]); eq(LG.PV_REASONS.broken[0], NAMES[1], 'v1.1 keys keep their meaning for stored history');
+  Object.keys(LG.PV_REASONS).forEach((k, i) => {
+    reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b); const o = emp('kadek.suriani');
+    if (!i) { eq(LG.claim(a, OPEN[0], PV(o, '')).code, 'reason', 'reason required'); eq(LG.claim(a, OPEN[0], PV(o, 'lainnya')).code, 'reason', 'no other / free text'); }
+    ok(LG.opVehicles(a).every(x => x.s.st === 'available'), 'fleet fully available (no restriction any more)');
+    const r = LG.claim(a, OPEN[0], PV(o, k)); ok(r.ok, k + ' usable: ' + JSON.stringify(r.msg || r.code));
+    eq(r.trip.vinfo.reason, k, k + ' stored on the trip'); eq(LG.vehUsage({ owner: o })[0].reason, k, k + ' stored on the usage record');
+    ok(LG.state().audit.some(x => x.ev === 'VEHICLE.USE' && x.reason === NAMES[i]), k + ' audited with its name');
+  });
+  reset(); const a = as('wayan.balik'); clockIn(a);
+  const ck = LG.claimCheck(a, OPEN[0], { kind: 'op', veh: 'VH-01', reason: 'urgent' }); eq(ck.blocks.length, 0, 'operational selection never asks for a reason');
+  ok(LG.claim(a, OPEN[0], { kind: 'op', veh: 'VH-01', reason: 'urgent' }).ok); eq(LG.vehUsage({ exec: emp('wayan.balik') })[0].reason, null, 'no reason stored for an operational vehicle');
+  LG.state().vhUse.push({ trip: 'TRP-OLD', ord: 'ORD-OLD', veh: 'PV-EMP-171', kind: 'pv', owner: 'EMP-171', exec: 'EMP-170', reason: 'broken', at: '2026-10-05 10:00' });
+  ok(LG.vehUsage({ owner: 'EMP-171' }).some(u => u.reason === 'broken'), 'historical reason record kept and still readable');
 });
 add('V05', 'VMA-AC-11/12/13/14: owner and executor stored apart; contribution = executor; usage history kept; no reimbursement; no supervisor approval per trip', () => {
   reset(); const a = as('wayan.balik'), b = as('kadek.suriani'); clockIn(a); clockIn(b);
