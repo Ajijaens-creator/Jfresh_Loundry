@@ -440,26 +440,58 @@
   function stgPkgs() { var S8 = window.JFSTG; try { return S8 && S8.pkgs ? S8.pkgs(cx(), { st: ['stored', 'retrieved'] }) : []; } catch (e) { return []; } }
   function rackName(id) { var S8 = window.JFSTG, r = S8 && S8.rack ? S8.rack(id) : null; return r ? r.code : id; }
   function stageInfo(k) { return E.DLV_STAGES.filter(function (x) { return x[0] === k; })[0] || E.DLV_STAGES[0]; }
+  /* JF-FIX-PROD-008 · Ambil Tugas Pickup / Pengiriman: Kendaraan Operasional (Vehicle Master, available only) or
+     Kendaraan Pribadi ("Motor <staff working now>", owner kept apart from the executor, one of two fixed reasons). */
   function claimDlg(ordId, done) {
-    var LG = LGX(), o = LG.order(ordId), me0 = E.empId(cx()), cur = LG.driverTrip ? LG.driverTrip(me0) : null;
+    var LG = LGX(), c0 = cx(), o = LG.order(ordId), me0 = E.empId(c0), cur = LG.driverTrip ? LG.driverTrip(me0) : null;
     if (cur && cur.st === 'done') cur = null;
-    var vs = LG.vehicles().filter(function (v) { return v.v.maint !== 'repair' && (!v.drv || v.drv === me0); });
-    var vOpt = vs.map(function (v) { return [v.v.id, [v.v.id + ' · ' + v.v.plate + ' · ' + v.v.cap.bags + ' bag', v.v.id + ' · ' + v.v.plate + ' · ' + v.v.cap.bags + ' bags']]; });
-    var dv = cur ? cur.veh : (vs.filter(function (v) { return !v.trip; })[0] || vs[0] || { v: {} }).v.id;
+    var ops = LG.opVehicles(c0), opAv = ops.filter(function (x) { return x.s.st === 'available'; });
+    var pvs = LG.pvOptions(c0).filter(function (x) { return x.s.st === 'available'; });
+    var opOpt = [['', L('— Pilih kendaraan —', '— Choose a vehicle —')]].concat(opAv.map(function (x) { return [x.v.id, [LG.vehName(x.v.id), LG.vehName(x.v.id)]]; }));
+    var pvOpt = [['', L('— Pilih pemilik motor —', '— Choose the motorbike owner —')]].concat(pvs.map(function (x) { return [x.owner, [x.n, x.n]]; }));
+    var rOpt = Object.keys(LG.PV_REASONS).map(function (k) { return [k, LG.PV_REASONS[k]]; });
+    var opDef = opAv.length ? opAv[0].v.id : '';
+    var cn = LG.clientName(o.cl), pn = LG.propName(o.prop);
+    var facts = kv([[L('Nama Pelanggan', 'Customer Name'), '<b>' + esc(cn) + '</b>' + (pn && pn !== cn ? '<small class="sub5"> · ' + esc(pn) + '</small>' : '')],
+      [L('Nota / Order Ref', 'Nota / Order Ref'), '<span class="mono6">' + esc(o.id) + '</span>'],
+      [L('Jadwal', 'Schedule'), G.day(o.date) + ' · <b class="num">' + esc(o.win.join('–')) + '</b>'],
+      [L('Jumlah', 'Quantity'), '<b class="num">' + o.bags + '</b> bag' + (o.kg ? ' · <span class="num">' + o.kg + '</span> kg' : '')]]);
+    var stLine = ops.length ? '<p class="sub5">' + ops.map(function (x) { var st = LG.VEH_ST[x.s.st]; return esc(LG.vehName(x.v.id)) + ' ' + A.chip(st[1], st[0]); }).join(' · ') + '</p>' : '';
+    var vehBody = cur ? fld(L('Kendaraan (trip Anda hari ini)', 'Vehicle (your trip today)'), '<b>' + esc(LG.vehName(cur.veh)) + '</b>', { wide: true }) :
+      fld(L('Jenis Kendaraan', 'Vehicle Type'), choice('vk', [['op', LG.VEH_KIND.op, 'truck'], ['pv', LG.VEH_KIND.pv, 'user']], 'op'), { req: true, wide: true }) +
+      '<div id="cl8-op">' + fld(L('Pilihan Kendaraan', 'Vehicle'), sel('veh', opOpt, opDef), { req: true, wide: true }) + stLine + '</div>' +
+      '<div id="cl8-pv" hidden>' + fld(L('Pilihan Kendaraan', 'Vehicle'), pvs.length ? sel('owner', pvOpt, '') : '<span class="sub5">' + t(L('Tidak ada staf lain yang sedang bekerja (Check In) dengan motor yang bisa dipilih.', 'No working staff (Check In) with a motorbike to choose.')) + '</span>', { req: true, wide: true }) +
+      '<p class="sub5">' + ic('info') + t(L('Nama staf = pemilik motor, bukan pelaksana. Pastikan pemilik bersedia meminjamkan motornya.', 'The staff name = motorbike owner, not the executor. Make sure the owner agrees to lend it.')) + '</p>' +
+      fld(L('Alasan Menggunakan Kendaraan Pribadi', 'Reason for Using a Personal Vehicle'), choice('pvr', rOpt, ''), { req: true, wide: true }) + '</div>';
+    var el0 = null;
+    function selOf(v) { return v.vk === 'pv' ? { kind: 'pv', owner: v.owner || '', reason: v.pvr || '' } : { kind: 'op', veh: v.veh || '' }; }
     function check(el) {
-      var v = vals(el), c = LG.claimCheck(cx(), ordId, v.veh || dv), box = el.querySelector('#cl7-c');
-      box.innerHTML = c.blocks.map(function (b) { return '<li class="cv7-b">' + ic('xc') + t(b[1]) + '</li>'; }).join('') + c.warns.map(function (w) { return '<li class="cv7-w">' + ic('alert') + t(w[1]) + '</li>'; }).join('') +
-        (!c.blocks.length && !c.warns.length ? '<li class="cv7-ok">' + ic('checkc') + t(L('Kendaraan, shift dan jadwal aman.', 'Vehicle, shift and schedule are fine.')) + '</li>' : '');
-      el.querySelector('#cl7-r').hidden = !c.warns.length;
+      var v = vals(el), c = LG.claimCheck(cx(), ordId, cur ? { kind: 'op', veh: cur.veh } : selOf(v)), box = el.querySelector('#cl7-c');
+      box.innerHTML = c.blocks.map(function (b) { return '<li class="cv7-b">' + ic('xc') + t(b[1]) + '</li>'; }).join('') +
+        (!c.blocks.length ? '<li class="cv7-ok">' + ic('checkc') + t(L('Kendaraan dan kelayakan mengemudi aman.', 'Vehicle and driving eligibility are fine.')) + '</li>' : '');
     }
     dlg({ title: o.kind === 'pickup' ? L('Ambil Tugas Pickup', 'Take the Pickup Task') : L('Ambil Tugas Pengiriman', 'Take the Delivery Task'), icon: 'truck',
-      sub: '<b class="mono6">' + esc(o.id) + '</b> · ' + pname(o.prop) + ' · ' + G.day(o.date) + ' ' + esc(o.win.join('–')) + ' · ' + o.bags + ' bag',
-      body: '<p class="sub5">' + ic('user') + t(L('Pelaksana dicatat otomatis atas nama akun login: ', 'The executor is recorded automatically under the signed-in account: ')) + '<b>' + esc(P.empFull(me0)) + '</b></p>' +
-        (cur ? fld(L('Kendaraan (trip Anda hari ini)', 'Vehicle (your trip today)'), '<b>' + esc(cur.veh) + '</b><input type="hidden" name="veh" value="' + esc(cur.veh) + '">') : fld(L('Kendaraan', 'Vehicle'), sel('veh', vOpt, dv), { req: true })) +
-        '<ul class="cv7" id="cl7-c" aria-live="polite"></ul><div id="cl7-r" hidden>' + fld(L('Konfirmasi kelayakan (SIM, jenis kendaraan) dan alasan', 'Confirm eligibility (licence, vehicle class) and the reason'), inp('reason', ''), { req: true, wide: true }) + '</div>',
+      sub: '<b class="mono6">' + esc(o.id) + '</b> · ' + esc(cn),
+      body: facts + vehBody +
+        '<p class="sub5">' + ic('user') + t(L('Pelaksana dicatat otomatis atas nama akun login: ', 'The executor is recorded automatically under the signed-in account: ')) + '<b>' + esc(P.empFull(me0)) + '</b></p>' +
+        '<ul class="cv7" id="cl7-c" aria-live="polite"></ul>',
       ok: L('Ambil Tugas', 'Take Task'),
-      after: function (el) { check(el); var s0 = el.querySelector('[name=veh]'); if (s0 && s0.tagName === 'SELECT') s0.addEventListener('change', function () { check(el); }); },
-      onOk: function (v) { var r = LG.claim(cx(), ordId, v.veh || dv, { force: true, reason: v.reason }); if (!r.ok) return r.msg; after(L(o.id + ' diambil atas nama Anda · ' + r.trip.veh + '.', o.id + ' taken under your name · ' + r.trip.veh + '.')); if (done) done(r); return true; } });
+      after: function (el) {
+        el0 = el; check(el);
+        el.querySelectorAll('[name=vk]').forEach(function (r) { r.addEventListener('change', function () {
+          var pv = this.value === 'pv', op = el.querySelector('#cl8-op'), pvb = el.querySelector('#cl8-pv'), vs = el.querySelector('[name=veh]'), ow = el.querySelector('[name=owner]');
+          op.hidden = pv; pvb.hidden = !pv;
+          // the irrelevant selection and the reason are reset
+          if (vs) vs.value = pv ? '' : opDef; if (ow) ow.value = ''; el.querySelectorAll('[name=pvr]').forEach(function (x) { x.checked = false; });
+          check(el);
+        }); });
+        el.querySelectorAll('[name=veh],[name=owner],[name=pvr]').forEach(function (f) { f.addEventListener('change', function () { check(el); }); });
+      },
+      onOk: function () {
+        // radios / selects read with the screen helper (the dialog's own reader keeps only the last radio)
+        var v = vals(el0), r = LG.claim(cx(), ordId, cur ? { kind: 'op', veh: cur.veh } : selOf(v)); if (!r.ok) return r.msg;
+        after(L(o.id + ' diambil atas nama Anda · ' + LG.vehName(r.trip.veh) + '.', o.id + ' taken under your name · ' + LG.vehName(r.trip.veh) + '.')); if (done) done(r); return true;
+      } });
   }
   P.claimDlg = claimDlg;
   V['PROD-READY-001'] = {
@@ -476,7 +508,7 @@
         if (u.sched) meta.push('<span>' + ic('calendar') + (u.sched.date ? G.day(u.sched.date) + ' · <b class="num">' + esc(u.sched.win.join('–')) + '</b>' : esc(u.sched.text)) + '</span>');
         if (u.racks.length) meta.push('<span>' + ic('layers') + t(L('Rak ', 'Rack ')) + '<b>' + u.racks.map(rackName).map(esc).join(', ') + '</b>' + (u.retrieved ? ' · ' + u.retrieved + ' ' + t(L('diambil dari rak', 'retrieved')) : '') + '</span>');
         else if (u.retrieved) meta.push('<span>' + ic('layers') + u.retrieved + ' ' + t(L('paket diambil dari rak (Retrieval)', 'packages retrieved from the rack')) + '</span>');
-        meta.push('<span>' + ic('user') + (u.exec ? t(L('Pelaksana: ', 'Executor: ')) + '<b>' + esc(P.empFull(u.exec)) + '</b>' + (u.veh ? ' · ' + esc(u.veh) : '') : '<i>' + t(L('Belum ada pelaksana', 'No executor yet')) + '</i>') + '</span>');
+        meta.push('<span>' + ic('user') + (u.exec ? t(L('Pelaksana: ', 'Executor: ')) + '<b>' + esc(P.empFull(u.exec)) + '</b>' + (u.veh ? ' · ' + esc(LG.vehName ? LG.vehName(u.veh) : u.veh) : '') : '<i>' + t(L('Belum ada pelaksana', 'No executor yet')) + '</i>') + '</span>');
         var chip = A.chip(si[3], si[1], si[2]);
         if (u.custody === 'direct') chip += ' ' + A.chip('appr', L('Paket belum diterima pelaksana', 'Packages not yet accepted'), 'package');
         var rl = b && window.JFDLV && window.JFDLV.relOfBatch ? window.JFDLV.relOfBatch(b.id) : null;

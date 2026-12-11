@@ -14,8 +14,13 @@
   var DONE = ['completed', 'atplant', 'received', 'cancelled'];
   function isDone(o) { return DONE.indexOf(o.st) >= 0; }
   function qhref(over) { return H.qhref(over); }
+  // JF-FIX-PROD-008: Vehicle Master vehicles have no capacity yet (not invented): show it as not recorded.
+  function capB(v, k) { return v && v.cap ? v.cap[k || 'bags'] : null; }
+  function overB(n, v) { return !!(v && v.cap && n > v.cap.bags); }
+  function capTxt(v) { return v && v.cap ? v.cap.bags + ' bag · ' + v.cap.kg + ' kg' : t(L('Belum tercatat', 'Not recorded yet')); }
   function bar(v, max, o) {
-    o = o || {}; var p = max ? Math.min(100, Math.round(v / max * 100)) : 0, tn = v > max ? 'crit' : p >= 85 ? 'warn' : 'ok';
+    o = o || {}; if (max == null) return '<small class="num">' + v + (o.u ? ' ' + esc(o.u) : '') + ' · ' + t(L('kapasitas belum tercatat', 'capacity not recorded')) + '</small>';
+    var p = max ? Math.min(100, Math.round(v / max * 100)) : 0, tn = v > max ? 'crit' : p >= 85 ? 'warn' : 'ok';
     return '<span class="lb7 lb7-' + tn + '" title="' + esc(v + ' / ' + max + (o.u ? ' ' + o.u : '')) + '"><i style="width:' + p + '%"></i></span><small class="num">' + v + '/' + max + (o.u ? ' ' + esc(o.u) : '') + '</small>';
   }
   function go(s, rec, q) { A.go(s, rec, q); }
@@ -31,7 +36,7 @@
     dlg({ title: id ? L('Ubah rute ' + id, 'Edit route ' + id) : L('Tambah rute', 'Add route'), icon: 'route',
       body: '<div class="f6-g">' + fld(L('Nama rute', 'Route name'), inp('n', r.n), { req: true }) + fld(L('Area', 'Area'), inp('area', r.area)) + fld(L('Mulai', 'Start'), inp('start', r.start, { type: 'time' }), { req: true }) + fld(L('Selesai', 'End'), inp('end', r.end, { type: 'time' }), { req: true }) +
         fld(L('Perkiraan durasi (menit)', 'Estimated duration (min)'), inp('min', r.min, { num: true })) + fld(L('Perkiraan jarak (km)', 'Estimated distance (km)'), inp('km', r.km, { num: true })) + fld(L('Maks. stop', 'Max stops'), inp('maxStops', r.maxStops, { num: true })) +
-        fld(L('Driver utama', 'Default driver'), sel('drv', [['', '—']].concat(E.state().drivers.map(function (x) { return [x.id, [x.n, x.n]]; })), r.drv || '')) + fld(L('Kendaraan utama', 'Default vehicle'), sel('veh', [['', '—']].concat(E.state().vehicles.map(function (x) { return [x.id, [x.id + ' · ' + x.plate, x.id + ' · ' + x.plate]]; })), r.veh || '')) + '</div>' +
+        fld(L('Driver utama', 'Default driver'), sel('drv', [['', '—']].concat(E.state().drivers.map(function (x) { return [x.id, [x.n, x.n]]; })), r.drv || '')) + fld(L('Kendaraan utama', 'Default vehicle'), sel('veh', [['', '—']].concat(E.state().vehicles.filter(function (x) { return !x.legacy || x.id === r.veh; }).map(function (x) { return [x.id, [E.vehName(x.id), E.vehName(x.id)]]; })), r.veh || '')) + '</div>' +
         (id ? fld(L('Alasan perubahan', 'Reason for change'), inp('reason', ''), { req: true, wide: true }) : ''),
       onOk: function (v) { if (id && !v.reason) return E.MSG.reason; var res = E.saveRoute(cx(), id || null, v); if (!res.ok) return res.msg; after(id ? L('Rute diperbarui.', 'Route updated.') : L('Rute ditambahkan.', 'Route added.')); return true; } });
   }
@@ -58,10 +63,10 @@
         var mp = map({ trips: active, fit: false, drivers: driverMarks(c0, active, function (tr) { return href('ROUTE-002', tr.id); }), stopLabels: false, cls: 'm7-plan' });
         var list = rows.length ? '<div class="rt7l">' + rows.map(function (r) {
           var tr = r.tr, done = E.doneCount(tr);
-          return '<a class="rt7 rt7-' + G.colorOf(tr) + '" href="' + href('ROUTE-002', tr.id) + '"><span class="rt7-h">' + av(tr.drv) + '<span><b>' + esc(r.d.n) + '</b><small>' + esc(tr.veh + ' · ' + r.v.plate) + (r.r ? ' · ' + esc(r.r.id + ' ' + r.r.n) : '') + '</small></span>' + liveC(E.liveStatus(tr)) + '</span>' +
+          return '<a class="rt7 rt7-' + G.colorOf(tr) + '" href="' + href('ROUTE-002', tr.id) + '"><span class="rt7-h">' + av(tr.drv) + '<span><b>' + esc(r.d.n) + '</b><small>' + esc(E.vehName(tr.veh)) + (r.r ? ' · ' + esc(r.r.id + ' ' + r.r.n) : '') + '</small></span>' + liveC(E.liveStatus(tr)) + '</span>' +
             '<span class="rt7-m"><span>' + ic('pin') + done + '/' + r.ld.stops + ' ' + t(L('stop', 'stops')) + '</span><span>' + ic('clock') + t(L('selesai ± ', 'ends ~ ')) + '<b class="num">' + hm(r.pl.end) + '</b></span><span>' + ic('user') + t(L('shift s/d ', 'shift to ')) + esc(r.d.shift[1]) + '</span></span>' +
-            '<span class="rt7-l">' + t(L('Muatan', 'Load')) + ' ' + bar(r.ld.bags, r.v.cap.bags, { u: 'bag' }) + '</span>' +
-            (r.late || r.over || r.ld.bags > r.v.cap.bags || r.v.maint === 'repair' ? '<span class="rt7-w">' + [r.late ? A.chip('warn', L(r.late + ' stop berisiko terlambat', r.late + ' stops at risk'), 'clock') : '', r.over ? A.chip('warn', L('Melewati shift', 'Past shift end'), 'user') : '', r.ld.bags > r.v.cap.bags ? A.chip('crit', L('Kelebihan muatan', 'Overloaded'), 'weight') : '', r.v.maint === 'repair' ? A.chip('crit', L('Kendaraan perawatan', 'Vehicle in maintenance'), 'truck') : ''].join('') + '</span>' : '') + '</a>';
+            '<span class="rt7-l">' + t(L('Muatan', 'Load')) + ' ' + bar(r.ld.bags, capB(r.v), { u: 'bag' }) + '</span>' +
+            (r.late || r.over || overB(r.ld.bags, r.v) || r.v.maint === 'repair' ? '<span class="rt7-w">' + [r.late ? A.chip('warn', L(r.late + ' stop berisiko terlambat', r.late + ' stops at risk'), 'clock') : '', r.over ? A.chip('warn', L('Melewati shift', 'Past shift end'), 'user') : '', overB(r.ld.bags, r.v) ? A.chip('crit', L('Kelebihan muatan', 'Overloaded'), 'weight') : '', r.v.maint === 'repair' ? A.chip('crit', L('Kendaraan perawatan', 'Vehicle in maintenance'), 'truck') : ''].join('') + '</span>' : '') + '</a>';
         }).join('') + '</div>' : A.empty(L('Belum ada rute hari ini. Tugaskan order di Dispatch Board.', 'No route today yet. Assign orders on the Dispatch Board.'));
         body = '<div class="g7-2 g7-map"><div class="g7-c">' + card(L('Peta rute hari ini', 'Today\'s route map'), mp + legend(), { icon: 'route' }) + '</div><div class="g7-c">' + card(L('Rute hari ini', 'Today\'s routes'), list, { icon: 'truck', count: rows.length }) + '</div></div>';
       }
@@ -84,7 +89,7 @@
         var dests = (r.stops || []).map(function (p) { return { p: E.loc(p), n: E.propName(p) }; });
         var stops = '<ol class="sl7l">' + (r.stops || []).map(function (p, i) { return '<li><span class="sl7-n">' + (i + 1) + '</span><b>' + pname(p) + '</b><small class="sub5">' + cname((E.prop(p) || {}).cl) + '</small></li>'; }).join('') + '</ol>';
         return hd + '<div class="g7-2"><div class="g7-c">' + card(L('Property di rute', 'Properties on the route'), stops, { icon: 'hotel', count: (r.stops || []).length }) +
-          card(L('Standar rute', 'Route standard'), kv([[L('Driver utama', 'Default driver'), r.drv ? emp(r.drv) : '—'], [L('Kendaraan utama', 'Default vehicle'), r.veh ? esc(r.veh + ' · ' + E.vehicle(r.veh).plate) : '—'], [L('Maks. stop', 'Max stops'), r.maxStops], [L('Kapasitas', 'Capacity'), r.veh ? E.vehicle(r.veh).cap.bags + ' bag · ' + E.vehicle(r.veh).cap.kg + ' kg' : '—']]), { icon: 'file' }) + '</div><div class="g7-c">' +
+          card(L('Standar rute', 'Route standard'), kv([[L('Driver utama', 'Default driver'), r.drv ? emp(r.drv) : '—'], [L('Kendaraan utama', 'Default vehicle'), r.veh ? esc(E.vehName(r.veh)) : '—'], [L('Maks. stop', 'Max stops'), r.maxStops], [L('Kapasitas', 'Capacity'), r.veh ? capTxt(E.vehicle(r.veh)) : '—']]), { icon: 'file' }) + '</div><div class="g7-c">' +
           card(L('Peta', 'Map'), map({ dests: dests, fit: true }), { icon: 'pin' }) +
           card(L('Hari ini', 'Today'), trT.length ? trT.map(function (x) { return '<p>' + lnk('ROUTE-002', x.id, esc(x.id) + ' · ' + esc(E.empName(x.drv))) + ' ' + liveC(E.liveStatus(x)) + '</p>'; }).join('') : A.empty(L('Rute ini belum dipakai hari ini.', 'This route is not used today.')), { icon: 'truck' }) + '</div></div>';
       }
@@ -94,14 +99,14 @@
       var b = [];
       if (open('TRACK-002') && tr.track && tr.track.on) b.push(A.btn('ghost', L('Lacak Live', 'Live Tracking'), 'pin', { go: 'TRACK-002', rec: tr.id }));
       if (open('TIMELINE-001')) b.push(A.btn('ghost', L('Timeline', 'Timeline'), 'history', { go: 'TIMELINE-001', rec: tr.id }));
-      var hd2 = '<section class="card c6-hd"><div class="c6-hd-m">' + av(tr.drv, 'av7-l') + '<div class="c6-hd-t"><h1>' + esc(x.d.n) + ' ' + liveC(E.liveStatus(tr)) + '</h1><p><span class="mono6">' + esc(tr.id) + '</span> · ' + esc(tr.veh + ' · ' + x.v.plate) + (x.r ? ' · ' + lnk('ROUTE-002', x.r.id, esc(x.r.id + ' ' + x.r.n)) : '') + ' · ' + t(L('Shift ', 'Shift ')) + esc(x.d.shift.join('–')) + '</p></div></div>' + (b.length ? '<div class="c6-hd-a">' + b.join('') + '</div>' : '') + '</section>';
+      var hd2 = '<section class="card c6-hd"><div class="c6-hd-m">' + av(tr.drv, 'av7-l') + '<div class="c6-hd-t"><h1>' + esc(x.d.n) + ' ' + liveC(E.liveStatus(tr)) + '</h1><p><span class="mono6">' + esc(tr.id) + '</span> · ' + esc(E.vehName(tr.veh)) + (x.r ? ' · ' + lnk('ROUTE-002', x.r.id, esc(x.r.id + ' ' + x.r.n)) : '') + ' · ' + t(L('Shift ', 'Shift ')) + esc(x.d.shift.join('–')) + '</p></div></div>' + (b.length ? '<div class="c6-hd-a">' + b.join('') + '</div>' : '') + '</section>';
       var warn = [];
-      if (x.ld.bags > x.v.cap.bags) warn.push(note(t(L('Kelebihan muatan: ' + x.ld.bags + ' dari ' + x.v.cap.bags + ' bag. Pindahkan order ke kendaraan lain.', 'Overloaded: ' + x.ld.bags + ' of ' + x.v.cap.bags + ' bags. Move an order to another vehicle.')), 'weight', 'crit'));
+      if (overB(x.ld.bags, x.v)) warn.push(note(t(L('Kelebihan muatan: ' + x.ld.bags + ' dari ' + x.v.cap.bags + ' bag. Pindahkan order ke kendaraan lain.', 'Overloaded: ' + x.ld.bags + ' of ' + x.v.cap.bags + ' bags. Move an order to another vehicle.')), 'weight', 'crit'));
       if (x.over) warn.push(note(t(L('Rute diperkirakan selesai ' + hm(pl.end) + ', melewati akhir shift ' + x.d.shift[1] + '.', 'Route expected to end ' + hm(pl.end) + ', past the shift end ' + x.d.shift[1] + '.')), 'clock', 'warn'));
       if (x.r && x.ld.stops > x.r.maxStops) warn.push(note(t(L('Terlalu banyak stop: ' + x.ld.stops + ' dari maksimal ' + x.r.maxStops + '.', 'Too many stops: ' + x.ld.stops + ' of max ' + x.r.maxStops + '.')), 'pin', 'warn'));
       var summ = tiles([
         tile({ k: L('Stop', 'Stops'), v: E.doneCount(tr) + '/' + x.ld.stops, s: t(L('selesai', 'done')) }),
-        tile({ k: L('Muatan rencana', 'Planned load'), v: x.ld.bags + ' bag', s: x.ld.kg + ' kg · ' + t(L('kapasitas ', 'capacity ')) + x.v.cap.bags + ' bag', tone: x.ld.bags > x.v.cap.bags ? 'crit' : '' }),
+        tile({ k: L('Muatan rencana', 'Planned load'), v: x.ld.bags + ' bag', s: x.ld.kg + ' kg · ' + t(L('kapasitas ', 'capacity ')) + (x.v.cap ? x.v.cap.bags + ' bag' : t(L('belum tercatat', 'not recorded'))), tone: overB(x.ld.bags, x.v) ? 'crit' : '' }),
         tile({ k: L('Perkiraan selesai', 'Expected end'), v: hm(pl.end), s: t(L('kembali di plant', 'back at the plant')), tone: x.over ? 'warn' : '' }),
         tile({ k: L('Berisiko terlambat', 'At risk of delay'), v: x.late, s: t(L('stop belum dimulai', 'stops not started')), tone: x.late ? 'warn' : '' })
       ], 'tls5-4');
@@ -112,7 +117,7 @@
           '<div class="rs7-s">' + stC(o) + '</div>' + (mv ? '<div class="rs7-mv">' + A.btn('ghost', '', 'arrow', { act: 'mv', val: tr.id + '|' + o.id + '|up', cls: 'btn-sm rs7-up' }) + A.btn('ghost', '', 'arrow', { act: 'mv', val: tr.id + '|' + o.id + '|down', cls: 'btn-sm rs7-dn' }) + '</div>' : '') + '</li>';
       }).join('') + '</ol>' + (os.length ? '<p class="sub5">' + ic('factory') + t(L('Kembali ke plant ± ', 'Back at the plant ~ ')) + '<b class="num">' + hm(pl.end) + '</b></p>' : '');
       var mk = driverMarks(c0, [tr]);
-      return hd2 + warn.join('') + summ + '<div class="g7-2 g7-map"><div class="g7-c">' + card(L('Urutan stop', 'Stop order'), rows, { icon: 'list', count: os.length }) + '</div><div class="g7-c">' + card(L('Peta rute', 'Route map'), map({ trips: [tr], fit: true, drivers: mk, stopLabels: true }), { icon: 'route' }) + card(L('Muatan kendaraan', 'Vehicle load'), '<p class="rt7-l">' + bar(x.ld.bags, x.v.cap.bags, { u: 'bag' }) + '</p><p class="rt7-l">' + bar(x.ld.kg, x.v.cap.kg, { u: 'kg' }) + '</p>', { icon: 'weight' }) + '</div></div>';
+      return hd2 + warn.join('') + summ + '<div class="g7-2 g7-map"><div class="g7-c">' + card(L('Urutan stop', 'Stop order'), rows, { icon: 'list', count: os.length }) + '</div><div class="g7-c">' + card(L('Peta rute', 'Route map'), map({ trips: [tr], fit: true, drivers: mk, stopLabels: true }), { icon: 'route' }) + card(L('Muatan kendaraan', 'Vehicle load'), '<p class="rt7-l">' + bar(x.ld.bags, capB(x.v), { u: 'bag' }) + '</p><p class="rt7-l">' + bar(x.ld.kg, capB(x.v, 'kg'), { u: 'kg' }) + '</p>', { icon: 'weight' }) + '</div></div>';
     },
     act: {
       editRoute: function (el) { routeEdit(el.getAttribute('data-val')); },
@@ -144,25 +149,57 @@
       ], function (d) { return { t: esc(d.d.n), r: esc(d.d.shift.join('–')), s: (d.veh ? esc(d.veh) + ' · ' : '') + d.left + ' ' + t(L('tugas tersisa', 'tasks left')), chip: A.chip(E.AVAIL[d.avail][1], E.AVAIL[d.avail][0]) }; },
         function (d) { return d.trip ? href(d.trip.track && d.trip.track.on && open('TRACK-002') ? 'TRACK-002' : 'ROUTE-002', d.trip.id) : null; }, { empty: L('Tidak ada driver dengan status ini.', 'No driver with this status.') });
       return A.pageHead(null, t(L('Siapa yang tersedia, sedang di rute, dan berapa tugas yang tersisa. Tugaskan order dari Dispatch Board.', 'Who is available, on a route, and how many tasks are left. Assign orders from the Dispatch Board.')),
-        A.pbtn('lg.dispatch', 'primary', L('Ke Dispatch Board', 'To Dispatch Board'), 'columns', { go: 'DISPATCH-001' })) + strip + card(L('Driver', 'Drivers'), tbl, { icon: 'users', count: list.length }) +
+        A.pbtn('lg.dispatch', 'primary', L('Ke Dispatch Board', 'To Dispatch Board'), 'columns', { go: 'DISPATCH-001' })) + strip + card(L('Driver', 'Drivers'), tbl, { icon: 'users', count: list.length }) + eligCard() +
         note(t(L('Lokasi driver hanya tampil selama perjalanan aktif. Di luar shift tidak ada pelacakan.', 'A driver location only shows during an active trip. Outside the shift there is no tracking.')), 'lock', 'info');
+    }
+  };
+
+  /* JF-FIX-PROD-008 · Kelayakan mengemudi Tim Production: the supervisor verifies the licence class once per employee
+     (Beta demo, until HG Core provides licence data). A verified employee is never asked again. */
+  function eligCard() {
+    var crew = E.crewList ? E.crewList() : []; if (!crew.length) return '';
+    var dsp = can('lg.dispatch');
+    var rows = '<ul class="is7l">' + crew.map(function (d) {
+      var e = E.eligibility(d.id);
+      return '<li><b>' + esc(d.n) + '</b> · ' + (e ? A.chip('ok', L('Terverifikasi', 'Verified'), 'checkc') + ' ' + e.cls.map(function (c) { return t(E.LIC[c]); }).join(', ') + '<small> · ' + esc(E.empName(e.by)) + ' · ' + esc(String(e.at).replace('T', ' ').slice(0, 16)) + '</small>' : A.chip('warn', L('Belum terverifikasi · belum bisa mengemudi', 'Not verified · cannot drive yet'), 'lock')) +
+        (dsp ? ' ' + A.btn('ghost', e ? L('Ubah SIM', 'Change Licence') : L('Verifikasi SIM', 'Verify Licence'), 'idcard', { act: 'elig', val: d.id, cls: 'btn-sm' }) : '') + '</li>';
+    }).join('') + '</ul>';
+    return card(L('Kelayakan Mengemudi Tim Production', 'Production Team Driving Eligibility'), rows + '<p class="sub5">' + ic('info') + t(L('Supervisor memeriksa SIM asli sekali per karyawan. Sumber data: verifikasi Supervisor (Beta). Data SIM dari HG Core belum tersedia.', 'The supervisor checks the original licence once per employee. Data source: supervisor verification (Beta). Licence data from HG Core is not available yet.')) + '</p>', { icon: 'idcard', count: crew.length });
+  }
+  V['DRIVER-001'].act = {
+    elig: function (el) {
+      var id = el.getAttribute('data-val'), e = E.eligibility(id) || { cls: [] }, box0 = null;
+      var box = '<div class="ck6">' + Object.keys(E.LIC).map(function (c) { return '<label class="ck6-i"><input type="checkbox" name="cls" data-multi="1" value="' + c + '"' + (e.cls.indexOf(c) >= 0 ? ' checked' : '') + '><span>' + t(E.LIC[c]) + '</span></label>'; }).join('') + '</div>';
+      dlg({ title: L('Verifikasi SIM · ' + E.empName(id), 'Verify Licence · ' + E.empName(id)), icon: 'idcard', sub: t(L('Centang golongan SIM yang aktif dan sudah Anda periksa. Cukup sekali; karyawan tidak ditanya lagi saat mengambil tugas.', 'Tick the valid licence classes you checked. Once is enough; the employee is not asked again when taking a task.')),
+        body: fld(L('Golongan SIM', 'Licence class'), box, { req: true, wide: true }) + fld(L('Catatan (opsional)', 'Note (optional)'), inp('note', ''), { wide: true }),
+        ok: L('Simpan Verifikasi', 'Save Verification'), after: function (el) { box0 = el; },
+        onOk: function (v) { var cls = box0 ? [].slice.call(box0.querySelectorAll('[name=cls]:checked')).map(function (x) { return x.value; }) : [], r = E.verifyDriver(cx(), id, cls, v.note); if (!r.ok) return r.msg; after(L('Kelayakan mengemudi ' + E.empName(id) + ' tersimpan.', E.empName(id) + '\'s driving eligibility saved.')); return true; } });
     }
   };
 
   /* ================= NP-04 · VEHICLE-001 Vehicle Assignment ================= */
   V['VEHICLE-001'] = {
     render: function (c) {
-      var vs = E.vehicles(), dsp = can('lg.dispatch');
-      var strip = tiles(Object.keys(E.VEH_CUR).map(function (k) { return tile({ k: E.VEH_CUR[k][0], v: vs.filter(function (v) { return v.cur === k; }).length, s: vs.filter(function (v) { return v.cur === k; }).map(function (v) { return v.v.id; }).join(', ') || '—', tone: k === 'maint' && vs.some(function (v) { return v.cur === 'maint'; }) ? 'crit' : '' }); }), 'tls5-4');
-      var cards = '<div class="vh7l">' + vs.map(function (x) {
-        var v = x.v, m = E.MAINT[v.maint];
-        return '<article class="card vh7' + (v.maint === 'repair' ? ' is-maint' : '') + '"><div class="vh7-h">' + ic('truck') + '<div><b>' + esc(v.id) + '</b><small class="mono6">' + esc(v.plate) + '</small></div>' + A.chip(E.VEH_CUR[x.cur][1], E.VEH_CUR[x.cur][0]) + '</div>' +
-          kv([[L('Jenis', 'Type'), t(E.VEH_TYPE[v.type])], [L('Kapasitas', 'Capacity'), v.cap.bags + ' bag · ' + v.cap.kg + ' kg'], [L('Driver · rute', 'Driver · route'), x.drv ? esc(E.first(x.drv)) + (x.route ? ' · ' + esc(x.route) : '') : '—'],
-            [L('Muatan sekarang', 'On board now'), bar(x.onboard, v.cap.bags, { u: 'bag' })], [L('Rencana hari ini', 'Planned today'), bar(x.plan.bags, v.cap.bags, { u: 'bag' })],
-            [L('Perawatan', 'Maintenance'), A.chip(m[1], m[0]) + '<small class="sub5">' + t(L('Servis berikutnya ', 'Next service ')) + esc(dts(v.next)) + (v.note ? ' · ' + esc(T(v.note)) : '') + '</small>']]) +
-          '<div class="vh7-a">' + (x.trip && open('ROUTE-002') ? A.btn('ghost', L('Lihat Rute', 'View Route'), 'route', { go: 'ROUTE-002', rec: x.trip.id, cls: 'btn-sm' }) : '') + (dsp ? A.btn('ghost', L('Ubah Status', 'Change Status'), 'cog', { act: 'maint', val: v.id, cls: 'btn-sm' }) : '') + '</div></article>';
-      }).join('') + '</div>';
-      return A.pageHead(null, t(L('Kapasitas, muatan dan perawatan. Kendaraan dalam perawatan tidak bisa ditugaskan.', 'Capacity, load and maintenance. A vehicle in maintenance cannot be assigned.'))) + strip + cards;
+      // JF-FIX-PROD-008: the Vehicle Master (Sheet "Motor") first; old demo vehicles stay as history, hidden from new selections.
+      var all = E.vehicles(), dsp = can('lg.dispatch'), vs = all.filter(function (x) { return !x.legacy; }), old = all.filter(function (x) { return x.legacy; });
+      var strip = tiles(Object.keys(E.VEH_ST).map(function (k) { var l = vs.filter(function (x) { return x.st && x.st.st === k; }); return tile({ k: E.VEH_ST[k][0], v: l.length, s: l.map(function (x) { return x.v.n || x.v.id; }).join(', ') || '—', tone: k === 'unavailable' && l.length ? 'crit' : '' }); }), 'tls5-4');
+      function vcard(x) {
+        var v = x.v, m = E.MAINT[v.maint], st = x.st ? E.VEH_ST[x.st.st] : null;
+        return '<article class="card vh7' + (v.maint === 'repair' ? ' is-maint' : '') + '"><div class="vh7-h">' + ic('truck') + '<div><b>' + esc(v.n || v.id) + '</b><small class="mono6">' + esc(v.plate) + (v.n ? ' · ' + esc(v.id) : '') + '</small></div>' + (x.legacy ? A.chip('mute', E.VEH_CUR[x.cur][0]) : st ? A.chip(st[1], st[0]) : '') + '</div>' +
+          kv([[L('Jenis', 'Type'), t(E.VEH_TYPE[v.type] || L(v.type, v.type))], [L('Kapasitas', 'Capacity'), capTxt(v)], [L('Pelaksana · rute', 'Executor · route'), x.drv ? esc(E.first(x.drv)) + (x.route ? ' · ' + esc(x.route) : '') : '—'],
+            [L('Muatan sekarang', 'On board now'), bar(x.onboard, capB(v), { u: 'bag' })], [L('Rencana hari ini', 'Planned today'), bar(x.plan.bags, capB(v), { u: 'bag' })],
+            [L('Perawatan', 'Maintenance'), A.chip(m[1], m[0]) + (v.next ? '<small class="sub5">' + t(L('Servis berikutnya ', 'Next service ')) + esc(dts(v.next)) + '</small>' : '') + (v.note ? '<small class="sub5"> · ' + esc(T(v.note)) + '</small>' : '')],
+            v.src ? [L('Sumber data', 'Data source'), esc(v.src)] : null].filter(Boolean)) +
+          '<div class="vh7-a">' + (x.trip && open('ROUTE-002') ? A.btn('ghost', L('Lihat Rute', 'View Route'), 'route', { go: 'ROUTE-002', rec: x.trip.id, cls: 'btn-sm' }) : '') + (dsp && !x.legacy ? A.btn('ghost', L('Ubah Status', 'Change Status'), 'cog', { act: 'maint', val: v.id, cls: 'btn-sm' }) : '') + '</div></article>';
+      }
+      var cards = '<div class="vh7l">' + vs.map(vcard).join('') + '</div>';
+      var hist = E.vehUsage().filter(function (u) { return u.kind === 'pv'; }).slice().reverse();
+      var pvCard = card(L('Riwayat Kendaraan Pribadi', 'Personal Vehicle History'), hist.length ? '<ul class="is7l">' + hist.map(function (u) {
+        return '<li><b>' + esc(E.vehName(u.veh)) + '</b> · ' + t(L('pelaksana ', 'executor ')) + esc(E.empName(u.exec)) + ' · <span class="mono6">' + esc(u.ord) + '</span> · ' + t(E.PV_REASONS[u.reason] || L('—', '—')) + ' <small class="sub5">' + esc(String(u.at).replace('T', ' ').slice(0, 16)) + '</small></li>';
+      }).join('') + '</ul>' : '<p class="sub5">' + t(L('Belum ada penggunaan kendaraan pribadi.', 'No personal vehicle used yet.')) + '</p>', { icon: 'history', count: hist.length }) +
+        note(t(L('Kendaraan pribadi bukan aset perusahaan: tanpa plat, kapasitas, penggantian biaya atau tunjangan. Pemilik motor tidak dihitung sebagai pelaksana.', 'A personal vehicle is not a company asset: no plate, capacity, reimbursement or allowance. The motorbike owner is not counted as the executor.')), 'info', 'info');
+      var oldBox = old.length ? '<details class="card vh7-old"><summary>' + ic('history') + ' ' + t(L('Kendaraan demo lama (riwayat, tidak bisa dipilih untuk tugas baru)', 'Old demo vehicles (history, not selectable for new tasks)')) + ' · ' + old.length + '</summary><div class="vh7l">' + old.map(vcard).join('') + '</div></details>' : '';
+      return A.pageHead(null, t(L('Vehicle Master: status Tersedia, Sedang Digunakan atau Tidak Tersedia. Hanya kendaraan tersedia yang bisa dipilih saat Ambil Tugas.', 'Vehicle Master: Available, In Use or Unavailable. Only available vehicles can be chosen when taking a task.'))) + strip + cards + pvCard + oldBox;
     },
     act: {
       maint: function (el) {
@@ -216,7 +253,7 @@
       '<div class="nx7-a">' + main + '</div><div class="nx7-s">' + reach(ct) + A.btn('ghost', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) + A.btn('ghost', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'ISSUE-001', rec: o.id, cls: 'btn-sm' }) + '</div></section>';
   }
   /* JF-FIX-PROD-007: Pickup queue. Any authorized Production employee sees the open pickups of today and takes one
-     with their own account (JFLOG.claim: vehicle, driving eligibility and shift warnings confirmed, Check In required).
+     with their own account (JFLOG.claim: Vehicle Master or a personal vehicle, verified driving eligibility, Check In required (JF-FIX-PROD-008)).
      Orders already assigned to someone else are not listed: reassignment stays with the supervisor. */
   function pickQueue(c0) {
     if (!E.canClaim || !E.canClaim(c0)) return '';
@@ -235,7 +272,7 @@
       if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Pickup.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
       if (!h) return A.pageHead(L('Halo, ' + (c0.name || ''), 'Hello, ' + (c0.name || '')), esc(day(E.TODAY))) + trackBanner(null) + pickQueue(c0) + A.stateCard('empty', E.canClaim && E.canClaim(c0) ? L('Belum ada tugas pickup atau delivery atas nama Anda hari ini. Ambil tugas dari Antrean Pickup di atas atau dari Dispatch & Delivery, atau tunggu penugasan Supervisor.', 'No pickup or delivery under your name today yet. Take a task from the Pickup Queue above or from Dispatch & Delivery, or wait for a supervisor assignment.') : L('Belum ada tugas pickup atau delivery yang ditugaskan ke Anda hari ini. Supervisor akan menugaskan rute.', 'No pickup or delivery is assigned to you today yet. The supervisor will assign a route.'), H.open('PRD-TSK-001') ? A.btn('blue', L('Ke Tugas Saya', 'To My Tasks'), 'clipboard', { go: 'PRD-TSK-001' }) : '');
       var tr = h.trip, v = E.vehicle(tr.veh), r = E.route(tr.route), d = E.driver(tr.drv), os = h.orders;
-      var hello = '<div class="hi7"><div><h1>' + t(L('Halo, ', 'Hello, ')) + esc(d.short) + '</h1><p>' + esc(day(E.TODAY)) + ' · ' + esc(dts(E.TODAY)) + ' · ' + esc(tr.veh + ' ' + v.plate) + (r ? ' · ' + esc(r.n) : '') + '</p></div>' + liveC(E.liveStatus(tr)) + '</div>';
+      var hello = '<div class="hi7"><div><h1>' + t(L('Halo, ', 'Hello, ')) + esc(d.short) + '</h1><p>' + esc(day(E.TODAY)) + ' · ' + esc(dts(E.TODAY)) + ' · ' + esc(E.vehName(tr.veh)) + (r ? ' · ' + esc(r.n) : '') + '</p></div>' + liveC(E.liveStatus(tr)) + '</div>';
       var st = tiles([
         tile({ k: L('Pickup', 'Pickup'), v: h.pick }), tile({ k: L('Delivery', 'Delivery'), v: h.del }),
         tile({ k: L('Selesai', 'Done'), v: h.done + '/' + os.filter(function (o) { return o.st !== 'cancelled'; }).length }), tile({ k: L('Masalah', 'Issues'), v: h.issues, tone: h.issues ? 'warn' : '', href: h.issues ? href('ISSUE-001') : null })
@@ -495,7 +532,7 @@
         tile({ k: L('Discan', 'Scanned'), v: rc.scanned + '/' + rc.live, s: t(L('QR / barcode / RFID siap', 'QR / barcode / RFID ready')) }),
         tile({ k: L('Perkiraan berat', 'Estimated weight'), v: (m.kg || 0) + ' kg', s: t(E.CAT[m.cat] || L(m.cat, m.cat)) })
       ], 'tls5-4');
-      var info = card(L('Data manifest', 'Manifest data'), kv([[L('Order', 'Order'), '<span class="mono6">' + esc(o.id) + '</span> · ' + t(E.KIND[o.kind])], [L('Driver', 'Driver'), tr ? emp(tr.drv) : '—'], [L('Kendaraan', 'Vehicle'), tr ? esc(tr.veh + ' · ' + E.vehicle(tr.veh).plate) : '—'], [L('Waktu pickup', 'Pickup time'), esc(when(m.pickAt))],
+      var info = card(L('Data manifest', 'Manifest data'), kv([[L('Order', 'Order'), '<span class="mono6">' + esc(o.id) + '</span> · ' + t(E.KIND[o.kind])], [L('Driver', 'Driver'), tr ? emp(tr.drv) : '—'], [L('Kendaraan', 'Vehicle'), tr ? esc(E.vehName(tr.veh)) : '—'], [L('Waktu pickup', 'Pickup time'), esc(when(m.pickAt))],
         [L('Barang khusus', 'Special items'), T(m.special) ? esc(T(m.special)) : '—'], [L('Catatan', 'Notes'), T(m.notes) ? esc(T(m.notes)) : '—'],
         m.ho ? [L('Handover', 'Handover'), (m.ho.count != null ? m.ho.count + ' bag · ' + t(E.COND[m.ho.cond || 'good'][0]) : '—') + '<small class="sub5">' + t(L('Driver: ', 'Driver: ')) + (m.ho.drv ? esc(String(m.ho.drv).slice(11, 16)) : '—') + ' · ' + t(L('Receiving: ', 'Receiving: ')) + (m.ho.rcv ? esc(String(m.ho.rcv).slice(11, 16)) : '—') + '</small>'] : null]) +
         (m.st === 'discrepancy' ? note(t(L('Selisih handover: ', 'Handover difference: ')) + esc(T(m.ho.reason) || '') + (m.ho.issue && open('ISSUE-002') ? ' · ' + lnk('ISSUE-002', m.ho.issue, esc(m.ho.issue)) : ''), 'alert', 'crit') : ''), { icon: 'clipboard' });
