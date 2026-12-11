@@ -166,10 +166,21 @@
       cfg: { warn: [90, 60, 30, 15, 7], slaTh: [75, 90, 100], hw: w, bands: [80, 65, 50], stall: 21 }
     };
   }
+  // Additive top-up: seed clients, properties and contacts added in later releases appear in a browser that already
+  // holds an older store (JF-NP-CUST-MASTER-001 demo customer accounts). Existing records are never changed.
+  function topUp(s0) {
+    var n = 0;
+    [['clients', D.CLIENTS], ['props', D.PROPERTIES], ['contacts', D.CONTACTS]].forEach(function (p) {
+      var have = {}; (s0[p[0]] || []).forEach(function (x) { have[x.id] = 1; });
+      p[1].forEach(function (x) { if (!have[x.id]) { s0[p[0]].push(clone(x)); n++; } });
+    });
+    return n > 0;
+  }
   function S() {
     if (st) return st;
     try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; st = raw ? JSON.parse(raw) : null; } catch (e) { st = null; }
     if (!st || st.v !== 1) { st = seed(); save(); }
+    else if (topUp(st)) save();
     return st;
   }
   function save() { bCache = {}; hCache = {}; try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
@@ -1303,7 +1314,7 @@
     client: { insert: [1, N('mine', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001')] }
   };
   // Plant of the Phase 6 clients (record scope for staff with one plant, §63).
-  M.CLIENT_PLANT = { 'CL-07': 'PL-01', 'CL-08': 'PL-01', 'CL-09': 'PL-02', 'CL-10': 'PL-02', 'CL-11': 'PL-01', 'CL-12': 'PL-02' };
+  M.CLIENT_PLANT = { 'CL-07': 'PL-01', 'CL-08': 'PL-01', 'CL-09': 'PL-02', 'CL-10': 'PL-02', 'CL-11': 'PL-01', 'CL-12': 'PL-02', 'CL-13': 'PL-01', 'CL-14': 'PL-01', 'CL-15': 'PL-01', 'CL-16': 'PL-01' };
   /* install(): joins Phase 6 permissions, screens and menus to the shared config and access roles,
      and the Phase 6 open invoices to the Phase 5 AR ledger. Safe to call more than once. */
   M.install = function (C, X, P) {

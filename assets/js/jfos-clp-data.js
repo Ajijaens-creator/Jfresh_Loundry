@@ -40,7 +40,12 @@
     // Client users that existed before Phase 11 keep working with an Owner/GM-like profile over all of their properties.
     cu('USR-090', 'sari.grandvista', 'CL-01', 'Ibu Sari', 'sari@grandvista.id', '+62 811 2001 0011', 'Housekeeping Manager', 'gm', 'all', [], 'active', { last: '2026-10-06 07:10', legacy: true }),
     cu('USR-091', 'nia.hotelabc', 'CL-05', 'Ibu Nia', 'nia@hotelabc.id', '+62 811 2001 0051', 'Executive Housekeeper', 'gm', 'all', [], 'active', { last: '2026-10-05 13:00', legacy: true }),
-    cu('USR-093', 'nyoman.kayana', 'CL-03', 'Pak Nyoman', 'ubud@kayana.com', '+62 811 2001 0031', 'Operations Manager', 'gm', 'all', [], 'active', { ct: 'CT-034', last: '2026-10-06 09:30', legacy: true })
+    cu('USR-093', 'nyoman.kayana', 'CL-03', 'Pak Nyoman', 'ubud@kayana.com', '+62 811 2001 0031', 'Operations Manager', 'gm', 'all', [], 'active', { ct: 'CT-034', last: '2026-10-06 09:30', legacy: true }),
+    // JF-NP-CUST-MASTER-001: one demo customer per category (Umum / Member / Staf Internal / Partnership), owner of their own account.
+    cu('USR-801', 'kadek.umum', 'CL-13', 'Kadek Wulandari', 'kadek.wulandari@gmail.com', '+62 812 3800 1201', 'Pelanggan', 'gm', 'all', [], 'active', { ct: 'CT-131' }),
+    cu('USR-802', 'dewi.member', 'CL-14', 'Dewi Lestari', 'dewi.lestari@gmail.com', '+62 812 3800 1210', 'Pelanggan', 'gm', 'all', [], 'active', { ct: 'CT-141' }),
+    cu('USR-803', 'putu.staf', 'CL-15', 'Putu Rahayu', 'putu.rahayu@jfreshlaundry.app', '+62 812 3800 1161', 'Pelanggan', 'gm', 'all', [], 'active', { ct: 'CT-151' }),
+    cu('USR-804', 'villasari.mitra', 'CL-16', 'Ibu Sari', 'villasari.ubud@gmail.com', '+62 812 3800 1301', 'PIC Mitra', 'gm', 'all', [], 'active', { ct: 'CT-161' })
   ];
 
   /* Case records seeded for the NV-05 sheet (§20–§23). Linked cases come from JFCOMM / JFDLV at seed time. */

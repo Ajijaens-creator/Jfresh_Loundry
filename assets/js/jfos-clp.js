@@ -154,9 +154,11 @@
   function clock() { if (fixed) return fixed(); if (LG && LG.now) return LG.now(); return SIM + (Date.now() - T0); }
   function S() {
     if (st) return st;
-    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; return st; } } } catch (e) {}
+    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; topUp(st); return st; } } } catch (e) {}
     seed(); save(); return st;
   }
+  // Additive only: seed users added later (e.g. the JF-NP-CUST-MASTER-001 demo customers) join older stores; nothing is changed or removed.
+  function topUp(o) { var n = 0; o.users = o.users || {}; D.USERS.forEach(function (u) { if (!o.users[u.uid]) { var r = clone(u); delete r.demo; r.hist = []; o.users[r.uid] = r; n++; } }); if (n) save(); }
   function save() { if (!st) return; try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
   M._reset = function () { SIM = ms(D.simNow); T0 = Date.now(); seed(); save(); syncX(true); };
   M._setClock = function (fn) { fixed = fn; };
@@ -464,7 +466,8 @@
   /* ---------- NP-02 Self-service: pickup, extra, reschedule, cancel (§7–§10) ---------- */
   var SVC = { uid: 'SYS-CLP', name: 'Client Portal Service', fullName: 'Client Portal Service', roleKey: 'system', perms: [] };
   function svcCtx() { if (!SVC.perms.length) SVC.perms = Object.keys((LG && LG.PERMS) || {}).concat(Object.keys((DL && DL.PERMS) || {})); return SVC; }
-  M.WINDOWS = [['07:00', '08:00'], ['08:00', '09:00'], ['09:00', '10:00'], ['10:00', '11:00'], ['13:00', '14:00'], ['14:00', '15:00'], ['16:00', '17:00'], ['17:00', '18:00']];
+  // Pickup slots follow the customer opening hours 08:00–20:00 (Aji, 11 Dec 2026; JF-NP-CUST-MASTER-001 D-4), one hour each.
+  M.WINDOWS = [['08:00', '09:00'], ['09:00', '10:00'], ['10:00', '11:00'], ['11:00', '12:00'], ['12:00', '13:00'], ['13:00', '14:00'], ['14:00', '15:00'], ['15:00', '16:00'], ['16:00', '17:00'], ['17:00', '18:00'], ['18:00', '19:00'], ['19:00', '20:00']];
   function dayLabel(days) {
     var D0 = LG && LG.DAYS ? LG.DAYS : [];
     if (days.length === 7) return L('Setiap hari', 'Every day');
@@ -501,8 +504,10 @@
     f = f || {}; var e = {}, s = M.scope(ctx), today = M.today();
     if (step >= 1) {
       if (!f.prop || !s || !inScope(s, f.prop)) e.prop = L('Pilih property.', 'Choose a property.');
-      if (!f.svc || !(CM && CM.service(f.svc))) e.svc = L('Pilih layanan.', 'Choose a service.');
-      var bags = +f.bags; if (!(bags >= 1 && bags <= 99)) e.bags = L('Isi perkiraan jumlah bag (1–99).', 'Enter the estimated bags (1–99).');
+      // Multi-menu request (JF-NP-CUST-MASTER-001): menus, items and weight are checked by JFCPR; no service radio, no bag count.
+      var multi = f.menus !== undefined && f.menus !== null;
+      if (!multi && (!f.svc || !(CM && CM.service(f.svc)))) e.svc = L('Pilih layanan.', 'Choose a service.');
+      var bags = +f.bags; if (!multi && !(bags >= 1 && bags <= 99)) e.bags = L('Isi perkiraan jumlah bag (1–99).', 'Enter the estimated bags (1–99).');
       if (f.kg !== '' && f.kg != null && !(+f.kg >= 0 && +f.kg <= 2000)) e.kg = L('Perkiraan berat tidak valid.', 'Estimated weight is not valid.');
       if (f.pcs !== '' && f.pcs != null && !(+f.pcs >= 0 && +f.pcs <= 20000)) e.pcs = L('Perkiraan pcs tidak valid.', 'Estimated pieces are not valid.');
       if (!str(f.pic)) e.pic = L('Isi nama PIC di lokasi.', 'Enter the on-site PIC name.');
@@ -530,6 +535,7 @@
     var g = gate(ctx, 'pickup', f.prop || 'PICKUP'); if (g.e) return g.e; var s = g.s;
     if (!s.client) return deny(ctx, 'PICKUP');
     if (f.prop && s.props.indexOf(f.prop) < 0) return deny(ctx, f.prop, 'scope');
+    if (f.menus !== undefined && f.menus !== null) return requestMulti(ctx, s, f, opt);
     var v = M.validatePickup(ctx, 2, f); if (!v.ok) return bad(M.MSG.invalid, 'invalid', { errors: v.errors });
     var type = f.type === 'extra' ? 'extra' : 'pickup', sch = null;
     if (type === 'extra') { sch = f.sch && LG.schedule(f.sch); if (!sch || sch.cl !== s.cl || sch.prop !== f.prop) return bad(L('Pilih jadwal rutin property ini.', 'Choose a recurring schedule of this property.'), 'invalid', { errors: { sch: L('Pilih jadwal rutin.', 'Choose a recurring schedule.') } }); }
@@ -549,6 +555,36 @@
     save();
     return { ok: true, request: q, order: o, dupConfirmed: (r.dup || []).length > 0 };
   };
+  /* JF-NP-CUST-MASTER-001: one Pickup Request with several menus (CSM-01, CSM-14). The estimate is priced again by JFCPR
+     with the Cashier engine; the order keeps the original estimate (menus, est) apart from what Production records later. */
+  function requestMulti(ctx, s, f, opt) {
+    var CPR = M.CPR; if (!CPR) return bad(M.MSG.invalid, 'invalid');
+    var st0 = S(); st0.done = st0.done || {};
+    if (opt.key && st0.done[opt.key]) { var prev = st0.reqs.filter(function (x) { return x.id === st0.done[opt.key]; })[0]; return bad(CPR.MSG.dupKey, 'dupkey', { request: prev || null, order: prev && prev.ord ? LG.order(prev.ord) : null }); }
+    var v = M.validatePickup(ctx, 2, f), b = CPR.build(ctx, { menus: f.menus });
+    if (b.code === 'perm') return deny(ctx, 'PICKUP');
+    var errors = Object.assign({}, v.errors, b.ok ? {} : b.errors || {});
+    if (Object.keys(errors).length) return bad(b.code === 'noprice' && v.ok ? b.msg : M.MSG.invalid, b.code === 'noprice' && v.ok ? 'noprice' : 'invalid', { errors: errors, quote: b.quote || null });
+    var type = f.type === 'extra' ? 'extra' : 'pickup', sch = null;
+    if (type === 'extra') { sch = f.sch && LG.schedule(f.sch); if (!sch || sch.cl !== s.cl || sch.prop !== f.prop) return bad(L('Pilih jadwal rutin property ini.', 'Choose a recurring schedule of this property.'), 'invalid', { errors: { sch: L('Pilih jadwal rutin.', 'Choose a recurring schedule.') } }); }
+    var sum = CPR.summary(b.menus).map(function (x) { return T(x.n) + ' ' + x.qty + (x.svc ? ' (' + T(x.svc) + ')' : ''); }).join(' | ');
+    var instr = [str(f.instr), str(f.notes) ? T(L('Catatan: ', 'Notes: ')) + str(f.notes) : '', 'PIC: ' + str(f.pic) + ' · ' + String(f.phone).trim(), sum].filter(Boolean).join(' · ');
+    var r = LG.createOrder(ctx, { prop: f.prop, svc: null, date: f.date, win: [f.win[0], f.win[1]], bags: null, kg: b.kg, instr: instr, cat: b.cat, pri: b.pri, menus: b.menus, est: b.est }, { force: !!opt.force, reason: opt.reason });
+    if (!r.ok) {
+      if (r.code === 'dup') return bad(M.MSG.dup, 'dup', { dup: (r.dup || []).map(function (x) { return { id: x.o.id, date: x.o.date, win: x.o.win, st: x.o.st, src: x.o.src }; }) });
+      return r.code === 'noperm' ? deny(ctx, f.prop) : r;
+    }
+    var o = r.order;
+    var fields = { menus: b.menus, est: b.est, date: f.date, win: [f.win[0], f.win[1]], kg: b.kg, pcs: b.est.phys, pic: str(f.pic), phone: String(f.phone).trim(), notes: str(f.notes), instr: str(f.instr) };
+    var q = newReq(ctx, s, type, f.prop, fields, { ord: o.id, sch: sch ? sch.id : null });
+    o.req = q.id; o.pcs = b.est.phys; o.pic = fields.pic; o.picPhone = fields.phone; if (sch) { o.sch = sch.id; o.extra = true; } LG.save();
+    if (opt.key) st0.done[opt.key] = q.id;
+    M.audit('REQUEST.CREATE', ctx, { rec: q.id, after: { type: type, ord: o.id, prop: f.prop, date: f.date, win: f.win.join('–'), menus: b.menus.map(function (m) { return m.menu + ':' + m.speed; }).join(','), pcs: b.est.phys, kg: b.kg, est: b.est.total }, reason: opt.reason || null });
+    notify({ cl: s.cl, prop: f.prop, kind: 'req.sent', rec: q.id, perm: 'order' });
+    notify({ staff: 'lg.dispatch', kind: 'req.new', rec: q.id, cl: s.cl, prop: f.prop });
+    save();
+    return { ok: true, request: q, order: o, quote: b.quote, dupConfirmed: (r.dup || []).length > 0 };
+  }
   M.extraPickup = function (ctx, f, opt) { return M.requestPickup(ctx, Object.assign({}, f, { type: 'extra' }), opt); };
   function early(o) { return ['requested', 'scheduled'].indexOf(o.st) >= 0; }
   function ordInScope(ctx, s, id) { var o = LG.order(id); if (!o) return { e: bad(M.MSG.notfound, 'notfound') }; if (o.cl !== s.cl) return { e: deny(ctx, id, 'scope') }; if (s.props.indexOf(o.prop) < 0) return { e: deny(ctx, id, 'scope') }; return { o: o }; }
@@ -560,7 +596,7 @@
     var x = ordInScope(ctx, s, ordId); if (x.e) return x.e; var o = x.o;
     if (o.kind !== 'pickup' || ['completed', 'atplant', 'received', 'cancelled'].indexOf(o.st) >= 0) return bad(L('Pesanan ini sudah tidak bisa dijadwalkan ulang.', 'This order can no longer be rescheduled.'), 'jump');
     if (!str(f.reason)) return bad(M.MSG.reason, 'reason');
-    var v = M.validatePickup(ctx, 2, { prop: o.prop, svc: o.svc, bags: o.bags, pic: 'x', phone: '00000000', date: f.date, win: f.win });
+    var v = M.validatePickup(ctx, 2, { prop: o.prop, svc: o.svc, bags: o.bags, menus: o.menus || null, pic: 'x', phone: '00000000', date: f.date, win: f.win });
     if (v.errors.date || v.errors.win) return bad(M.MSG.invalid, 'invalid', { errors: { date: v.errors.date, win: v.errors.win } });
     if (S().reqs.some(function (r) { return r.ord === ordId && r.st === 'submitted' && (r.type === 'reschedule' || r.type === 'cancel'); })) return bad(L('Sudah ada permintaan yang menunggu untuk pesanan ini.', 'There is already a pending request for this order.'), 'dup');
     var q = newReq(ctx, s, 'reschedule', o.prop, { date: f.date, win: [f.win[0], f.win[1]], reason: str(f.reason), from: o.date + ' ' + o.win.join('–') }, { ord: o.id, sch: o.sch || null });

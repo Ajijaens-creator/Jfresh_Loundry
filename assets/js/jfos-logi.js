@@ -400,9 +400,11 @@
     var win = f.win || [];
     if (!/^\d{2}:\d{2}$/.test(win[0] || '') || !/^\d{2}:\d{2}$/.test(win[1] || '') || win[0] >= win[1]) return bad(L('Jam mulai harus lebih awal dari jam selesai.', 'The start time must be before the end time.'), 'win');
     if (f.date === M.TODAY && at(f.date, win[1]) <= M.now()) return bad(L('Jam yang dipilih sudah lewat.', 'The chosen time has already passed.'), 'win');
-    var bags = +f.bags; if (!(bags >= 1 && bags <= 99)) return bad(L('Isi perkiraan jumlah bag (1–99).', 'Enter the estimated bags (1–99).'), 'bags');
+    // JF-NP-CUST-MASTER-001 (CSM-18): a multi-menu customer request carries no bag count; Production records the actual bags at pickup.
+    var multi = !!(f.menus && f.menus.length);
+    var bags = multi && (f.bags === '' || f.bags == null) ? null : +f.bags; if (bags !== null && !(bags >= 1 && bags <= 99)) return bad(L('Isi perkiraan jumlah bag (1–99).', 'Enter the estimated bags (1–99).'), 'bags');
     var kg = f.kg === '' || f.kg == null ? null : +f.kg; if (kg != null && (isNaN(kg) || kg < 0 || kg > 2000)) return bad(L('Perkiraan berat tidak valid.', 'Estimated weight is not valid.'), 'kg');
-    var pri = M.PRI[f.pri] ? f.pri : 'normal', svc = f.svc && CM.service(f.svc) ? f.svc : null; if (!svc) return bad(L('Pilih layanan.', 'Choose a service.'), 'svc');
+    var pri = M.PRI[f.pri] ? f.pri : 'normal', svc = f.svc && CM.service(f.svc) ? f.svc : null; if (!svc && !multi) return bad(L('Pilih layanan.', 'Choose a service.'), 'svc');
     var ct = f.ct ? M.contact(f.ct) : null; if (f.ct && (!ct || ct.cl !== p.cl)) return bad(L('PIC bukan kontak klien ini.', 'The PIC is not a contact of this client.'), 'ct');
     var src = isClient(ctx) ? 'client' : (M.SRC[f.src] ? f.src : 'manual');
     var q = { prop: p.id, kind: kind, date: f.date, win: win, svc: svc, src: src };
@@ -411,6 +413,8 @@
     if (dup.length && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { dup: dup });
     var o = { id: nid('ord', 'ORD-2610-'), prop: p.id, cl: p.cl, kind: kind, date: f.date, win: [win[0], win[1]], pri: pri, svc: svc, bags: bags, kg: kg, cat: M.CAT[f.cat] ? f.cat : 'linen', src: src, st: f.draft ? 'draft' : 'requested',
       sch: null, ctr: (CM.activeContracts(p.cl)[0] || {}).no || null, ct: ct ? ct.id : null, instr: String(f.instr || '').trim(), by: empId(ctx), at: isoT(M.now()), trip: null, ev: [], exec: null, pod: null, plan: null, flags: {}, dupOf: dup.length ? dup[0].o.id : null, dupReason: dup.length ? opt.reason : null };
+    // Original customer estimate (menus, service per menu, items, Daftar Cucian, kg, estimated price): stored once, never overwritten.
+    if (multi) { o.menus = JSON.parse(JSON.stringify(f.menus)); o.est = f.est ? JSON.parse(JSON.stringify(f.est)) : null; o.req = f.req || null; }
     o.ev.push([o.st, o.at, o.by]);
     var sl = M.sla(o); o.slaTat = sl ? sl.tat : null; o.slaRule = sl ? sl.rule.id : null;
     S().orders.push(o); save();
