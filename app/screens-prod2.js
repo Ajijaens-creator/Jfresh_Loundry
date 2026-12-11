@@ -173,7 +173,7 @@
     if (risk && risk === qc) return { icon: 'search', title: esc(qc.id) + ' · ' + cname(qc.cl), sub: pcs(qc.finQty || qc.pcs) + ' · ' + t(L('menunggu QC', 'waiting for QC')), l: L('MULAI QC', 'START QC'), bi: 'search', go: 'PROD-QC-002', rec: qc.id };
     if (risk && (risk === pk || risk === pd)) return { icon: 'package', title: esc(risk.id) + ' · ' + cname(risk.cl), sub: t(risk.stage === 'packed' ? L('Packing selesai, cek rekonsiliasi', 'Packed, check reconciliation') : L('Menunggu packing', 'Waiting for packing')), l: risk.stage === 'packed' ? L('PILIH TUJUAN PAKET', 'CHOOSE PACKAGE DESTINATION') : L('MULAI PACKING', 'START PACKING'), bi: 'package', go: 'PROD-PACK-002', rec: risk.id };
     if (fq && E.finLines().some(E.machAvail)) return { icon: 'iron', title: esc(fq.id) + ' · ' + cname(fq.cl), sub: kg(fq.kg) + ' · ' + t(E.FIN_METHODS[(E.CATS[fq.cat] || {}).fin] || ''), l: L('MULAI FINISHING', 'START FINISHING'), bi: 'play', go: 'PROD-FIN-002', rec: fq.id };
-    if (rt) return { icon: 'truck', title: esc(rt.id) + ' · ' + cname(rt.cl), sub: rt.pack.pkgs.length + ' ' + t(L('paket siap', 'packages ready')), l: L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), go: 'PROD-READY-001' };
+    if (rt) return { icon: 'truck', title: esc(rt.id) + ' · ' + cname(rt.cl), sub: rt.pack.pkgs.length + ' ' + t(L('paket siap', 'packages ready')), l: L('KE DISPATCH & DELIVERY', 'TO DISPATCH & DELIVERY'), go: 'PROD-READY-001' };
     var fn = E.batches(['finishing'])[0];
     if (fn) return { icon: 'iron', title: esc(fn.id) + ' · ' + cname(fn.cl), sub: (fn.finDone || 0) + '/' + fn.pcs + ' pcs · ' + esc(fn.run.mach), l: L('LANJUTKAN FINISHING', 'CONTINUE FINISHING'), go: 'PROD-FIN-002', rec: fn.id };
     return null;
@@ -407,7 +407,7 @@
       if (b.stage === 'stg') return h0 + steps + A.stateCard('success', L('Packing Selesai. Semua paket sudah diserahkan ke Storage & Staging. Status Stored tercatat setelah Put Away dan penempatan rak.', 'Packing Completed. Every package has been handed to Storage & Staging. Stored is recorded after Put Away and rack assignment.'), A.btn('primary', L('Buka Storage & Staging', 'Open Storage & Staging'), 'layers', { go: 'STG-001', qs: 'tab=put' })) +
         card(L('Paket', 'Packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) + lbl;
       if (b.stage === 'rtd' || b.stage === 'ho3l' || b.stage === 'handed') {
-        var msg = b.stage === 'rtd' ? L('Packing Selesai (data lama: Siap Kirim). Lanjutkan di Dispatch & Delivery.', 'Packing Completed (legacy: Ready to Deliver). Continue in Dispatch & Delivery.') : b.stage === 'ho3l' ? L('Direct Handover: menunggu driver menerima paket. Customer receipt dicatat dari bukti terima (POD), bukan dari Packing.', 'Direct Handover: waiting for the driver to accept the packages. Customer receipt comes from the proof of delivery, not from Packing.') : L('Diterima driver. Customer receipt menunggu bukti terima (POD).', 'Accepted by the driver. Customer receipt waits for the proof of delivery.');
+        var msg = b.stage === 'rtd' ? L('Packing Selesai (data lama: Siap Kirim). Lanjutkan di Dispatch & Delivery.', 'Packing Completed (legacy: Ready to Deliver). Continue in Dispatch & Delivery.') : b.stage === 'ho3l' ? L('Direct Handover: menunggu pelaksana pengiriman (karyawan Production yang berwenang) menerima paket. Customer receipt dicatat dari bukti terima (POD), bukan dari Packing.', 'Direct Handover: waiting for a delivery employee (an authorized Production employee) to accept the packages. Customer receipt comes from the proof of delivery, not from Packing.') : L('Diterima pelaksana pengiriman. Customer receipt menunggu bukti terima (POD).', 'Accepted by the delivery employee. Customer receipt waits for the proof of delivery.');
         return h0 + steps + A.stateCard('success', msg, b.stage === 'rtd' ? A.btn('primary', L('Ke Dispatch & Delivery', 'Go to Dispatch & Delivery'), 'truck', { go: 'PROD-READY-001' }) : '') + card(L('Paket', 'Packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) + lbl;
       }
       return h0 + steps + A.stateCard('warning', L('Batch belum siap packing. Status: ' + T((E.STAGE[b.stage] || [L('—')])[0]) + '.', 'The batch is not ready for packing. Status: ' + (E.STAGE[b.stage] || [['', '—']])[0][1] + '.'), A.backBtn('ghost'));
@@ -424,24 +424,92 @@
       },
       direct: function () {
         var id = A.S.rec, b = E.batch(id), rc = E.reconcile(b), n = E.pendingPkgs(b).length;
-        if (!rc.ok) { reasonDlg({ title: L('Direct Handover dengan selisih', 'Direct Handover with a gap'), sub: rc.gaps.map(function (g) { return t(g); }).join('<br>'), label: L('Alasan persetujuan supervisor', 'Supervisor approval reason'), icon: 'lock', fn: function (n0) { return E.directHandover(cx(), id, { reason: n0 }); }, done: L('Direct Handover dicatat. Menunggu driver.', 'Direct Handover recorded. Waiting for the driver.') }); return; }
+        if (!rc.ok) { reasonDlg({ title: L('Direct Handover dengan selisih', 'Direct Handover with a gap'), sub: rc.gaps.map(function (g) { return t(g); }).join('<br>'), label: L('Alasan persetujuan supervisor', 'Supervisor approval reason'), icon: 'lock', fn: function (n0) { return E.directHandover(cx(), id, { reason: n0 }); }, done: L('Direct Handover dicatat. Menunggu pelaksana pengiriman menerima paket.', 'Direct Handover recorded. Waiting for a delivery employee to accept the packages.') }); return; }
         var r = E.directHandover(cx(), id, {}); if (!r.ok) return fail(r);
-        after(L('Direct Handover ' + n + ' paket · ' + r.ho.id + '. Menunggu driver menerima.', 'Direct Handover of ' + n + ' packages · ' + r.ho.id + '. Waiting for the driver.'));
+        after(L('Direct Handover ' + n + ' paket · ' + r.ho.id + '. Menunggu pelaksana pengiriman menerima paket.', 'Direct Handover of ' + n + ' packages · ' + r.ho.id + '. Waiting for a delivery employee to accept the packages.'));
       }
     }
   };
   P.labelBox = labelBox; P.recBox = recBox; P.qcChip = qcChip; P.qr = qr; P.machStrip = machStrip; P.bHero = bHero;
 
-  /* ================= NP-09 · PROD-READY-001 Ready to Deliver ================= */
+  /* ================= NP-09 · PROD-READY-001 Dispatch & Delivery (JF-FIX-PROD-007) =================
+     One Production team: any authorized Production employee takes the delivery task with their own account.
+     Stages are a view over the existing JFPROD / JFLOG / JFDLV / JFSTG statuses (E.dispatchUnits). */
+  var LGX = function () { return window.JFLOG || E.LG; };
+  function dlvRec(ord) { var D9 = window.JFDLV; return D9 && D9.byOrd ? D9.byOrd(ord) : null; }
+  function stgPkgs() { var S8 = window.JFSTG; try { return S8 && S8.pkgs ? S8.pkgs(cx(), { st: ['stored', 'retrieved'] }) : []; } catch (e) { return []; } }
+  function rackName(id) { var S8 = window.JFSTG, r = S8 && S8.rack ? S8.rack(id) : null; return r ? r.code : id; }
+  function stageInfo(k) { return E.DLV_STAGES.filter(function (x) { return x[0] === k; })[0] || E.DLV_STAGES[0]; }
+  function claimDlg(ordId, done) {
+    var LG = LGX(), o = LG.order(ordId), me0 = E.empId(cx()), cur = LG.driverTrip ? LG.driverTrip(me0) : null;
+    if (cur && cur.st === 'done') cur = null;
+    var vs = LG.vehicles().filter(function (v) { return v.v.maint !== 'repair' && (!v.drv || v.drv === me0); });
+    var vOpt = vs.map(function (v) { return [v.v.id, [v.v.id + ' · ' + v.v.plate + ' · ' + v.v.cap.bags + ' bag', v.v.id + ' · ' + v.v.plate + ' · ' + v.v.cap.bags + ' bags']]; });
+    var dv = cur ? cur.veh : (vs.filter(function (v) { return !v.trip; })[0] || vs[0] || { v: {} }).v.id;
+    function check(el) {
+      var v = vals(el), c = LG.claimCheck(cx(), ordId, v.veh || dv), box = el.querySelector('#cl7-c');
+      box.innerHTML = c.blocks.map(function (b) { return '<li class="cv7-b">' + ic('xc') + t(b[1]) + '</li>'; }).join('') + c.warns.map(function (w) { return '<li class="cv7-w">' + ic('alert') + t(w[1]) + '</li>'; }).join('') +
+        (!c.blocks.length && !c.warns.length ? '<li class="cv7-ok">' + ic('checkc') + t(L('Kendaraan, shift dan jadwal aman.', 'Vehicle, shift and schedule are fine.')) + '</li>' : '');
+      el.querySelector('#cl7-r').hidden = !c.warns.length;
+    }
+    dlg({ title: o.kind === 'pickup' ? L('Ambil Tugas Pickup', 'Take the Pickup Task') : L('Ambil Tugas Pengiriman', 'Take the Delivery Task'), icon: 'truck',
+      sub: '<b class="mono6">' + esc(o.id) + '</b> · ' + pname(o.prop) + ' · ' + G.day(o.date) + ' ' + esc(o.win.join('–')) + ' · ' + o.bags + ' bag',
+      body: '<p class="sub5">' + ic('user') + t(L('Pelaksana dicatat otomatis atas nama akun login: ', 'The executor is recorded automatically under the signed-in account: ')) + '<b>' + esc(P.empFull(me0)) + '</b></p>' +
+        (cur ? fld(L('Kendaraan (trip Anda hari ini)', 'Vehicle (your trip today)'), '<b>' + esc(cur.veh) + '</b><input type="hidden" name="veh" value="' + esc(cur.veh) + '">') : fld(L('Kendaraan', 'Vehicle'), sel('veh', vOpt, dv), { req: true })) +
+        '<ul class="cv7" id="cl7-c" aria-live="polite"></ul><div id="cl7-r" hidden>' + fld(L('Konfirmasi kelayakan (SIM, jenis kendaraan) dan alasan', 'Confirm eligibility (licence, vehicle class) and the reason'), inp('reason', ''), { req: true, wide: true }) + '</div>',
+      ok: L('Ambil Tugas', 'Take Task'),
+      after: function (el) { check(el); var s0 = el.querySelector('[name=veh]'); if (s0 && s0.tagName === 'SELECT') s0.addEventListener('change', function () { check(el); }); },
+      onOk: function (v) { var r = LG.claim(cx(), ordId, v.veh || dv, { force: true, reason: v.reason }); if (!r.ok) return r.msg; after(L(o.id + ' diambil atas nama Anda · ' + r.trip.veh + '.', o.id + ' taken under your name · ' + r.trip.veh + '.')); if (done) done(r); return true; } });
+  }
+  P.claimDlg = claimDlg;
   V['PROD-READY-001'] = {
+    title: function () { return L('Dispatch & Delivery', 'Dispatch & Delivery'); },
     render: function () {
-      var rt = E.batches(['rtd']), wt = E.batches(['ho3l']), gone = E.batches(['handed']).filter(function (b) { return b.dlvAt && b.dlvAt.slice(0, 10) === E.TODAY; });
-      function row(b, right) { var o = E.order(b.dlv), tr = o && E.LG && E.LG.tripOf ? E.LG.tripOf(o) : null; return qrow(b, href('PROD-PACK-002', b.id), { icon: 'package', meta: '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + ' · ' + E.packedQty(b) + ' pcs</span>' + dlvLine(b) + (tr ? '<span>' + ic('user') + first(tr.drv) + '</span>' : ''), right: right }); }
-      return A.pageHead(null, t(L('Paket siap kirim. Serahkan ke Logistics untuk melanjutkan delivery Fase 7.', 'Packages ready to deliver. Hand them to Logistics to continue the Phase 7 delivery.'))) +
-        card(L('Siap kirim', 'Ready to deliver'), qlist(rt.map(function (b) { return row(b, A.pbtn('prod.ho3l', 'primary', L('SERAHKAN KE LOGISTICS', 'HAND OVER TO LOGISTICS'), 'truck', { act: 'send', val: b.id, cls: 'btn-sm' })); }), L('Belum ada paket siap kirim.', 'No package ready to deliver yet.')), { icon: 'truck', count: rt.length }) +
-        card(L('Menunggu diambil Logistics', 'Waiting for Logistics pickup'), qlist(wt.map(function (b) { return row(b, A.chip('appr', L('Menunggu driver', 'Waiting for driver'), 'hourglass')); }), L('Tidak ada paket menunggu diambil.', 'No packages waiting for pickup.')), { icon: 'hourglass', count: wt.length, link: ['PROD-HO-003', L('Handover', 'Handover')] }) +
-        (gone.length ? card(L('Sudah diambil hari ini', 'Collected today'), qlist(gone.map(function (b) { return row(b, A.chip('ok', L('Diterima Logistics', 'With Logistics'), 'checkc')); }), ''), { icon: 'checkc', count: gone.length }) : '');
+      var c0 = cx(), LG = LGX(), me0 = E.empId(c0), canClaim = LG && LG.canClaim && LG.canClaim(c0);
+      var extra = canClaim ? LG.claimable(c0, 'delivery') : [];
+      if (LG && LG.driverTrip) { var tr0 = LG.driverTrip(me0); if (tr0 && tr0.date === LG.TODAY) extra = extra.concat(LG.tripOrders(tr0).filter(function (o) { return o.kind === 'delivery'; })); }
+      var units = E.dispatchUnits(c0, { dlvOf: dlvRec, stgPkgs: stgPkgs(), orders: extra }), cnt = {};
+      E.DLV_STAGES.forEach(function (x) { cnt[x[0]] = units.filter(function (u) { return u.st === x[0]; }).length; });
+      function row(u) {
+        var b = u.b, o = u.o, si = stageInfo(u.st), right = [], meta = [];
+        meta.push('<span>' + ic('package') + '<b class="num">' + u.pkgs + '</b> ' + t(L('paket', 'packages')) + '</span>');
+        if (u.sched) meta.push('<span>' + ic('calendar') + (u.sched.date ? G.day(u.sched.date) + ' · <b class="num">' + esc(u.sched.win.join('–')) + '</b>' : esc(u.sched.text)) + '</span>');
+        if (u.racks.length) meta.push('<span>' + ic('layers') + t(L('Rak ', 'Rack ')) + '<b>' + u.racks.map(rackName).map(esc).join(', ') + '</b>' + (u.retrieved ? ' · ' + u.retrieved + ' ' + t(L('diambil dari rak', 'retrieved')) : '') + '</span>');
+        else if (u.retrieved) meta.push('<span>' + ic('layers') + u.retrieved + ' ' + t(L('paket diambil dari rak (Retrieval)', 'packages retrieved from the rack')) + '</span>');
+        meta.push('<span>' + ic('user') + (u.exec ? t(L('Pelaksana: ', 'Executor: ')) + '<b>' + esc(P.empFull(u.exec)) + '</b>' + (u.veh ? ' · ' + esc(u.veh) : '') : '<i>' + t(L('Belum ada pelaksana', 'No executor yet')) + '</i>') + '</span>');
+        var chip = A.chip(si[3], si[1], si[2]);
+        if (u.custody === 'direct') chip += ' ' + A.chip('appr', L('Paket belum diterima pelaksana', 'Packages not yet accepted'), 'package');
+        var rl = b && window.JFDLV && window.JFDLV.relOfBatch ? window.JFDLV.relOfBatch(b.id) : null;
+        if (u.custody && rl && rl.st !== 'released') chip += ' ' + A.chip('mute', L('Menunggu Delivery Release (Supervisor)', 'Waiting for Delivery Release (supervisor)'), 'lock');
+        if (o && o.st === 'issue') chip += ' ' + A.chip('crit', L('Ada Masalah', 'Issue'), 'alert');
+        if (u.d && u.d.rec && u.d.rec.acc === 'partial') chip += ' ' + A.chip('appr', L('Diterima sebagian', 'Partially accepted'), 'minus');
+        if (u.d && u.d.st === 'returned') chip += ' ' + A.chip('warn', L('Dikembalikan', 'Returned'), 'arrowl');
+        // Actions for the signed-in employee (permission-checked again by the engines).
+        if (u.custody === 'legacy' && b) right.push(A.pbtn('prod.ho3l', 'primary', L('SERAHKAN KE PENGIRIMAN', 'HAND OVER FOR DELIVERY'), 'truck', { act: 'send', val: b.id, cls: 'btn-sm' }));
+        if (u.custody === 'direct' && can('prod.ho3l') && (!rl || rl.st === 'released')) right.push(A.btn('blue', L('TERIMA PAKET', 'ACCEPT PACKAGES'), 'checkc', { go: 'PROD-HO-003', cls: 'btn-sm' }));
+        if (u.st === 'waiting' && o && !o.trip && canClaim && LG.CLAIM_ST.indexOf(o.st) >= 0 && o.date === LG.TODAY) right.push(A.btn('primary', L('AMBIL TUGAS PENGIRIMAN', 'TAKE DELIVERY TASK'), 'user', { act: 'claim', val: o.id, cls: 'btn-sm' }));
+        if (u.st === 'waiting' && !o && u.custody !== 'direct' && u.custody !== 'legacy') right.push('<span class="sub5">' + ic('info') + t(L('Order pengiriman belum dibuat', 'No delivery order yet')) + '</span>');
+        if (u.st === 'waiting' && u.stored && can('stg.move')) right.push(A.btn('ghost', L('Retrieval', 'Retrieval'), 'layers', { go: 'STG-001', cls: 'btn-sm' }));
+        if ((u.st === 'taken' || u.st === 'moving') && u.exec === me0) right.push(A.btn('primary', L('BUKA TUGAS', 'OPEN TASK'), 'truck', { go: 'DRIVER-MOB-001', cls: 'btn-sm' }));
+        if (u.st === 'taken' && u.exec && u.exec !== me0) right.push('<span class="sub5">' + ic('lock') + t(L('Pemindahan tugas lewat Supervisor', 'Reassignment through the supervisor')) + '</span>');
+        if (b) return qrow(b, null, { icon: si[2], chip: chip, meta: meta.join(''), right: right.join('') });
+        return '<div class="q8"><span class="q8-i">' + ic(si[2]) + '</span><span class="q8-b">' + P.custHead({ cl: u.cl, batch: null, rec: u.batch, recLabel: L('Batch', 'Batch'), nota: { ord: u.ord }, chips: chip }) +
+          '<span class="q8-m"><span>' + ic('scale') + '<b class="num">' + (u.kg != null ? kg(u.kg) : '—') + '</b></span>' + (u.qty != null ? '<span>' + ic('layers') + '<b class="num">' + pcs(u.qty) + '</b></span>' : '') + meta.join('') + '</span></span><span class="q8-r">' + right.join('') + '</span></div>';
+      }
+      var strip = bigCount(E.DLV_STAGES.map(function (x) { return { k: x[1], v: cnt[x[0]], icon: x[2], tone: x[0] === 'waiting' && cnt.waiting ? 'warn' : x[0] === 'done' ? 'ok' : '' }; }));
+      var mineN = units.filter(function (u) { return u.exec === me0 && (u.st === 'taken' || u.st === 'moving'); }).length;
+      var head = A.pageHead(null, t(L('Satu tim Production menjalankan Dispatch & Delivery. Ambil tugas pengiriman dengan akun Anda sendiri; tidak perlu akun Driver khusus.', 'One Production team runs Dispatch & Delivery. Take a delivery task with your own account; no special Driver account is needed.')));
+      var cards = E.DLV_STAGES.map(function (x) {
+        var list = units.filter(function (u) { return u.st === x[0]; });
+        if (!list.length && x[0] !== 'waiting') return '';
+        return card(x[1], qlist(list.map(row), L('Tidak ada paket menunggu pengiriman.', 'No packages waiting for delivery.')), { icon: x[2], count: list.length });
+      }).join('');
+      var info = canClaim ? '' : note(t(L('Akun ini belum terdaftar sebagai pelaksana Production, jadi tidak bisa mengambil tugas pengiriman.', 'This account is not registered as a Production executor, so it cannot take delivery tasks.')), 'info', 'warn');
+      return head + strip + (mineN ? note(t(L('Anda punya ' + mineN + ' tugas pengiriman aktif.', 'You have ' + mineN + ' active delivery task(s).')), 'truck', 'info') : '') + info + cards;
     },
-    act: { send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Diserahkan. Menunggu Logistics menerima paket.', 'Handed over. Waiting for Logistics to accept the packages.')); } }
+    act: {
+      send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Diserahkan ke Dispatch & Delivery. Pelaksana pengiriman menerima paket dengan TERIMA PAKET.', 'Handed over to Dispatch & Delivery. The delivery employee accepts the packages with TERIMA PAKET.')); },
+      claim: function (el) { claimDlg(el.getAttribute('data-val')); }
+    }
   };
 })();

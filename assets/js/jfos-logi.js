@@ -918,6 +918,9 @@
     var moving = o.trip && M.trip(o.trip).drv !== drv;
     if ((chk.warns.length || moving) && !opt.force) return bad(L('Periksa peringatan kapasitas sebelum menugaskan.', 'Check the capacity warnings before assigning.'), 'warn', { check: chk });
     if ((chk.warns.length || moving) && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { check: chk });
+    return place(ctx, o, drv, veh, opt, chk);
+  };
+  function place(ctx, o, drv, veh, opt, chk) {
     var oldT = M.tripOf(o), oldDrv = oldT ? oldT.drv : null;
     removeFromTrip(o);
     var t = tripFor(drv, veh, opt.route || o.prefRoute || (M.route(o.prefRoute) ? o.prefRoute : null), o.date);
@@ -930,9 +933,50 @@
     M.audit('DRIVER.ASSIGN', ctx, { ord: o.id, rec: o.id, from: oldDrv ? M.empName(oldDrv) : null, to: M.empName(drv), reason: opt.reason || null });
     M.audit('VEHICLE.ASSIGN', ctx, { ord: o.id, rec: o.id, from: oldT ? oldT.veh : null, to: t.veh });
     if (oldDrv && oldDrv !== drv) { notify(oldDrv, 'routechange', o, { txt: o.id + ' dipindah ke ' + M.first(drv), txtEn: o.id + ' moved to ' + M.first(drv) }); M.audit('ROUTE.CHANGE', ctx, { ord: o.id, rec: t.id, from: oldT.id, to: t.id, reason: opt.reason }); sysChat(o, 'routechange', M.first(drv)); }
-    notify(drv, 'task', o); notify(o.cl, 'assigned', o); sysChat(o, 'assigned', M.first(drv));
+    if (opt.claim) M.audit('TASK.CLAIM', ctx, { ord: o.id, rec: o.id, to: M.empName(drv) + ' · ' + t.veh, reason: opt.reason || null });
+    if (!opt.claim) notify(drv, 'task', o); notify(o.cl, 'assigned', o); sysChat(o, 'assigned', M.first(drv));
     save();
     return { ok: true, order: o, trip: t, check: chk };
+  }
+  /* JF-FIX-PROD-007 Unified Production Workflow: an authorized Production employee takes an open Pickup or
+     Delivery task with their own account (Ambil Tugas). No Driver role or Driver Master entry is needed; the
+     signed-in employee becomes the executor (Delivery Employee), never a name picked from a list.
+     Kept: an order already assigned to someone else is not taken over here (reassignment stays with the
+     dispatcher / supervisor, lg.dispatch); the vehicle and capacity blocks of checkAssign still stop it; and
+     every warning (driving eligibility: licence and vehicle class, shift, day off, load) must be confirmed with
+     a reason, exactly like a dispatcher assignment. Operational Check In is required (JFATT gate). */
+  M.CLAIM_ST = ['requested', 'scheduled'];
+  // Plant scope of the account (brand / outlet scope stays as resolved by JFACCESS): every logistics order runs from its plant (recordOf).
+  function plantOk(ctx, o) { var r = M.recordOf(o.id), pl = ctx && ctx.plants; if (!r || !r.plant || ctx.allPlants || !pl || !pl.length) return true; return pl.indexOf(r.plant) >= 0; }
+  function claimOk(ctx, o, kind) { return !!o && (!kind || o.kind === kind) && !o.trip && M.CLAIM_ST.indexOf(o.st) >= 0 && o.date === M.TODAY && plantOk(ctx, o); }
+  M.canClaim = function (ctx) { return can(ctx, 'lg.drv.task') && !!M.driver(empId(ctx)); };
+  // Open tasks a Production employee may take today (read-only queue; only order facts needed to decide).
+  M.claimable = function (ctx, kind) {
+    if (!M.canClaim(ctx)) return [];
+    return S().orders.filter(function (o) { return claimOk(ctx, o, kind); }).sort(function (a, b) { return String(a.win[0]).localeCompare(b.win[0]) || M.priRank(b.pri) - M.priRank(a.pri); });
+  };
+  M.claimCheck = function (ctx, ordId, veh) {
+    var o = M.order(ordId), me = empId(ctx);
+    if (!o) return { blocks: [['missing', M.MSG.notfound]], warns: [] };
+    if (!M.canClaim(ctx)) return { blocks: [['noperm', M.MSG.noperm]], warns: [] };
+    if (o.trip) { var t0 = M.tripOf(o); return { blocks: [['taken', L('Tugas ini sudah ditugaskan ke ' + M.empName(t0.drv) + '. Pemindahan tugas lewat Supervisor.', 'This task is already assigned to ' + M.empName(t0.drv) + '. Reassignment goes through the supervisor.')]], warns: [] }; }
+    if (!claimOk(ctx, o)) return { blocks: [['jump', L('Tugas ini belum atau tidak lagi bisa diambil.', 'This task cannot be taken (yet).')]], warns: [] };
+    var cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
+    return M.checkAssign(ordId, me, cur ? cur.veh : veh);
+  };
+  M.claim = function (ctx, ordId, veh, opt) {
+    opt = opt || {};
+    var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);
+    if (!M.canClaim(ctx)) return deny(ctx, ordId);
+    var me = empId(ctx), cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
+    if (cur) veh = cur.veh;
+    var chk = M.claimCheck(ctx, ordId, veh);
+    if (chk.blocks.length && chk.blocks[0][0] !== 'missing') return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
+    if (!veh || !M.vehicle(veh)) return bad(L('Pilih kendaraan.', 'Choose a vehicle.'), 'veh');
+    if (chk.blocks.length) return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
+    if (chk.warns.length && !opt.force) return bad(L('Periksa dan konfirmasi peringatan sebelum mengambil tugas.', 'Check and confirm the warnings before taking the task.'), 'warn', { check: chk });
+    if (chk.warns.length && !String(opt.reason || '').trim()) return bad(M.MSG.reason, 'reason', { check: chk });
+    return place(ctx, o, me, veh, { reason: opt.reason, claim: true }, chk);
   };
   M.markReady = function (ctx, ordId) {
     var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);

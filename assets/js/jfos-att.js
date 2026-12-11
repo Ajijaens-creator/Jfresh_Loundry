@@ -266,7 +266,7 @@
      after. A refused start changes nothing. No automatic Clock In. */
   M.GATES = {
     PR: ['rcvStart', 'startWash', 'startDry', 'startFin', 'mntStart', 'woStart'],
-    LG: ['startTrip', 'beginExec', 'startReceiving'],
+    LG: ['startTrip', 'beginExec', 'startReceiving', 'claim'],   // JF-FIX-PROD-007: Ambil Tugas follows Operational Check In
     DL: ['hoStart']
   };
   function gate(E, names) {
