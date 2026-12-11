@@ -32,7 +32,7 @@
   add('A', 'POS-A02', ['Kasir tidak punya izin approve, ubah tarif, bayar komisi', 'Cashier has no approve, tariff-edit or commission-pay perms'], function (P) {
     var k = as('kasir');
     ['pos.cash.approve', 'pos.price.edit', 'pos.comm.pay'].forEach(function (p) { ok(k.perms.indexOf(p) < 0, 'kasir must not have ' + p); });
-    no(P.setRate(k, 'KIL-01', 'reg', 30000), 'perm', 'kasir set rate');
+    no(P.setRate(k, 'SKS-01', 'reg', 31000), 'perm', 'kasir set rate');
     no(P.payCommission(k, 'MTR-001', { amt: 1000 }, key()), 'perm', 'kasir pay commission');
   });
   add('A', 'POS-A03', ['Kasir tidak bisa mengakses outlet lain (PL-02)', 'Cashier cannot reach the other outlet (PL-02)'], function (P) {
@@ -40,7 +40,7 @@
     ok(P.orders(k, {}).every(function (o) { return o.outlet === 'PL-01'; }), 'list only PL-01');
     var g = P.orders(as('aji'), { outlet: 'PL-02' })[0]; ok(g, 'seed has a PL-02 order');
     no(P.pay(k, g.id, { amt: 1000, method: 'cash' }, key()), 'scope', 'pay PL-02 order');
-    no(P.createOrder(k, { cus: 'CUS-004', outlet: 'PL-02', lines: [L1('KIL-01', 2)], pay: { mode: 'nanti' } }, key()), 'scope', 'create on PL-02');
+    no(P.createOrder(k, { cus: 'CUS-004', outlet: 'PL-02', lines: [L1('SKS-01', 2)], pay: { mode: 'nanti' } }, key()), 'scope', 'create on PL-02');
   });
   add('A', 'POS-A04', ['Owner mendapat izin POS tambahan; role lama tidak berubah', 'Owner gets additive POS perms; other roles unchanged'], function (P, C, X, snap) {
     var o = as('aji'); ['pos.view', 'pos.cash.approve', 'pos.comm.pay', 'pos.price.edit'].forEach(function (p) { ok(o.perms.indexOf(p) >= 0, 'owner has ' + p); });
@@ -55,13 +55,13 @@
 
   /* ---------- B. Pricing ---------- */
   add('B', 'POS-B01', ['Diskon member Silver 10% · Gold 15% · Platinum 20%', 'Member discount Silver 10% · Gold 15% · Platinum 20%'], function (P) {
-    var c = P.customer('CUS-010'), base = P.item('KIL-01').rates.reg;
-    var pr = P.priceFor(c, 'KIL-01', 'reg'); eq(pr.rule, 'member', 'gold rule'); eq(pr.pct, 15, 'gold pct'); eq(pr.price, base * 0.85, 'gold price');
-    var pl = P.priceFor(P.customer('CUS-012'), 'KIL-01', 'reg'); eq(pl.pct, 20, 'platinum pct');
-    var s = Object.assign({}, P.customer('CUS-011'), { from: P.today(), until: P.addDays(P.today(), 30) }); eq(P.priceFor(s, 'KIL-01', 'reg').pct, 10, 'silver pct');
+    var c = P.customer('CUS-010'), base = P.item('SKS-01').rates.reg;
+    var pr = P.priceFor(c, 'SKS-01', 'reg'); eq(pr.rule, 'member', 'gold rule'); eq(pr.pct, 15, 'gold pct'); eq(pr.price, base * 0.85, 'gold price');
+    var pl = P.priceFor(P.customer('CUS-012'), 'SKS-01', 'reg'); eq(pl.pct, 20, 'platinum pct');
+    var s = Object.assign({}, P.customer('CUS-011'), { from: P.today(), until: P.addDays(P.today(), 30) }); eq(P.priceFor(s, 'SKS-01', 'reg').pct, 10, 'silver pct');
   });
   add('B', 'POS-B02', ['Member kedaluwarsa kembali ke harga umum', 'Expired member falls back to the standard price'], function (P) {
-    var c = P.customer('CUS-011'); ok(!P.memberActive(c), 'CUS-011 expired'); var pr = P.priceFor(c, 'KIL-01', 'reg'); eq(pr.rule, 'std', 'rule'); eq(pr.price, P.item('KIL-01').rates.reg, 'price');
+    var c = P.customer('CUS-011'); ok(!P.memberActive(c), 'CUS-011 expired'); var pr = P.priceFor(c, 'SKS-01', 'reg'); eq(pr.rule, 'std', 'rule'); eq(pr.price, P.item('SKS-01').rates.reg, 'price');
   });
   add('B', 'POS-B03', ['Layanan Staff Rp15.000/kg hanya untuk staf aktif', 'Staff service Rp15,000/kg for active staff only'], function (P) {
     var pr = P.priceFor(P.customer('STF-061'), 'KIL-STF', 'reg'); eq(pr.price, 15000, 'staff rate'); eq(pr.rule, 'staff', 'rule');
@@ -71,53 +71,53 @@
   });
   add('B', 'POS-B04', ['Tarif khusus mitra mengalahkan diskon mitra', 'Partner special rate wins over the partner discount'], function (P) {
     var c = P.customer('MTR-001');
-    var a = P.priceFor(c, 'LIN-01', 'reg'); eq(a.rule, 'mitra-rate', 'special rate rule'); eq(a.price, 20000, 'special rate');
-    var b = P.priceFor(c, 'LIN-02', 'reg'); eq(b.rule, 'mitra-disc', 'discount rule'); eq(b.price, P.item('LIN-02').rates.reg * 0.9, 'discounted');
+    var a = P.priceFor(c, 'HLC-01', 'oneday'); eq(a.rule, 'mitra-rate', 'special rate rule'); eq(a.price, 11000, 'special rate');
+    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.rule, 'mitra-disc', 'discount rule'); eq(b.price, P.item('HLC-02').rates.reg * 0.9, 'discounted');
   });
   add('B', 'POS-B05', ['Validasi jumlah: pcs bulat, kg maks 1 desimal', 'Quantity checks: whole pcs, kg max 1 decimal'], function (P) {
-    ok(P.quote('CUS-001', [L1('GAR-01', 1.5)]).errors.qty0, 'pcs 1.5 refused');
-    ok(P.quote('CUS-001', [L1('KIL-01', 2.25)]).errors.qty0, 'kg 2.25 refused');
-    ok(P.quote('CUS-001', [L1('KIL-01', 0.3)]).ok, 'kg 0.3 accepted');
-    ok(P.quote('CUS-001', [L1('KIL-01', 0)]).errors.qty0, 'zero refused');
+    ok(P.quote('CUS-001', [L1('GGC-14', 1.5)]).errors.qty0, 'pcs 1.5 refused');
+    ok(P.quote('CUS-001', [L1('SKS-01', 2.25)]).errors.qty0, 'kg 2.25 refused');
+    ok(P.quote('CUS-001', [L1('SKS-01', 0.3)]).ok, 'kg 0.3 accepted');
+    ok(P.quote('CUS-001', [L1('SKS-01', 0)]).errors.qty0, 'zero refused');
   });
 
   /* ---------- C. Orders & payments ---------- */
   add('C', 'POS-C01', ['Pesanan multi-baris: total = jumlah baris, tenggat terlama', 'Multi-line order: total = sum of lines, latest deadline'], function (P) {
-    var k = as('kasir'), r = yes(P.createOrder(k, { cus: 'CUS-001', lines: [L1('KIL-01', 3), L1('GAR-01', 2, 'express'), L1('LIN-04', 4, 'oneday')], pay: { mode: 'lunas', method: 'cash' } }, key()));
-    var o = r.order; eq(o.lines.length, 3, 'lines'); eq(o.total, 3 * 25000 + 2 * 40000 + 4 * 17000, 'total');
+    var k = as('kasir'), r = yes(P.createOrder(k, { cus: 'CUS-001', lines: [L1('SKS-01', 3), L1('GGC-14', 2, 'express'), L1('HLC-04', 4, 'oneday')], pay: { mode: 'lunas', method: 'cash' } }, key()));
+    var o = r.order; eq(o.lines.length, 3, 'lines'); eq(o.total, 3 * 30000 + 2 * 50000 + 4 * 25000, 'total');
     eq(o.due, Math.max.apply(null, o.lines.map(function (l) { return l.due; })), 'deadline'); eq(o.outlet, 'PL-01', 'outlet'); ok(/^JFU\d{6}-\d{3}$/.test(o.id), 'order number format ' + o.id);
     eq(P.payInfo(o).st, 'lunas', 'paid'); eq(r.receipt.method, 'cash', 'method');
   });
   add('C', 'POS-C02', ['DP lalu pelunasan pada nomor pesanan yang sama', 'Deposit then settlement on the same order number'], function (P) {
-    var k = as('kasir'), o = order(P, k, 'CUS-002', [L1('KIL-01', 4)], { mode: 'dp', method: 'cash', amt: 40000 });
-    eq(P.payInfo(o).st, 'dp', 'after DP'); eq(P.payInfo(o).rest, 60000, 'rest');
-    var r = yes(P.pay(k, o.id, { amt: 60000, method: 'qris' }, key())); eq(r.receipt.order, o.id, 'same order'); eq(r.receipt.kind, 'lunas', 'kind');
+    var k = as('kasir'), o = order(P, k, 'CUS-002', [L1('SKS-01', 4)], { mode: 'dp', method: 'cash', amt: 40000 });
+    eq(P.payInfo(o).st, 'dp', 'after DP'); eq(P.payInfo(o).rest, 80000, 'rest');
+    var r = yes(P.pay(k, o.id, { amt: 80000, method: 'qris' }, key())); eq(r.receipt.order, o.id, 'same order'); eq(r.receipt.kind, 'lunas', 'kind');
     eq(P.payInfo(o).st, 'lunas', 'settled'); eq(P.receiptsOf(o.id).length, 2, 'two receipts');
   });
   add('C', 'POS-C03', ['Bayar Nanti tidak membuat kuitansi', 'Pay Later makes no receipt'], function (P) {
-    var k = as('kasir'), n = P.state().receipts.length, o = order(P, k, 'CUS-001', [L1('KIL-02', 2)]);
+    var k = as('kasir'), n = P.state().receipts.length, o = order(P, k, 'CUS-001', [L1('SKS-01', 2)]);
     eq(P.state().receipts.length, n, 'no new receipt'); eq(P.payInfo(o).st, 'belum', 'unpaid'); eq(o.terms, 'pickup', 'terms');
   });
   add('C', 'POS-C04', ['Kunci ganda tidak tercatat dua kali', 'A duplicate key is not recorded twice'], function (P) {
     var k = as('kasir'), kk = key(), n = P.state().orders.length;
-    yes(P.createOrder(k, { cus: 'CUS-001', lines: [L1('KIL-01', 2)], pay: { mode: 'lunas', method: 'cash' } }, kk));
-    var r2 = P.createOrder(k, { cus: 'CUS-001', lines: [L1('KIL-01', 2)], pay: { mode: 'lunas', method: 'cash' } }, kk); no(r2, 'dup', 'second save');
+    yes(P.createOrder(k, { cus: 'CUS-001', lines: [L1('SKS-01', 2)], pay: { mode: 'lunas', method: 'cash' } }, kk));
+    var r2 = P.createOrder(k, { cus: 'CUS-001', lines: [L1('SKS-01', 2)], pay: { mode: 'lunas', method: 'cash' } }, kk); no(r2, 'dup', 'second save');
     eq(P.state().orders.length, n + 1, 'one order'); ok(r2.order, 'points to the saved order');
-    var o = order(P, k, 'CUS-002', [L1('KIL-01', 2)]), pk = key(); yes(P.pay(k, o.id, { amt: 10000, method: 'cash' }, pk)); no(P.pay(k, o.id, { amt: 10000, method: 'cash' }, pk), 'dup', 'second pay');
+    var o = order(P, k, 'CUS-002', [L1('SKS-01', 2)]), pk = key(); yes(P.pay(k, o.id, { amt: 10000, method: 'cash' }, pk)); no(P.pay(k, o.id, { amt: 10000, method: 'cash' }, pk), 'dup', 'second pay');
     eq(P.paidOf(o), 10000, 'paid once');
   });
   add('C', 'POS-C05', ['Nominal melebihi sisa tagihan ditolak', 'An amount above the balance is refused'], function (P) {
-    var k = as('kasir'), o = order(P, k, 'CUS-001', [L1('KIL-01', 2)]);
-    no(P.pay(k, o.id, { amt: 50001, method: 'cash' }, key()), 'over', 'overpay'); eq(P.paidOf(o), 0, 'nothing recorded');
-    no(P.createOrder(k, { cus: 'CUS-001', lines: [L1('KIL-01', 2)], pay: { mode: 'dp', method: 'cash', amt: 50000 } }, key()), 'invalid', 'DP equal to total');
+    var k = as('kasir'), o = order(P, k, 'CUS-001', [L1('SKS-01', 2)]);
+    no(P.pay(k, o.id, { amt: 60001, method: 'cash' }, key()), 'over', 'overpay'); eq(P.paidOf(o), 0, 'nothing recorded');
+    no(P.createOrder(k, { cus: 'CUS-001', lines: [L1('SKS-01', 2)], pay: { mode: 'dp', method: 'cash', amt: 60000 } }, key()), 'invalid', 'DP equal to total');
   });
   add('C', 'POS-C06', ['Serah terima: mitra boleh sebelum lunas, umum ditolak', 'Handover: partner allowed before payment, general refused'], function (P) {
-    var k = as('kasir'), u = order(P, k, 'CUS-001', [L1('KIL-01', 2)]), m = order(P, k, 'MTR-002', [L1('KIL-01', 5)]);
+    var k = as('kasir'), u = order(P, k, 'CUS-001', [L1('SKS-01', 2)]), m = order(P, k, 'MTR-002', [L1('SKS-01', 5)]);
     no(P.handover(k, u.id, { recv: 'Kadek' }, key()), 'state', 'not ready yet');
     setSt(P, u, 'siap'); setSt(P, m, 'siap');
     no(P.handover(k, u.id, { recv: 'Kadek' }, key()), 'unpaid', 'general unpaid');
     yes(P.handover(k, m.id, { recv: 'Pak Ketut' }, key()), 'partner unpaid'); eq(m.st, 'diserahkan', 'handed over'); eq(m.handover.paySt, 'belum', 'pay status kept');
-    yes(P.pay(k, u.id, { amt: 50000, method: 'cash' }, key())); yes(P.handover(k, u.id, { recv: 'Kadek' }, key()), 'general after payment');
+    yes(P.pay(k, u.id, { amt: 60000, method: 'cash' }, key())); yes(P.handover(k, u.id, { recv: 'Kadek' }, key()), 'general after payment');
   });
 
   /* ---------- D. Partner invoices ---------- */
@@ -129,7 +129,7 @@
     no(P.pay(k, onInv, { amt: 1000, method: 'cash' }, key()), 'in_invoice', 'direct pay of invoiced order');
   });
   add('D', 'POS-D02', ['Invoice tidak menagih ulang DP; bayar invoice melunasi pesanan', 'Invoice does not re-bill the deposit; invoice payment settles orders'], function (P) {
-    var k = as('kasir'), o = order(P, k, 'MTR-002', [L1('KIL-01', 10)], { mode: 'dp', method: 'transfer', amt: 50000 });
+    var k = as('kasir'), o = order(P, k, 'MTR-002', [L1('SKS-01', 10)], { mode: 'dp', method: 'transfer', amt: 50000 });
     var iv = yes(P.createInvoice(k, 'MTR-002', [o.id], {}, key())).invoice; eq(iv.total, o.total - 50000, 'open only'); eq(iv.lines[0].dp, 50000, 'DP shown');
     no(P.payInvoice(k, iv.id, { amt: 1000, method: 'cash' }, key()), 'state', 'pay draft');
     yes(P.issueInvoice(k, iv.id)); ok(/^\d{4}-\d{2}-25$/.test(iv.due), 'termin date 25 → ' + iv.due);
@@ -137,7 +137,7 @@
     yes(P.payInvoice(k, iv.id, { amt: iv.total, method: 'transfer' }, key())); eq(iv.st, 'paid', 'invoice paid'); eq(P.payInfo(o).st, 'lunas', 'order paid');
   });
   add('D', 'POS-D03', ['Komisi mitra terbentuk saat pesanan lunas', 'Partner commission forms when the order is paid'], function (P) {
-    var k = as('kasir'), before = P.commission('MTR-002').balance, o = order(P, k, 'MTR-002', [L1('KIL-01', 10)]);
+    var k = as('kasir'), before = P.commission('MTR-002').balance, o = order(P, k, 'MTR-002', [L1('SKS-01', 10)]);
     ok(!o.commAt, 'not formed while unpaid'); eq(P.commission('MTR-002').balance, before, 'balance unchanged');
     yes(P.pay(k, o.id, { amt: o.total, method: 'cash' }, key()));
     eq(o.comm, Math.round(o.total * 0.03), 'comm 3%'); eq(P.commission('MTR-002').balance, before + o.comm, 'balance grows');
@@ -149,8 +149,8 @@
   add('E', 'POS-E01', ['Rumus saldo laci & tutup kas dengan selisih wajib keterangan', 'Drawer formula & cash close with a required note on a difference'], function (P) {
     var k = as('kasir'), d0 = P.drawer('PL-01', P.today());
     eq(d0.pos, d0.opening + d0.cashIn + d0.fundIn - d0.deposits - d0.expLaci - d0.refund, 'formula');
-    order(P, k, 'CUS-001', [L1('KIL-01', 2)], { mode: 'lunas', method: 'cash' }); order(P, k, 'CUS-002', [L1('KIL-01', 2)], { mode: 'lunas', method: 'qris' });
-    var d1 = P.drawer('PL-01', P.today()); eq(d1.pos, d0.pos + 50000, 'cash adds to drawer'); eq(d1.qris, d0.qris + 50000, 'QRIS kept outside drawer');
+    order(P, k, 'CUS-001', [L1('SKS-01', 2)], { mode: 'lunas', method: 'cash' }); order(P, k, 'CUS-002', [L1('SKS-01', 2)], { mode: 'lunas', method: 'qris' });
+    var d1 = P.drawer('PL-01', P.today()); eq(d1.pos, d0.pos + 60000, 'cash adds to drawer'); eq(d1.qris, d0.qris + 60000, 'QRIS kept outside drawer');
     var r = P.closeDay(k, { physical: d1.pos - 5000 }, key()); no(r, 'invalid', 'difference without note'); ok(r.errors.note, 'note error'); eq(r.diff, -5000, 'diff');
     var c = yes(P.closeDay(k, { physical: d1.pos - 5000, note: 'Kembalian salah' }, key())).close; eq(c.diff, -5000, 'saved diff');
     no(P.closeDay(k, { physical: d1.pos }, key()), 'closed', 'close twice');

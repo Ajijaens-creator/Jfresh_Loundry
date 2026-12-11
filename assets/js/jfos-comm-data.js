@@ -42,7 +42,13 @@
     cl('CL-09', 'Villa Sari', 'CV Villa Sari Seminyak', 'villa', L('Villa', 'Villa'), '09.012.345.6-909.000', 'Jl. Drupadi No. 8, Seminyak', 'Seminyak', 'active', '2024-06-01', 'EMP-040', 14, 60, true, ''),
     cl('CL-10', 'Bali Nest', 'PT Bali Nest Villas', 'villa', L('Villa', 'Villa'), '10.123.456.7-910.000', 'Jl. Danau Tamblingan No. 40, Sanur', 'Sanur', 'onhold', '2023-01-01', 'EMP-040', 30, 90, true, L('Kontrak berakhir 30 Sep 2026, negosiasi berjalan.', 'Contract ended 30 Sep 2026, negotiation ongoing.')),
     cl('CL-11', 'Ratna Dewi', 'Ratna Dewi', 'personal', L('Pelanggan pribadi', 'Personal customer'), '', 'Jl. Sriwedari No. 2, Ubud', 'Ubud', 'active', '2025-02-10', 'EMP-040', 0, 0, false, L('Bayar tunai saat pengiriman.', 'Pays cash on delivery.')),
-    cl('CL-12', 'Warung Segar Sanur', 'CV Segar Sanur', 'fnb', L('Restoran / F&B', 'Restaurant / F&B'), '', 'Jl. Danau Poso No. 15, Sanur', 'Sanur', 'prospect', '2026-09-20', 'EMP-041', 14, 30, true, L('Prospek dari referensi Jaens Spa.', 'Prospect referred by Jaens Spa.'))
+    cl('CL-12', 'Warung Segar Sanur', 'CV Segar Sanur', 'fnb', L('Restoran / F&B', 'Restaurant / F&B'), '', 'Jl. Danau Poso No. 15, Sanur', 'Sanur', 'prospect', '2026-09-20', 'EMP-041', 14, 30, true, L('Prospek dari referensi Jaens Spa.', 'Prospect referred by Jaens Spa.')),
+    /* JF-NP-CUST-MASTER-001 D-7: one demo Customer Portal account per customer category. pos = the customer record in
+       the Menu & Tarif Master (Portal Kasir, JFPOS) that decides the category and pricing (synthetic demo data). */
+    cl('CL-13', 'Kadek Wulandari', 'Kadek Wulandari', 'personal', L('Pelanggan pribadi', 'Personal customer'), '', 'Jl. Raya Pengosekan No. 5, Ubud', 'Ubud', 'active', '2026-12-01', 'EMP-040', 0, 0, false, '', { pos: 'CUS-001' }),
+    cl('CL-14', 'Dewi Lestari', 'Dewi Lestari', 'personal', L('Pelanggan pribadi', 'Personal customer'), '', 'Jl. Jembawan No. 9, Ubud', 'Ubud', 'active', '2026-12-01', 'EMP-040', 0, 0, false, '', { pos: 'CUS-010' }),
+    cl('CL-15', 'Putu Rahayu', 'Putu Rahayu', 'personal', L('Staf internal', 'Internal staff'), '', 'Jl. Kajeng No. 3, Ubud', 'Ubud', 'active', '2026-12-01', 'EMP-040', 0, 0, false, '', { pos: 'STF-061' }),
+    cl('CL-16', 'Villa Sari Ubud', 'Villa Sari Ubud', 'villa', L('Villa', 'Villa'), '', 'Jl. Raya Ubud No. 123, Ubud', 'Ubud', 'active', '2026-12-01', 'EMP-040', 14, 0, false, '', { pos: 'MTR-001' })
   ];
 
   /* ---------- Property master (§4) ---------- */
@@ -67,7 +73,11 @@
     pr('PR-09A', 'Villa Sari', 'CL-09', 'villa', 'Jl. Drupadi No. 8', 'Seminyak', 'CT-091', 'CT-091', 'CT-091', 'CT-091', L('Senin, Kamis 09:00', 'Mon, Thu 09:00'), L('Rabu, Sabtu 15:00', 'Wed, Sat 15:00'), 'client', 'active', '2024-06-01', ''),
     pr('PR-10A', 'Bali Nest', 'CL-10', 'villa', 'Jl. Danau Tamblingan No. 40', 'Sanur', 'CT-102', 'CT-101', 'CT-102', 'CT-102', MONSAT, L('Senin–Sabtu 17:00', 'Mon–Sat 17:00'), 'client', 'onhold', '2023-01-01', L('Layanan ditahan sampai kontrak baru disetujui.', 'Service on hold until the new contract is approved.')),
     pr('PR-11A', 'Rumah Ratna', 'CL-11', 'personal', 'Jl. Sriwedari No. 2', 'Ubud', 'CT-111', 'CT-111', 'CT-111', 'CT-111', L('Sesuai permintaan', 'On request'), L('Sesuai permintaan', 'On request'), 'client', 'active', '2025-02-10', ''),
-    pr('PR-12A', 'Warung Segar Sanur', 'CL-12', 'fnb', 'Jl. Danau Poso No. 15', 'Sanur', 'CT-121', 'CT-121', 'CT-121', 'CT-121', L('Belum dijadwalkan', 'Not scheduled'), L('Belum dijadwalkan', 'Not scheduled'), 'client', 'inactive', '2026-09-20', '')
+    pr('PR-12A', 'Warung Segar Sanur', 'CL-12', 'fnb', 'Jl. Danau Poso No. 15', 'Sanur', 'CT-121', 'CT-121', 'CT-121', 'CT-121', L('Belum dijadwalkan', 'Not scheduled'), L('Belum dijadwalkan', 'Not scheduled'), 'client', 'inactive', '2026-09-20', ''),
+    pr('PR-13A', 'Rumah Kadek Wulandari', 'CL-13', 'personal', 'Jl. Raya Pengosekan No. 5', 'Ubud', 'CT-131', 'CT-131', 'CT-131', 'CT-131', L('Sesuai permintaan', 'On request'), L('Sesuai permintaan', 'On request'), 'client', 'active', '2026-12-01', ''),
+    pr('PR-14A', 'Rumah Dewi Lestari', 'CL-14', 'personal', 'Jl. Jembawan No. 9', 'Ubud', 'CT-141', 'CT-141', 'CT-141', 'CT-141', L('Sesuai permintaan', 'On request'), L('Sesuai permintaan', 'On request'), 'client', 'active', '2026-12-01', ''),
+    pr('PR-15A', 'Rumah Putu Rahayu', 'CL-15', 'personal', 'Jl. Kajeng No. 3', 'Ubud', 'CT-151', 'CT-151', 'CT-151', 'CT-151', L('Sesuai permintaan', 'On request'), L('Sesuai permintaan', 'On request'), 'client', 'active', '2026-12-01', ''),
+    pr('PR-16A', 'Villa Sari Ubud', 'CL-16', 'villa', 'Jl. Raya Ubud No. 123', 'Ubud', 'CT-161', 'CT-161', 'CT-161', 'CT-161', L('Sesuai permintaan', 'On request'), L('Sesuai permintaan', 'On request'), 'client', 'active', '2026-12-01', '')
   ];
 
   /* ---------- NP-02 Contacts (§7–§11). scope: all · sel · single ---------- */
@@ -107,7 +117,11 @@
     ct('CT-101', 'Mr. Peter Lim', 'General Manager', L('Manajemen', 'Management'), 'CL-10', 'group', 'all', [], '+62 813 5510 1101', 'gm@balinest.com', 'email', ['decision', 'contract', 'renewal', 'pricing', 'billing', 'payment']),
     ct('CT-102', 'Ketut Adi', 'Housekeeping', 'Housekeeping', 'CL-10', 'property', 'single', ['PR-10A'], '+62 813 5510 1102', 'hk@balinest.com', 'wa', ['operational', 'pickup', 'complaint']),
     ct('CT-111', 'Ratna Dewi', L('Pelanggan', 'Customer'), '—', 'CL-11', 'group', 'all', [], '+62 812 9911 1101', 'ratna.dewi@gmail.com', 'wa', ['decision', 'billing', 'payment', 'operational', 'pickup', 'complaint']),
-    ct('CT-121', 'Bpk. Wayan Segara', 'Owner', L('Pemilik', 'Owner'), 'CL-12', 'group', 'all', [], '+62 812 9912 1201', 'warungsegar@gmail.com', 'wa', ['decision', 'contract', 'pricing'])
+    ct('CT-121', 'Bpk. Wayan Segara', 'Owner', L('Pemilik', 'Owner'), 'CL-12', 'group', 'all', [], '+62 812 9912 1201', 'warungsegar@gmail.com', 'wa', ['decision', 'contract', 'pricing']),
+    ct('CT-131', 'Kadek Wulandari', L('Pelanggan', 'Customer'), '—', 'CL-13', 'group', 'all', [], '+62 812 3800 1201', 'kadek.wulandari@gmail.com', 'wa', ['decision', 'billing', 'payment', 'operational', 'pickup', 'complaint']),
+    ct('CT-141', 'Dewi Lestari', L('Pelanggan', 'Customer'), '—', 'CL-14', 'group', 'all', [], '+62 812 3800 1210', 'dewi.lestari@gmail.com', 'wa', ['decision', 'billing', 'payment', 'operational', 'pickup', 'complaint']),
+    ct('CT-151', 'Putu Rahayu', L('Pelanggan', 'Customer'), '—', 'CL-15', 'group', 'all', [], '+62 812 3800 1161', 'putu.rahayu@jfreshlaundry.app', 'wa', ['decision', 'billing', 'payment', 'operational', 'pickup', 'complaint']),
+    ct('CT-161', 'Ibu Sari', 'PIC Mitra', '—', 'CL-16', 'group', 'all', [], '+62 812 3800 1301', 'villasari.ubud@gmail.com', 'wa', ['decision', 'billing', 'payment', 'operational', 'pickup', 'complaint'])
   ];
 
   /* ---------- NP-03 Service catalog (§13): global standard ---------- */

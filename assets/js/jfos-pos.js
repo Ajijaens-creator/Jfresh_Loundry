@@ -99,7 +99,8 @@
   function load() {
     if (S) return S;
     try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; S = raw ? JSON.parse(raw) : null; } catch (e) { S = null; }
-    if (!S || S.v !== 1) { seed(); save(); }
+    if (S && S.v === 1) { migrateV2(S); save(); }
+    if (!S || S.v !== 2) { seed(); save(); }
     return S;
   }
   M.state = function () { return load(); };
@@ -130,7 +131,7 @@
   function mark(key, ref) { if (key) load().done[key] = ref || true; }
 
   /* ---------- Catalog & tariffs ---------- */
-  M.items = function (o) { o = o || {}; var s = load(); return Object.keys(s.items).map(function (k) { return s.items[k]; }).filter(function (i) { return (!o.cat || i.cat === o.cat) && (o.all || i.active); }); };
+  M.items = function (o) { o = o || {}; var s = load(); return Object.keys(s.items).map(function (k) { return s.items[k]; }).filter(function (i) { return (!o.cat || i.cat === o.cat) && (o.all || i.active) && (o.legacy || !i.legacy); }); };
   M.item = function (code) { return load().items[code] || null; };
   M.dueHours = function (item, speed) { var sp = D.SPEEDS[speed]; return sp ? sp.h[item.cat] : 0; };
   M.setRate = function (ctx, code, speed, price) {
@@ -145,6 +146,7 @@
   M.setItemActive = function (ctx, code, on) {
     if (!can(ctx, 'pos.price.edit')) return deny();
     var it = M.item(code); if (!it) return bad('notfound', M.MSG.notfound);
+    if (on && it.legacy) return bad('legacy', L('Item contoh tahap 1 tidak bisa diaktifkan lagi. Pakai item Price List 2026.', 'Stage-1 example items cannot be reactivated. Use the Price List 2026 items.'));
     it.active = !!on; audit(ctx, on ? 'POS.ITEM_ON' : 'POS.ITEM_OFF', code); save(); return { ok: true, item: it };
   };
 
@@ -638,13 +640,28 @@
   };
   M.audit = function (ref) { return load().audit.filter(function (a) { return !ref || a.ref === ref; }); };
 
+  /* ---------- Menu & Tarif Master (Price List 2026) ----------
+     v2 (JF-NP-CUST-MASTER-001): the catalog is the Price List 2026 master. Tahap-1 example items stay in the store as
+     inactive history so recorded orders keep their lines; nothing else in the store changes. */
+  function mkItem(x, active, legacy) { var it = { code: x[0], cat: x[1], n: x[2], unit: D.CATS[x[1]].unit, rates: { reg: x[3], oneday: x[4], express: x[5] }, active: active, src: legacy ? 'tahap-1' : D.PRICE_LIST }; if (legacy) it.legacy = true; return it; }
+  function addItems(st) {
+    (D.LEGACY_ITEMS || []).forEach(function (x) { if (!st.items[x[0]]) st.items[x[0]] = mkItem(x, false, true); });
+    D.ITEMS.forEach(function (x) { if (!st.items[x[0]] || st.items[x[0]].legacy) st.items[x[0]] = mkItem(x, true, false); });
+  }
+  function migrateV2(st) {
+    Object.keys(st.items).forEach(function (k) { var it = st.items[k]; if (k !== D.STAFF_ITEM && !D.ITEMS.some(function (x) { return x[0] === k; })) { it.active = false; it.legacy = true; it.src = 'tahap-1'; } });
+    addItems(st); st.v = 2;
+    (st.audit = st.audit || []).unshift({ at: clock(), by: 'system', ev: 'CATALOG.MIGRATE', ref: D.PRICE_LIST, d: { to: 'v2' } });
+  }
+  M.migrateV2 = migrateV2;
+
   /* ---------- Seed (relative to today, synthetic) ---------- */
   function seed() {
     var now = clock(), today = dayKey(now);
     function at(d, h) { return dayStart(addDays(today, d)) + (h || 9) * 36e5; }
-    S = { v: 1, seq: {}, items: {}, customers: [], orders: [], receipts: [], invoices: [], deposits: [], requests: [], expenses: [], closes: [], stock: [], commPaid: [], commOpening: clone(D.COMM_OPENING),
+    S = { v: 2, seq: {}, items: {}, customers: [], orders: [], receipts: [], invoices: [], deposits: [], requests: [], expenses: [], closes: [], stock: [], commPaid: [], commOpening: clone(D.COMM_OPENING),
       opening: clone(D.OPENING), start: addDays(today, -7), done: {}, audit: [] };
-    D.ITEMS.forEach(function (x) { S.items[x[0]] = { code: x[0], cat: x[1], n: x[2], unit: D.CATS[x[1]].unit, rates: { reg: x[3], oneday: x[4], express: x[5] }, active: true }; });
+    addItems(S);
     D.CUSTOMERS.forEach(function (c) {
       var x = clone(c); if (x.fromD != null) { x.from = addDays(today, x.fromD); x.until = addDays(today, x.untilD); delete x.fromD; delete x.untilD; }
       if (x.type === 'mitra') x.rates = x.rates || {};
