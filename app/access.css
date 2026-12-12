@@ -356,3 +356,11 @@ body.auth { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--
   .hd-sw-b .sw-t small { display: none; }
   .hd-sw-b .sw-t b { max-width: 140px; font-size: 13.5px; }
 }
+/* JF-FIX-CUST-004 Daftar Akun */
+.au-alt { margin: var(--jf-space-2) 0 0; text-align: center; font-size: var(--jf-fs-label); color: var(--jf-text-muted, inherit); }
+.au-alt .au-link { display: inline-flex; padding-inline: var(--jf-space-1); }
+.au-consent { display: grid; gap: var(--jf-space-1); }
+.au-consent.is-error .ds-check { color: var(--jf-error, #B42318); }
+.au-consent .ds-help { display: flex; gap: var(--jf-space-1); align-items: center; margin: 0; color: var(--jf-error, #B42318); font-size: var(--jf-fs-caption); }
+.au-small { font-size: var(--jf-fs-caption); margin: 0; }
+.au-inl.au-link { background: none; border: 0; cursor: pointer; font: inherit; }

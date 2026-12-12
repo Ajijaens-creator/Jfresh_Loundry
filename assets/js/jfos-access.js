@@ -146,9 +146,12 @@
   }
   X.user = function (id) { return X.USERS.filter(function (u) { return u.id === id; })[0]; };
   X.account = function (id) { var u = X.user(id); return u ? acc(u) : null; };
+  // JF-FIX-CUST-004 CRA-D01: a self-registered customer signs in with the WhatsApp number (its username) or the email.
+  // "+62 812-…" and "0812…" are the same number.
+  function normPhone(k) { if (!/^\+?[\d\s().-]{8,}$/.test(k)) return null; var x = k.replace(/[^\d]/g, ''); if (x.indexOf('62') === 0) x = '0' + x.slice(2); return x; }
   function findUser(identifier) {
-    var k = String(identifier || '').trim().toLowerCase();
-    return X.USERS.filter(function (u) { return u.u === k || u.email.toLowerCase() === k; })[0];
+    var k = String(identifier || '').trim().toLowerCase(), ph = normPhone(k);
+    return X.USERS.filter(function (u) { return u.u === k || (u.email && u.email.toLowerCase() === k) || (ph && u.u === ph); })[0];
   }
   X.displayName = function (u) { var e = u.emp && X.employee(u.emp); return u.name || (e ? e.short : u.u); };
   X.fullName = function (u) { var e = u.emp && X.employee(u.emp); return u.name || (e ? e.n : u.u); };
@@ -498,6 +501,14 @@
     setRoles: function (uid, roles, actor) { var a = X.account(uid), from = a.roles.map(function (r) { return r.k; }).join(', '); a.roles = roles; bump(a); save(); X.audit('ACC.ROLE_CHANGED', { uid: uid, actor: actor || 'Admin', from: from, to: roles.map(function (r) { return r.k; }).join(', ') || '—' }); },
     setPerms: function (uid, grant, deny, actor) { var a = X.account(uid); var from = '+' + a.grant.join(',') + ' −' + a.deny.join(','); a.grant = grant || []; a.deny = deny || []; bump(a); save(); X.audit('ACC.PERM_CHANGED', { uid: uid, actor: actor || 'Admin', from: from, to: '+' + a.grant.join(',') + ' −' + a.deny.join(',') }); },
     setPlants: function (uid, plants, actor) { var a = X.account(uid), from = a.plants.join(', '); a.plants = plants; bump(a); save(); X.audit('ACC.PLANT_CHANGED', { uid: uid, actor: actor || 'Admin', from: from, to: plants.join(', ') || '—' }); },
+    // Self-registration (JF-FIX-CUST-004): the password the customer chose at registration replaces the demo one.
+    setPassword: function (uid, pw, actor, reason) {
+      var v = X.validatePassword(pw, pw); if (!v.ok) return v;
+      var a = X.account(uid); if (!a) return { ok: false, code: 'invalid' };
+      a.pw = pw; a.failed = 0; bump(a); save();
+      X.audit('AUTH.PW_CHANGED', { uid: uid, actor: actor || 'Admin', reason: reason || null });
+      return { ok: true };
+    },
     forceLogout: function (uid, actor) {
       var s = load(); Object.keys(s.sessions).forEach(function (k) { var ses = s.sessions[k]; if (ses.uid === uid && ses.status === 'active') ses.status = 'revoked'; }); save();
       X.audit('AUTH.FORCED_LOGOUT', { uid: uid, actor: actor || 'Admin' });

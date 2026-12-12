@@ -15,6 +15,9 @@
   D.STAFF_ITEM = 'KIL-STF';
   // JF-FIX-CUST-005: Partner Khusus on Beta (special price per item × service, no discount, no fallback).
   D.PARTNER_KHUSUS = ['MTR-001'];
+  // JF-FIX-CUST-004 (CRA, M-1 as proposed): Partner category of the Beta demo partners. Applied once, after the seed,
+  // as a migration (source 'migration'), so recorded orders keep their own prices.
+  D.PARTNER_CATEGORY = { 'MTR-001': 'partner_khusus', 'MTR-002': 'partner20' };
 
   // Pengerjaan (speed): hours to the deadline per category.
   // Kiloan hours follow Price List 2026 (sheet Kiloan: 2 Days / <=24 Hours / 4-6 Hours -> 48 / 24 / 6).

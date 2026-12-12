@@ -12,6 +12,8 @@
            login.html#/nonaktif · #/terkunci · #/ditangguhkan · #/tanpa-peran
            login.html#/sesi-berakhir?why=expired|revoked|changed
            login.html#/koneksi
+           login.html#/daftar          Daftar Akun (Direct self-registration, JF-FIX-CUST-004; Beta demo only)
+           login.html#/verifikasi/<r>  verification code of a registration
    ?next=<app hash> returns the user to the page they asked for after login.
    ========================================================================== */
 (function () {
@@ -23,6 +25,7 @@
   window.JF = window.JF || { lang: function () { return LANG; }, onLang: function () {} };
   function T(p) { return Array.isArray(p) ? (LANG === 'en' ? p[1] : p[0]) : String(p == null ? '' : p); }
   function t(p) { return esc(T(p)); }
+  var RG = !CL && window.JFCRA ? window.JFCRA : null;          // registration engine (demo engine only, never in mode asli)
   var card = document.getElementById('card');
   var busy = false;
 
@@ -57,15 +60,17 @@
       e.code === 'network' || e.code === 'system' ? '' : (e.code === 'too_many' ? '' : ''));
     if (r.q.out === '1') alert = alertBox('success', L('Anda sudah keluar. Sampai jumpa lagi.', 'You are signed out. See you again.'));
     if (r.q.pw === '1') alert = alertBox('success', L('Password berhasil diperbarui. Silakan masuk.', 'Password updated. Please sign in.'));
+    if (r.q.reg === '1') alert = alertBox('success', L('Akun berhasil dibuat. Silakan masuk dengan nomor WhatsApp atau email dan password Anda.', 'Your account is ready. Sign in with your WhatsApp number or email and your password.'));
     paint(head(L('Selamat Datang di', 'Welcome to'), 'JFRESH OS', L('Masuk untuk melanjutkan', 'Sign in to continue')) + alert +
       '<form class="au-form" id="f-login" novalidate>' +
-      DS.Input.Text({ label: CL ? L('Email atau nama pengguna', 'Email or username') : L('Username atau Email', 'Username or Email'), icon: 'user', placeholder: CL ? L('cth. niken atau nama@email.com', 'e.g. niken or name@email.com') : L('Username atau email', 'Username or email'), value: userVal, name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', req: true,
+      DS.Input.Text({ label: CL ? L('Email atau nama pengguna', 'Email or username') : L('Username, No. WhatsApp atau Email', 'Username, WhatsApp No. or Email'), icon: 'user', placeholder: CL ? L('cth. niken atau nama@email.com', 'e.g. niken or name@email.com') : L('Username, 0812… atau email', 'Username, 0812… or email'), value: userVal, name: 'username', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', req: true,
         state: userErr ? 'error' : null, help: userErr ? X.MSG[e.code] : null }).replace('<input ', '<input autofocus ') +
       DS.Input.Password({ label: L('Password', 'Password'), placeholder: L('Password', 'Password'), name: 'password', autocomplete: 'current-password', req: true, state: passErr ? 'error' : null, help: passErr ? X.MSG[e.code] : null }) +
       '<div class="au-row">' + DS.Input.Checkbox({ label: L('Ingat saya', 'Remember me'), checked: !!remembered }) + '</div>' +
       DS.Button.Primary({ label: L('Masuk', 'Sign In'), icon: 'arrow', type: 'submit', size: 'lg', block: true, cls: 'au-cta' }) +
       '<a class="au-link" href="#/lupa">' + t(L('Lupa Password?', 'Forgot Password?')) + '</a>' +
-      '</form>');
+      '</form>' +
+      (RG ? '<p class="au-alt">' + t(L('Belum punya akun?', 'No account yet?')) + ' <a class="au-link" href="#/daftar" data-reg-link>' + t(L('Daftar Akun', 'Create Account')) + '</a></p>' : ''));
     // icon after the label (visual 01: "Masuk →")
     var btn = card.querySelector('.au-cta'); btn.appendChild(btn.querySelector('svg'));
     // Links from the Phase 4 docs (#/?u=<demo account>) prefill the demo password too.
@@ -177,6 +182,66 @@
     });
   }
 
+  /* ---------- Daftar Akun (JF-FIX-CUST-004 CRA §06–§08) ----------
+     Direct only. No category, discount or portal can be chosen here: Member, Partner and Staff are activated by an
+     authorized Admin. The verification code stays in the demo message box (no WhatsApp / OTP is sent). */
+  function errOf(e, k) { return e && e.errors && e.errors[k] ? e.errors[k] : null; }
+  function viewRegister(r, state) {
+    state = state || {};
+    if (!RG) { paint(head(L('Daftar Akun', 'Create Account'), null, null) + stateBlock('info', 'shield', RG ? null : L('Pendaftaran akun belum tersedia di sini.', 'Account registration is not available here.'), L('Hubungi tim JFRESH untuk membuat akun.', 'Contact the JFRESH team to create an account.')) + DS.Button.Primary({ label: L('Kembali ke Login', 'Back to Sign In'), icon: 'arrowl', href: '#/', size: 'lg', block: true })); return; }
+    var e = state.err, v = state.v || {};
+    function F(o, k) { var m = errOf(e, k); if (m) { o.state = 'error'; o.help = m; } return o; }
+    paint(head(L('Daftar Akun', 'Create Account'), null, L('Untuk pelanggan perorangan. Akun baru berkategori Direct (harga standar).', 'For individual customers. New accounts are in the Direct category (standard prices).')) +
+      (e && !e.errors ? alertBox(e.code === 'dup' ? 'warning' : 'error', e.msg, e.code === 'dup' ? '<p class="au-alt"><a class="au-link" href="#/">' + t(L('Masuk', 'Sign In')) + '</a> · <a class="au-link" href="#/lupa">' + t(L('Lupa Password?', 'Forgot Password?')) + '</a></p>' : '') : '') +
+      '<form class="au-form" id="f-reg" novalidate>' +
+      DS.Input.Text(F({ label: L('Nama Lengkap', 'Full Name'), icon: 'user', name: 'n', autocomplete: 'name', value: v.n || '', req: true, maxlength: 80 }, 'n')).replace('<input ', '<input autofocus ') +
+      DS.Input.Phone(F({ label: L('No. WhatsApp', 'WhatsApp No.'), icon: 'phone', name: 'wa', autocomplete: 'tel', placeholder: '0812xxxxxxx', value: v.wa || '', req: true, maxlength: 20 }, 'wa')) +
+      DS.Input.Email(F({ label: L('Email (opsional)', 'Email (optional)'), icon: 'message', name: 'email', autocomplete: 'email', autocapitalize: 'none', value: v.email || '', maxlength: 120 }, 'email')) +
+      DS.Input.Password(F({ label: L('Password', 'Password'), name: 'p1', autocomplete: 'new-password', req: true, help: L('Minimal 8 karakter.', 'At least 8 characters.') }, 'p1')) +
+      DS.Input.Password(F({ label: L('Konfirmasi Password', 'Confirm Password'), name: 'p2', autocomplete: 'new-password', req: true }, 'p2')) +
+      '<div class="au-consent' + (errOf(e, 'consent') ? ' is-error' : '') + '">' + DS.Input.Checkbox({ label: L('Saya menyetujui Syarat & Ketentuan dan Kebijakan Privasi JFRESH.', 'I accept the JFRESH Terms and Privacy Policy.'), checked: !!v.consent }).replace('<input ', '<input name="consent" ') +
+      (errOf(e, 'consent') ? '<p class="ds-help" role="alert">' + ic('alert') + '<span>' + t(errOf(e, 'consent')) + '</span></p>' : '') +
+      '<p class="au-p au-small">' + t(L('Teks Syarat & Ketentuan dan Kebijakan Privasi masih menunggu persetujuan (TBC). Versi dan waktu persetujuan Anda dicatat.', 'The Terms and Privacy Policy text is still pending approval (TBC). The version and time of your consent are recorded.')) + '</p></div>' +
+      DS.Button.Primary({ label: L('Daftar', 'Create Account'), icon: 'arrow', type: 'submit', size: 'lg', block: true, cls: 'au-cta' }) +
+      '<p class="au-alt">' + t(L('Sudah punya akun?', 'Already have an account?')) + ' <a class="au-link" href="#/">' + t(L('Masuk', 'Sign In')) + '</a></p></form>');
+    var f = document.getElementById('f-reg'), btn = card.querySelector('.au-cta'); btn.appendChild(btn.querySelector('svg'));
+    var first = card.querySelector('.is-error input'); if (first) first.focus();
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); if (busy) return;
+      var val = { n: f.n.value, wa: f.wa.value, email: f.email.value, p1: f.p1.value, p2: f.p2.value, consent: f.consent.checked };
+      busy = true; btn.disabled = true; btn.classList.add('is-busy'); btn.querySelector('span').textContent = T(L('Memproses...', 'Processing...'));
+      setTimeout(function () {
+        busy = false; var res = RG.register(val);
+        if (!res.ok) return viewRegister(r, { err: res, v: { n: val.n, wa: val.wa, email: val.email, consent: val.consent } });
+        go('verifikasi/' + res.reg.id);
+      }, 500);
+    });
+  }
+  function viewVerify(r, state) {
+    state = state || {};
+    var p = RG && RG.pending(r.arg);
+    if (!p) { paint(head(L('Pendaftaran Tidak Ditemukan', 'Registration Not Found'), null, null) + stateBlock('warning', 'clock', RG ? RG.MSG.notfound : L('Tidak tersedia.', 'Not available.')) + DS.Button.Primary({ label: L('Daftar Ulang', 'Register Again'), icon: 'refresh', href: '#/daftar', size: 'lg', block: true }) + '<a class="au-link" href="#/">' + t(L('Kembali ke Login', 'Back to Sign In')) + '</a>'); return; }
+    var e = state.err, mask = p.to.slice(0, 4) + '••••' + p.to.slice(-3);
+    paint(head(L('Verifikasi Akun', 'Verify Your Account'), null, L('Masukkan 6 digit kode verifikasi untuk nomor ', 'Enter the 6-digit verification code for ') + mask + '.') +
+      (state.sent ? alertBox('success', L('Kode baru sudah dibuat.', 'A new code was created.')) : '') + (e && e.code !== 'code' ? alertBox('warning', e.msg) : '') +
+      '<form class="au-form" id="f-ver" novalidate>' +
+      DS.Input.Text({ label: L('Kode Verifikasi', 'Verification Code'), icon: 'key', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, req: true, state: e && e.code === 'code' ? 'error' : null, help: e && e.code === 'code' ? e.msg : null }).replace('<input ', '<input autofocus ') +
+      DS.Button.Primary({ label: L('Verifikasi & Buat Akun', 'Verify & Create Account'), icon: 'check', type: 'submit', size: 'lg', block: true, cls: 'au-cta' }) +
+      '<button type="button" class="au-link au-inl" data-resend="' + esc(p.id) + '">' + ic('refresh') + '<span>' + t(L('Kirim ulang kode', 'Resend code')) + '</span></button>' +
+      '<a class="au-link" href="#/daftar">' + ic('arrowl') + t(L('Ubah data pendaftaran', 'Change registration details')) + '</a></form>' +
+      '<p class="au-demo-hint">' + ic('monitor') + '<span>' + t(L('Demo: kode verifikasi muncul di panel “Kotak pesan demo”. Tidak ada WhatsApp atau SMS yang dikirim.', 'Demo: the verification code appears in the “Demo message box” panel. No WhatsApp or SMS is sent.')) + '</span></p>');
+    var f = document.getElementById('f-ver'), btn = card.querySelector('.au-cta');
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); if (busy) return;
+      var code = f.code.value; busy = true; btn.disabled = true; btn.classList.add('is-busy'); btn.querySelector('span').textContent = T(L('Memproses...', 'Processing...'));
+      setTimeout(function () {
+        busy = false; var res = RG.verify(p.id, code);
+        if (!res.ok) { if (res.code === 'tries' || res.code === 'notfound') return viewVerify(r); return viewVerify(r, { err: res }); }
+        location.hash = '#/?reg=1&u=' + encodeURIComponent(res.u);
+      }, 500);
+    });
+  }
+
   /* ---------- State screens ---------- */
   function stateBlock(tone, icon, msg, sub) {
     return '<div class="au-state"><span class="au-state__ic is-' + tone + '">' + ic(icon) + '</span><p>' + t(msg) + '</p>' + (sub ? '<p class="au-p">' + t(sub) + '</p>' : '') + '</div>';
@@ -268,6 +333,7 @@
       portals(sug) +
       '<h3>' + t(L('Koneksi (simulasi)', 'Connection (simulated)')) + '</h3><div class="ds-segment" role="group">' + [['online', 'Online'], ['offline', 'Offline'], ['error', L('Server error', 'Server error')]].map(function (n) { return '<button type="button" data-net="' + n[0] + '" aria-pressed="' + (net === n[0]) + '">' + t(n[1]) + '</button>'; }).join('') + '</div>' +
       '<h3>' + t(L('Kotak email demo', 'Demo inbox')) + '</h3>' + (mails.length ? '<ul class="au-demo__mail">' + mails.map(function (m) { var live = !m.used && m.exp > X.now(); return '<li><small>' + esc(m.to) + '</small><span>' + t(L('Reset password JFRESH OS', 'JFRESH OS password reset')) + '</span>' + (live ? '<a href="#/reset/' + esc(m.token) + '">' + t(L('Buka link reset', 'Open reset link')) + '</a>' : '<em>' + t(m.used ? L('Sudah dipakai', 'Used') : L('Kedaluwarsa', 'Expired')) + '</em>') + '</li>'; }).join('') + '</ul>' : '<p class="au-demo__note">' + t(L('Belum ada email.', 'No email yet.')) + '</p>') +
+      (RG ? '<h3>' + t(L('Kotak pesan demo (kode verifikasi)', 'Demo message box (verification codes)')) + '</h3>' + (function () { var m = RG.demoInbox(); return m.length ? '<ul class="au-demo__mail">' + m.map(function (x) { return '<li><small>' + esc(x.to) + '</small><span>' + t(L('Kode verifikasi JFRESH: ', 'JFRESH verification code: ')) + '<b class="mono" data-demo-code>' + esc(x.code) + '</b></span>' + (x.live ? '<a href="#/verifikasi/' + esc(x.reg) + '">' + t(L('Buka verifikasi', 'Open verification')) + '</a>' : '<em>' + t(L('Kedaluwarsa', 'Expired')) + '</em>') + '</li>'; }).join('') + '</ul>' : '<p class="au-demo__note">' + t(L('Belum ada pesan.', 'No message yet.')) + '</p>'; })() : '') +
       '<button type="button" class="au-inl au-demo__rst" data-reset-acc>' + ic('refresh') + '<span>' + t(L('Pulihkan semua akun demo', 'Restore all demo accounts')) + '</span></button>' +
       '<p class="au-demo__links"><a href="../phase4/index.html">' + t(L('Dokumentasi Fase 4', 'Phase 4 documentation')) + '</a> · <a href="../phase4/tests.html">' + t(L('Hasil tes', 'Test results')) + '</a></p>' +
       '</div></details>';
@@ -278,7 +344,7 @@
   function render() {
     var r = route();
     document.documentElement.lang = LANG;
-    var titles = { '': L('Masuk', 'Sign In'), lupa: L('Lupa Password', 'Forgot Password'), reset: L('Password Baru', 'New Password') };
+    var titles = { '': L('Masuk', 'Sign In'), lupa: L('Lupa Password', 'Forgot Password'), reset: L('Password Baru', 'New Password'), daftar: L('Daftar Akun', 'Create Account'), verifikasi: L('Verifikasi Akun', 'Verify Account') };
     document.title = T(titles[r.v] || L('Akun', 'Account')) + ' · JFRESH OS';
     if (r.v === '') {
       // Already signed in with a valid session → straight to the app.
@@ -288,6 +354,8 @@
       viewLogin(r);
     } else if (r.v === 'lupa') viewForgot(r);
     else if (r.v === 'reset') viewReset(r);
+    else if (r.v === 'daftar') viewRegister(r);
+    else if (r.v === 'verifikasi') viewVerify(r);
     else viewState(r.v, r);
     trust(); demo(); DS.lang(document.querySelector('.au-brand'));
   }
@@ -307,6 +375,7 @@
     if ((x = e.target.closest('[data-portal]'))) { try { sessionStorage.setItem('jfos-demo-portal', x.getAttribute('data-portal')); } catch (er) {} demo(); return; }
     if ((x = e.target.closest('[data-reset-acc]'))) { X._resetStore(); go(''); render(); return; }
     if ((x = e.target.closest('[data-reveal]'))) { DS.reveal(x); return; }
+    if ((x = e.target.closest('[data-resend]')) && RG) { var rr = RG.resend(x.getAttribute('data-resend')); var rt = route(); if (rr.ok) { viewVerify(rt, { sent: true }); demo(); } else viewVerify(rt); return; }
   });
   document.addEventListener('input', function (e) {
     var q = e.target.closest && e.target.closest('[data-acc-search]'); if (!q) return;

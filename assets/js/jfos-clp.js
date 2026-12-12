@@ -200,7 +200,7 @@
   M.audit = function (ev, ctx, o) {
     o = o || {};
     var e = { id: 'AUD11-' + (S().audit.length ? +String(S().audit[0].id).split('-')[1] + 1 : 1), at: M.nowS(), ev: ev, uid: ctx && ctx.uid || null, emp: empId(ctx), actor: actorName(ctx), role: ctx && ctx.roleKey || null, module: 'CLP',
-      cl: o.cl || (ctx && ctx.client) || null, rec: o.rec || null, before: o.before === undefined ? null : clone(o.before), after: o.after === undefined ? null : clone(o.after), reason: o.reason == null ? null : T(o.reason), result: o.result || 'ok', device: device() };
+      cl: o.cl || (ctx && ctx.client) || (o.rec && S().users[o.rec] ? S().users[o.rec].cl : null), rec: o.rec || null, before: o.before === undefined ? null : clone(o.before), after: o.after === undefined ? null : clone(o.after), reason: o.reason == null ? null : T(o.reason), result: o.result || 'ok', device: device() };
     S().audit.unshift(e); if (S().audit.length > 1500) S().audit.length = 1500; save();
     return e;
   };
@@ -1138,7 +1138,20 @@
       props: p.props.slice(), propNames: r.scope === 'all' ? [M.SCOPES.all] : p.props.map(function (x) { return L(M.propName(x), M.propName(x)); }), perms: p.perms, grant: (r.grant || []).slice(), deny: (r.deny || []).slice(),
       start: r.start, end: r.end, st: r.st, stLabel: c[0], tone: c[1], expired: chk.why === 'expired', lastLogin: lastLogin(r.uid), ct: r.ct || null, note: r.note || null, legacy: !!r.legacy, link: { s: 'CLP-014', rec: r.uid } };
   }
-  function manager(ctx) { var g = gate(ctx, 'users', 'CLIENT_USERS'); if (g.e) return g; if (!g.s.client) return { e: deny(ctx, 'CLIENT_USERS') }; return g; }
+  function manager(ctx, cl) {
+    if (ctx && !ctx.client && cl) return adminScope(ctx, cl);
+    var g = gate(ctx, 'users', 'CLIENT_USERS'); if (g.e) return g; if (!g.s.client) return { e: deny(ctx, 'CLIENT_USERS') }; return g;
+  }
+  /* JF-FIX-CUST-004 CRA §10–§12: an authorized JFresh Admin (pos.price.edit, existing permission) manages the personal
+     PIC accounts of a Partner Organization. M.adminOrg(cl) says which organizations are partner organizations (set by
+     the registration engine JFCRA from the shared Customer Master link). The admin works on that organization only. */
+  M.adminOrg = function () { return false; };
+  function adminScope(ctx, cl) {
+    if (!can(ctx, 'pos.price.edit') || !M.client(cl) || !M.adminOrg(cl)) return { e: deny(ctx, 'CLIENT_USERS') };
+    var perms = {}; M.CP_KEYS.forEach(function (k) { perms[k] = true; });
+    return { s: { client: false, admin: true, cl: cl, uid: ctx.uid, role: 'owner', scope: 'all', props: M.propsOfClient(cl).map(function (p) { return p.id; }), perms: perms } };
+  }
+  M.isAdminFor = function (ctx, cl) { return !adminScope(ctx, cl).e; };
   M.clientUsers = function (ctx, f) {
     f = f || {};
     var s = M.scope(ctx);
@@ -1151,7 +1164,7 @@
       empty: all.length > 1 ? null : M.MSG.emptyUser };
   };
   M.clientUser = function (ctx, uid) {
-    var g = manager(ctx); if (g.e) return null; var s = g.s, r = rec(uid);
+    var r0 = rec(uid), g = manager(ctx, r0 && r0.cl); if (g.e) return null; var s = g.s, r = rec(uid);
     if (!r) return null;
     if (r.cl !== s.cl) { deny(ctx, uid, 'scope'); return null; }
     var v = cuView(r);
@@ -1182,7 +1195,7 @@
   }
   M.addClientUser = function (ctx, f) {
     f = f || {};
-    var g = manager(ctx); if (g.e) return g.e; var s = g.s;
+    var g = manager(ctx, f.cl); if (g.e) return g.e; var s = g.s;
     var e = {};
     if (!str(f.name)) e.name = L('Nama wajib diisi.', 'Name is required.');
     var email = String(f.email || '').trim().toLowerCase();
@@ -1198,16 +1211,23 @@
     var uid = 'USR-' + (n + 1);
     var r = { uid: uid, u: u, cl: s.cl, name: str(f.name), email: email, phone: String(f.phone || '').trim(), pos: str(f.pos), role: f.role, scope: f.scope, props: ck.props, st: 'invited', start: f.start || M.today(), end: f.end || null,
       grant: (f.grant || []).slice(), deny: (f.deny || []).slice(), ct: null, last: null, by: ctx.uid, at: M.nowS(), hist: [] };
+    if (s.admin) r.adm = true;   // JF-FIX-CUST-004 §12: a PIC invited by the Admin sets a personal password when accepting
     S().users[uid] = r; regX(r);
     M.audit('CLIENT.USER_ADD', ctx, { rec: uid, after: snap(r), reason: f.reason || null });
     save();
     return { ok: true, user: cuView(r), invite: { to: email, u: u, link: '#/undangan?u=' + uid } };
   };
   /* Invitation accepted (first activation): invited → active, the access account opens. */
-  M.acceptInvite = function (uid) {
+  M.acceptInvite = function (uid, pw) {
     var r = rec(uid); if (!r) return bad(M.MSG.notfound, 'notfound');
     if (r.st !== 'invited') return bad(M.MSG.jump, 'jump');
+    if (r.adm) {
+      var pv = X && X.validatePassword ? X.validatePassword(pw && pw.p1, pw && pw.p2) : { ok: true };
+      if (!pv.ok) return bad(X.MSG[pv.code], 'pw', { errors: (function () { var e = {}; e[pv.field] = X.MSG[pv.code]; return e; })() });
+      if (pw.p1 === X.DEMO_PASSWORD) return bad(L('Gunakan password pribadi, bukan password demo bersama.', 'Use a personal password, not the shared demo password.'), 'pw', { errors: { p1: L('Password pribadi.', 'Personal password.') } });
+    }
     var b = snap(r); r.st = 'active'; setX(r);
+    if (r.adm && X.admin && X.admin.setPassword) X.admin.setPassword(uid, pw.p1, r.name, 'invitation accepted');
     M.audit('CLIENT.INVITE_ACCEPT', { uid: uid, name: r.name, client: r.cl }, { rec: uid, cl: r.cl, before: b, after: snap(r) }); save();
     return { ok: true, user: cuView(r) };
   };
@@ -1220,7 +1240,7 @@
   }
   M.editAccess = function (ctx, uid, f, reason) {
     f = f || {};
-    var g = manager(ctx); if (g.e) return g.e; var s = g.s;
+    var r0 = rec(uid), g = manager(ctx, r0 && r0.cl); if (g.e) return g.e; var s = g.s;
     var t = target(ctx, s, uid); if (t.e) return t.e; var r = t.r;
     if (!str(reason)) return bad(M.MSG.reason, 'reason');
     var want = { role: f.role || r.role, scope: f.scope || r.scope, props: f.props || (f.scope === 'all' ? [] : r.props), grant: f.grant || r.grant || [], deny: f.deny || r.deny || [], start: f.start === undefined ? r.start : f.start, end: f.end === undefined ? r.end : f.end };
@@ -1237,12 +1257,12 @@
     return { ok: true, user: cuView(r) };
   };
   function setStatus(ctx, uid, to, reason, ev) {
-    var g = manager(ctx); if (g.e) return g.e; var s = g.s;
+    var r0 = rec(uid), g = manager(ctx, r0 && r0.cl); if (g.e) return g.e; var s = g.s;
     var t = target(ctx, s, uid); if (t.e) return t.e; var r = t.r;
     if (!str(reason)) return bad(M.MSG.reason, 'reason');
     if (r.st === to) return bad(M.MSG.jump, 'jump');
     if (to === 'active' && r.st === 'invited') return bad(L('User undangan aktif setelah menerima undangan.', 'An invited user becomes active after accepting the invitation.'), 'jump');
-    if (to !== 'active' && r.st === 'active' && profile(r, r.cl).perms.users) {
+    if (s.client && to !== 'active' && r.st === 'active' && profile(r, r.cl).perms.users) {
       var others = Object.keys(S().users).map(function (k) { return S().users[k]; }).filter(function (x) { return x.cl === s.cl && x.uid !== uid && x.st === 'active' && profile(x, x.cl).perms.users; });
       if (!others.length) return bad(L('Harus ada minimal satu user aktif yang bisa mengelola user.', 'At least one active user must be able to manage users.'), 'invalid');
     }

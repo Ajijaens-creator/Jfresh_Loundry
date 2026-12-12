@@ -71,8 +71,8 @@ add('V06', 'CUP-AC-04/18: staff accounts keep the four portals; switching still 
   ['made', 'kasir', 'aji', 'saras'].forEach(u => { const c0 = login(u); eq(PT.classOf(c0.uid), 'staff', u); eq(PT.allowed(c0.uid).length, 4, u); eq(PT.overview(c0).length, 4, u + ' overview');
     ['customer', 'production', 'cashier', 'management'].forEach(k => { const r = PT.switchPortal(k); ok(r.ok, u + ' ' + k + ' ' + r.code); }); X.logout('user'); });
 });
-add('V07', 'CUP-AC-05/16 §05: customer-facing labels Direct / Member / Partner / Staff; no Silver/Gold/Platinum as category', () => {
-  fresh(); const m = { 'kadek.umum': 'Direct', 'dewi.member': 'Member', 'villasari.mitra': 'Partner', 'putu.staf': 'Staff' };
+add('V07', 'CUP-AC-05/16 §05 + JF-FIX-CUST-004 §22: labels are the nine categories (Direct, Member 15%, Partner Khusus, Staff); no Silver/Gold/Platinum/Umum', () => {
+  fresh(); const m = { 'kadek.umum': 'Direct', 'dewi.member': 'Member 15%', 'villasari.mitra': 'Partner Khusus', 'putu.staf': 'Staff' };
   Object.keys(m).forEach(u => { const c = login(u), p = CPR.profile(c); eq(p.catLabel[0], m[u], u); ok(!/Silver|Gold|Platinum|Umum/.test(JSON.stringify([p.catLabel, p.benefit])), u + ' old label'); X.logout('user'); });
 });
 

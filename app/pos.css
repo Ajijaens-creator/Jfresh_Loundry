@@ -106,3 +106,10 @@ span.psp-st { cursor: default; }
   .psp-r > .r::before { content: attr(data-l) ' '; }
   .psp-in { grid-column: 1 / -1; grid-row: 3; }
 }
+/* JF-FIX-CUST-004: category, partner organization & PICs */
+.pos-catnow { margin: 0 0 8px; font-size: 14px; }
+.pos-pics li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.pos-pic-r { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pos-props { border: 1px solid var(--line, #DCE3EC); border-radius: 10px; padding: 8px 12px; margin: 8px 0; display: grid; gap: 4px; }
+.pos-props legend { font-size: 13px; padding: 0 4px; }
+.pos-catlog li small { display: block; }
