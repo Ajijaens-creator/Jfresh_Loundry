@@ -13,6 +13,8 @@
   D.TIERS = { silver: { n: L('Silver', 'Silver'), pct: 10 }, gold: { n: L('Gold', 'Gold'), pct: 15 }, platinum: { n: L('Platinum', 'Platinum'), pct: 20 } };
   D.STAFF_RATE = 15000;           // Rp per kg, layanan Staff (NV M01 / Alur & Aturan)
   D.STAFF_ITEM = 'KIL-STF';
+  // JF-FIX-CUST-005: Partner Khusus on Beta (special price per item × service, no discount, no fallback).
+  D.PARTNER_KHUSUS = ['MTR-001'];
 
   // Pengerjaan (speed): hours to the deadline per category.
   // Kiloan hours follow Price List 2026 (sheet Kiloan: 2 Days / <=24 Hours / 4-6 Hours -> 48 / 24 / 6).

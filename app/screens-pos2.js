@@ -45,6 +45,8 @@
     Object.keys(POS.D.CATS).forEach(function (cat) {
       POS.items({ cat: cat }).forEach(function (it) {
         if (it.code === POS.D.STAFF_ITEM && !POS.staffActive(c)) return;
+        // JF-FIX-CUST-005: Partner Khusus — only items with at least one SHOW service and a valid special price.
+        if (POS.isKhusus && POS.isKhusus(c) && !Object.keys(POS.D.SPEEDS).some(function (sp) { return POS.available(c, it.code, sp); })) return;
         out.push([it.code, [T(POS.D.CATS[cat].n).split(' ')[0] + ' · ' + it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')', POS.D.CATS[cat].n[1].split(' ')[0] + ' · ' + it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')']]);
       });
     });
@@ -60,6 +62,7 @@
   function custNote(c) {
     if (!c) return '';
     if (c.type === 'member') return POS.memberActive(c) ? note(t(L('Member ' + T(POS.D.TIERS[c.tier].n) + ' aktif: diskon ' + POS.D.TIERS[c.tier].pct + '% sampai ' + dk(c.until) + '.', POS.D.TIERS[c.tier].n[1] + ' member: ' + POS.D.TIERS[c.tier].pct + '% off until ' + dk(c.until) + '.')), 'star', 'ok') : note(t(L('Masa member berakhir ' + dk(c.until) + '. Pesanan baru memakai harga umum.', 'Membership ended ' + dk(c.until) + '. New orders use the standard price.')), 'clock', 'warn');
+    if (POS.isKhusus && POS.isKhusus(c)) return note(t(L('Partner Khusus: harga khusus per item jadi harga akhir, tanpa diskon. Hanya item & pengerjaan yang SHOW dan berharga yang bisa dipilih. Boleh Bayar Nanti (termin).', 'Partner Khusus: the per-item special price is final, no discount. Only SHOW items & services with a price can be chosen. Pay Later (terms) allowed.')), 'building', 'info');
     if (c.type === 'mitra') return note(t(L('Mitra: tarif khusus jadi tarif akhir; item lain diskon ' + c.disc + '%. Boleh Bayar Nanti (termin).', 'Partner: special rates are final; other items get ' + c.disc + '% off. Pay Later (terms) allowed.')), 'building', 'info');
     if (c.type === 'staf') return note(t(L('Staf aktif: pilih "Layanan Staff" Rp15.000/kg untuk kiloan.', 'Active staff: choose "Layanan Staff" Rp15,000/kg for kilo laundry.')), 'idcard', 'ok');
     return '';
@@ -81,7 +84,7 @@
         var it = POS.item(l.item);
         return '<div class="pos-line">' + fld(L('Item / layanan', 'Item / service'), sel('item' + i, opts, l.item) + err('item' + i), { req: true }) +
           fld(it && it.unit === 'kg' ? L('Berat (kg)', 'Weight (kg)') : L('Jumlah (pcs)', 'Qty (pcs)'), inp('qty' + i, l.qty, { num: true, ph: it && it.unit === 'kg' ? L('0,0', '0.0') : L('0', '0') }) + err('qty' + i), { req: true }) +
-          fld(L('Pengerjaan', 'Speed'), sel('speed' + i, Object.keys(SP).map(function (k) { return [k, SP[k].n]; }), l.speed)) +
+          fld(L('Pengerjaan', 'Speed'), sel('speed' + i, Object.keys(SP).filter(function (k) { return !(it && POS.isKhusus && POS.isKhusus(c)) || POS.available(c, it.code, k); }).map(function (k) { return [k, SP[k].n]; }), l.speed)) +
           (draft.lines.length > 1 ? A.btn('ghost', L('Hapus', 'Remove'), 'trash', { act: 'rmline', val: String(i), cls: 'btn-sm pos-rm' }) : '') + '</div>';
       }).join('');
       var canPay = can('pos.pay');

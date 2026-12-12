@@ -69,10 +69,61 @@
     no(P.priceFor(P.customer('CUS-001'), 'KIL-STF', 'reg'), 'staff_only', 'general customer');
     var q = P.quote('STF-061', [L1('KIL-STF', 2.5)]); eq(q.total, 37500, '2.5 kg × 15.000');
   });
-  add('B', 'POS-B04', ['Tarif khusus mitra mengalahkan diskon mitra', 'Partner special rate wins over the partner discount'], function (P) {
-    var c = P.customer('MTR-001');
+  add('B', 'POS-B04', ['Mitra diskon: tarif khusus mengalahkan diskon mitra (bukan Partner Khusus)', 'Discount partner: special rate wins over the partner discount (not Partner Khusus)'], function (P) {
+    var c = P.customer('MTR-002'); ok(!P.isKhusus(c), 'MTR-002 is a discount partner');
+    yes(P.setPartnerRate(as('aji'), 'MTR-002', 'HLC-01', 'oneday', 11000), 'set rate');
     var a = P.priceFor(c, 'HLC-01', 'oneday'); eq(a.rule, 'mitra-rate', 'special rate rule'); eq(a.price, 11000, 'special rate');
-    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.rule, 'mitra-disc', 'discount rule'); eq(b.price, P.item('HLC-02').rates.reg * 0.9, 'discounted');
+    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.rule, 'mitra-disc', 'discount rule'); eq(b.price, P.item('HLC-02').rates.reg * 0.95, 'discounted 5%');
+    no(P.setPartnerVis(as('aji'), 'MTR-002', 'svc', 'HLC-01|reg', false), 'not_khusus', 'SHOW/HIDE only for Partner Khusus');
+  });
+  /* ---------- JF-FIX-CUST-005 Partner Special Price (PSP-01..50), Partner Khusus MTR-001 ---------- */
+  add('B', 'PSP-T01', ['Partner Khusus: default harga master, tarif khusus tersimpan tetap, tanpa diskon tambahan', 'Partner Khusus: master price default, stored special rates kept, no extra discount'], function (P) {
+    var c = P.customer('MTR-001'); ok(P.isKhusus(c), 'MTR-001 is Partner Khusus');
+    var a = P.priceFor(c, 'HLC-01', 'oneday'); eq(a.price, 11000, 'stored special rate kept (PSP-23 init never overwrites)'); eq(a.pct, 0, 'no discount (PSP-07)');
+    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.price, P.item('HLC-02').rates.reg, 'default = master price (PSP-23)'); eq(b.rule, 'mitra-rate');
+    ok(['linen', 'garment', 'kiloan'].every(function (cat) { return P.items({ cat: cat }).every(function (it) { return it.code === 'KIL-STF' || Object.keys(P.D.SPEEDS).every(function (sp) { return !(it.rates[sp] > 0) || c.rates[it.code + '|' + sp] > 0; }); }); }), 'all three menus initialised (PSP-26)');
+    eq(P.item('HLC-02').rates.reg, 10000, 'master unchanged (PSP-05)');
+  });
+  add('B', 'PSP-T02', ['Harga kosong = tidak tersedia, bukan Rp0, tanpa fallback; tidak diisi ulang', 'Empty price = unavailable, never Rp0, no fallback; never refilled'], function (P) {
+    var aji = as('aji'), c = P.customer('MTR-001');
+    yes(P.setPartnerRate(aji, 'MTR-001', 'HLC-02', 'reg', null), 'clear');
+    var r = P.priceFor(c, 'HLC-02', 'reg'); no(r, 'unavailable', 'empty price'); eq(r.reason, 'empty');
+    ok(P.quote('MTR-001', [L1('HLC-02', 2)]).errors.item0, 'cashier quote refuses (PSP-21)');
+    no(P.createOrder(as('kasir'), { cus: 'MTR-001', lines: [L1('HLC-02', 2)], pay: { mode: 'nanti' } }, key()), null, 'cashier order refused');
+    ok(c.cleared['HLC-02|reg'], 'marked as cleared'); P._reset(); P.state();
+    var c2 = P.customer('MTR-001'); ok(c2.rates['HLC-02|reg'] > 0, 'fresh seed re-initialises'); 
+    yes(P.setPartnerRate(aji, 'MTR-001', 'HLC-02', 'reg', null)); var keep = JSON.stringify(c2.rates);
+    ok(!(P.customer('MTR-001').rates['HLC-02|reg'] > 0) && JSON.stringify(P.customer('MTR-001').rates) === keep, 'cleared stays cleared (PSP-27)');
+    ok(P.item('HLC-02').active, 'master item untouched (PSP-22)');
+    var last = P.audit('MTR-001')[0]; eq(last.ev, 'POS.PARTNER_RATE'); eq(last.d.from, 10000, 'audit has old value (PSP-14)'); eq(last.d.to, null);
+  });
+  add('B', 'PSP-T03', ['SHOW/HIDE pengerjaan: harga tetap, tidak tersedia saat HIDE, kembali saat SHOW', 'Service SHOW/HIDE keeps the price, unavailable on HIDE, back on SHOW'], function (P) {
+    var aji = as('aji'), c = P.customer('MTR-001');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'svc', 'HLC-01|oneday', false), 'hide');
+    eq(c.rates['HLC-01|oneday'], 11000, 'price kept (PSP-33/49)'); eq(P.priceFor(c, 'HLC-01', 'oneday').reason, 'svc', 'hidden service unavailable');
+    ok(P.available(c, 'HLC-01', 'reg'), 'other services still available (PSP-17)');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'svc', 'HLC-01|oneday', true), 'show'); eq(P.priceFor(c, 'HLC-01', 'oneday').price, 11000, 'stored price back (PSP-34)');
+    var a = P.audit('MTR-001').filter(function (x) { return x.ev === 'POS.PARTNER_VIS'; }); eq(a.length, 2, 'visibility audited (PSP-43)'); eq(a[1].d.to, 'hide');
+    no(P.setPartnerVis(as('kasir'), 'MTR-001', 'svc', 'HLC-01|reg', false), 'perm', 'cashier cannot change visibility');
+  });
+  add('B', 'PSP-T04', ['HIDE menu/item menyembunyikan turunan tanpa menghapus konfigurasi; mitra lain tidak terpengaruh', 'Menu/item HIDE hides children without deleting them; other partners unaffected'], function (P) {
+    var aji = as('aji'), c = P.customer('MTR-001');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'svc', 'HLC-04|express', false));
+    yes(P.setPartnerVis(aji, 'MTR-001', 'item', 'HLC-04', false)); eq(P.priceFor(c, 'HLC-04', 'reg').reason, 'item', 'item hides every service (PSP-37)');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'item', 'HLC-04', true)); ok(P.available(c, 'HLC-04', 'reg'), 'item back'); eq(P.priceFor(c, 'HLC-04', 'express').reason, 'svc', 'child HIDE kept');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'menu', 'garment', false));
+    ok(P.items({ cat: 'garment' }).every(function (it) { return Object.keys(P.D.SPEEDS).every(function (sp) { return !P.available(c, it.code, sp); }); }), 'menu hides all items (PSP-36)');
+    ok(P.available(c, 'HLC-01', 'reg'), 'other menus unaffected');
+    ok(P.priceFor(P.customer('MTR-002'), 'GGC-01', 'reg').ok, 'other partner unaffected (PSP-39)');
+    ok(P.priceFor(P.customer('CUS-001'), 'GGC-01', 'reg').ok, 'Direct customer unaffected');
+    yes(P.setItemActive(aji, 'HLC-05', false)); eq(P.priceFor(c, 'HLC-05', 'reg').reason, 'inactive', 'inactive master item stays unavailable (PSP-40)');
+    yes(P.setPartnerVis(aji, 'MTR-001', 'item', 'HLC-05', true)); ok(!P.available(c, 'HLC-05', 'reg'), 'SHOW cannot reactivate master item');
+  });
+  add('B', 'PSP-T05', ['Riwayat pesanan mitra tidak berubah saat harga/visibility berubah', 'Partner order history unchanged by price/visibility changes'], function (P) {
+    var aji = as('aji'), old = P.state().orders.filter(function (o) { return o.cus === 'MTR-001'; }).map(function (o) { return o.id + ':' + o.total; }).join(',');
+    ok(old.length > 0, 'seed has partner orders');
+    yes(P.setPartnerRate(aji, 'MTR-001', 'HLC-10', 'reg', 1000)); yes(P.setPartnerVis(aji, 'MTR-001', 'menu', 'linen', false));
+    eq(P.state().orders.filter(function (o) { return o.cus === 'MTR-001'; }).map(function (o) { return o.id + ':' + o.total; }).join(','), old, 'historical totals (PSP-11/44)');
   });
   add('B', 'POS-B05', ['Validasi jumlah: pcs bulat, kg maks 1 desimal', 'Quantity checks: whole pcs, kg max 1 decimal'], function (P) {
     ok(P.quote('CUS-001', [L1('GGC-14', 1.5)]).errors.qty0, 'pcs 1.5 refused');

@@ -43,7 +43,9 @@
     noprice: L('Harga Belum Tersedia', 'Price Not Available'),
     priceBlock: L('Ada layanan yang harganya belum tersedia. Hubungi tim kami sebelum membuat pickup.', 'A service has no price yet. Contact our team before creating the pickup.'),
     dupKey: L('Permintaan ini sudah tersimpan. Tidak dikirim dua kali.', 'This request is already saved. It was not sent twice.'),
-    nolink: L('Akun ini belum terhubung ke data pelanggan.', 'This account is not linked to a customer record yet.')
+    nolink: L('Akun ini belum terhubung ke data pelanggan.', 'This account is not linked to a customer record yet.'),
+    unavail: L('Item atau layanan ini tidak tersedia untuk akun Anda.', 'This item or service is not available for your account.'),
+    nomenuAv: L('Menu ini tidak tersedia untuk akun Anda.', 'This menu is not available for your account.')
   };
 
   M.install = function (C0, X0, CM0, LG0, CLP0, POS0) {
@@ -89,7 +91,7 @@
     var base = it.rates ? it.rates[speed] : null;
     if (!(base > 0)) return { missing: true, base: null, price: null };
     var r = POS.priceFor(pf ? pf.posCus : null, code, speed);
-    if (!r.ok) return null;
+    if (!r.ok) return r.code === 'unavailable' ? { unavail: true, missing: false, base: null, price: null } : null;
     return { missing: false, base: r.base, price: r.price, rule: r.rule, pct: r.pct || 0 };
   }
   M.ruleLabel = function (rule) { return POS.RULES[rule] || POS.RULES.std; };
@@ -103,18 +105,25 @@
   /* catalog(ctx): what this customer may order, with the price that applies to them. No HPP, no commission, no margin. */
   M.catalog = function (ctx) {
     var pf = prof(ctx); if (!pf) return null;
+    // JF-FIX-CUST-005: a Partner Khusus sees only what is SHOW with a valid special price (PSP-18/19/20/38).
+    var khusus = !!(pf.posCus && POS.isKhusus && POS.isKhusus(pf.posCus));
     var menus = ['linen', 'garment'].map(function (k) {
       var items = POS.items({ cat: k }).map(function (it) {
-        var pr = {}; M.SPEED_KEYS.forEach(function (sp) { pr[sp] = price(pf, it.code, sp); });
-        return { code: it.code, n: it.n, unit: it.unit, prices: pr };
+        var pr = {}, av = {}; M.SPEED_KEYS.forEach(function (sp) { pr[sp] = price(pf, it.code, sp); av[sp] = !(pr[sp] && pr[sp].unavail); });
+        return { code: it.code, n: it.n, unit: it.unit, prices: pr, avail: av };
       });
-      return { k: k, n: M.MENU[k].n, unit: 'pcs', speeds: M.SPEED_KEYS.map(function (sp) { return { k: sp, n: POS.D.SPEEDS[sp].n, sla: slaLabel(k, sp) }; }), items: items };
+      var speeds = M.SPEED_KEYS;
+      if (khusus) {
+        items = items.filter(function (it) { return M.SPEED_KEYS.some(function (sp) { return it.avail[sp]; }); });
+        speeds = M.SPEED_KEYS.filter(function (sp) { return items.some(function (it) { return it.avail[sp]; }); });
+      }
+      return { k: k, n: M.MENU[k].n, unit: 'pcs', speeds: speeds.map(function (sp) { return { k: sp, n: POS.D.SPEEDS[sp].n, sla: slaLabel(k, sp) }; }), items: items, avail: items.length > 0 };
     });
     var kil = POS.item(POS.D.KILOAN.item), svcs = [];
-    if (kil && kil.active) M.SPEED_KEYS.forEach(function (sp) { svcs.push({ key: kil.code + '|' + sp, item: kil.code, speed: sp, n: L(POS.D.KILOAN.sn[sp], POS.D.KILOAN.sn[sp]), sla: slaLabel('kiloan', sp), rate: price(pf, kil.code, sp) }); });
+    if (kil && kil.active) M.SPEED_KEYS.forEach(function (sp) { var rt = price(pf, kil.code, sp); if (rt && rt.unavail) return; svcs.push({ key: kil.code + '|' + sp, item: kil.code, speed: sp, n: L(POS.D.KILOAN.sn[sp], POS.D.KILOAN.sn[sp]), sla: slaLabel('kiloan', sp), rate: rt }); });
     var st = POS.item(POS.D.STAFF_ITEM);
     if (st && st.active && pf.posCus && POS.staffActive(pf.posCus)) svcs.push({ key: st.code + '|reg', item: st.code, speed: 'reg', n: L('Layanan Staff', 'Staff Service'), sla: null, rate: price(pf, st.code, 'reg'), staff: true });
-    menus.push({ k: 'kiloan', n: M.MENU.kiloan.n, unit: 'kg', services: svcs, soil: POS.items({}).filter(soilOk).map(function (it) { return { code: it.code, n: it.n, cat: it.cat }; }) });
+    menus.push({ k: 'kiloan', n: M.MENU.kiloan.n, unit: 'kg', services: svcs, avail: svcs.length > 0, soil: POS.items({}).filter(soilOk).map(function (it) { return { code: it.code, n: it.n, cat: it.cat }; }) });
     return { profile: pub(pf), menus: menus, source: POS.D.PRICE_LIST, soilConfigured: !!POS.D.SOIL_ELIGIBLE };
   };
 
@@ -130,9 +139,12 @@
     var pf = prof(ctx); if (!pf) return bad('perm', M.MSG.perm);
     var f = (form && form.menus) || {}, errors = {}, menus = [];
     var tot = { phys: 0, pcsBill: 0, kgBill: 0, gross: 0, total: 0, discount: 0, complete: true, menus: 0 };
+    var cat0 = M.catalog(ctx);
     ['linen', 'garment'].forEach(function (k) {
       var m = f[k]; if (!m || !m.on) return;
       tot.menus++;
+      var cm0 = cat0 && cat0.menus.filter(function (x) { return x.k === k; })[0];
+      if (cm0 && !cm0.avail) errors[k + '.menu'] = M.MSG.nomenuAv;
       var sp = m.speed; if (M.SPEED_KEYS.indexOf(sp) < 0) { errors[k + '.speed'] = M.MSG.speed; sp = null; }
       var lines = merge(m.lines), out = [], missing = false;
       if (!lines.length) errors[k + '.lines'] = M.MSG.noitem;
@@ -140,7 +152,9 @@
         var it = POS.item(l.item);
         if (!it || !it.active || it.legacy || it.cat !== k) { errors[k + '.item.' + i] = M.MSG.item; return; }
         if (!isPcs(l.qty)) errors[k + '.qty.' + i] = M.MSG.qtyPcs;
-        var pr = sp ? price(pf, it.code, sp) : null, miss = !pr || pr.missing;
+        var pr = sp ? price(pf, it.code, sp) : null;
+        if (pr && pr.unavail) { errors[k + '.item.' + i] = M.MSG.unavail; pr = null; }
+        var miss = !pr || pr.missing;
         if (miss) missing = true;
         var qty = isPcs(l.qty) ? l.qty : 0;
         out.push({ item: it.code, n: it.n, qty: qty, unit: 'pcs', base: miss ? null : pr.base, price: miss ? null : pr.price, rule: miss ? null : pr.rule, pct: miss ? 0 : pr.pct,

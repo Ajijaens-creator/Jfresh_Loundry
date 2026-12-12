@@ -101,6 +101,7 @@
     try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; S = raw ? JSON.parse(raw) : null; } catch (e) { S = null; }
     if (S && S.v === 1) { migrateV2(S); save(); }
     if (!S || S.v !== 2) { seed(); save(); }
+    if (!S.psp) { applyPSP(S); save(); }
     return S;
   }
   M.state = function () { return load(); };
@@ -222,11 +223,84 @@
     if (!can(ctx, 'pos.price.edit')) return deny();
     var c = M.customer(id); if (!c || c.type !== 'mitra') return bad('notfound', M.MSG.notfound);
     var it = M.item(code); if (!it || !D.SPEEDS[speed] || code === D.STAFF_ITEM) return bad('item', L('Pilih item dan pengerjaan.', 'Choose an item and speed.'));
-    var k = code + '|' + speed;
-    if (price === null || price === '' || price === undefined) delete c.rates[k];
-    else { var p = Number(price); if (!(p > 0) || p % 1) return bad('price', L('Tarif harus angka bulat lebih dari 0.', 'The tariff must be a whole number above 0.')); c.rates[k] = p; }
-    audit(ctx, 'POS.PARTNER_RATE', id, { k: k, to: c.rates[k] == null ? null : c.rates[k] }); save();
+    var k = code + '|' + speed, from = c.rates[k] == null ? null : c.rates[k];
+    if (price === null || price === '' || price === undefined) {
+      delete c.rates[k];
+      if (M.isKhusus(c)) pspCfg(c).cleared[k] = true;   // PSP-25/27: cleared on purpose, never refilled from the master
+    } else {
+      var p = Number(price); if (!(p > 0) || p % 1) return bad('price', L('Tarif harus angka bulat lebih dari 0.', 'The tariff must be a whole number above 0.'));
+      c.rates[k] = p; if (c.cleared) delete c.cleared[k];
+    }
+    var to = c.rates[k] == null ? null : c.rates[k];
+    if (from === to) return { ok: true, customer: c, same: true };
+    audit(ctx, 'POS.PARTNER_RATE', id, { k: k, from: from, to: to }); save();
     return { ok: true, customer: c };
+  };
+
+  /* ---------- Partner Special Price (JF-FIX-CUST-005, JF-BR-PSP-001 PSP-01..50) ----------
+     Applies ONLY to a Partner Khusus (mitra with pk: true). Partner discount categories keep the rules above.
+     · price = the partner's own special price per item × service; no fallback to the standard price (PSP-15/16);
+     · empty = not available, never Rp0 (PSP-12/25); an empty price the Admin cleared is never refilled (PSP-27);
+     · SHOW / HIDE per menu, item and service, per partner (PSP-29..32); HIDE never touches the price (PSP-33/49);
+     · effective availability = master item active + master price + menu/item/service SHOW + valid special price;
+     · the Cashier (quote/createOrder) and the Customer Portal (JFCPR) both go through priceFor (PSP-09/20/38),
+       so an unavailable line is refused by the engine, not only hidden (PSP-21).
+     Default visibility for a new Partner Khusus is TBC: SHOW is used on Beta as a PROVISIONAL test value. */
+  M.VIS_LEVELS = ['menu', 'item', 'svc'];
+  M.VIS_DEFAULT = 'show';   // PROVISIONAL (JF-BR-PSP-001: default visibility TBC)
+  M.isKhusus = function (c) { return !!c && c.type === 'mitra' && !!c.pk; };
+  function pspCfg(c) { c.vis = c.vis || {}; M.VIS_LEVELS.forEach(function (l) { c.vis[l] = c.vis[l] || {}; }); c.cleared = c.cleared || {}; c.rates = c.rates || {}; return c; }
+  function visKey(level, code, speed) { var it = M.item(code); return level === 'menu' ? (it ? it.cat : code) : level === 'item' ? code : code + '|' + speed; }
+  M.visOf = function (c, level, key) { if (!M.isKhusus(c)) return 'show'; var v = c.vis && c.vis[level] && c.vis[level][key]; return v === 'hide' || v === 'show' ? v : M.VIS_DEFAULT; };
+  // availability(c, code, speed) → { ok, reason }: reason inactive | nomaster | menu | item | svc | empty
+  M.availability = function (c, code, speed) {
+    var it = M.item(code);
+    if (!it || !it.active || it.legacy || code === D.STAFF_ITEM) return { ok: false, reason: 'inactive' };
+    if (!(it.rates[speed] > 0)) return { ok: false, reason: 'nomaster' };
+    if (!M.isKhusus(c)) return { ok: true, reason: null };
+    if (M.visOf(c, 'menu', it.cat) === 'hide') return { ok: false, reason: 'menu' };
+    if (M.visOf(c, 'item', code) === 'hide') return { ok: false, reason: 'item' };
+    if (M.visOf(c, 'svc', code + '|' + speed) === 'hide') return { ok: false, reason: 'svc' };
+    var sp = c.rates && c.rates[code + '|' + speed];
+    if (!(sp > 0)) return { ok: false, reason: 'empty' };
+    return { ok: true, reason: null };
+  };
+  M.available = function (c, code, speed) { return M.availability(c, code, speed).ok; };
+  M.UNAVAIL = L('Item atau layanan ini tidak tersedia untuk mitra ini.', 'This item or service is not available for this partner.');
+  // First configuration only (PSP-23/26/27): copy the master price into every empty, never-cleared item × service.
+  function initKhusus(c) {
+    pspCfg(c);
+    Object.keys(load().items).forEach(function (k) {
+      var it = load().items[k]; if (!it.active || it.legacy || k === D.STAFF_ITEM) return;
+      Object.keys(D.SPEEDS).forEach(function (sp) { var key = k + '|' + sp; if (c.rates[key] == null && !c.cleared[key] && it.rates[sp] > 0) c.rates[key] = it.rates[sp]; });
+    });
+    c.pkInit = clock();
+  }
+  // Demo data: Villa Sari Ubud (MTR-001, already on per-item special rates) is the Beta Partner Khusus.
+  // Applied after the seed, so the orders recorded before keep their own prices (PSP-11, PSP-44).
+  function applyPSP(st) {
+    var keep = S; S = st;
+    (D.PARTNER_KHUSUS || []).forEach(function (id) {
+      var c = by(st.customers, 'id', id); if (!c || c.type !== 'mitra' || c.pk) return;
+      c.pk = true; initKhusus(c);
+      (st.audit = st.audit || []).unshift({ at: clock(), by: 'system', ev: 'POS.PARTNER_KHUSUS', ref: id, d: { init: 'harga master', vis: M.VIS_DEFAULT } });
+    });
+    st.psp = 1; S = keep || st;
+  }
+  // setPartnerVis(ctx, partnerId, level, key, show): SHOW / HIDE for one menu (cat), item (code) or service (code|speed).
+  M.setPartnerVis = function (ctx, id, level, key, show) {
+    if (!can(ctx, 'pos.price.edit')) return deny();
+    var c = M.customer(id); if (!c || c.type !== 'mitra') return bad('notfound', M.MSG.notfound);
+    if (!M.isKhusus(c)) return bad('not_khusus', L('SHOW / HIDE hanya untuk Partner Khusus.', 'SHOW / HIDE is only for Partner Khusus.'));
+    if (M.VIS_LEVELS.indexOf(level) < 0) return bad('level', M.MSG.invalid);
+    var ok = level === 'menu' ? !!D.CATS[key] : level === 'item' ? !!M.item(key) && key !== D.STAFF_ITEM : (function () { var a = String(key).split('|'); return !!M.item(a[0]) && a[0] !== D.STAFF_ITEM && !!D.SPEEDS[a[1]]; })();
+    if (!ok) return bad('key', M.MSG.invalid);
+    pspCfg(c);
+    var from = M.visOf(c, level, key), to = show ? 'show' : 'hide';
+    if (from === to) return { ok: true, customer: c, same: true };
+    c.vis[level][key] = to;
+    audit(ctx, 'POS.PARTNER_VIS', id, { level: level, key: key, from: from, to: to }); save();
+    return { ok: true, customer: c, vis: to };
   };
 
   /* ---------- Pricing ---------- */
@@ -238,6 +312,11 @@
     if (code === D.STAFF_ITEM) {
       if (!M.staffActive(c)) return bad('staff_only', L('Layanan Staff hanya untuk staf aktif Jaens Enterprises.', 'The Staff service is only for active Jaens Enterprises staff.'));
       return { ok: true, base: D.STAFF_RATE, price: D.STAFF_RATE, rule: 'staff', pct: 0 };
+    }
+    if (M.isKhusus(c)) {
+      var av = M.availability(c, code, speed);
+      if (!av.ok) return bad('unavailable', M.UNAVAIL, { reason: av.reason });
+      return { ok: true, base: base, price: c.rates[code + '|' + speed], rule: 'mitra-rate', pct: 0 };
     }
     if (c && c.type === 'mitra') {
       var sp = c.rates && c.rates[code + '|' + speed];
@@ -699,7 +778,7 @@
     clock = keep;
     S.audit = [];
   }
-  M._reset = function () { S = null; try { if (ls) ls.removeItem(KEY); else delete mem[KEY]; } catch (e) {} seed(); save(); };
+  M._reset = function () { S = null; try { if (ls) ls.removeItem(KEY); else delete mem[KEY]; } catch (e) {} seed(); applyPSP(S); save(); };
 
   /* ---------- Screens & navigation ---------- */
   function sc(id, n, a, p, icon, pur, emp) {

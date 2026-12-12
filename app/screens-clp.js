@@ -321,17 +321,19 @@
   }
   function pcsMenu(cm, q) {
     var k = cm.k, st = PK.m[k], qm = menuOf(q, k) || { lines: [] };
+    // JF-FIX-CUST-005: only services and items that are available for this customer (Partner Khusus SHOW + valid price).
+    if (cm.speeds.length && !cm.speeds.some(function (x) { return x.k === st.speed; })) st.speed = cm.speeds[0].k;
     var sp = '<div class="ch7 cpr-sp" role="radiogroup">' + cm.speeds.map(function (x) { return '<label class="ch7-i"><input type="radio" name="sp_' + k + '" value="' + x.k + '"' + (st.speed === x.k ? ' checked' : '') + '><span>' + t(x.n) + '</span></label>'; }).join('') + '</div>';
     var rows = st.lines.map(function (l, i) {
       var ql = (qm.lines || []).filter(function (x) { return x.item === l.item; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b><small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small></span>' +
+      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b><small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
         qtyCtl(k, i, l.qty) + '<span class="cpr-li-s">' + (ql ? money(ql.amount) : '—') + '</span>' +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="' + k + '|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
     return '<div class="cpr-mb">' + pkF(L('Jenis pengerjaan (berlaku untuk semua item menu ini)', 'Service (applies to every item in this menu)'), sp, k + '.speed', { req: true, wide: true }) +
       '<div class="cp11-fl' + (PK.err[k + '.lines'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Item', 'Items')) + ' <i>*</i></span>' +
       (rows ? '<ul class="cpr-lines">' + rows + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada item. Tambahkan item di bawah.', 'No items yet. Add items below.')) + '</p>') +
-      addSel(k, cm.items, st.lines.map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
+      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
       '<div class="cpr-sub"><span>' + t(L('Subtotal', 'Subtotal')) + ' · ' + esc((qm.pcs || 0) + ' pcs') + '</span><b>' + (qm.lines && qm.lines.length ? money(qm.sub) : '—') + '</b></div></div>';
   }
   function kiloanMenu(cm, q) {
@@ -397,7 +399,7 @@
       pkF(L('Nomor telepon', 'Phone number'), '<input name="phone" type="tel" value="' + esc(f.phone) + '" autocomplete="tel">', 'phone', { req: true }) + '</div></section>';
     // 02 Menu selection (multi-select)
     var s2 = '<section class="card cpr-sec' + (PK.err.menus ? ' has-err' : '') + '">' + secH('02', L('Pilih Menu', 'Choose Menus'), L('Boleh lebih dari satu dalam satu permintaan.', 'You may choose more than one in one request.')) +
-      '<div class="cpr-menus">' + CPR.MENUS.map(function (m) { var on = PK.m[m.k].on; return '<button type="button" class="cpr-mc' + (on ? ' on' : '') + '" data-act="pkMenu" data-val="' + m.k + '" aria-pressed="' + on + '">' + ic(m.icon) + '<span><b>' + t(m.n) + '</b><small>' + t(m.d) + '</small></span><i class="cpr-ck">' + ic(on ? 'check' : 'plus') + '</i></button>'; }).join('') + '</div>' + ferr('menus') + '</section>';
+      '<div class="cpr-menus">' + CPR.MENUS.filter(function (m) { var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return !cm || cm.avail !== false; }).map(function (m) { var on = PK.m[m.k].on; return '<button type="button" class="cpr-mc' + (on ? ' on' : '') + '" data-act="pkMenu" data-val="' + m.k + '" aria-pressed="' + on + '">' + ic(m.icon) + '<span><b>' + t(m.n) + '</b><small>' + t(m.d) + '</small></span><i class="cpr-ck">' + ic(on ? 'check' : 'plus') + '</i></button>'; }).join('') + '</div>' + ferr('menus') + '</section>';
     // 03 Order details per selected menu
     var sel = CPR.MENUS.filter(function (m) { return PK.m[m.k].on; });
     var s3 = sel.length ? '<section class="card cpr-sec">' + secH('03', L('Detail Pesanan', 'Order Details'), L('Harga berikut adalah estimasi. Harga final mengikuti jumlah dan berat aktual saat diterima.', 'Prices below are estimates. The final price follows the actual quantity and weight at receiving.')) +
