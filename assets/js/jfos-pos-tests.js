@@ -69,11 +69,14 @@
     no(P.priceFor(P.customer('CUS-001'), 'KIL-STF', 'reg'), 'staff_only', 'general customer');
     var q = P.quote('STF-061', [L1('KIL-STF', 2.5)]); eq(q.total, 37500, '2.5 kg × 15.000');
   });
-  add('B', 'POS-B04', ['Mitra diskon: tarif khusus mengalahkan diskon mitra (bukan Partner Khusus)', 'Discount partner: special rate wins over the partner discount (not Partner Khusus)'], function (P) {
-    var c = P.customer('MTR-002'); ok(!P.isKhusus(c), 'MTR-002 is a discount partner');
+  add('B', 'POS-B04', ['Partner 20/25/30%: harga standar dikurangi diskon kategori; mitra lama tanpa kategori tetap aturan lama', 'Partner 20/25/30%: standard price minus the category discount; an unmapped legacy partner keeps the old rule'], function (P) {
+    var c = P.customer('MTR-002'); ok(!P.isKhusus(c), 'MTR-002 is a discount partner'); eq(P.categoryOf(c).k, 'partner20', 'demo partner mapped to Partner 20% (M-1)');
     yes(P.setPartnerRate(as('aji'), 'MTR-002', 'HLC-01', 'oneday', 11000), 'set rate');
-    var a = P.priceFor(c, 'HLC-01', 'oneday'); eq(a.rule, 'mitra-rate', 'special rate rule'); eq(a.price, 11000, 'special rate');
-    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.rule, 'mitra-disc', 'discount rule'); eq(b.price, P.item('HLC-02').rates.reg * 0.95, 'discounted 5%');
+    var a = P.priceFor(c, 'HLC-01', 'oneday'); eq(a.rule, 'mitra-disc', 'category discount (CRA §23)'); eq(a.price, P.item('HLC-01').rates.oneday * 0.8, 'standard − 20%');
+    var b = P.priceFor(c, 'HLC-02', 'reg'); eq(b.pct, 20, 'pct'); eq(b.price, P.item('HLC-02').rates.reg * 0.8, 'discounted 20%');
+    delete c.pcat; c.disc = 5;   // legacy record without a mapped category (data from before JF-FIX-CUST-004)
+    eq(P.priceFor(c, 'HLC-01', 'oneday').rule, 'mitra-rate', 'legacy: special rate wins'); eq(P.priceFor(c, 'HLC-02', 'reg').price, P.item('HLC-02').rates.reg * 0.95, 'legacy: 5% discount');
+    eq(P.categoryOf(c).k, 'partner_unmapped', 'legacy shown as not mapped');
     no(P.setPartnerVis(as('aji'), 'MTR-002', 'svc', 'HLC-01|reg', false), 'not_khusus', 'SHOW/HIDE only for Partner Khusus');
   });
   /* ---------- JF-FIX-CUST-005 Partner Special Price (PSP-01..50), Partner Khusus MTR-001 ---------- */

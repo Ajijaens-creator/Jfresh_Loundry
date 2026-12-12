@@ -102,6 +102,7 @@
     if (S && S.v === 1) { migrateV2(S); save(); }
     if (!S || S.v !== 2) { seed(); save(); }
     if (!S.psp) { applyPSP(S); save(); }
+    if (!S.cra) { applyCRA(S); save(); }
     return S;
   }
   M.state = function () { return load(); };
@@ -192,6 +193,10 @@
       if (!(disc >= 0 && disc <= 50)) errors.disc = L('Diskon 0–50%.', 'Discount 0–50%.');
       if (!(comm >= 0 && comm <= 30)) errors.comm = L('Komisi 0–30%.', 'Commission 0–30%.');
       if (o.terminK === 'date' ? !(tv >= 1 && tv <= 28) : !(tv >= 0 && tv <= 90)) errors.terminV = o.terminK === 'date' ? L('Tanggal 1–28.', 'Day 1–28.') : L('0–90 hari.', '0–90 days.');
+      // JF-FIX-CUST-004 CRA-AC-18: a new partner gets one of the Partner categories of the Customer Type Master
+      // (Partner 20/25/30 % or Partner Khusus). The discount follows the category, never a free number.
+      if (!cur && !(M.CATEGORIES[o.pcat] && M.CATEGORIES[o.pcat].type === 'partner')) errors.pcat = L('Pilih kategori partner.', 'Choose the partner category.');
+      if (cur && cur.pcat) o.disc = cur.disc;
     }
     if (Object.keys(errors).length) return bad('invalid', M.MSG.invalid, { errors: errors });
     var outlet = o.outlet || (cur && cur.outlet) || M.outletsOf(ctx)[0] || 'PL-01';
@@ -199,8 +204,11 @@
     c.n = n; c.wa = wa; c.outlet = outlet; if (o.note != null) c.note = String(o.note).trim();
     if (type === 'staf') { c.emp = o.emp; c.unit = String(o.unit).trim(); c.status = o.status === 'inactive' ? 'inactive' : 'active'; }
     if (type === 'mitra') { c.pic = String(o.pic || '').trim(); c.disc = Number(o.disc || 0); c.comm = Number(o.comm || 0); c.termin = { kind: o.terminK === 'date' ? 'date' : 'days', v: Number(o.terminV || 0) }; c.remind = !!o.remind; c.rates = c.rates || {}; }
+    if (type === 'mitra' && !cur) { c.pcat = o.pcat; c.disc = M.CATEGORIES[o.pcat].pct; if (o.pcat === 'partner_khusus') { c.pk = true; initKhusus(c); } }
     if (!cur) load().customers.push(c);
-    mark(key, c.id); audit(ctx, cur ? 'POS.CUS_EDIT' : 'POS.CUS_ADD', c.id, { type: type }); save();
+    mark(key, c.id); audit(ctx, cur ? 'POS.CUS_EDIT' : 'POS.CUS_ADD', c.id, { type: type });
+    if (!cur) logCat(ctx, c, null, M.categoryOf(c).k, 'manual', null, null);
+    save();
     return { ok: true, customer: c };
   };
   // setMember: activate or extend a membership (umum → member, or member extend).
@@ -210,12 +218,16 @@
     if (c.type !== 'umum' && c.type !== 'member') return bad('type', L('Hanya konsumen umum atau member yang bisa jadi member.', 'Only general customers or members can become members.'));
     if (!D.TIERS[o.tier]) return bad('tier', L('Pilih tier.', 'Choose a tier.'), { errors: { tier: L('Pilih tier.', 'Choose a tier.') } });
     var months = Number(o.months); if (!(months >= 1 && months <= 24 && months % 1 === 0)) return bad('months', L('Masa aktif 1–24 bulan.', 'Validity 1–24 months.'), { errors: { months: L('1–24 bulan.', '1–24 months.') } });
+    var reason = String(o.reason || '').trim();
+    if (!reason) return bad('reason', L('Isi alasan aktivasi member.', 'Enter the reason for the membership.'), { errors: { reason: L('Alasan wajib diisi.', 'A reason is required.') } });
     if (used(key)) return bad('dup', M.MSG.dup, { ref: used(key) });
+    var prev = M.categoryOf(c).k;
     var today = M.today(), active = M.memberActive(c);
     var start = active ? c.until : today, d = new Date(dayStart(start)); d.setMonth(d.getMonth() + months);
     c.type = 'member'; c.tier = o.tier; if (!active) c.from = today; c.until = dayKey(d.getTime() - (active ? 0 : DAY));
     c.history = c.history || []; c.history.push({ at: clock(), by: who(ctx), tier: o.tier, months: months, until: c.until });
-    mark(key, c.id); audit(ctx, 'POS.MEMBER', c.id, { tier: o.tier, until: c.until }); save();
+    mark(key, c.id); audit(ctx, 'POS.MEMBER', c.id, { tier: o.tier, until: c.until, reason: reason });
+    logCat(ctx, c, prev, M.categoryOf(c).k, 'manual', null, reason); save();
     return { ok: true, customer: c };
   };
   // Partner special rate: null/'' clears it (back to the standard rate with the partner discount).
@@ -303,6 +315,94 @@
     return { ok: true, customer: c, vis: to };
   };
 
+  /* ---------- Customer categories (JF-FIX-CUST-004 / JF-NP-CUST-002, CRA-01..28) ----------
+     Four types, nine categories (Google Sheet "Modul" › Customer). No second master: the category is read from the
+     POS customer record (type, member tier, partner category). Member 10/15/20 % = the existing tiers (labels kept in
+     history); Partner 20/25/30 % = standard price minus the partner discount; Partner Khusus = special price only
+     (JF-FIX-CUST-005); Staff = special price (only Signature Kiloan Staff has a tariff today).
+     Every category change goes to the category log (prev, new, effective time, actor, source, reference). */
+  M.CATEGORIES = {
+    direct: { k: 'direct', type: 'direct', pct: 0, pricing: 'standard', n: L('Direct', 'Direct') },
+    member10: { k: 'member10', type: 'member', pct: 10, pricing: 'discount', tier: 'silver', n: L('Member 10%', 'Member 10%') },
+    member15: { k: 'member15', type: 'member', pct: 15, pricing: 'discount', tier: 'gold', n: L('Member 15%', 'Member 15%') },
+    member20: { k: 'member20', type: 'member', pct: 20, pricing: 'discount', tier: 'platinum', n: L('Member 20%', 'Member 20%') },
+    partner20: { k: 'partner20', type: 'partner', pct: 20, pricing: 'discount', n: L('Partner 20%', 'Partner 20%') },
+    partner25: { k: 'partner25', type: 'partner', pct: 25, pricing: 'discount', n: L('Partner 25%', 'Partner 25%') },
+    partner30: { k: 'partner30', type: 'partner', pct: 30, pricing: 'discount', n: L('Partner 30%', 'Partner 30%') },
+    partner_khusus: { k: 'partner_khusus', type: 'partner', pct: 0, pricing: 'special', n: L('Partner Khusus', 'Partner Khusus') },
+    staff: { k: 'staff', type: 'staff', pct: 0, pricing: 'special', n: L('Staff', 'Staff') }
+  };
+  M.CATEGORY_ORDER = ['direct', 'member10', 'member15', 'member20', 'partner20', 'partner25', 'partner30', 'partner_khusus', 'staff'];
+  M.CUST_TYPES = { direct: L('Direct', 'Direct'), member: L('Member', 'Member'), partner: L('Partner', 'Partner'), staff: L('Staff', 'Staff') };
+  M.CAT_SOURCES = { registration: L('Registrasi mandiri', 'Self registration'), manual: L('Admin', 'Admin'), migration: L('Migrasi data demo', 'Demo data migration'), system: L('Sistem', 'System') };
+  M.tierCategory = function (tier) { var k = M.CATEGORY_ORDER.filter(function (x) { return M.CATEGORIES[x].tier === tier; })[0]; return k || null; };
+  // categoryOf(customer) → { k, n, type, pct, pricing, note? }. An expired member pays standard prices (existing rule,
+  // CRA-D05 kept) and shows as Direct with a note; a partner without a mapped category is shown as such, never guessed.
+  M.categoryOf = function (c, at) {
+    var C9 = M.CATEGORIES;
+    function out(k, note) { return Object.assign({}, C9[k], note ? { note: note } : {}); }
+    if (!c) return out('direct');
+    if (c.type === 'member') {
+      var mk = M.tierCategory(c.tier);
+      if (mk && M.memberActive(c, at)) return out(mk);
+      return out('direct', L('Member berakhir · harga standar', 'Membership ended · standard price'));
+    }
+    if (c.type === 'mitra') {
+      if (c.pk) return out('partner_khusus');
+      if (c.pcat && C9[c.pcat]) return out(c.pcat);
+      return { k: 'partner_unmapped', type: 'partner', pct: c.disc || 0, pricing: 'legacy', n: L('Partner (belum dipetakan · diskon ' + (c.disc || 0) + '%)', 'Partner (not mapped · ' + (c.disc || 0) + '% discount)') };
+    }
+    if (c.type === 'staf') return c.status === 'active' ? out('staff') : out('direct', L('Status staf nonaktif · harga standar', 'Staff status inactive · standard price'));
+    return out('direct');
+  };
+  function logCat(ctx, c, from, to, src, ref, reason) {
+    if (from === to) return null;
+    var st = load(), row = { at: clock(), cus: c.id, from: from, to: to, by: ctx ? who(ctx) : 'system', src: src, ref: ref || null, reason: reason || null };
+    (st.catlog = st.catlog || []).unshift(row);
+    audit(ctx, 'CUST.CATEGORY_CHANGE', c.id, { from: from, to: to, src: src, ref: ref || null });
+    return row;
+  }
+  M.categoryLog = function (cusId) { return (load().catlog || []).filter(function (r) { return !cusId || r.cus === cusId; }); };
+  // Public self-registration (CRA-06/07): creates the Direct customer only. Nothing in the input can choose a
+  // category, a discount or a type. Called by the registration engine (JFCRA) after the account is verified.
+  M.createDirect = function (o, ref) {
+    o = o || {};
+    var n = String(o.n || '').trim(), wa = normWa(o.wa);
+    if (n.length < 2 || !/^0\d{8,13}$/.test(wa)) return bad('invalid', M.MSG.invalid);
+    var match = M.findByWa(wa); if (match) return bad('wa_dup', L('Nomor WhatsApp ini sudah terdaftar.', 'This WhatsApp number is already registered.'), { match: match.id });
+    var c = { id: nextId('CUS-', 'umum'), type: 'umum', n: n, wa: wa, outlet: o.outlet || 'PL-01', created: clock(), src: 'registration' };
+    load().customers.push(c);
+    audit(null, 'POS.CUS_ADD', c.id, { type: 'umum', src: 'registration', ref: ref || null });
+    logCat(null, c, null, 'direct', 'registration', ref, null);
+    save();
+    return { ok: true, customer: c };
+  };
+  // setPartnerCategory(ctx, partnerId, cat, reason): Admin (pos.price.edit) sets Partner 20/25/30 % or Partner Khusus.
+  // Switching never deletes the stored special prices or SHOW / HIDE settings; they simply stop applying.
+  M.setPartnerCategory = function (ctx, id, cat, reason) {
+    if (!can(ctx, 'pos.price.edit')) return deny();
+    var c = M.customer(id); if (!c || c.type !== 'mitra') return bad('notfound', M.MSG.notfound);
+    var C9 = M.CATEGORIES[cat]; if (!C9 || C9.type !== 'partner') return bad('pcat', L('Pilih kategori partner.', 'Choose the partner category.'), { errors: { pcat: L('Pilih kategori.', 'Choose a category.') } });
+    reason = String(reason || '').trim(); if (!reason) return bad('reason', L('Isi alasan perubahan kategori.', 'Enter the reason for the category change.'), { errors: { reason: L('Alasan wajib diisi.', 'A reason is required.') } });
+    var prev = M.categoryOf(c).k; if (prev === cat) return bad('same', L('Kategori sama dengan sebelumnya.', 'The category is unchanged.'));
+    c.pcat = cat; c.disc = C9.pct;
+    if (cat === 'partner_khusus') { c.pk = true; if (!c.pkInit) initKhusus(c); } else c.pk = false;
+    audit(ctx, 'POS.PARTNER_CATEGORY', id, { from: prev, to: cat, reason: reason });
+    logCat(ctx, c, prev, cat, 'manual', null, reason); save();
+    return { ok: true, customer: c };
+  };
+  // Demo data migration (M-1): the Beta partners get their Partner category once.
+  function applyCRA(st) {
+    var keep = S; S = st;
+    Object.keys(D.PARTNER_CATEGORY || {}).forEach(function (id) {
+      var c = by(st.customers, 'id', id), cat = D.PARTNER_CATEGORY[id], C9 = M.CATEGORIES[cat]; if (!c || c.type !== 'mitra' || c.pcat || !C9) return;
+      var prev = M.categoryOf(c).k;
+      c.pcat = cat; c.disc = C9.pct; if (cat === 'partner_khusus') { c.pk = true; if (!c.pkInit) initKhusus(c); }
+      if (prev !== cat) { var row = { at: clock(), cus: id, from: prev, to: cat, by: 'system', src: 'migration', ref: 'JF-FIX-CUST-004 M-1', reason: null }; (st.catlog = st.catlog || []).unshift(row); (st.audit = st.audit || []).unshift({ at: clock(), by: 'system', ev: 'CUST.CATEGORY_CHANGE', ref: id, d: { from: prev, to: cat, src: 'migration' } }); }
+    });
+    st.cra = 1; S = keep || st;
+  }
+
   /* ---------- Pricing ---------- */
   // priceFor(customer, itemCode, speed, atMs) → { ok, base, price, rule, pct }
   M.priceFor = function (c, code, speed, at) {
@@ -318,6 +418,8 @@
       if (!av.ok) return bad('unavailable', M.UNAVAIL, { reason: av.reason });
       return { ok: true, base: base, price: c.rates[code + '|' + speed], rule: 'mitra-rate', pct: 0 };
     }
+    var pc = c && c.type === 'mitra' && c.pcat && M.CATEGORIES[c.pcat];
+    if (pc && pc.pricing === 'discount') return { ok: true, base: base, price: base * (100 - pc.pct) / 100, rule: 'mitra-disc', pct: pc.pct };
     if (c && c.type === 'mitra') {
       var sp = c.rates && c.rates[code + '|' + speed];
       if (sp != null) return { ok: true, base: base, price: sp, rule: 'mitra-rate', pct: 0 };
@@ -778,7 +880,7 @@
     clock = keep;
     S.audit = [];
   }
-  M._reset = function () { S = null; try { if (ls) ls.removeItem(KEY); else delete mem[KEY]; } catch (e) {} seed(); applyPSP(S); save(); };
+  M._reset = function () { S = null; try { if (ls) ls.removeItem(KEY); else delete mem[KEY]; } catch (e) {} seed(); applyPSP(S); applyCRA(S); save(); };
 
   /* ---------- Screens & navigation ---------- */
   function sc(id, n, a, p, icon, pur, emp) {
@@ -788,7 +890,7 @@
   M.SCREENS = [
     sc('POS-HOM-001', L('Beranda Kasir', 'Cashier Home'), 'T01', 'pos.view', 'home', L('Outlet aktif, + Buat Pesanan, pesanan hari ini, siap diserahkan, tagihan terbuka, kas hari ini.', 'Active outlet, + New Order, today\'s orders, ready for handover, open bills, today\'s cash.')),
     sc('POS-CUS-001', L('Konsumen', 'Consumers'), 'T05', 'pos.cust.view', 'user', L('Cari atau tambah konsumen umum lewat nama atau WhatsApp.', 'Find or add general consumers by name or WhatsApp.'), L('Belum ada konsumen yang cocok.', 'No matching consumer.')),
-    sc('POS-CUS-002', L('Member', 'Members'), 'T05', 'pos.cust.view', 'star', L('Keanggotaan Silver 10%, Gold 15%, Platinum 20%.', 'Silver 10%, Gold 15%, Platinum 20% memberships.'), L('Belum ada member.', 'No members yet.')),
+    sc('POS-CUS-002', L('Member', 'Members'), 'T05', 'pos.cust.view', 'star', L('Keanggotaan Member 10%, Member 15%, Member 20%.', 'Member 10%, Member 15%, Member 20% memberships.'), L('Belum ada member.', 'No members yet.')),
     sc('POS-CUS-003', L('Mitra', 'Partners'), 'T05', 'pos.cust.view', 'building', L('Tarif khusus, diskon, komisi dan termin mitra.', 'Partner special rates, discount, commission and terms.'), L('Belum ada mitra.', 'No partners yet.')),
     sc('POS-CUS-004', L('Staf Internal', 'Internal Staff'), 'T05', 'pos.cust.view', 'idcard', L('Staf Jaens Enterprises: layanan Staff Rp15.000/kg untuk staf aktif.', 'Jaens Enterprises staff: Staff service Rp15,000/kg for active staff.'), L('Belum ada staf.', 'No staff yet.')),
     sc('POS-SVC-001', L('Katalog Layanan', 'Service Catalog'), 'T05', 'pos.price.view', 'list', L('Linen dan Garment per item, Signature Kiloan per kg.', 'Linen and Garment per item, Signature Kiloan per kg.')),

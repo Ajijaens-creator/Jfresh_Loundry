@@ -23,7 +23,10 @@
   function chipM(map, k, icon) { var x = map[k]; return x ? A.chip(x[1], x[0], icon) : ''; }
   function stChip(o) { return chipM(POS.ST, o.st, 'clipboard'); }
   function payChip(o) { return chipM(POS.PAY_ST, POS.payInfo(o).st, 'coins'); }
-  function typeChip(c) { var tone = { umum: 'mute', member: 'info', mitra: 'appr', staf: 'ok' }[c.type]; return A.chip(tone, POS.TYPES[c.type]); }
+  // JF-FIX-CUST-004 §22: the chip shows one of the nine customer categories (Direct, Member 10/15/20 %, Partner 20/25/30 %,
+  // Partner Khusus, Staff), never Umum / Silver / Gold / Platinum.
+  function catOf(c) { return POS.categoryOf ? POS.categoryOf(c) : { n: POS.TYPES[c.type], type: c.type }; }
+  function typeChip(c) { var k = catOf(c), tone = { direct: 'mute', member: 'info', partner: 'appr', staff: 'ok' }[k.type] || 'mute'; return A.chip(tone, k.n); }
   function cname(id) { var c = POS.customer(id); return c ? esc(c.n) : '—'; }
   function outletN(id) { return t(POS.outletName(id)); }
   function mono(s) { return '<span class="mono6">' + esc(s) + '</span>'; }
@@ -90,7 +93,9 @@
     var body = '<div class="fgrid f2">' + fld(L('Nama', 'Name'), inp('n', c.n, { ph: L('Nama lengkap', 'Full name') }), { req: true }) + fld(L('No. WhatsApp', 'WhatsApp No.'), inp('wa', c.wa, { ph: L('0812xxxxxxx', '0812xxxxxxx'), type: 'tel' }), { req: true }) + '</div>';
     if (type === 'staf') body += '<div class="fgrid f2">' + fld(L('ID Karyawan', 'Employee ID'), inp('emp', c.emp, { ph: L('EMP-061', 'EMP-061') }), { req: true }) + fld(L('Unit / Outlet', 'Unit / Outlet'), inp('unit', c.unit, { ph: L('Mis. JFRESH Laundry · Operasional', 'E.g. JFRESH Laundry · Operations') }), { req: true }) + '</div>' +
       fld(L('Status', 'Status'), sel('status', [['active', L('Aktif', 'Active')], ['inactive', L('Nonaktif', 'Inactive')]], c.status || 'active'));
-    if (type === 'mitra') body += '<div class="fgrid f2">' + fld(L('PIC', 'PIC'), inp('pic', c.pic)) + fld(L('Diskon mitra (%)', 'Partner discount (%)'), inp('disc', c.disc == null ? 0 : c.disc, { num: true })) + '</div>' +
+    if (type === 'mitra') body += '<div class="fgrid f2">' + fld(L('PIC', 'PIC'), inp('pic', c.pic)) +
+      (edit ? (c.pcat || c.pk ? fld(L('Kategori partner', 'Partner category'), inp('pcatRo', T(catOf(c).n), { ro: true }), { hint: t(L('Ubah lewat tombol Ubah Kategori.', 'Change it with the Change Category button.')) }) : fld(L('Diskon mitra (%)', 'Partner discount (%)'), inp('disc', c.disc == null ? 0 : c.disc, { num: true })))
+        : fld(L('Kategori partner', 'Partner category'), sel('pcat', [['', L('— pilih —', '— choose —')]].concat(partnerCatOpts()), ''), { req: true })) + '</div>' +
       '<div class="fgrid f2">' + fld(L('Komisi (%)', 'Commission (%)'), inp('comm', c.comm == null ? 0 : c.comm, { num: true })) + fld(L('Termin', 'Terms'), sel('terminK', [['days', L('Jumlah hari', 'Number of days')], ['date', L('Tanggal tetap tiap bulan', 'Fixed day each month')]], (c.termin || {}).kind || 'days')) + '</div>' +
       fld(L('Nilai termin (hari, atau tanggal 1–28)', 'Terms value (days, or day 1–28)'), inp('terminV', (c.termin || {}).v == null ? 14 : c.termin.v, { num: true })) +
       '<label class="pos-chk"><input type="checkbox" name="remind"' + (c.remind ? ' checked' : '') + '><span>' + t(L('Aktifkan pengingat jatuh tempo', 'Turn on due-date reminders')) + '</span></label>';
@@ -104,16 +109,33 @@
         return true;
       } });
   }
+  function tierLabel(tier) { var k = POS.tierCategory ? POS.tierCategory(tier) : null; return k ? POS.CATEGORIES[k].n : POS.D.TIERS[tier].n; }
   function memberDialog(c) {
     var k = key(), list = POS.customers({}).filter(function (x) { return x.type === 'umum' || x.type === 'member'; });
-    var body = fld(L('Konsumen', 'Consumer'), sel('cus', [['', L('— pilih —', '— choose —')]].concat(list.map(function (x) { return [x.id, [x.n + ' · ' + x.wa, x.n + ' · ' + x.wa]]; })), c ? c.id : ''), { req: true }) +
-      '<div class="fgrid f2">' + fld(L('Tier', 'Tier'), sel('tier', Object.keys(POS.D.TIERS).map(function (k2) { var x = POS.D.TIERS[k2]; return [k2, [x.n[0] + ' · ' + x.pct + '%', x.n[1] + ' · ' + x.pct + '%']]; }), c && c.tier || 'silver')) +
+    var body = fld(L('Pelanggan', 'Customer'), sel('cus', [['', L('— pilih —', '— choose —')]].concat(list.map(function (x) { return [x.id, [x.n + ' · ' + x.wa, x.n + ' · ' + x.wa]]; })), c ? c.id : ''), { req: true }) +
+      '<p class="pos-catnow" data-catnow>' + (c ? t(L('Kategori saat ini: ', 'Current category: ')) + '<b>' + t(catOf(c).n) + '</b>' : '') + '</p>' +
+      '<div class="fgrid f2">' + fld(L('Kategori Member', 'Member category'), sel('tier', Object.keys(POS.D.TIERS).map(function (k2) { return [k2, tierLabel(k2)]; }), c && c.tier || 'silver')) +
       fld(L('Masa aktif (bulan)', 'Validity (months)'), inp('months', 12, { num: true }), { req: true }) + '</div>' +
-      note(t(L('Jika masih aktif, masa berlaku diperpanjang dari tanggal berakhir. Jika sudah berakhir, mulai hari ini.', 'If still active, validity extends from the end date. If expired, it starts today.')), 'calendar');
-    dlg({ title: L('Aktifkan / Perpanjang Member', 'Activate / Extend Membership'), icon: 'star', body: body, onOk: function (v) {
-      if (!v.cus) return T(L('Pilih konsumen.', 'Choose a consumer.'));
-      var r = POS.setMember(cx(), v.cus, { tier: v.tier, months: Number(v.months) }, k); if (!r.ok) return emsg(r);
-      done(L(r.customer.n + ' member ' + T(POS.D.TIERS[r.customer.tier].n) + ' sampai ' + dk(r.customer.until) + '.', r.customer.n + ' is a ' + POS.D.TIERS[r.customer.tier].n[1] + ' member until ' + dk(r.customer.until) + '.')); return true;
+      fld(L('Alasan aktivasi', 'Reason'), inp('reason', '', { ph: L('Mis. pelanggan rutin, pengajuan member', 'E.g. regular customer, membership request') }), { req: true }) +
+      note(t(L('Masa berlaku mengikuti aturan yang ada (1–24 bulan). Jika masih aktif, diperpanjang dari tanggal berakhir; jika sudah berakhir, mulai hari ini. Customer ID, riwayat pesanan, nota dan pembayaran tetap.', 'Validity follows the existing rule (1–24 months). If still active, it extends from the end date; if expired, it starts today. Customer ID, order history, receipts and payments stay.')), 'calendar');
+    dlg({ title: L('Aktifkan / Perpanjang Member', 'Activate / Extend Membership'), icon: 'star', body: body, after: function (el) {
+      var s0 = el.querySelector('[name="cus"]'), out = el.querySelector('[data-catnow]');
+      s0.addEventListener('change', function () { var x = POS.customer(s0.value); out.innerHTML = x ? t(L('Kategori saat ini: ', 'Current category: ')) + '<b>' + t(catOf(x).n) + '</b>' : ''; });
+    }, onOk: function (v) {
+      if (!v.cus) return T(L('Pilih pelanggan.', 'Choose a customer.'));
+      var r = POS.setMember(cx(), v.cus, { tier: v.tier, months: Number(v.months), reason: v.reason }, k); if (!r.ok) return emsg(r);
+      done(L(r.customer.n + ' · ' + T(tierLabel(r.customer.tier)) + ' sampai ' + dk(r.customer.until) + '.', r.customer.n + ' · ' + tierLabel(r.customer.tier)[1] + ' until ' + dk(r.customer.until) + '.')); return true;
+    } });
+  }
+  function partnerCatOpts() { return POS.CATEGORY_ORDER.filter(function (k) { return POS.CATEGORIES[k].type === 'partner'; }).map(function (k) { return [k, POS.CATEGORIES[k].n]; }); }
+  function partnerCatDialog(c) {
+    var body = '<p class="pos-catnow">' + t(L('Kategori saat ini: ', 'Current category: ')) + '<b>' + t(catOf(c).n) + '</b></p>' +
+      fld(L('Kategori baru', 'New category'), sel('pcat', [['', L('— pilih —', '— choose —')]].concat(partnerCatOpts()), ''), { req: true }) +
+      fld(L('Alasan perubahan', 'Reason'), inp('reason', '', { ph: L('Mis. kesepakatan baru', 'E.g. new agreement') }), { req: true }) +
+      note(t(L('Partner 20/25/30%: harga standar dikurangi diskon. Partner Khusus: Harga Khusus tanpa diskon tambahan. Harga khusus dan SHOW/HIDE yang tersimpan tidak dihapus. Pesanan lama tetap dengan harganya.', 'Partner 20/25/30 %: standard price minus the discount. Partner Khusus: special price, no extra discount. Stored special prices and SHOW/HIDE are not deleted. Recorded orders keep their prices.')), 'tag');
+    dlg({ title: L('Ubah Kategori Partner', 'Change Partner Category'), icon: 'check', body: body, onOk: function (v) {
+      var r = POS.setPartnerCategory(cx(), c.id, v.pcat, v.reason); if (!r.ok) return emsg(r);
+      done(L(c.n + ' sekarang ' + T(catOf(r.customer).n) + '.', c.n + ' is now ' + catOf(r.customer).n[1] + '.')); return true;
     } });
   }
   function memberSt(c) { if (c.type !== 'member') return ''; return POS.memberActive(c) ? A.chip('ok', L('Aktif s.d. ' + dk(c.until), 'Active until ' + dk(c.until)), 'star') : A.chip('mute', L('Berakhir ' + dk(c.until) + ' · harga umum', 'Ended ' + dk(c.until) + ' · standard price'), 'clock'); }
@@ -127,14 +149,89 @@
   function profile(c, back) {
     var acts = (can(c.type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit') ? A.btn('ghost', L('Ubah', 'Edit'), 'edit', { act: 'edit', val: c.id }) : '') +
       ((c.type === 'umum' || c.type === 'member') && can('pos.cust.edit') ? A.btn('ghost', c.type === 'member' ? L('Perpanjang Member', 'Extend Membership') : L('Jadikan Member', 'Make Member'), 'star', { act: 'member', val: c.id }) : '') +
+      (c.type === 'mitra' && can('pos.price.edit') ? A.btn('ghost', L('Ubah Kategori', 'Change Category'), 'tag', { act: 'pcat', val: c.id }) : '') +
       (can('pos.order.create') && (c.type !== 'staf' || c.status === 'active') ? A.btn('primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002', qs: 'cus=' + c.id }) : '');
     var info = [[L('Jenis', 'Type'), typeChip(c) + ' ' + memberSt(c)], [L('WhatsApp', 'WhatsApp'), esc(c.wa)], [L('Outlet', 'Outlet'), outletN(c.outlet)]];
-    if (c.type === 'member') info.push([L('Tier', 'Tier'), esc(T(POS.D.TIERS[c.tier].n)) + ' · ' + POS.D.TIERS[c.tier].pct + '%'], [L('Masa berlaku', 'Validity'), esc(dk(c.from)) + ' – ' + esc(dk(c.until))]);
+    var c9 = catOf(c); if (c9.note) info[0][1] += ' <small class="sub5">' + t(c9.note) + '</small>';
+    if (c.type === 'member') info.push([L('Keanggotaan', 'Membership'), esc(T(tierLabel(c.tier)))], [L('Masa berlaku', 'Validity'), esc(dk(c.from)) + ' – ' + esc(dk(c.until))]);
     if (c.type === 'staf') info.push([L('ID Karyawan', 'Employee ID'), mono(c.emp)], [L('Unit', 'Unit'), esc(c.unit)], [L('Status', 'Status'), c.status === 'active' ? A.chip('ok', L('Aktif · layanan Staff Rp15.000/kg', 'Active · Staff service Rp15,000/kg')) : A.chip('mute', L('Nonaktif · tetap tampil di pesanan lama', 'Inactive · still shown on old orders'))]);
-    if (c.type === 'mitra') info.push([L('PIC', 'PIC'), esc(c.pic || '—')], [L('Diskon mitra', 'Partner discount'), c.disc + '%'], [L('Komisi', 'Commission'), c.comm + '%'], [L('Termin', 'Terms'), c.termin.kind === 'date' ? t(L('tanggal ' + c.termin.v + ' tiap bulan', 'day ' + c.termin.v + ' of each month')) : t(L(c.termin.v + ' hari', c.termin.v + ' days'))], [L('Pengingat', 'Reminder'), c.remind ? t(L('Aktif', 'On')) : t(L('Tidak', 'Off'))]);
+    if (c.type === 'mitra') info.push([L('PIC', 'PIC'), esc(c.pic || '—')], [L('Diskon mitra', 'Partner discount'), c9.pricing === 'special' ? t(L('0% · Harga Khusus', '0% · Special Price')) : c.disc + '%'], [L('Komisi', 'Commission'), c.comm + '%'], [L('Termin', 'Terms'), c.termin.kind === 'date' ? t(L('tanggal ' + c.termin.v + ' tiap bulan', 'day ' + c.termin.v + ' of each month')) : t(L(c.termin.v + ' hari', c.termin.v + ' days'))], [L('Pengingat', 'Reminder'), c.remind ? t(L('Aktif', 'On')) : t(L('Tidak', 'Off'))]);
     if (c.note) info.push([L('Catatan', 'Note'), esc(c.note)]);
     return A.pageHead(c.n, outletLine(), acts) + A.section(L('Profil', 'Profile'), kv(info), { icon: 'user' }) +
-      (c.type === 'mitra' ? A.section(L('Tarif khusus', 'Special rates'), partnerRates(c), { icon: 'tag', link: ['POS-SVC-003', L('Kelola', 'Manage')] }) : '') + custOrders(c.id) + '<p>' + A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: back }) + '</p>';
+      (c.type === 'mitra' ? A.section(L('Tarif khusus', 'Special rates'), partnerRates(c), { icon: 'tag', link: ['POS-SVC-003', L('Kelola', 'Manage')] }) : '') +
+      (c.type === 'mitra' && window.JFCRA ? partnerOrgSection(c) : '') + custOrders(c.id) + catHistory(c) + '<p>' + A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: back }) + '</p>';
+  }
+  /* ---------- JF-FIX-CUST-004: category history and Partner Organization with multiple personal PICs ---------- */
+  function catName(k) { var x = POS.CATEGORIES[k]; return x ? t(x.n) : k === 'partner_unmapped' ? t(L('Partner (belum dipetakan)', 'Partner (not mapped)')) : esc(k || '—'); }
+  function catHistory(c) {
+    var rows = POS.categoryLog ? POS.categoryLog(c.id) : []; if (!rows.length) return '';
+    return A.section(L('Riwayat kategori', 'Category history'), '<ul class="pos-ul pos-catlog">' + rows.map(function (r) {
+      return '<li><span>' + (r.from ? catName(r.from) + ' → ' : '') + '<b>' + catName(r.to) + '</b><small class="sub5">' + esc(dtt(r.at)) + ' · ' + t(POS.CAT_SOURCES[r.src] || [r.src, r.src]) + (r.src === 'manual' ? ' · ' + esc(POS.whoName(r.by)) : '') + (r.reason ? ' · ' + esc(r.reason) : '') + (r.ref ? ' · ' + esc(r.ref) : '') + '</small></span></li>';
+    }).join('') + '</ul>', { icon: 'history' });
+  }
+  var CR = window.JFCRA, CLPX = window.JFCLP;
+  function picRole(k) { return CLPX && CLPX.CROLES[k] ? t(CLPX.CROLES[k].n) : esc(k); }
+  function partnerOrgSection(c) {
+    if (!CR || !CLPX) return '';
+    var org = CR.partnerOrg(c.id), admin = can('pos.price.edit');
+    if (!org) {
+      return A.section(L('Organisasi & PIC', 'Organization & PICs'), A.empty(L('Partner ini belum punya organisasi di Customer Master. PIC belum bisa masuk ke Customer Portal.', 'This partner has no organization in the Customer Master yet. PICs cannot sign in to the Customer Portal yet.')) +
+        (admin ? '<p class="pos-inline">' + A.btn('primary', L('Buat Organisasi', 'Create Organization'), 'plus', { act: 'orgNew', val: c.id, cls: 'btn-sm' }) + (CR.linkable().length ? ' ' + A.btn('ghost', L('Hubungkan Organisasi', 'Link Organization'), 'link', { act: 'orgLink', val: c.id, cls: 'btn-sm' }) : '') + '</p>' : ''), { icon: 'building' });
+    }
+    var props = CLPX.propsOfClient(org.id), list = (CLPX.clientUsers(cx(), { cl: org.id }) || { list: [] }).list;
+    var head = kv([[L('Organisasi', 'Organization'), '<b>' + esc(org.n) + '</b> ' + mono(org.id)], [L('Lokasi', 'Locations'), props.length ? props.map(function (p) { return esc(p.n); }).join(', ') : '—'], [L('PIC', 'PICs'), list.length + ' ' + t(L('akun personal', 'personal accounts'))]]);
+    var rows = list.length ? '<ul class="pos-ul pos-pics">' + list.map(function (u) {
+      var acts = '';
+      if (admin && CLPX.isAdminFor(cx(), org.id)) {
+        if (u.st === 'invited') acts += A.btn('ghost', L('Demo: terima undangan', 'Demo: accept invitation'), 'checkc', { act: 'picAccept', val: u.uid, cls: 'btn-sm' });
+        else if (u.st === 'active') acts += A.btn('ghost', L('Nonaktifkan', 'Deactivate'), 'ban', { act: 'picOff', val: u.uid, cls: 'btn-sm' });
+        else acts += A.btn('ghost', L('Aktifkan', 'Activate'), 'checkc', { act: 'picOn', val: u.uid, cls: 'btn-sm' });
+      }
+      return '<li data-pic="' + esc(u.uid) + '"><span><b>' + esc(u.name) + '</b><small class="sub5">' + mono(u.uid) + ' · ' + esc(u.email || '—') + ' · ' + picRole(u.role) + ' · ' + t(u.scopeLabel) + '</small></span><span class="pos-pic-r">' + A.chip(u.tone, u.stLabel) + acts + '</span></li>';
+    }).join('') + '</ul>' : A.empty(L('Belum ada PIC.', 'No PIC yet.'));
+    return A.section(L('Organisasi & PIC', 'Organization & PICs'), head + rows +
+      (admin ? '<p class="pos-inline">' + A.btn('primary', L('Undang PIC', 'Invite PIC'), 'plus', { act: 'picAdd', val: c.id, cls: 'btn-sm' }) + '</p>' : '') +
+      note(t(L('Setiap PIC memakai akun personal. Hak akses mengikuti role klien yang dipilih Admin; tidak ada akses penuh otomatis. Undangan hanya tampil di Beta (tidak dikirim ke luar).', 'Each PIC uses a personal account. Access follows the client role the Admin chooses; nothing is granted in full automatically. Invitations stay on Beta (nothing is sent outside).')), 'shield'), { icon: 'building', count: list.length });
+  }
+  function orgDialog(c, link) {
+    var body = link ? fld(L('Organisasi yang ada', 'Existing organization'), sel('cl', [['', L('— pilih —', '— choose —')]].concat(CR.linkable().map(function (x) { return [x.id, [x.n + ' · ' + x.id, x.n + ' · ' + x.id]]; })), ''), { req: true })
+      : fld(L('Nama organisasi', 'Organization name'), inp('n', c.n, { ro: true })) + fld(L('Jenis', 'Type'), sel('type', Object.keys(window.JFCOMM.CLIENT_TYPES).filter(function (k) { return k !== 'personal'; }).map(function (k) { return [k, window.JFCOMM.CLIENT_TYPES[k]]; }), 'villa'));
+    body += fld(L('Alasan', 'Reason'), inp('reason', '', { ph: L('Mis. kerja sama baru', 'E.g. new partnership') }), { req: true });
+    dlg({ title: link ? L('Hubungkan Organisasi', 'Link Organization') : L('Buat Organisasi Partner', 'Create Partner Organization'), icon: link ? 'link' : 'plus', body: body, onOk: function (v) {
+      var r = CR.linkPartnerOrg(cx(), c.id, link ? { cl: v.cl } : { create: true, type: v.type }, v.reason); if (!r.ok) return emsg(r);
+      done(L('Organisasi ' + r.org.n + ' terhubung ke ' + c.n + '.', 'Organization ' + r.org.n + ' linked to ' + c.n + '.')); return true;
+    } });
+  }
+  function picDialog(c) {
+    var org = CR.partnerOrg(c.id); if (!org) return;
+    var props = CLPX.propsOfClient(org.id);
+    var body = '<div class="fgrid f2">' + fld(L('Nama lengkap', 'Full name'), inp('name', ''), { req: true }) + fld(L('Email', 'Email'), inp('email', '', { type: 'email', ph: L('nama@email.com', 'name@email.com') }), { req: true }) + '</div>' +
+      '<div class="fgrid f2">' + fld(L('No. telepon', 'Phone'), inp('phone', '', { type: 'tel', ph: '+62 8…' })) + fld(L('Jabatan', 'Position'), inp('pos', '', { ph: L('Mis. Front Office', 'E.g. Front Office') })) + '</div>' +
+      '<div class="fgrid f2">' + fld(L('Role PIC', 'PIC role'), sel('role', [['', L('— pilih role —', '— choose a role —')]].concat(CLPX.CROLE_ORDER.map(function (k) { return [k, CLPX.CROLES[k].n]; })), ''), { req: true }) +
+      fld(L('Cakupan lokasi', 'Location scope'), sel('scope', Object.keys(CLPX.SCOPES).map(function (k) { return [k, CLPX.SCOPES[k]]; }), 'single'), { req: true }) + '</div>' +
+      '<fieldset class="pos-props"><legend>' + t(L('Lokasi (untuk cakupan terpilih / satu lokasi)', 'Locations (for selected / single scope)')) + '</legend>' + props.map(function (p) { return '<label class="pos-chk"><input type="checkbox" name="prop_' + esc(p.id) + '"><span>' + esc(p.n) + '</span></label>'; }).join('') + '</fieldset>' +
+      note(t(L('Hak akses per role (pickup, pesanan, invoice, pembayaran, kelola user) mengikuti matriks role klien yang sudah ada. Pilih role terkecil yang cukup.', 'Permissions per role (pickup, orders, invoice, payment, user management) follow the existing client role matrix. Choose the smallest role that is enough.')), 'shield');
+    dlg({ title: L('Undang PIC · ' + org.n, 'Invite PIC · ' + org.n), icon: 'plus', ok: L('Simpan Undangan', 'Save Invitation'), body: body, onOk: function (v) {
+      var sel0 = props.filter(function (p) { return v['prop_' + p.id]; }).map(function (p) { return p.id; });
+      var r = CLPX.addClientUser(cx(), { cl: org.id, name: v.name, email: v.email, phone: v.phone, pos: v.pos, role: v.role, scope: v.scope, props: sel0 });
+      if (!r.ok) return emsg(r);
+      done(L('Undangan PIC tersimpan: ' + r.user.name + ' (' + r.user.uid + ').', 'PIC invitation saved: ' + r.user.name + ' (' + r.user.uid + ').')); return true;
+    } });
+  }
+  function picAcceptDialog(uid) {
+    var body = note(t(L('Demo: PIC menerima undangan dan membuat password pribadinya sendiri (bukan password demo bersama).', 'Demo: the PIC accepts the invitation and creates a personal password (not the shared demo password).')), 'key') +
+      fld(L('Password baru', 'New password'), inp('p1', '', { type: 'password' }), { req: true }) + fld(L('Konfirmasi password', 'Confirm password'), inp('p2', '', { type: 'password' }), { req: true });
+    dlg({ title: L('Terima Undangan PIC', 'Accept PIC Invitation'), icon: 'checkc', body: body, onOk: function (v) {
+      var r = CLPX.acceptInvite(uid, { p1: v.p1, p2: v.p2 }); if (!r.ok) return emsg(r);
+      done(L('PIC aktif: ' + r.user.name + '.', 'PIC active: ' + r.user.name + '.')); return true;
+    } });
+  }
+  function picStatusDialog(uid, on) {
+    dlg({ title: on ? L('Aktifkan PIC', 'Activate PIC') : L('Nonaktifkan PIC', 'Deactivate PIC'), icon: on ? 'checkc' : 'ban', body: fld(L('Alasan', 'Reason'), inp('reason', ''), { req: true }) +
+      (on ? '' : note(t(L('Hanya akses PIC ini yang dicabut. Organisasi, PIC lain, pesanan, nota, pembayaran dan riwayat tetap.', 'Only this PIC loses access. The organization, other PICs, orders, receipts, payments and history stay.')), 'shield')), onOk: function (v) {
+      var r = on ? CLPX.reactivate(cx(), uid, v.reason) : CLPX.deactivate(cx(), uid, v.reason); if (!r.ok) return emsg(r);
+      done(on ? L('PIC diaktifkan.', 'PIC activated.') : L('PIC dinonaktifkan.', 'PIC deactivated.')); return true;
+    } });
   }
   function partnerRates(c) {
     var keys = Object.keys(c.rates || {});
@@ -146,7 +243,14 @@
     return {
       add: function () { custDialog(type); },
       edit: function (el) { var c = POS.customer(el.getAttribute('data-val')); custDialog(c.type === 'member' ? 'umum' : c.type, c); },
-      member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); }
+      member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); },
+      pcat: function (el) { partnerCatDialog(POS.customer(el.getAttribute('data-val'))); },
+      orgNew: function (el) { orgDialog(POS.customer(el.getAttribute('data-val')), false); },
+      orgLink: function (el) { orgDialog(POS.customer(el.getAttribute('data-val')), true); },
+      picAdd: function (el) { picDialog(POS.customer(el.getAttribute('data-val'))); },
+      picAccept: function (el) { picAcceptDialog(el.getAttribute('data-val')); },
+      picOff: function (el) { picStatusDialog(el.getAttribute('data-val'), false); },
+      picOn: function (el) { picStatusDialog(el.getAttribute('data-val'), true); }
     };
   }
   function custList(type, opt) {
@@ -169,18 +273,18 @@
   V['POS-CUS-002'] = {
     render: custList('member', { add: L('Aktifkan / Perpanjang', 'Activate / Extend'), filter: function (c) { return c.type === 'member'; }, stOf: function (c) { return POS.memberActive(c) ? 'on' : 'off'; },
       filters: [{ k: 'st', l: L('Status', 'Status'), opts: [['on', L('Aktif', 'Active')], ['off', L('Berakhir', 'Ended')]], fn: function () { return true; } }],
-      head: '<span class="pos-tiers">' + Object.keys(POS.D.TIERS).map(function (k) { var x = POS.D.TIERS[k]; return A.chip('info', [x.n[0] + ' ' + x.pct + '%', x.n[1] + ' ' + x.pct + '%'], 'star'); }).join('') + '</span>',
-      cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('Tier', 'Tier'), v: function (c) { return esc(T(POS.D.TIERS[c.tier].n)) + ' · ' + POS.D.TIERS[c.tier].pct + '%'; } }, { h: L('Mulai', 'From'), v: function (c) { return esc(dk(c.from)); } }, { h: L('Status', 'Status'), v: memberSt }],
-      card: function (c) { return { t: esc(c.n), r: esc(T(POS.D.TIERS[c.tier].n)), chip: memberSt(c) }; } }),
-    act: { add: function () { memberDialog(null); }, edit: function (el) { var c = POS.customer(el.getAttribute('data-val')); custDialog(c.type === 'member' ? 'umum' : c.type, c); }, member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); } }
+      head: '<span class="pos-tiers">' + Object.keys(POS.D.TIERS).map(function (k) { return A.chip('info', tierLabel(k), 'star'); }).join('') + '</span>',
+      cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('Kategori', 'Category'), v: function (c) { return esc(T(tierLabel(c.tier))); } }, { h: L('Mulai', 'From'), v: function (c) { return esc(dk(c.from)); } }, { h: L('Status', 'Status'), v: memberSt }],
+      card: function (c) { return { t: esc(c.n), r: esc(T(tierLabel(c.tier))), chip: memberSt(c) }; } }),
+    act: Object.assign(custActs('member'), { add: function () { memberDialog(null); } })
   };
   // custDialog for a member edits name/WA only (type stays member): saveCustomer keeps the existing type.
   V['POS-CUS-003'] = {
     render: custList('mitra', { add: L('Tambah Mitra', 'Add Partner'), filter: function (c) { return c.type === 'mitra'; },
-      cols: [{ h: L('Mitra', 'Partner'), v: function (c) { return '<b>' + esc(c.n) + '</b><small class="sub5">' + esc(c.pic || '') + '</small>'; } }, { h: L('Diskon', 'Discount'), cls: 'r num', v: function (c) { return c.disc + '%'; } }, { h: L('Komisi', 'Commission'), cls: 'r num', v: function (c) { return c.comm + '%'; } },
+      cols: [{ h: L('Mitra', 'Partner'), v: function (c) { return '<b>' + esc(c.n) + '</b><small class="sub5">' + esc(c.pic || '') + '</small>'; } }, { h: L('Kategori', 'Category'), v: function (c) { return typeChip(c); } }, { h: L('Komisi', 'Commission'), cls: 'r num', v: function (c) { return c.comm + '%'; } },
         { h: L('Termin', 'Terms'), v: function (c) { return c.termin.kind === 'date' ? t(L('tgl ' + c.termin.v, 'day ' + c.termin.v)) : t(L(c.termin.v + ' hari', c.termin.v + ' days')); } }, { h: L('Tarif khusus', 'Special rates'), cls: 'r num', v: function (c) { return Object.keys(c.rates || {}).length; } },
         { h: L('Saldo terbuka', 'Open balance'), cls: 'r num', v: function (c) { return rp(POS.orders(cx(), { cus: c.id }).reduce(function (a, o) { return a + POS.payInfo(o).rest; }, 0)); } }],
-      card: function (c) { return { t: esc(c.n), r: c.disc + '%', s: t(L('Komisi ', 'Commission ')) + c.comm + '%' }; } }),
+      card: function (c) { return { t: esc(c.n), r: '', s: t(L('Komisi ', 'Commission ')) + c.comm + '%', chip: typeChip(c) }; } }),
     act: custActs('mitra')
   };
   V['POS-CUS-004'] = {

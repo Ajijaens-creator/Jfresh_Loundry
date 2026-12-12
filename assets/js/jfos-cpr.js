@@ -71,7 +71,10 @@
         benefit = on ? L('Diskon member ' + tier.pct + '% (berlaku sampai ' + pc.until + ')', 'Member discount ' + tier.pct + '% (valid until ' + pc.until + ')')
           : L('Keanggotaan sudah berakhir · harga standar', 'Membership expired · standard price');
       } else if (cat === 'mitra') {
-        benefit = L('Harga mitra sesuai kesepakatan' + (pc.disc ? ' · diskon ' + pc.disc + '% untuk tarif standar' : ''), 'Partner prices as agreed' + (pc.disc ? ' · ' + pc.disc + '% off standard tariffs' : ''));
+        var pk = POS.categoryOf ? POS.categoryOf(pc) : null;
+        benefit = pk && pk.pricing === 'special' ? L('Harga khusus sesuai kesepakatan', 'Special prices as agreed')
+          : pk && pk.pricing === 'discount' ? L('Diskon partner ' + pk.pct + '% dari harga standar', 'Partner discount ' + pk.pct + '% off standard prices')
+          : L('Harga mitra sesuai kesepakatan' + (pc.disc ? ' · diskon ' + pc.disc + '% untuk tarif standar' : ''), 'Partner prices as agreed' + (pc.disc ? ' · ' + pc.disc + '% off standard tariffs' : ''));
       } else if (cat === 'staf') {
         benefit = POS.staffActive(pc) ? L('Layanan Staff Rp15.000/kg tersedia di Signature Kiloan', 'Staff service Rp15,000/kg available in Signature Kiloan') : L('Status staf tidak aktif · harga umum', 'Staff status inactive · standard price');
       }
@@ -79,10 +82,13 @@
       cat = cl.type === 'personal' ? 'umum' : 'kontrak';
       if (cat === 'kontrak') info = L('Tarif kontrak khusus belum tercatat di Menu & Tarif Master. Estimasi memakai tarif standar; tagihan tetap mengikuti kontrak Anda.', 'Contract rates are not in the Menu & Tariff Master yet. The estimate uses standard tariffs; billing still follows your contract.');
     }
-    return { cl: cl.id, name: cl.n, cat: cat, catLabel: M.CATEGORY[cat][0], tone: M.CATEGORY[cat][1], benefit: benefit, info: info, pos: pc ? pc.id : null, posCus: pc };
+    // JF-FIX-CUST-004 §22: the label is one of the nine categories of the authenticated customer record
+    // (Direct, Member 10/15/20 %, Partner 20/25/30 %, Partner Khusus, Staff). Contract clients keep their own label.
+    var c9 = pc && POS.categoryOf ? POS.categoryOf(pc) : (cat === 'umum' && POS && POS.categoryOf ? POS.categoryOf(null) : null);
+    return { cl: cl.id, name: cl.n, cat: cat, cat9: c9 ? c9.k : null, catLabel: c9 ? c9.n : M.CATEGORY[cat][0], tone: M.CATEGORY[cat][1], benefit: benefit, info: info, pos: pc ? pc.id : null, posCus: pc };
 }
   // Public view: never the raw customer record (it holds partner commission and terms that the customer must not see).
-  function pub(pf) { return pf ? { cl: pf.cl, name: pf.name, cat: pf.cat, catLabel: pf.catLabel, tone: pf.tone, benefit: pf.benefit, info: pf.info, pos: pf.pos } : null; }
+  function pub(pf) { return pf ? { cl: pf.cl, name: pf.name, cat: pf.cat, cat9: pf.cat9, catLabel: pf.catLabel, tone: pf.tone, benefit: pf.benefit, info: pf.info, pos: pf.pos } : null; }
   M.profile = function (ctx) { return pub(prof(ctx)); };
 
   /* ---------- Pricing through the Cashier engine (CSM-02, CSM-19) ---------- */
@@ -212,7 +218,7 @@
     var cat = kinds.length === 1 && kinds[0] !== 'kiloan' ? kinds[0] : 'mixed';
     var pri = menus.some(function (m) { return m.speed === 'express'; }) ? 'express' : 'normal';
     var kil = menus.filter(function (m) { return m.menu === 'kiloan'; })[0];
-    var est = { phys: q.totals.phys, pcsBill: q.totals.pcsBill, kgBill: q.totals.kgBill, gross: q.totals.gross, discount: q.totals.discount, total: q.totals.total, category: q.profile.cat, pos: q.profile.pos, source: q.source, at: CLP.nowS() };
+    var est = { phys: q.totals.phys, pcsBill: q.totals.pcsBill, kgBill: q.totals.kgBill, gross: q.totals.gross, discount: q.totals.discount, total: q.totals.total, category: q.profile.cat, cat9: q.profile.cat9 || null, pos: q.profile.pos, source: q.source, at: CLP.nowS() };
     return { ok: true, menus: menus, est: est, cat: cat, pri: pri, kg: kil ? kil.kg : null, quote: q };
   };
 
