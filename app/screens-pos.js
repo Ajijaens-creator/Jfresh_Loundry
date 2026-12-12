@@ -138,6 +138,7 @@
   }
   function partnerRates(c) {
     var keys = Object.keys(c.rates || {});
+    if (POS.isKhusus(c)) { var nh = 0, nv = 0; POS.items({}).forEach(function (it) { Object.keys(POS.D.SPEEDS).forEach(function (sp) { if (!(it.rates[sp] > 0) || it.code === POS.D.STAFF_ITEM) return; if (POS.available(c, it.code, sp)) nv++; else nh++; }); }); return A.empty(L('Partner Khusus · ' + nv + ' layanan tersedia, ' + nh + ' tidak tersedia (HIDE atau tanpa harga).', 'Partner Khusus · ' + nv + ' services available, ' + nh + ' not available (HIDE or no price).')); }
     if (!keys.length) return A.empty(L('Belum ada tarif khusus. Item memakai tarif standar dengan diskon mitra ' + c.disc + '%.', 'No special rates. Items use the standard rate with the ' + c.disc + '% partner discount.'));
     return '<ul class="pos-ul">' + keys.map(function (k) { var a = k.split('|'), it = POS.item(a[0]); return '<li><span>' + esc(it ? it.n : a[0]) + ' · ' + t(POS.D.SPEEDS[a[1]].n) + '</span><b class="num">' + rp(c.rates[k]) + '</b></li>'; }).join('') + '</ul>';
   }
@@ -225,10 +226,55 @@
         onOk: function (v) { var c0 = cx(); for (var k in SP) { if (Number(v[k]) !== it.rates[k]) { var r = POS.setRate(c0, it.code, k, Number(String(v[k]).replace(/\./g, ''))); if (!r.ok) return emsg(r); } } done(L('Tarif ' + it.n + ' disimpan.', it.n + ' rates saved.')); return true; } });
     } }
   };
+  /* JF-FIX-CUST-005 · Partner Khusus special price (JF-BR-PSP-001). Layout = original screenshot: one card per item,
+     columns Layanan · Harga Master · Harga Khusus (input, hint below) + Status SHOW / HIDE to the right (v1.5).
+     Every write goes through JFPOS.setPartnerRate / setPartnerVis (permission, validation, audit). */
+  function pspId(s) { return 'psp-' + String(s).replace(/[^A-Za-z0-9]/g, '-'); }
+  function pspSt(m, level, key, edit, label) {
+    var on = POS.visOf(m, level, key) === 'show', txt = on ? 'SHOW' : 'HIDE';
+    var aria = t(L((label ? label + ': ' : '') + (on ? 'ditampilkan. Klik untuk HIDE.' : 'disembunyikan. Klik untuk SHOW.'), (label ? label + ': ' : '') + (on ? 'shown. Click to HIDE.' : 'hidden. Click to SHOW.')));
+    if (!edit) return '<span class="psp-st ' + (on ? 'is-show' : 'is-hide') + '">' + txt + '</span>';
+    return '<button type="button" id="' + pspId(level + '-' + key) + '" class="psp-st ' + (on ? 'is-show' : 'is-hide') + '" data-act="pspVis" data-val="' + esc(m.id + '~' + level + '~' + key) + '" aria-pressed="' + on + '" aria-label="' + esc(aria) + '">' + txt + '</button>';
+  }
+  function pspView(ctx, m, ms, edit) {
+    var SP = POS.D.SPEEDS, f = q().vis || '', cats = Object.keys(POS.D.CATS).filter(function (k) { return !q().cat || q().cat === k; });
+    var pick = A.filters([{ k: 'm', l: L('Mitra', 'Partner'), opts: ms.map(function (x) { return [x.id, [x.n, x.n]]; }), fn: function () { return true; } }, { k: 'cat', l: L('Kategori', 'Category'), opts: CAT_TABS, fn: function () { return true; } },
+      { k: 'vis', l: L('Status', 'Status'), opts: [['show', L('SHOW', 'SHOW')], ['hide', L('HIDE', 'HIDE')]], fn: function () { return true; } }], { force: true });
+    var shown = 0;
+    var body = cats.map(function (cat) {
+      var unit = POS.D.CATS[cat].unit === 'kg' ? '/kg' : '/pcs', menuHide = POS.visOf(m, 'menu', cat) === 'hide';
+      var cards = POS.items({ cat: cat }).filter(function (i) { return i.code !== POS.D.STAFF_ITEM; }).map(function (it) {
+        var itemHide = POS.visOf(m, 'item', it.code) === 'hide';
+        var rows = Object.keys(SP).filter(function (sp) { return it.rates[sp] > 0; }).filter(function (sp) {
+          var eff = !menuHide && !itemHide && POS.visOf(m, 'svc', it.code + '|' + sp) === 'show';
+          return !f || (f === 'show' ? eff : !eff);
+        });
+        if (!rows.length) return '';
+        shown += rows.length;
+        return '<section class="psp-card' + (itemHide || menuHide ? ' is-off' : '') + '" data-item="' + esc(it.code) + '"><header class="psp-ch"><h3>' + esc(it.n) + '</h3>' + pspSt(m, 'item', it.code, edit, it.n) + '</header>' +
+          '<div class="psp-grid" role="table" aria-label="' + esc(it.n) + '"><div class="psp-r psp-hd" role="row"><span role="columnheader">' + t(L('Layanan', 'Service')) + '</span><span role="columnheader" class="r">' + t(L('Harga Master', 'Master Price')) + '</span><span role="columnheader">' + t(L('Harga Khusus', 'Special Price')) + '</span><span role="columnheader" class="psp-u">' + unit + '</span></div>' +
+          rows.map(function (sp) {
+            var k = it.code + '|' + sp, v = m.rates[k], master = it.rates[sp], av = POS.availability(m, it.code, sp);
+            var hint = v == null ? L('Kosong · tidak tersedia', 'Empty · not available') : v === master ? L('Harga master', 'Master price') : L('Harga khusus', 'Special price');
+            var lab = t(L('Harga khusus ' + it.n + ' ' + T(SP[sp].n), 'Special price ' + it.n + ' ' + SP[sp].n[1]));
+            return '<div class="psp-r' + (av.ok ? '' : ' is-na') + '" role="row" data-k="' + esc(k) + '"><span role="cell">' + t(SP[sp].n) + '</span><span role="cell" class="r num" data-l="' + esc(t(L('Harga Master', 'Master Price'))) + '">' + rp(master) + '</span>' +
+              '<span role="cell" class="psp-in"><input id="' + pspId('in-' + k) + '" type="text" inputmode="numeric" value="' + (v == null ? '' : v) + '" aria-label="' + esc(lab) + '"' + (edit ? ' data-chg="pspRate" data-val="' + esc(m.id + '~' + k) + '"' : ' readonly') + '><small class="' + (v == null ? 'psp-empty' : '') + '">' + t(hint) + '</small></span>' +
+              '<span role="cell" class="psp-sc">' + pspSt(m, 'svc', k, edit, it.n + ' ' + T(SP[sp].n)) + '</span></div>';
+          }).join('') + '</div></section>';
+      }).join('');
+      if (!cards) return '';
+      return '<div class="psp-menu' + (menuHide ? ' is-off' : '') + '" data-menu="' + cat + '"><header class="psp-mh"><h2>' + t(POS.D.CATS[cat].n) + '</h2>' + pspSt(m, 'menu', cat, edit, T(POS.D.CATS[cat].n)) + '</header>' + cards + '</div>';
+    }).join('');
+    return A.pageHead(null, t(ctx.s.pur)) + pick +
+      note(t(L(m.n + ' · Partner Khusus: harga khusus adalah harga akhir tanpa diskon. Harga kosong = tidak tersedia (bukan Rp0). SHOW / HIDE tidak mengubah harga. Kasir dan Portal Pelanggan hanya menampilkan yang SHOW dan berharga.', m.n + ' · Partner Khusus: the special price is final, no discount. Empty = not available (never Rp0). SHOW / HIDE never changes the price. Cashier and Customer Portal show only what is SHOW and priced.')), 'tag') +
+      (shown ? '<div class="psp">' + body + '</div>' : A.stateCard('empty', L('Tidak ada baris yang cocok dengan filter.', 'No rows match the filter.'))) +
+      note(t(L('Default SHOW untuk mitra baru masih TBC; di Beta dipakai sebagai nilai uji (provisional).', 'Default SHOW for new partners is TBC; Beta uses it as a provisional test value.')), 'alert', 'warn') + demoNote();
+  }
   V['POS-SVC-003'] = {
     render: function (ctx) {
       var ms = POS.customers({ type: 'mitra' }), mid = q().m || (ms[0] && ms[0].id), m = POS.customer(mid), edit = can('pos.price.edit'), SP = POS.D.SPEEDS;
       if (!m) return A.pageHead(null, t(ctx.s.pur)) + A.stateCard('empty', L('Belum ada mitra.', 'No partners yet.'));
+      if (POS.isKhusus(m)) return pspView(ctx, m, ms, edit);
       var items = POS.items({ all: false }).filter(function (i) { return i.code !== POS.D.STAFF_ITEM && (!q().cat || i.cat === q().cat); });
       var rows = []; items.forEach(function (i) { Object.keys(SP).forEach(function (k) { rows.push({ i: i, k: k, p: POS.priceFor(m, i.code, k) }); }); });
       if (q().only === '1') rows = rows.filter(function (r) { return r.p.rule === 'mitra-rate'; });
@@ -240,7 +286,30 @@
           { h: '', v: function (r) { return edit ? A.btn('ghost', L('Atur', 'Set'), 'edit', { act: 'set', val: m.id + '|' + r.i.code + '|' + r.k, cls: 'btn-sm' }) : ''; } }],
         function (r) { return { t: esc(r.i.n) + ' · ' + t(SP[r.k].n), r: rp(r.p.price), s: t(POS.RULES[r.p.rule]) + ' · ' + t(L('standar ', 'standard ')) + rp(r.p.base) }; }, null, { empty: L('Belum ada tarif khusus untuk mitra ini.', 'No special rates for this partner.') }) + demoNote();
     },
-    act: { set: function (el) {
+    chg: { pspRate: function (el) {
+      var a = el.getAttribute('data-val').split('~'), k = a[1].split('|'), raw = String(el.value || '').replace(/[.\s]/g, '');
+      var r = POS.setPartnerRate(cx(), a[0], k[0], k[1], raw === '' ? null : Number(raw));
+      // Update the row in place (no re-render) so a click on SHOW / HIDE right after typing is not lost.
+      var m = POS.customer(a[0]), it = POS.item(k[0]), v = m && m.rates[a[1]], row = el.closest('.psp-r'), hint = row && row.querySelector('.psp-in small');
+      el.value = v == null ? '' : v;
+      if (hint) { hint.textContent = t(v == null ? L('Kosong · tidak tersedia', 'Empty · not available') : it && v === it.rates[k[1]] ? L('Harga master', 'Master price') : L('Harga khusus', 'Special price')); hint.className = v == null ? 'psp-empty' : ''; }
+      if (row && m) row.classList.toggle('is-na', !POS.available(m, k[0], k[1]));
+      if (!r.ok) return A.toast(emsg(r), 'crit');
+      if (!r.same) A.toast(raw === '' ? L('Harga dikosongkan. Item ini tidak tersedia untuk mitra.', 'Price cleared. This item is not available for the partner.') : L('Harga khusus disimpan.', 'Special price saved.'), 'ok');
+    } },
+    act: { pspVis: function (el) {
+      var a = el.getAttribute('data-val').split('~'), m = POS.customer(a[0]), on = POS.visOf(m, a[1], a[2]) === 'show';
+      var r = POS.setPartnerVis(cx(), a[0], a[1], a[2], !on);
+      if (!r.ok) return A.toast(emsg(r), 'crit');
+      // Update in place (no re-render): focus stays on the same SHOW / HIDE control for keyboard users.
+      var now = POS.visOf(m, a[1], a[2]) === 'show';
+      el.textContent = now ? 'SHOW' : 'HIDE'; el.className = 'psp-st ' + (now ? 'is-show' : 'is-hide'); el.setAttribute('aria-pressed', String(now));
+      var lab = (el.getAttribute('aria-label') || '').split(': ')[0];
+      el.setAttribute('aria-label', lab + ': ' + t(now ? L('ditampilkan. Klik untuk HIDE.', 'shown. Click to HIDE.') : L('disembunyikan. Klik untuk SHOW.', 'hidden. Click to SHOW.')));
+      Array.prototype.forEach.call(document.querySelectorAll('.psp-menu[data-menu]'), function (x) { x.classList.toggle('is-off', POS.visOf(m, 'menu', x.getAttribute('data-menu')) === 'hide'); });
+      Array.prototype.forEach.call(document.querySelectorAll('.psp-card[data-item]'), function (x) { var it = POS.item(x.getAttribute('data-item')); x.classList.toggle('is-off', !!it && (POS.visOf(m, 'item', it.code) === 'hide' || POS.visOf(m, 'menu', it.cat) === 'hide')); });
+      Array.prototype.forEach.call(document.querySelectorAll('.psp-r[data-k]'), function (x) { var kk = x.getAttribute('data-k').split('|'); x.classList.toggle('is-na', !POS.available(m, kk[0], kk[1])); });
+    }, set: function (el) {
       var a = el.getAttribute('data-val').split('|'), m = POS.customer(a[0]), it = POS.item(a[1]), cur = m.rates[a[1] + '|' + a[2]];
       dlg({ title: L('Tarif khusus · ' + it.n, 'Special rate · ' + it.n), icon: 'tag', sub: esc(m.n) + ' · ' + t(POS.D.SPEEDS[a[2]].n) + ' · ' + t(L('standar ', 'standard ')) + rp(it.rates[a[2]]),
         body: fld(L('Tarif akhir (kosongkan untuk kembali ke tarif standar + diskon mitra)', 'Final rate (leave empty to go back to the standard rate + partner discount)'), inp('p', cur == null ? '' : cur, { num: true })),

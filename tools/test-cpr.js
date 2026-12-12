@@ -101,7 +101,7 @@ add('T08', 'TEST 08 Customer pricing: General standard, Member Gold 15%, Partner
   const lin = { linen: { on: true, speed: 'oneday', lines: [{ item: 'HLC-01', qty: 10 }, { item: 'HLC-02', qty: 10 }] } };
   const g = CPR.quote(who(UMUM), { menus: lin }).totals; eq(g.total, 10 * 12000 + 10 * 15000, 'general'); eq(g.discount, 0);
   const mb = CPR.quote(who(MEMBER), { menus: lin }); eq(mb.totals.total, Math.round(10 * 12000 * 0.85) + Math.round(10 * 15000 * 0.85), 'gold 15%'); eq(mb.menus[0].lines[0].rule, 'member');
-  const mt = CPR.quote(who(MITRA), { menus: lin }); eq(mt.menus[0].lines[0].price, 11000, 'special rate = final'); eq(mt.menus[0].lines[0].rule, 'mitra-rate'); eq(mt.menus[0].lines[1].price, 15000 * 0.9, 'other item: partner discount 10%');
+  const mt = CPR.quote(who(MITRA), { menus: lin }); eq(mt.menus[0].lines[0].price, 11000, 'special rate = final'); eq(mt.menus[0].lines[0].rule, 'mitra-rate'); eq(mt.menus[0].lines[1].price, 15000, 'Partner Khusus: other item = its special price (default master, no discount, JF-FIX-CUST-005)'); eq(mt.menus[0].lines[1].pct, 0);
   const kcat = CPR.catalog(who(STAF)).menus[2].services.map(s => s.key); ok(kcat.indexOf('KIL-STF|reg') >= 0, 'staff sees Staff service');
   ok(CPR.catalog(who(UMUM)).menus[2].services.every(s => !s.staff), 'general does not see Staff service');
   const st = CPR.quote(who(STAF), { menus: { kiloan: Object.assign({}, KILOAN, { svc: 'KIL-STF|reg' }) } }); eq(st.totals.total, 75000, '5 kg × 15.000');
@@ -145,6 +145,26 @@ add('R02', 'Original estimate kept on the order; Production keeps its own actual
   const r = yes(K.requestPickup(who(UMUM), base(UMUM, { kiloan: KILOAN }), {}));
   const o = LG.order(r.order.id); eq(o.est.kgBill, 5); eq(o.menus[0].soil.length, 3); eq(o.exec, null, 'actual not yet recorded'); eq(o.bags, null);
   eq(o.src, 'client'); eq(o.st, 'requested');
+});
+
+add('PSP', 'JF-FIX-CUST-005 Customer Portal follows Partner Khusus effective visibility (PSP-18/19/20/21/38); other customers unaffected', () => {
+  const aji = who('USR-050'), cat0 = CPR.catalog(who(MITRA));
+  ok(cat0.menus.every(m => m.avail), 'all menus available by default (provisional SHOW)');
+  yes(POS.setPartnerVis(aji, 'MTR-001', 'menu', 'garment', false), 'hide garment menu');
+  yes(POS.setPartnerVis(aji, 'MTR-001', 'svc', 'HLC-01|express', false), 'hide one service');
+  yes(POS.setPartnerRate(aji, 'MTR-001', 'HLC-08', 'reg', null), 'clear one price');
+  yes(POS.setPartnerVis(aji, 'MTR-001', 'svc', 'SKS-01|express', false), 'hide one kiloan service');
+  const cat = CPR.catalog(who(MITRA)), lin = cat.menus[0], gar = cat.menus[1], kil = cat.menus[2];
+  eq(gar.avail, false, 'hidden menu not available (PSP-19)'); eq(gar.items.length, 0);
+  const hl1 = lin.items.filter(i => i.code === 'HLC-01')[0]; eq(hl1.avail.express, false, 'hidden service'); eq(hl1.avail.reg, true);
+  ok(kil.services.every(x => x.key !== 'SKS-01|express'), 'hidden kiloan service not offered');
+  no(K.requestPickup(who(MITRA), base(MITRA, { garment: GARMENT }), {}), 'invalid', 'hidden menu refused by the engine (PSP-21)');
+  no(K.requestPickup(who(MITRA), base(MITRA, { linen: { on: true, speed: 'reg', lines: [{ item: 'HLC-08', qty: 2 }] } }), {}), 'invalid', 'empty price refused, never Rp0');
+  no(K.requestPickup(who(MITRA), base(MITRA, { linen: { on: true, speed: 'express', lines: [{ item: 'HLC-01', qty: 2 }] } }), {}), 'invalid', 'hidden service refused');
+  no(K.requestPickup(who(MITRA), base(MITRA, { kiloan: Object.assign({}, KILOAN, { svc: 'SKS-01|express' }) }), {}), 'invalid', 'hidden kiloan service refused');
+  yes(K.requestPickup(who(MITRA), base(MITRA, { linen: { on: true, speed: 'reg', lines: [{ item: 'HLC-01', qty: 3 }] } }), {}), 'available line accepted');
+  const g = CPR.catalog(who(UMUM)); ok(g.menus.every(m => m.avail) && g.menus[1].items.length === 31, 'Direct customer unaffected');
+  eq(POS.customer('MTR-001').rates['HLC-01|express'] > 0, true, 'HIDE kept the price');
 });
 
 let fail = 0;

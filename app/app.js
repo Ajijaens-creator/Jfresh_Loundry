@@ -749,6 +749,8 @@
     if (el) { e.preventDefault(); el.click(); }
   });
   document.addEventListener('change', function (e) {
+    var ch = e.target.closest('[data-chg]');
+    if (ch) { var hc = cur().chg && cur().chg[ch.getAttribute('data-chg')]; if (hc) hc(ch, e); return; }
     var el = e.target.closest('[data-f]');
     if (el) { var q = Object.assign({}, S.q); if (el.value) q[el.getAttribute('data-f')] = el.value; else delete q[el.getAttribute('data-f')]; location.hash = href(S.screen, S.rec, q); }
   });
