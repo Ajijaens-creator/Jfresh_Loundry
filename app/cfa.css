@@ -1,0 +1,17 @@
+/* JF-FIX-CUST-006 · Pickup & Delivery approval (CFA-001 / CFA-002) and the Customer Portal card on CLP-004. */
+.cfa-rs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.cfa-rs li { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; color: var(--jf-text-muted, #5b6b7d); }
+.cfa-rs .i { width: 16px; height: 16px; flex: none; color: #b26a00; margin-top: 2px; }
+.cfa-review { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; border: 1.5px solid #f2b45a; background: #fff7ea; margin-bottom: 16px; }
+.cfa-review > .i { width: 24px; height: 24px; color: #b26a00; }
+.cfa-review b { display: block; font-size: 17px; margin-bottom: 4px; }
+.cfa-review span { display: block; margin-bottom: 10px; }
+.cfa-ret { display: inline-flex; margin-top: 6px; }
+.cfa-svl { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.cfa-sv { border: 1px solid var(--jf-border, #dfe6ee); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
+.cfa-sv-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.cfa-sv small { color: var(--jf-text-muted, #5b6b7d); font-size: 14px; }
+.cfa-fee { margin: 6px 0 2px; font-size: 16px; }
+.cfa-retc { margin-top: 14px; display: grid; gap: 6px; }
+.cfa-retc small { color: var(--jf-text-muted, #5b6b7d); font-size: 14px; }
+.cfa-min { margin-top: 10px; }

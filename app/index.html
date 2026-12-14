@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="org.css">
 <link rel="stylesheet" href="storage.css">
 <link rel="stylesheet" href="att.css">
+<link rel="stylesheet" href="cfa.css">
 </head>
 <body class="app">
 <div id="app" aria-live="off"></div>
@@ -91,6 +92,8 @@
 <script>if (window.JFCPR && window.JFPOS && window.JFCLP) JFCPR.install(JFOS, JFACCESS, JFCOMM, JFLOG, JFCLP, JFPOS);</script>
 <script src="../assets/js/jfos-cra.js"></script>
 <script>if (window.JFCRA && window.JFPOS && window.JFCLP) JFCRA.install(JFOS, JFACCESS, JFCOMM, JFCLP, JFPOS);</script>
+<script src="../assets/js/jfos-cfa.js"></script>
+<script>if (window.JFCFA && window.JFPOS && window.JFCLP) JFCFA.install(JFOS, JFACCESS, JFLOG, JFCLP, JFPOS, JFPROD);</script>
 <script src="../assets/js/jfos-prodws.js"></script>
 <script>if (window.JFPRODWS) { JFPRODWS.install(JFOS, JFACCESS, window.JFPROD, window.JFLOG); JFPRODWS.useDelivery(window.JFDLV); }</script>
 <script src="../assets/js/jfos-org.js"></script>
@@ -145,6 +148,7 @@
 <script src="screens-pos.js"></script>
 <script src="screens-pos2.js"></script>
 <script src="screens-pos3.js"></script>
+<script src="screens-cfa.js"></script>
 <script src="screens-upa.js"></script>
 <script src="screens-all.js"></script>
 <script>JFAPP.start(); if (JFCLOUD.on) { JFCLOUD.watch(function (why) { location.replace('login.html#/sesi-berakhir?why=' + why); }); JFCLOUD.mustChange().then(function (m) { if (m && location.hash.indexOf('/USER-002') < 0) { location.hash = JFAPP.href('USER-002', null, { first: '1' }); } }); }</script>
