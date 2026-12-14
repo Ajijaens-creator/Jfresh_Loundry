@@ -922,6 +922,7 @@
   M.checkAssign = function (ordId, drv, veh) {
     var o = M.order(ordId), d = M.driver(drv), v = M.vehicle(veh), blocks = [], warns = [];
     if (!o || !d || !v) return { blocks: [['missing', M.MSG.invalid]], warns: [] };
+    var gt = M.orderGate ? M.orderGate(o) : null; if (gt) return { blocks: [['approval', gt]], warns: [] };
     if (v.maint === 'repair') blocks.push(['maint', M.MSG.maint]);
     var other = S().trips.filter(function (x) { return x.veh === veh && x.drv !== drv && x.st !== 'done'; })[0];
     if (other) blocks.push(['vehDouble', L('Kendaraan ' + veh + ' sedang dipakai ' + M.first(other.drv) + '.', 'Vehicle ' + veh + ' is in use by ' + M.first(other.drv) + '.')]);
@@ -1039,6 +1040,8 @@
     if (!M.canClaim(ctx)) return { blocks: [['noperm', M.MSG.noperm]], warns: [] };
     if (o.trip) { var t0 = M.tripOf(o); return { blocks: [['taken', L('Tugas ini sudah ditugaskan ke ' + M.empName(t0.drv) + '. Pemindahan tugas lewat Supervisor.', 'This task is already assigned to ' + M.empName(t0.drv) + '. Reassignment goes through the supervisor.')]], warns: [] }; }
     if (!claimOk(ctx, o)) return { blocks: [['jump', L('Tugas ini belum atau tidak lagi bisa diambil.', 'This task cannot be taken (yet).')]], warns: [] };
+    // JF-FIX-CUST-006: a Customer Portal pickup runs only after its Pickup approval (JFCFA sets orderGate).
+    var gt = M.orderGate ? M.orderGate(o) : null; if (gt) return { blocks: [['approval', gt]], warns: [] };
     var cur = S().trips.filter(function (x) { return x.drv === me && x.st !== 'done'; })[0];
     var veh = cur ? cur.veh : selVeh(sel), blocks = [], warns = [];
     if (!veh) return { blocks: [['veh', sel.kind === 'pv' ? L('Pilih motor pemilik.', 'Choose the owner\'s motorbike.') : L('Pilih kendaraan.', 'Choose a vehicle.')]], warns: [] };
