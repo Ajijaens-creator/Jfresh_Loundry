@@ -51,7 +51,7 @@
     team: L('Ini bukan pekerjaan tim Anda.', 'This is not your team\'s work.'),
     jump: L('Langkah ini belum bisa dilakukan. Ikuti urutan proses.', 'This step is not possible yet. Follow the process order.'),
     mach: L('Mesin tidak tersedia. Pilih mesin lain.', 'The machine is not available. Choose another machine.'),
-    mismatch: L('Jumlah berbeda. Pilih ADA SELISIH.', 'The count differs. Choose ADA SELISIH.'),
+    mismatch: L('Jumlah berbeda. Pilih ADA SELISIH.', 'The count differs. Choose DIFFERENCE.'),
     review: L('Menunggu keputusan supervisor.', 'Waiting for the supervisor\'s decision.'),
     photo: L('Foto bukti wajib.', 'A photo is required.'),
     note: L('Catatan wajib diisi.', 'Notes are required.'),
@@ -62,17 +62,17 @@
 
   /* ---------- Permissions (§85) ---------- */
   M.PERMS = {
-    'prod.t1': L('Workspace Receiving & Sorting: receiving, timbang, sorting, batch', 'Receiving & Sorting workspace: receiving, weighing, sorting, batch'),
-    'prod.t2': L('Workspace Washing & Drying: washing & drying', 'Washing & Drying workspace: washing & drying'),
-    'prod.t3': L('Workspace Finishing, QC & Packing: finishing, QC, rewash, packing', 'Finishing, QC & Packing workspace: finishing, QC, rewash, packing'),
-    'prod.ho12': L('Handover Receiving & Sorting → Washing & Drying', 'Handover Receiving & Sorting → Washing & Drying'), 'prod.ho23': L('Handover Washing & Drying → Finishing', 'Handover Washing & Drying → Finishing'), 'prod.ho3l': L('Handover Packing → Dispatch & Delivery (terima paket untuk pengiriman)', 'Handover Packing → Dispatch & Delivery (accept packages for delivery)'),
-    'prod.issue': L('Laporkan masalah produksi (ADA MASALAH)', 'Report production issues (ADA MASALAH)'), 'prod.issue.manage': L('Putuskan masalah produksi', 'Decide production issues'),
-    'prod.cmd': L('Production Command Center & kapasitas', 'Production Command Center & capacity'), 'prod.spv': L('Tindakan supervisor & override terkontrol', 'Supervisor actions & controlled override'),
+    'prod.t1': L('Workspace Penerimaan & Pemilahan: penerimaan, timbang, pemilahan, batch', 'Receiving & Sorting workspace: receiving, weighing, sorting, batch'),
+    'prod.t2': L('Workspace Pencucian & Pengeringan: pencucian & pengeringan', 'Washing & Drying workspace: washing & drying'),
+    'prod.t3': L('Workspace Penyelesaian, QC & Pengemasan: penyelesaian, QC, cuci ulang, pengemasan', 'Finishing, QC & Packing workspace: finishing, QC, rewash, packing'),
+    'prod.ho12': L('Serah Terima Penerimaan & Pemilahan → Pencucian & Pengeringan', 'Handover Receiving & Sorting → Washing & Drying'), 'prod.ho23': L('Serah Terima Pencucian & Pengeringan → Penyelesaian', 'Handover Washing & Drying → Finishing'), 'prod.ho3l': L('Serah Terima Pengemasan → Penyerahan & Pengiriman (terima paket untuk pengiriman)', 'Handover Packing → Dispatch & Delivery (accept packages for delivery)'),
+    'prod.issue': L('Laporkan masalah produksi (ADA MASALAH)', 'Report production issues (REPORT ISSUE)'), 'prod.issue.manage': L('Putuskan masalah produksi', 'Decide production issues'),
+    'prod.cmd': L('Pusat Kendali Produksi & kapasitas', 'Production Command Center & capacity'), 'prod.spv': L('Tindakan supervisor & override terkontrol', 'Supervisor actions & controlled override'),
     'prod.mach': L('Status mesin live', 'Machine live status'), 'prod.kpi': L('KPI produksi & Ambidex', 'Production KPI & Ambidex'), 'prod.trace': L('Telusur batch', 'Batch traceability'),
     'prod.weight.override': L('Ubah berat manual (override timbangan)', 'Manual weight override'), 'prod.history': L('Riwayat kerja tim', 'Team work history'),
-    'chk.view': L('Lihat checklist', 'View checklists'), 'chk.do': L('Kerjakan checklist', 'Do checklists'), 'chk.lead': L('Review team leader checklist', 'Team leader checklist review'),
-    'chk.approve': L('Approve opening / closing', 'Approve opening / closing'), 'chk.master': L('Kelola master & template checklist', 'Manage checklist master & templates'),
-    'mnt.view': L('Lihat maintenance mesin', 'View machine maintenance'), 'mnt.do': L('Kerjakan maintenance & perbaikan', 'Do maintenance & repairs'), 'mnt.manage': L('Jadwalkan maintenance & work order', 'Schedule maintenance & work orders'), 'mnt.verify': L('Verifikasi supervisor (siap pakai)', 'Supervisor verification (ready for service)')
+    'chk.view': L('Lihat daftar periksa', 'View checklists'), 'chk.do': L('Kerjakan daftar periksa', 'Do checklists'), 'chk.lead': L('Tinjauan ketua tim daftar periksa', 'Team leader checklist review'),
+    'chk.approve': L('Approve opening / closing', 'Approve opening / closing'), 'chk.master': L('Kelola master & template daftar periksa', 'Manage checklist master & templates'),
+    'mnt.view': L('Lihat maintenance mesin', 'View machine maintenance'), 'mnt.do': L('Kerjakan maintenance & perbaikan', 'Do maintenance & repairs'), 'mnt.manage': L('Jadwalkan maintenance & work pesanan', 'Schedule maintenance & work orders'), 'mnt.verify': L('Verifikasi supervisor (siap pakai)', 'Supervisor verification (ready for service)')
   };
   var ALL8 = Object.keys(M.PERMS).filter(function (p) { return p !== 'mnt.do'; });
   var LG_T1 = ['lg.arrival', 'lg.handover', 'lg.manifest.view', 'lg.evidence.view', 'lg.issue.report'];
@@ -101,63 +101,63 @@
 
   /* ---------- Labels ---------- */
   M.TEAMS = D.TEAMS; M.CATS = D.CATS; M.FLAGS = D.FLAGS; M.ITEMS = D.ITEMS; M.UNITS = D.UNITS; M.WASH_PROGS = D.WASH_PROGS; M.DRY_PROGS = D.DRY_PROGS; M.DRY_METHODS = D.DRY_METHODS; M.FIN_METHODS = D.FIN_METHODS; M.MACH_TYPES = D.MACH_TYPES; M.FREQ = D.FREQ;
-  M.SRC = { manifest: [L('Manifest Pickup', 'Pickup Manifest'), 'truck'], drop: [L('Antar Klien', 'Client Drop'), 'user'], transfer: [L('Transfer Internal', 'Internal Transfer'), 'swap'], walkin: [L('Walk-in', 'Walk-in'), 'basket'] };
-  M.RCV_ST = { waiting: [L('Menunggu', 'Waiting'), 'mute'], receiving: [L('Sedang Receiving', 'Receiving'), 'info'], verified: [L('Sesuai', 'Verified'), 'ok'], difference: [L('Ada Selisih', 'Difference'), 'crit'], received: [L('Diterima', 'Received'), 'ok'] };
+  M.SRC = { manifest: [L('Manifest Penjemputan', 'Pickup Manifest'), 'truck'], drop: [L('Antar Klien', 'Client Drop'), 'user'], transfer: [L('Transfer Internal', 'Internal Transfer'), 'swap'], walkin: [L('Walk-in', 'Walk-in'), 'basket'] };
+  M.RCV_ST = { waiting: [L('Menunggu', 'Waiting'), 'mute'], receiving: [L('Sedang Penerimaan', 'Receiving'), 'info'], verified: [L('Sesuai', 'Verified'), 'ok'], difference: [L('Ada Selisih', 'Difference'), 'crit'], received: [L('Diterima', 'Received'), 'ok'] };
   M.COND = { good: [L('Baik', 'Good'), 'ok'], wet: [L('Basah', 'Wet'), 'warn'], stained: [L('Noda berat', 'Heavy stains'), 'warn'], damaged: [L('Kemasan rusak', 'Damaged package'), 'crit'], contam: [L('Terkontaminasi', 'Contaminated'), 'crit'] };
-  M.DIS_REASONS = { extra: L('Bag lebih', 'Extra Bag'), missing: L('Bag kurang', 'Missing Bag'), weight: L('Selisih berat', 'Weight Difference'), category: L('Kategori salah', 'Wrong Category'), damaged: L('Kemasan rusak', 'Damaged Package'), estimate: L('Estimasi klien berbeda', 'Client Estimate Difference'), other: L('Lainnya', 'Other') };
+  M.DIS_REASONS = { extra: L('Kantong lebih', 'Extra Bag'), missing: L('Kantong kurang', 'Missing Bag'), weight: L('Selisih berat', 'Weight Difference'), category: L('Kategori salah', 'Wrong Category'), damaged: L('Kemasan rusak', 'Damaged Package'), estimate: L('Estimasi klien berbeda', 'Client Estimate Difference'), other: L('Lainnya', 'Other') };
   M.PRI = { normal: [L('Normal', 'Normal'), 'mute', 1], important: [L('Penting', 'Important'), 'info', 2], express: [L('Express', 'Express'), 'appr', 3], urgent: [L('Urgent', 'Urgent'), 'crit', 4], superexpress: [L('Super Express', 'Super Express'), 'crit', 5] };
   M.priRank = function (p) { return (M.PRI[p] || M.PRI.normal)[2]; };
   M.STAGE = {
-    ready: [L('Siap Produksi', 'Ready for Production'), 'info', 't1'], ho12: [L('Handover ke Washing & Drying', 'Handover to Washing & Drying'), 'appr', 't1'],
+    ready: [L('Siap Produksi', 'Ready for Production'), 'info', 't1'], ho12: [L('Serah Terima ke Pencucian & Pengeringan', 'Handover to Washing & Drying'), 'appr', 't1'],
     wash_q: [L('Siap Cuci', 'Ready to Wash'), 'info', 't2'], washing: [L('Sedang Dicuci', 'Washing'), 'info', 't2'], dry_q: [L('Menunggu Dryer', 'Waiting for Dryer'), 'info', 't2'], drying: [L('Sedang Dikeringkan', 'Drying'), 'info', 't2'],
-    fin_ready: [L('Siap Finalisasi', 'Ready for Finalization'), 'ok', 't2'], ho23: [L('Handover ke Finishing', 'Handover to Finishing'), 'appr', 't2'],
-    fin_q: [L('Menunggu Finishing', 'Waiting for Finishing'), 'info', 't3'], finishing: [L('Sedang Finishing', 'Finishing'), 'info', 't3'], qc_q: [L('Menunggu QC', 'Waiting for QC'), 'info', 't3'],
-    pack_q: [L('Menunggu Packing', 'Waiting for Packing'), 'info', 't3'], packed: [L('Packing Selesai', 'Packing Completed'), 'ok', 't3'],
+    fin_ready: [L('Siap Finalisasi', 'Ready for Finalization'), 'ok', 't2'], ho23: [L('Serah Terima ke Penyelesaian', 'Handover to Finishing'), 'appr', 't2'],
+    fin_q: [L('Menunggu Penyelesaian', 'Waiting for Finishing'), 'info', 't3'], finishing: [L('Sedang Penyelesaian', 'Finishing'), 'info', 't3'], qc_q: [L('Menunggu QC', 'Waiting for QC'), 'info', 't3'],
+    pack_q: [L('Menunggu Pengemasan', 'Waiting for Packing'), 'info', 't3'], packed: [L('Pengemasan Selesai', 'Packing Completed'), 'ok', 't3'],
     // JF-FIX-PROD-005 (PKG-01..08): Packing Completion is not Ready to Deliver. After packing a package goes to
     // Storage & Staging (normal) or, with authority, to a Direct Handover. Each destination has its own status.
-    stg: [L('Diserahkan ke Storage & Staging', 'Handed to Storage & Staging'), 'ok', 'stg'],
-    rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Direct Handover · Menunggu Pelaksana', 'Direct Handover · Waiting for an Executor'), 'appr', 't3'],
+    stg: [L('Diserahkan ke Penyimpanan & Persiapan', 'Handed to Storage & Staging'), 'ok', 'stg'],
+    rtd: [L('Siap Kirim', 'Ready to Deliver'), 'ok', 't3'], ho3l: [L('Serah Terima Langsung · Menunggu Pelaksana', 'Direct Handover · Waiting for an Executor'), 'appr', 't3'],
     handed: [L('Diterima Pelaksana Pengiriman', 'Accepted by the Delivery Employee'), 'ok', 'log'], merged: [L('Digabung ke batch asal', 'Merged into the original batch'), 'mute', 't3'], hold: [L('Ditahan', 'On Hold'), 'crit', 'spv']
   };
   M.FLOW = ['ready', 'ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready', 'ho23', 'fin_q', 'finishing', 'qc_q', 'pack_q', 'packed', 'stg', 'rtd', 'ho3l', 'handed'];
   M.stageIdx = function (st) { return M.FLOW.indexOf(st); };
   M.HO_KIND = {
-    log1: { from: 'log', to: 't1', n: L('Logistics → Receiving & Sorting', 'Logistics → Receiving & Sorting'), no: 1 }, t1t2: { from: 't1', to: 't2', n: L('Receiving & Sorting → Washing & Drying', 'Receiving & Sorting → Washing & Drying'), no: 2, perm: 'prod.ho12', send: 'ready', wait: 'ho12', next: 'wash_q' },
-    t2t3: { from: 't2', to: 't3', n: L('Washing & Drying → Finishing', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Packing → Dispatch & Delivery (Direct Handover)', 'Packing → Dispatch & Delivery (Direct Handover)'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' },
+    log1: { from: 'log', to: 't1', n: L('Logistik → Penerimaan & Pemilahan', 'Logistics → Receiving & Sorting'), no: 1 }, t1t2: { from: 't1', to: 't2', n: L('Penerimaan & Pemilahan → Pencucian & Pengeringan', 'Receiving & Sorting → Washing & Drying'), no: 2, perm: 'prod.ho12', send: 'ready', wait: 'ho12', next: 'wash_q' },
+    t2t3: { from: 't2', to: 't3', n: L('Pencucian & Pengeringan → Penyelesaian', 'Washing & Drying → Finishing'), no: 3, perm: 'prod.ho23', send: 'fin_ready', wait: 'ho23', next: 'fin_q' }, t3log: { from: 't3', to: 'log', n: L('Pengemasan → Penyerahan & Pengiriman (Serah Terima Langsung)', 'Packing → Dispatch & Delivery (Direct Handover)'), no: 4, perm: 'prod.ho3l', send: 'rtd', wait: 'ho3l', next: 'handed' },
     // JF-FIX-PROD-005: normal destination after packing. Received by Storage & Staging at Put Away (JFSTG), never automatically.
-    t3stg: { from: 't3', to: 'stg', n: L('Packing → Storage & Staging', 'Packing → Storage & Staging'), no: 4, perm: 'prod.t3' }
+    t3stg: { from: 't3', to: 'stg', n: L('Pengemasan → Penyimpanan & Persiapan', 'Packing → Storage & Staging'), no: 4, perm: 'prod.t3' }
   };
   M.HO_ST = { waiting: [L('Menunggu', 'Waiting'), 'appr'], accepted: [L('Diterima', 'Accepted'), 'ok'], difference: [L('Ada Selisih', 'Difference'), 'crit'], returned: [L('Dikembalikan', 'Returned'), 'warn'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
-  M.MACH_ST = { unverified: [L('Belum diverifikasi', 'Not verified'), 'warn'], normal: [L('Tersedia', 'Available'), 'ok'], running: [L('Berjalan', 'Running'), 'info'], idle: [L('Idle', 'Idle'), 'mute'], maintenance: [L('Maintenance', 'Maintenance'), 'warn'], repair: [L('Perbaikan', 'Repair'), 'crit'], error: [L('Error', 'Error'), 'crit'], offline: [L('Offline', 'Offline'), 'mute'] };
+  M.MACH_ST = { unverified: [L('Belum diverifikasi', 'Not verified'), 'warn'], normal: [L('Tersedia', 'Available'), 'ok'], running: [L('Berjalan', 'Running'), 'info'], idle: [L('Idle', 'Idle'), 'mute'], maintenance: [L('Perawatan', 'Maintenance'), 'warn'], repair: [L('Perbaikan', 'Repair'), 'crit'], error: [L('Error', 'Error'), 'crit'], offline: [L('Offline', 'Offline'), 'mute'] };
   M.SEV = { low: [L('Rendah', 'Low'), 'info'], med: [L('Sedang', 'Medium'), 'warn'], high: [L('Tinggi', 'High'), 'crit'], crit: [L('Kritis', 'Critical'), 'crit'] };
   // Issue reasons per stage (§22, §25, §31) and the production issue master (§80).
   M.REASONS = {
-    wash: { mstop: L('Mesin berhenti', 'Machine Stop'), wprog: L('Program salah', 'Wrong Program'), chem: L('Masalah chemical', 'Chemical Problem'), water: L('Masalah air', 'Water Issue'), power: L('Masalah listrik', 'Electricity Issue'), overload: L('Kelebihan muatan', 'Overload'), foreign: L('Benda asing', 'Foreign Object'), other: L('Lainnya', 'Other') },
+    wash: { mstop: L('Mesin berhenti', 'Machine Stop'), wprog: L('Program salah', 'Wrong Program'), chem: L('Masalah bahan kimia', 'Chemical Problem'), water: L('Masalah air', 'Water Issue'), power: L('Masalah listrik', 'Electricity Issue'), overload: L('Kelebihan muatan', 'Overload'), foreign: L('Benda asing', 'Foreign Object'), other: L('Lainnya', 'Other') },
     dry: { mach: L('Masalah mesin', 'Machine Issue'), over: L('Terlalu kering', 'Over Dry'), under: L('Kurang kering', 'Under Dry'), temp: L('Masalah suhu', 'Temperature Issue'), fabric: L('Masalah kain', 'Fabric Issue'), delay: L('Terlambat', 'Delay'), other: L('Lainnya', 'Other') },
-    fin: { stain: L('Ada noda', 'Stain Found'), wrinkle: L('Kusut', 'Wrinkle'), damage: L('Rusak', 'Damage'), count: L('Jumlah salah', 'Wrong Count'), missing: L('Item hilang', 'Missing Item'), std: L('Standar finishing tidak tercapai', 'Finishing Standard Not Met'), other: L('Lainnya', 'Other') },
+    fin: { stain: L('Ada noda', 'Stain Found'), wrinkle: L('Kusut', 'Wrinkle'), damage: L('Rusak', 'Damage'), count: L('Jumlah salah', 'Wrong Count'), missing: L('Item hilang', 'Missing Item'), std: L('Standar penyelesaian tidak tercapai', 'Finishing Standard Not Met'), other: L('Lainnya', 'Other') },
     master: { breakdown: L('Mesin rusak', 'Machine Breakdown'), chemical: L('Chemical kurang', 'Chemical Shortage'), water: L('Masalah air', 'Water Issue'), power: L('Masalah listrik', 'Power Issue'), wbatch: L('Batch salah', 'Wrong Batch'), wprog: L('Program salah', 'Wrong Program'), stain: L('Noda', 'Stain'), damage: L('Rusak', 'Damage'), contam: L('Kontaminasi', 'Contamination'), missing: L('Item hilang', 'Missing Item'), count: L('Jumlah salah', 'Wrong Count'), overload: L('Kapasitas berlebih', 'Capacity Overload'), staff: L('Kurang staf', 'Staff Shortage'), other: L('Lainnya', 'Other') }
   };
   M.MACH_REASONS = ['mstop', 'power', 'water', 'mach', 'temp', 'breakdown'];
-  M.ISSUE_ACT = { continue: [L('Lanjut', 'Continue'), 'play'], hold: [L('Tahan', 'Hold'), 'pause'], reprocess: [L('Proses Ulang', 'Reprocess'), 'refresh'], review: [L('Review Supervisor', 'Supervisor Review'), 'user'], maint: [L('Maintenance', 'Maintenance'), 'wrench'], escalate: [L('Eskalasi', 'Escalate'), 'arrowup'] };
-  M.ISSUE_ST = { open: [L('Terbuka', 'Open'), 'crit'], review: [L('Review', 'Review'), 'appr'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
+  M.ISSUE_ACT = { continue: [L('Lanjut', 'Continue'), 'play'], hold: [L('Tahan', 'Hold'), 'pause'], reprocess: [L('Proses Ulang', 'Reprocess'), 'refresh'], review: [L('Tinjauan Supervisor', 'Supervisor Review'), 'user'], maint: [L('Perawatan', 'Maintenance'), 'wrench'], escalate: [L('Eskalasi', 'Escalate'), 'arrowup'] };
+  M.ISSUE_ST = { open: [L('Terbuka', 'Open'), 'crit'], review: [L('Tinjauan', 'Review'), 'appr'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
   M.QC_CHECKS = { clean: L('Bersih', 'Cleanliness'), stain: L('Tanpa noda', 'Stain'), smell: L('Tidak bau', 'Smell'), damage: L('Tidak rusak', 'Damage'), dry: L('Kering', 'Dryness'), iron: L('Setrika rapi', 'Ironing'), fold: L('Lipatan rapi', 'Folding'), count: L('Jumlah benar', 'Count'), pack: L('Siap dikemas', 'Packaging Readiness') };
-  M.QC_FAIL = { noda: L('Noda', 'Stain'), bau: L('Bau', 'Smell'), rusak: L('Rusak', 'Damaged'), kering: L('Belum Kering', 'Not Dry'), finishing: L('Finishing Tidak Sesuai', 'Finishing Not Met'), hitung: L('Salah Hitung', 'Wrong Count'), kontaminasi: L('Kontaminasi', 'Contamination'), other: L('Lainnya', 'Other') };
-  M.QC_ACT = { rewash: [L('Rewash', 'Rewash'), 'refresh'], refinish: [L('Refinish', 'Refinish'), 'iron'], review: [L('Review Supervisor', 'Supervisor Review'), 'user'], claim: [L('Klaim / Kerusakan', 'Claim / Damage'), 'file'] };
+  M.QC_FAIL = { noda: L('Noda', 'Stain'), bau: L('Bau', 'Smell'), rusak: L('Rusak', 'Damaged'), kering: L('Belum Kering', 'Not Dry'), finishing: L('Penyelesaian Tidak Sesuai', 'Finishing Not Met'), hitung: L('Salah Hitung', 'Wrong Count'), kontaminasi: L('Kontaminasi', 'Contamination'), other: L('Lainnya', 'Other') };
+  M.QC_ACT = { rewash: [L('Cuci Ulang', 'Rewash'), 'refresh'], refinish: [L('Refinish', 'Refinish'), 'iron'], review: [L('Tinjauan Supervisor', 'Supervisor Review'), 'user'], claim: [L('Klaim / Kerusakan', 'Claim / Damage'), 'file'] };
   // Responsible stage per QC fail reason (§35: connect QC failure to root process).
   M.QC_RESP = { noda: 'wash', bau: 'wash', kontaminasi: 'wash', kering: 'dry', finishing: 'fin', hitung: 'fin', rusak: 'claim', other: 'review' };
-  M.RESP = { wash: L('Washing', 'Washing'), dry: L('Drying', 'Drying'), fin: L('Finishing', 'Finishing'), claim: L('Klaim kerusakan', 'Damage claim'), review: L('Review supervisor', 'Supervisor review'), rcv: L('Receiving / Sorting', 'Receiving / Sorting') };
-  M.RW_ST = { open: [L('Sedang diproses ulang', 'Reprocessing'), 'appr'], closed: [L('Selesai', 'Closed'), 'ok'], claim: [L('Klaim menunggu keputusan', 'Claim pending'), 'crit'], claimok: [L('Klaim disetujui', 'Claim approved'), 'mute'], review: [L('Review supervisor', 'Supervisor review'), 'appr'] };
+  M.RESP = { wash: L('Pencucian', 'Washing'), dry: L('Pengeringan', 'Drying'), fin: L('Penyelesaian', 'Finishing'), claim: L('Klaim kerusakan', 'Damage claim'), review: L('Tinjauan supervisor', 'Supervisor review'), rcv: L('Penerimaan / Pemilahan', 'Receiving / Sorting') };
+  M.RW_ST = { open: [L('Sedang diproses ulang', 'Reprocessing'), 'appr'], closed: [L('Selesai', 'Closed'), 'ok'], claim: [L('Klaim menunggu keputusan', 'Claim pending'), 'crit'], claimok: [L('Klaim disetujui', 'Claim approved'), 'mute'], review: [L('Tinjauan supervisor', 'Supervisor review'), 'appr'] };
   M.LABELS = { std: L('Label standar', 'Standard label'), qr: L('Label + QR', 'Label + QR'), bar: L('Label + barcode', 'Label + barcode') };
-  M.BOARD = { rcv: L('Receiving', 'Receiving'), sort: L('Sorting', 'Sorting'), wash: L('Washing', 'Washing'), dry: L('Drying', 'Drying'), fin: L('Finishing', 'Finishing'), qc: L('QC', 'QC'), pack: L('Packing', 'Packing'), rtd: L('Siap Kirim', 'Ready Delivery') };
+  M.BOARD = { rcv: L('Penerimaan', 'Receiving'), sort: L('Pemilahan', 'Sorting'), wash: L('Pencucian', 'Washing'), dry: L('Pengeringan', 'Drying'), fin: L('Penyelesaian', 'Finishing'), qc: L('QC', 'QC'), pack: L('Pengemasan', 'Packing'), rtd: L('Siap Kirim', 'Ready Delivery') };
   M.CHK_TYPES = { opening: L('Opening', 'Opening'), closing: L('Closing', 'Closing'), shift: L('Per Shift', 'Per Shift'), daily: L('Harian', 'Daily'), weekly: L('Mingguan', 'Weekly'), monthly: L('Bulanan', 'Monthly'), custom: L('Khusus', 'Custom') };
-  M.CHK_TABS = { opening: L('Opening', 'Opening'), t1: L('Receiving & Sorting', 'Receiving & Sorting'), t2: L('Washing & Drying', 'Washing & Drying'), t3: L('Finishing, QC & Packing', 'Finishing, QC & Packing'), log: L('Logistics', 'Logistics'), closing: L('Closing', 'Closing') };
+  M.CHK_TABS = { opening: L('Opening', 'Opening'), t1: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), t2: L('Pencucian & Pengeringan', 'Washing & Drying'), t3: L('Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing'), log: L('Logistik', 'Logistics'), closing: L('Closing', 'Closing') };
   M.CHK_INPUT = { check: L('Centang', 'Checkbox'), num: L('Angka', 'Numeric'), text: L('Teks', 'Text'), select: L('Pilihan', 'Select Option'), photo_opt: L('Foto opsional', 'Photo Optional'), photo_req: L('Foto wajib', 'Photo Required'), notes_req: L('Catatan wajib', 'Notes Required'), approval: L('Perlu persetujuan', 'Approval Required') };
   M.CHK_CAT = { equip: L('Peralatan', 'Equipment'), stock: L('Stok', 'Stock'), hk: L('Kebersihan', 'Housekeeping'), safety: L('Keselamatan', 'Safety'), ops: L('Operasional', 'Operations'), signoff: L('Persetujuan', 'Sign-off') };
-  M.CHK_AREA = { util: L('Utilitas', 'Utilities'), rcv: L('Receiving', 'Receiving'), sort: L('Sorting', 'Sorting'), wash: L('Washing', 'Washing'), dry: L('Drying', 'Drying'), fin: L('Finishing', 'Finishing'), qc: L('QC', 'QC'), pack: L('Packing', 'Packing'), log: L('Logistics', 'Logistics'), all: L('Semua area', 'All areas') };
-  M.CHK_PIC = { op: L('Operator', 'Operator'), lead: L('Team Leader', 'Team Leader'), spv: L('Supervisor', 'Supervisor') };
-  M.CHK_ST = { open: [L('Berjalan', 'In progress'), 'info'], submitted: [L('Menunggu Team Leader', 'Waiting for Team Leader'), 'appr'], lead_ok: [L('Menunggu Supervisor', 'Waiting for Supervisor'), 'appr'], approved: [L('Disetujui', 'Approved'), 'ok'], done: [L('Selesai', 'Completed'), 'ok'], returned: [L('Dikembalikan', 'Returned'), 'warn'] };
-  M.CHK_FOLLOW = { maint: [L('Buat tugas maintenance', 'Create maintenance task'), 'wrench'], followup: [L('Follow-up operasional', 'Operational follow-up'), 'clipboard'], review: [L('Review supervisor', 'Supervisor review'), 'user'] };
-  M.WO_ST = { open: [L('Masalah Ditemukan', 'Issue Found'), 'crit'], assigned: [L('Work Order', 'Work Order'), 'appr'], repair: [L('Perbaikan', 'Repair'), 'warn'], test: [L('Tes', 'Test'), 'info'], verify: [L('Verifikasi Supervisor', 'Supervisor Verification'), 'appr'], ready: [L('Siap Dipakai', 'Ready for Service'), 'ok'] };
+  M.CHK_AREA = { util: L('Utilitas', 'Utilities'), rcv: L('Penerimaan', 'Receiving'), sort: L('Pemilahan', 'Sorting'), wash: L('Pencucian', 'Washing'), dry: L('Pengeringan', 'Drying'), fin: L('Penyelesaian', 'Finishing'), qc: L('QC', 'QC'), pack: L('Pengemasan', 'Packing'), log: L('Logistik', 'Logistics'), all: L('Semua area', 'All areas') };
+  M.CHK_PIC = { op: L('Operator', 'Operator'), lead: L('Ketua Tim', 'Team Leader'), spv: L('Supervisor', 'Supervisor') };
+  M.CHK_ST = { open: [L('Berjalan', 'In progress'), 'info'], submitted: [L('Menunggu Ketua Tim', 'Waiting for Team Leader'), 'appr'], lead_ok: [L('Menunggu Supervisor', 'Waiting for Supervisor'), 'appr'], approved: [L('Disetujui', 'Approved'), 'ok'], done: [L('Selesai', 'Completed'), 'ok'], returned: [L('Dikembalikan', 'Returned'), 'warn'] };
+  M.CHK_FOLLOW = { maint: [L('Buat tugas maintenance', 'Create maintenance task'), 'wrench'], followup: [L('Follow-up operasional', 'Operational follow-up'), 'clipboard'], review: [L('Tinjauan supervisor', 'Supervisor review'), 'user'] };
+  M.WO_ST = { open: [L('Masalah Ditemukan', 'Issue Found'), 'crit'], assigned: [L('Perintah Kerja', 'Work Order'), 'appr'], repair: [L('Perbaikan', 'Repair'), 'warn'], test: [L('Tes', 'Test'), 'info'], verify: [L('Verifikasi Supervisor', 'Supervisor Verification'), 'appr'], ready: [L('Siap Dipakai', 'Ready for Service'), 'ok'] };
   M.WO_FLOW = ['open', 'assigned', 'repair', 'test', 'verify', 'ready'];
   M.TASK_ST = { scheduled: [L('Terjadwal', 'Scheduled'), 'mute'], duesoon: [L('Segera', 'Due Soon'), 'info'], duetoday: [L('Hari Ini', 'Due Today'), 'appr'], overdue: [L('Terlambat', 'Overdue'), 'crit'], inprogress: [L('Dikerjakan', 'In Progress'), 'info'], completed: [L('Selesai', 'Completed'), 'ok'], issue: [L('Ada Masalah', 'Issue Found'), 'crit'] };
   M.REM = { h7: L('H-7', 'D-7'), h3: L('H-3', 'D-3'), h1: L('H-1', 'D-1'), today: L('Hari Ini', 'Due Today'), overdue: L('Terlambat', 'Overdue') };
@@ -409,7 +409,7 @@
     if (r.st !== 'receiving') return bad(M.MSG.jump, 'jump');
     f = f || {};
     if (!f.client || !f.prop) return bad(L('Cek klien dan property dulu.', 'Check the client and property first.'), 'check');
-    var bags = +f.bags, cont = +(f.cont || 0); if (!(bags >= 0)) return bad(L('Isi jumlah bag.', 'Enter the bag count.'), 'bags');
+    var bags = +f.bags, cont = +(f.cont || 0); if (!(bags >= 0)) return bad(L('Isi jumlah kantong.', 'Enter the bag count.'), 'bags');
     var cond = M.COND[f.cond] ? f.cond : 'good';
     r.chk = { client: true, prop: true }; r.act = { bags: bags, cont: cont, cond: cond }; r.notes = str(f.notes); if (f.photo) r.photo = f.photo;
     if (bags !== r.bags || cond === 'damaged' || cond === 'contam') { save(); return bad(M.MSG.mismatch, 'mismatch', { gap: bags - r.bags }); }
@@ -430,7 +430,7 @@
     var gap = bags - r.bags, big = Math.abs(gap) >= c.bagReview || (c.missingReview && gap < 0) || reasons.indexOf('damaged') >= 0;
     r.dis = { reasons: reasons, note: str(f.note), photo: f.photo, by: opOf(ctx, f, 't1'), at: nowS(), review: big ? 'pending' : 'none', big: big, gap: gap };
     r.st = 'difference';
-    if (big) issueNew(ctx, { type: reasons.indexOf('missing') >= 0 ? 'missing' : 'count', stage: 'rcv', team: 't1', rcv: r.id, sev: 'high', note: T(L('Selisih receiving ', 'Receiving difference ')) + r.id + ': ' + str(f.note), action: 'review' });
+    if (big) issueNew(ctx, { type: reasons.indexOf('missing') >= 0 ? 'missing' : 'count', stage: 'rcv', team: 't1', rcv: r.id, sev: 'high', note: T(L('Selisih penerimaan ', 'Receiving difference ')) + r.id + ': ' + str(f.note), action: 'review' });
     M.audit('RECEIVING.DIFFERENCE', ctx, { rec: id, from: r.bags, to: bags, reason: reasons.join(','), note: r.dis.note }); save();
     return { ok: true, rcv: r, review: big };
   };
@@ -663,7 +663,7 @@
     var now = M.now(), sh = isoT(now + 60 * MIN), late = sh.slice(11) > '19:00', date = late ? addDays(D.today, 1) : D.today, w0 = late ? '09:00' : hm(Math.ceil((now + 60 * MIN) / (30 * MIN)) * 30 * MIN), w1 = late ? '10:00' : hm(ms(date + ' ' + w0) + 60 * MIN);
     var cat = { white: 'linen', color: 'linen', heavy: 'linen', towel: 'towel', spa: 'spa', uniform: 'uniform', delicate: 'garment', special: 'garment' }[b.cat] || 'linen';
     var svc = (M.rcv(b.rcvs[0]) || {}).svc || 'SV-006';
-    var r = LG.createOrder({ uid: 'system', roleKey: 'system', perms: ['lg.order.create'], employee: { id: 'system' } }, { prop: b.prop, kind: 'delivery', date: date, win: [w0, w1], svc: svc, bags: directPkgs(b).length, kg: b.kg, cat: cat, pri: b.pri, src: 'manual', instr: T(L('Dari produksi ', 'From production ')) + b.id }, { force: true, reason: T(L('Dibuat otomatis dari Handover 4 produksi', 'Created automatically from production Handover 4')) });
+    var r = LG.createOrder({ uid: 'system', roleKey: 'system', perms: ['lg.order.create'], employee: { id: 'system' } }, { prop: b.prop, kind: 'delivery', date: date, win: [w0, w1], svc: svc, bags: directPkgs(b).length, kg: b.kg, cat: cat, pri: b.pri, src: 'manual', instr: T(L('Dari produksi ', 'From production ')) + b.id }, { force: true, reason: T(L('Dibuat otomatis dari Serah Terima 4 produksi', 'Created automatically from production Handover 4')) });
     if (r.ok) { b.dlv = r.order.id; b.dlvAt = nowS(); return { order: r.order, created: true }; }
     return null;
   }
@@ -708,7 +708,7 @@
     f = f || {}; var m = M.machine(f.mach || b.mach), prog = D.WASH_PROGS[f.prog] ? f.prog : b.prog;
     if (!m || m.type !== 'washer' || !M.machAvail(m)) return bad(M.MSG.mach, 'mach');
     if (b.kg > m.cap && !(b.ovr && b.mach === m.id)) return bad(L('Berat ' + b.kg + ' kg melebihi kapasitas ' + m.id + ' (' + m.cap + ' kg).', 'Weight ' + b.kg + ' kg exceeds ' + m.id + ' capacity (' + m.cap + ' kg).'), 'overload');
-    if (m.id !== b.mach) { b.changes++; M.audit('BATCH.CHANGED', ctx, { rec: id, batch: id, from: b.mach, to: m.id, reason: T(L('Mesin dipilih saat MULAI CUCI', 'Machine chosen at MULAI CUCI')) }); }
+    if (m.id !== b.mach) { b.changes++; M.audit('BATCH.CHANGED', ctx, { rec: id, batch: id, from: b.mach, to: m.id, reason: T(L('Mesin dipilih saat MULAI CUCI', 'Machine chosen at START WASH')) }); }
     var op = opOf(ctx, f, 't2');
     b.mach = m.id; b.prog = prog; b.run = { k: 'wash', mach: m.id, prog: prog, start: nowS(), end: null, op: op, chem: T(D.WASH_PROGS[prog].chem) }; b.runs.push(b.run); b.stage = 'washing';
     m.st = 'running'; m.batch = b.id; m.since = b.run.start;
@@ -772,7 +772,7 @@
     if (!(qty >= 0 && qty <= b.pcs)) return bad(L('Jumlah selesai 0 sampai ' + b.pcs + '.', 'Completed quantity 0 to ' + b.pcs + '.'), 'qty');
     if (qty < b.pcs) {
       if (!str(f.note)) return bad(L('Jumlah kurang ' + (b.pcs - qty) + ' pcs. Isi catatan (ADA MASALAH).', (b.pcs - qty) + ' pcs short. Enter a note (ADA MASALAH).'), 'short', { short: b.pcs - qty });
-      issueNew(ctx, { type: 'count', stage: 'fin', team: 't3', batch: b.id, sev: 'med', note: T(L('Finishing kurang ', 'Finishing short ')) + (b.pcs - qty) + ' pcs · ' + str(f.note), action: 'review' });
+      issueNew(ctx, { type: 'count', stage: 'fin', team: 't3', batch: b.id, sev: 'med', note: T(L('Penyelesaian kurang ', 'Finishing short ')) + (b.pcs - qty) + ' pcs · ' + str(f.note), action: 'review' });
     }
     var op = opOf(ctx, f, 't3'); b.run.end = nowS(); b.run.qtyDone = qty; release(b, false);
     b.finDone = qty; b.finQty = qty; b.ev.push(['fin.end', b.run.end, op]); b.run = null; b.stage = 'qc_q';
@@ -859,8 +859,8 @@
     if (b.stage !== 'pack_q') return bad(b.stage === 'hold' ? M.MSG.review : M.MSG.jump, 'jump');
     f = f || {};
     var qcOk = b.qc && (b.qc.res === 'pass' || b.qc.res === 'partial') && b.qc.pass > 0;
-    if (!qcOk) { if (!can(ctx, 'prod.spv')) return bad(L('Hanya barang yang lulus QC yang boleh dipacking.', 'Only items that passed QC can be packed.'), 'qc'); if (!str(f.reason)) return bad(M.MSG.reason, 'reason'); }
-    var avail = (qcOk ? b.qc.pass : (b.finQty || b.pcs)) - packedQty(b); if (avail <= 0) return bad(L('Semua barang lulus QC sudah dipacking.', 'All QC-passed items are packed already.'), 'done');
+    if (!qcOk) { if (!can(ctx, 'prod.spv')) return bad(L('Hanya barang yang lulus QC yang boleh dikemas.', 'Only items that passed QC can be packed.'), 'qc'); if (!str(f.reason)) return bad(M.MSG.reason, 'reason'); }
+    var avail = (qcOk ? b.qc.pass : (b.finQty || b.pcs)) - packedQty(b); if (avail <= 0) return bad(L('Semua barang lulus QC sudah dikemas.', 'All QC-passed items are packed already.'), 'done');
     var n = Math.round(+f.pkgs); if (!(n >= 1 && n <= 60)) return bad(L('Isi jumlah paket (1–60).', 'Enter the package count (1–60).'), 'pkgs');
     var kgs = [].concat(f.kgPer || []).map(Number).filter(function (x) { return x > 0; }), kgAvail = r1(b.kg * avail / Math.max(1, b.pcs));
     var pkgs = b.pack ? b.pack.pkgs : [], base = Math.floor(avail / n), extra = avail - base * n, start = pkgs.length;
@@ -881,8 +881,8 @@
     if (proc != null && proc !== rcv) gaps.push(L('Diproses ' + proc + ' dari ' + rcv + ' pcs.', 'Processed ' + proc + ' of ' + rcv + ' pcs.'));
     openKids.forEach(function (k) { gaps.push(L(k.pcs + ' pcs masih proses ulang (' + k.id + ').', k.pcs + ' pcs still in rework (' + k.id + ').')); });
     if (claimPending) gaps.push(L(claimPending + ' pcs klaim kerusakan menunggu keputusan supervisor.', claimPending + ' pcs damage claim waiting for the supervisor.'));
-    if (qc != null && packed !== qc) gaps.push(L('Dipacking ' + packed + ' dari ' + qc + ' pcs lulus QC.', 'Packed ' + packed + ' of ' + qc + ' QC-passed pcs.'));
-    if (packed !== expect && !gaps.length) gaps.push(L('Dipacking ' + packed + ', seharusnya ' + expect + ' pcs.', 'Packed ' + packed + ', expected ' + expect + ' pcs.'));
+    if (qc != null && packed !== qc) gaps.push(L('Dikemas ' + packed + ' dari ' + qc + ' pcs lulus QC.', 'Packed ' + packed + ' of ' + qc + ' QC-passed pcs.'));
+    if (packed !== expect && !gaps.length) gaps.push(L('Dikemas ' + packed + ', seharusnya ' + expect + ' pcs.', 'Packed ' + packed + ', expected ' + expect + ' pcs.'));
     return { rcv: rcv, proc: proc, qc: qc, packed: packed, claims: claims, ok: !gaps.length && packed === expect, gaps: gaps };
   };
   M.ready = function (ctx, id, f) {
@@ -924,7 +924,7 @@
     list.forEach(function (p) { p.ho = h.id; p.to = 'stg'; p.hoAt = at; });
     S().ho.push(h); b.ev.push(['ho.t3stg.sent', at, h.sender]);
     if (packDone(b)) b.stage = 'stg';
-    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Dikirim ke Storage & Staging: ', 'Sent to Storage & Staging: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
+    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Dikirim ke Penyimpanan & Persiapan: ', 'Sent to Storage & Staging: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
     save(); return { ok: true, ho: h, batch: b, done: b.stage === 'stg' };
   };
   // Packages handed to Storage & Staging (valid t3stg handover). JFSTG lists those not yet put away.
@@ -940,7 +940,7 @@
     Object.keys(touched).forEach(function (hid) {
       var h = M.ho(hid), b = touched[hid]; if (!h || h.st !== 'waiting') return;
       var all = b.pack.pkgs.filter(function (p) { return p.ho === hid; });
-      if (all.every(function (p) { return p.stgAt; })) { h.st = 'accepted'; h.receiver = empId(ctx); h.recAt = at; b.ev.push(['ho.t3stg', at, h.receiver]); M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Diterima Storage & Staging (Put Away)', 'Received by Storage & Staging (Put Away)')) }); }
+      if (all.every(function (p) { return p.stgAt; })) { h.st = 'accepted'; h.receiver = empId(ctx); h.recAt = at; b.ev.push(['ho.t3stg', at, h.receiver]); M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'stg', note: T(L('Diterima Penyimpanan & Persiapan (Simpan ke Rak)', 'Received by Storage & Staging (Put Away)')) }); }
     });
     save(); return { ok: true };
   };
@@ -950,9 +950,9 @@
   M.canDirect = function (ctx) { return can(ctx, 'prod.spv'); };
   M.directCheck = function (ctx, id) {
     var b = M.batch(id); if (!b) return bad(M.MSG.notfound);
-    if (!M.canDirect(ctx)) return bad(L('Direct Handover hanya untuk Admin Outlet / Supervisor.', 'Direct Handover is for Admin Outlet / Supervisor only.'), 'noperm');
+    if (!M.canDirect(ctx)) return bad(L('Serah Terima Langsung hanya untuk Admin Outlet / Supervisor.', 'Direct Handover is for Admin Outlet / Supervisor only.'), 'noperm');
     if (b.stage !== 'packed') return bad(M.MSG.jump, 'jump');
-    if (!b.qc || !(b.qc.pass > 0) || (b.pack && b.pack.ovr)) return bad(L('Direct Handover tidak boleh melewati QC. Paket harus lulus QC.', 'Direct Handover cannot skip QC. Packages must pass QC.'), 'qc');
+    if (!b.qc || !(b.qc.pass > 0) || (b.pack && b.pack.ovr)) return bad(L('Serah Terima Langsung tidak boleh melewati QC. Paket harus lulus QC.', 'Direct Handover cannot skip QC. Packages must pass QC.'), 'qc');
     var pend = pendingPkgs(b); if (!pend.length) return bad(L('Tidak ada paket yang belum diserahkan.', 'No package left to hand over.'), 'done');
     return { ok: true, batch: b, pkgs: pend, rec: M.reconcile(b) };
   };
@@ -966,7 +966,7 @@
     c.pkgs.forEach(function (p) { p.ho = h.id; p.to = 'direct'; p.hoAt = at; });
     b.rtdAt = [at, empId(ctx)]; b.direct = { by: empId(ctx), at: at, ho: h.id, reason: str(f.reason) || null };
     S().ho.push(h); b.stage = 'ho3l'; b.ev.push(['direct', at, h.sender]); b.ev.push(['ho.t3log.sent', at, h.sender]);
-    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'log', note: T(L('Direct Handover: ', 'Direct Handover: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
+    M.audit('HANDOVER', ctx, { rec: h.id, batch: b.id, from: 't3', to: 'log', note: T(L('Serah Terima Langsung: ', 'Direct Handover: ')) + h.bags + ' ' + T(L('paket', 'packages')) + ' · ' + h.qty + ' pcs' });
     if (!rec.ok) M.audit('SUPERVISOR.OVERRIDE', ctx, { rec: id, batch: id, reason: str(f.reason), note: 'direct handover with reconciliation gap' });
     save(); return { ok: true, ho: h, batch: b };
   };
@@ -1146,8 +1146,8 @@
     var c = S().cfg, out = [], cap = M.capacity(), now = M.now();
     Object.keys(cap).forEach(function (k) {
       var x = cap[k], before = D.QHIST.kg[k] || 0, g = before ? Math.round((x.load - before) / before * 100) : 0;
-      if (x.pct >= c.capWarn) out.push({ k: 'util', sev: x.st === 'crit' ? 'crit' : 'warn', stage: k, pct: x.pct, growth: g, txt: L(T(M.BOARD[k]) + ' utilisasi ' + x.pct + '%.' + (g >= c.growth ? ' Antrian naik ' + g + '% dalam dua jam terakhir.' : ''), M.BOARD[k][1] + ' utilization ' + x.pct + '%.' + (g >= c.growth ? ' Queue increased ' + g + '% during the last two hours.' : '')) });
-      else if (g >= c.growth * 2 && x.load > 40) out.push({ k: 'growth', sev: 'info', stage: k, growth: g, txt: L('Antrian ' + T(M.BOARD[k]) + ' naik ' + g + '% dalam dua jam terakhir.', M.BOARD[k][1] + ' queue increased ' + g + '% during the last two hours.') });
+      if (x.pct >= c.capWarn) out.push({ k: 'util', sev: x.st === 'crit' ? 'crit' : 'warn', stage: k, pct: x.pct, growth: g, txt: L(T(M.BOARD[k]) + ' utilisasi ' + x.pct + '%.' + (g >= c.growth ? ' Antrean naik ' + g + '% dalam dua jam terakhir.' : ''), M.BOARD[k][1] + ' utilization ' + x.pct + '%.' + (g >= c.growth ? ' Queue increased ' + g + '% during the last two hours.' : '')) });
+      else if (g >= c.growth * 2 && x.load > 40) out.push({ k: 'growth', sev: 'info', stage: k, growth: g, txt: L('Antrean ' + T(M.BOARD[k]) + ' naik ' + g + '% dalam dua jam terakhir.', M.BOARD[k][1] + ' queue increased ' + g + '% during the last two hours.') });
     });
     S().mach.filter(function (m) { return !m.retired && (['error', 'repair'].indexOf(m.st) >= 0 || (m.st === 'maintenance' && ['washer', 'dryer'].indexOf(m.type) >= 0)); }).forEach(function (m) {
       var d = S().dt.filter(function (x) { return x.mach === m.id && !x.end; })[0], min = d ? Math.round((now - ms(d.start)) / MIN) : 0;
@@ -1174,22 +1174,22 @@
     function ev(at, k, txt, by0, team, ref) { if (at) rows.push({ at: at, k: k, txt: txt, by: by0, team: team, ref: ref || null }); }
     rcvs.forEach(function (r) {
       if (r.mf) ev(r.arrAt, 'arrive', L('Tiba di plant · ' + r.mf, 'Arrived at the plant · ' + r.mf), r.drv, 'log');
-      ev(r.rcvAt, 'rcv', L('Receiving diterima · ' + r.id + (r.dis ? ' (dengan selisih)' : ''), 'Receiving accepted · ' + r.id + (r.dis ? ' (with difference)' : '')), r.rcvBy, 't1', r.id);
+      ev(r.rcvAt, 'rcv', L('Penerimaan diterima · ' + r.id + (r.dis ? ' (dengan selisih)' : ''), 'Receiving accepted · ' + r.id + (r.dis ? ' (with difference)' : '')), r.rcvBy, 't1', r.id);
       if (r.weigh) ev(r.weigh.at, 'wgt', L('Timbang ' + r.weigh.net + ' kg bersih · ' + r.weigh.scale + (r.weigh.manual ? ' (manual)' : ''), 'Weighed ' + r.weigh.net + ' kg net · ' + r.weigh.scale + (r.weigh.manual ? ' (manual)' : '')), r.weigh.by, 't1', r.id);
-      if (r.sort) ev(r.sort.at, 'sort', L('Sorting: ' + Object.keys(r.sort.cats).map(function (k) { return T(D.CATS[k].n) + ' ' + r.sort.cats[k] + ' kg'; }).join(', '), 'Sorting: ' + Object.keys(r.sort.cats).map(function (k) { return D.CATS[k].n[1] + ' ' + r.sort.cats[k] + ' kg'; }).join(', ')), r.sort.by, 't1', r.id);
+      if (r.sort) ev(r.sort.at, 'sort', L('Pemilahan: ' + Object.keys(r.sort.cats).map(function (k) { return T(D.CATS[k].n) + ' ' + r.sort.cats[k] + ' kg'; }).join(', '), 'Sorting: ' + Object.keys(r.sort.cats).map(function (k) { return D.CATS[k].n[1] + ' ' + r.sort.cats[k] + ' kg'; }).join(', ')), r.sort.by, 't1', r.id);
     });
-    if (b.parent) ev(b.created[0], 'rework', L('Batch rework dari ' + b.parent + ' (' + b.rw + ')', 'Rework batch from ' + b.parent + ' (' + b.rw + ')'), b.created[1], 't3');
+    if (b.parent) ev(b.created[0], 'rework', L('Batch pengerjaan ulang dari ' + b.parent + ' (' + b.rw + ')', 'Rework batch from ' + b.parent + ' (' + b.rw + ')'), b.created[1], 't3');
     else ev(b.created[0], 'batch', L('Batch dibuat · ' + b.kg0 + ' kg · ' + b.mach + ' · ' + b.prog, 'Batch created · ' + b.kg0 + ' kg · ' + b.mach + ' · ' + b.prog), b.created[1], 't1');
-    S().ho.filter(function (h) { return h.batch === b.id && h.kind !== 'log1'; }).forEach(function (h) { ev(h.at, 'ho', L('Handover ' + T(M.HO_KIND[h.kind].n) + ' dikirim', 'Handover ' + M.HO_KIND[h.kind].n[1] + ' sent'), h.sender, h.from, h.id); if (h.recAt) ev(h.recAt, 'ho', L('Handover ' + T(M.HO_KIND[h.kind].n) + ' · ' + T(M.HO_ST[h.st][0]), 'Handover ' + M.HO_KIND[h.kind].n[1] + ' · ' + M.HO_ST[h.st][0][1]), h.receiver, h.to, h.id); });
+    S().ho.filter(function (h) { return h.batch === b.id && h.kind !== 'log1'; }).forEach(function (h) { ev(h.at, 'ho', L('Serah Terima ' + T(M.HO_KIND[h.kind].n) + ' dikirim', 'Handover ' + M.HO_KIND[h.kind].n[1] + ' sent'), h.sender, h.from, h.id); if (h.recAt) ev(h.recAt, 'ho', L('Serah Terima ' + T(M.HO_KIND[h.kind].n) + ' · ' + T(M.HO_ST[h.st][0]), 'Handover ' + M.HO_KIND[h.kind].n[1] + ' · ' + M.HO_ST[h.st][0][1]), h.receiver, h.to, h.id); });
     b.runs.forEach(function (r) {
-      var nm = r.k === 'wash' ? L('Cuci', 'Wash') : r.k === 'dry' ? L('Kering', 'Dry') : L('Finishing', 'Finishing'), pn = r.k === 'wash' ? T((D.WASH_PROGS[r.prog] || {}).n) : r.k === 'dry' ? (D.DRY_PROGS[r.prog] ? T(D.DRY_PROGS[r.prog].n) : T((D.DRY_METHODS[r.prog] || [''])[0])) : T((D.FIN_METHODS[r.prog] || [''])[0]);
+      var nm = r.k === 'wash' ? L('Cuci', 'Wash') : r.k === 'dry' ? L('Kering', 'Dry') : L('Penyelesaian', 'Finishing'), pn = r.k === 'wash' ? T((D.WASH_PROGS[r.prog] || {}).n) : r.k === 'dry' ? (D.DRY_PROGS[r.prog] ? T(D.DRY_PROGS[r.prog].n) : T((D.DRY_METHODS[r.prog] || [''])[0])) : T((D.FIN_METHODS[r.prog] || [''])[0]);
       ev(r.start, r.k, L(T(nm) + ' mulai · ' + (r.mach || '—') + ' · ' + pn, nm[1] + ' started · ' + (r.mach || '—') + ' · ' + pn), r.op, r.k === 'fin' ? 't3' : 't2');
       if (r.end) ev(r.end, r.k, L(T(nm) + (r.interrupted ? ' dihentikan' : ' selesai'), nm[1] + (r.interrupted ? ' stopped' : ' completed')), r.endBy || r.op, r.k === 'fin' ? 't3' : 't2');
     });
     if (b.qc) ev(b.qc.at, 'qc', L('QC ' + (b.qc.res === 'pass' ? 'lulus ' + b.qc.pass + ' pcs' : 'lulus ' + b.qc.pass + ', masalah ' + b.qc.fail + ' pcs'), 'QC ' + (b.qc.res === 'pass' ? 'passed ' + b.qc.pass + ' pcs' : 'passed ' + b.qc.pass + ', issue ' + b.qc.fail + ' pcs')), b.qc.by, 't3');
-    S().rework.filter(function (r) { return r.batch === b.id || r.child === b.id; }).forEach(function (r) { ev(r.at, 'rework', L('Rework ' + r.id + ': ' + T(M.QC_FAIL[r.reason] || r.reason) + ' · ' + r.qty + ' pcs → ' + T(M.RESP[r.resp] || r.resp), 'Rework ' + r.id + ': ' + (M.QC_FAIL[r.reason] || [r.reason, r.reason])[1] + ' · ' + r.qty + ' pcs → ' + (M.RESP[r.resp] || [r.resp, r.resp])[1]), r.op, 't3', r.id); });
-    if (b.pack) ev(b.pack.at, 'pack', L('Packing ' + b.pack.pkgs.length + ' paket · ' + packedQty(b) + ' pcs', 'Packed ' + b.pack.pkgs.length + ' packages · ' + packedQty(b) + ' pcs'), b.pack.by, 't3');
-    if (b.rtdAt) ev(b.rtdAt[0], 'rtd', L('Siap Kirim (Ready to Deliver)', 'Ready to Deliver'), b.rtdAt[1], 't3');
+    S().rework.filter(function (r) { return r.batch === b.id || r.child === b.id; }).forEach(function (r) { ev(r.at, 'rework', L('Pengerjaan Ulang ' + r.id + ': ' + T(M.QC_FAIL[r.reason] || r.reason) + ' · ' + r.qty + ' pcs → ' + T(M.RESP[r.resp] || r.resp), 'Rework ' + r.id + ': ' + (M.QC_FAIL[r.reason] || [r.reason, r.reason])[1] + ' · ' + r.qty + ' pcs → ' + (M.RESP[r.resp] || [r.resp, r.resp])[1]), r.op, 't3', r.id); });
+    if (b.pack) ev(b.pack.at, 'pack', L('Pengemasan ' + b.pack.pkgs.length + ' paket · ' + packedQty(b) + ' pcs', 'Packed ' + b.pack.pkgs.length + ' packages · ' + packedQty(b) + ' pcs'), b.pack.by, 't3');
+    if (b.rtdAt) ev(b.rtdAt[0], 'rtd', L('Siap Kirim (Siap Dikirim)', 'Ready to Deliver'), b.rtdAt[1], 't3');
     if (b.hold) ev(b.hold.at, 'hold', L('Ditahan: ' + b.hold.reason, 'On hold: ' + b.hold.reason), b.hold.by, 'spv');
     S().issues.filter(function (i) { return i.batch === b.id; }).forEach(function (i) { ev(i.at, 'issue', L('Masalah ' + i.id + ': ' + i.note, 'Issue ' + i.id + ': ' + i.note), i.by, i.team, i.id); });
     var o = M.order(b.dlv);
@@ -1223,13 +1223,13 @@
     return [
       { to: L('Daily Race', 'Daily Race'), line: L('Kg diproses hari ini', 'Kg processed today'), v: k.today.kg + ' kg', src: 'PROD-KPI' },
       { to: L('Weekly Race', 'Weekly Race'), line: L('Rata-rata kg per hari (30 hari)', 'Average kg per day (30 days)'), v: k.d30.kg + ' kg', src: 'PROD-KPI' },
-      { to: 'R2RE', line: L('Rewash rate · R2-RWS', 'Rewash rate · R2-RWS'), v: k.d30.rewash + '%', src: 'QC' },
+      { to: 'R2RE', line: L('Cuci Ulang rate · R2-RWS', 'Rewash rate · R2-RWS'), v: k.d30.rewash + '%', src: 'QC' },
       { to: 'R2RE', line: L('Uptime mesin · R2-UPT', 'Machine uptime · R2-UPT'), v: M.mntMetrics().avail + '%', src: 'MNT' },
-      { to: L('Teamwork Score', 'Teamwork Score'), line: L('Utilisasi washing, uptime dryer, rewash QC, akurasi packing', 'Washing utilisation, dryer uptime, QC rewash, packing accuracy'), v: k.today.machUtil + '% · ' + k.d30.qcPass + '%', src: 'PROD-KPI' },
-      { to: L('Personal Score', 'Personal Score'), line: L('Output, kualitas lulus, ketepatan waktu per operator', 'Output, quality pass, timeliness per operator'), v: M.onShift('t1').length + M.onShift('t2').length + M.onShift('t3').length + ' ' + T(L('operator', 'operators')), src: 'PROD' },
+      { to: L('Teamwork Skor', 'Teamwork Score'), line: L('Utilisasi pencucian, uptime dryer, cuci ulang QC, akurasi pengemasan', 'Washing utilisation, dryer uptime, QC rewash, packing accuracy'), v: k.today.machUtil + '% · ' + k.d30.qcPass + '%', src: 'PROD-KPI' },
+      { to: L('Personal Skor', 'Personal Score'), line: L('Output, kualitas lulus, ketepatan waktu per operator', 'Output, quality pass, timeliness per operator'), v: M.onShift('t1').length + M.onShift('t2').length + M.onShift('t3').length + ' ' + T(L('operator', 'operators')), src: 'PROD' },
       { to: 'XScore', line: L('Operasional: SLA & produktivitas', 'Operations: SLA & productivity'), v: k.today.perHour + ' kg/' + T(L('jam', 'h')), src: 'PROD-KPI' },
-      { to: L('Monthly Reflection', 'Monthly Reflection'), line: L('Akar masalah rework per tahap', 'Rework root cause per stage'), v: Object.keys(rc.stage).map(function (s0) { return T(M.RESP[s0] || [s0]) + ' ' + rc.stage[s0]; }).join(' · '), src: 'QC' },
-      { to: L('Checklist → Compliance', 'Checklist → Compliance'), line: L('Kepatuhan checklist', 'Checklist compliance'), v: M.chkKpi().compliance + '%', src: 'CHK' }
+      { to: L('Monthly Reflection', 'Monthly Reflection'), line: L('Akar masalah pengerjaan ulang per tahap', 'Rework root cause per stage'), v: Object.keys(rc.stage).map(function (s0) { return T(M.RESP[s0] || [s0]) + ' ' + rc.stage[s0]; }).join(' · '), src: 'QC' },
+      { to: L('Daftar Periksa → Compliance', 'Checklist → Compliance'), line: L('Kepatuhan daftar periksa', 'Checklist compliance'), v: M.chkKpi().compliance + '%', src: 'CHK' }
     ];
   };
   // Phase 5 feed (§53): production people's Personal Score lines and team KPI actuals, computed — never typed in again.
@@ -1287,14 +1287,14 @@
   // SELESAI (§60): the required value / evidence per input type (§58).
   M.chkDo = function (ctx, id, code, f) {
     var c = M.chkInst(id), g = chkGuard(ctx, c, 'chk.do'); if (g) return g;
-    if (['approved', 'done'].indexOf(c.st) >= 0 || (c.st !== 'open' && c.st !== 'returned')) return bad(L('Checklist sudah dikirim.', 'The checklist has been submitted.'), 'jump');
+    if (['approved', 'done'].indexOf(c.st) >= 0 || (c.st !== 'open' && c.st !== 'returned')) return bad(L('Daftar Periksa sudah dikirim.', 'The checklist has been submitted.'), 'jump');
     var it = by(c.items, 'code', code), d = itemDef(S(), c, code); if (!it) return bad(M.MSG.notfound); f = f || {};
     var val = null;
-    if (d.type === 'approval') return bad(L('Item ini disetujui supervisor saat APPROVE.', 'This item is approved by the supervisor at APPROVE.'), 'approval');
+    if (d.type === 'approval') return bad(L('Item ini disetujui supervisor saat SETUJUI.', 'This item is approved by the supervisor at APPROVE.'), 'approval');
     if (d.type === 'check') val = true;
     if (d.type === 'num') { val = Number(String(f.val).replace(',', '.')); if (f.val === '' || f.val == null || isNaN(val)) return bad(L('Isi nilai angka.', 'Enter a number.'), 'val'); if ((d.min != null && val < d.min) || (d.max != null && val > d.max)) return bad(L('Nilai ' + val + ' ' + d.unit + ' di luar batas normal (' + d.min + '–' + d.max + '). Pilih ADA MASALAH.', 'Value ' + val + ' ' + d.unit + ' is outside the normal range (' + d.min + '–' + d.max + '). Choose ADA MASALAH.'), 'range'); }
     if (d.type === 'text') { val = str(f.val); if (!val) return bad(L('Isi jawaban.', 'Enter an answer.'), 'val'); }
-    if (d.type === 'select') { val = f.val; if (!d.opts.some(function (o) { return o[0] === val; })) return bad(L('Pilih salah satu.', 'Choose one.'), 'val'); if (d.bad && (val === d.bad || val === 'out')) return bad(L('Status ini perlu dilaporkan. Pilih ADA MASALAH.', 'This status needs to be reported. Choose ADA MASALAH.'), 'badopt'); }
+    if (d.type === 'select') { val = f.val; if (!d.opts.some(function (o) { return o[0] === val; })) return bad(L('Pilih salah satu.', 'Choose one.'), 'val'); if (d.bad && (val === d.bad || val === 'out')) return bad(L('Status ini perlu dilaporkan. Pilih ADA MASALAH.', 'This status needs to be reported. Choose REPORT ISSUE.'), 'badopt'); }
     if (d.type === 'photo_req' && !f.photo) return bad(M.MSG.photo, 'photo');
     if (d.type === 'notes_req') { val = str(f.note || f.val); if (!val) return bad(M.MSG.note, 'note'); }
     it.st = 'done'; it.val = val; it.photo = f.photo || it.photo || null; it.note = str(f.note); it.by = opOf(ctx, f, c.tab); it.at = nowS(); it.late = M.now() > ms(c.date + ' ' + c.win[1]); it.ret = null;
@@ -1303,7 +1303,7 @@
   // ADA MASALAH on a checklist item (§61): issue → evidence → notes → follow-up.
   M.chkIssue = function (ctx, id, code, f) {
     var c = M.chkInst(id), g = chkGuard(ctx, c, 'chk.do'); if (g) return g;
-    if (c.st !== 'open' && c.st !== 'returned') return bad(L('Checklist sudah dikirim.', 'The checklist has been submitted.'), 'jump');
+    if (c.st !== 'open' && c.st !== 'returned') return bad(L('Daftar Periksa sudah dikirim.', 'The checklist has been submitted.'), 'jump');
     var it = by(c.items, 'code', code), d = itemDef(S(), c, code); if (!it) return bad(M.MSG.notfound); f = f || {};
     if (!str(f.note)) return bad(M.MSG.note, 'note'); if (!M.CHK_FOLLOW[f.follow]) return bad(L('Pilih tindak lanjut.', 'Choose a follow-up.'), 'follow');
     var follow = null, mach = f.mach || d.mach;
@@ -1328,7 +1328,7 @@
   };
   M.chkApprove = function (ctx, id, note0) {
     var c = M.chkInst(id); if (!c) return bad(M.MSG.notfound); if (!can(ctx, 'chk.approve')) return deny(ctx, id);
-    if (c.st !== 'lead_ok') return bad(c.st === 'submitted' ? L('Menunggu review team leader dulu.', 'Waiting for the team leader review first.') : M.MSG.jump, 'jump');
+    if (c.st !== 'lead_ok') return bad(c.st === 'submitted' ? L('Menunggu tinjauan ketua tim dulu.', 'Waiting for the team leader review first.') : M.MSG.jump, 'jump');
     c.items.forEach(function (it) { var d = itemDef(S(), c, it.code); if (d.type === 'approval') { it.st = 'done'; it.val = true; it.by = empId(ctx); it.at = nowS(); it.note = str(note0); } });
     c.st = 'approved'; c.log.push(['approved', nowS(), empId(ctx), str(note0)]);
     M.audit('CHECKLIST.APPROVED', ctx, { rec: c.id, note: str(note0) }); save(); return { ok: true, inst: c };
@@ -1374,7 +1374,7 @@
     M.audit('CHECKLIST.TEMPLATE', ctx, { rec: id, to: 'v' + d.v + ' @ ' + eff, note: str(note0) }); save(); return { ok: true, version: d };
   };
   M.tplNew = function (ctx, f) {
-    if (!can(ctx, 'chk.master')) return deny(ctx, 'TPL'); f = f || {}; if (!str(f.n)) return bad(L('Isi nama checklist.', 'Enter the checklist name.'), 'n'); if (!M.CHK_TYPES[f.kind]) return bad(M.MSG.invalid, 'kind');
+    if (!can(ctx, 'chk.master')) return deny(ctx, 'TPL'); f = f || {}; if (!str(f.n)) return bad(L('Isi nama daftar periksa.', 'Enter the checklist name.'), 'n'); if (!M.CHK_TYPES[f.kind]) return bad(M.MSG.invalid, 'kind');
     var id = 'TPL-C' + String(S().tpl.length + 1).padStart(2, '0'), tab = M.CHK_TABS[f.tab] ? f.tab : 't1';
     var t = { id: id, n: L(str(f.n), str(f.n)), kind: f.kind, tab: tab, team: tab, freq: f.kind === 'weekly' ? 'weekly' : f.kind === 'monthly' ? 'monthly' : 'daily', day: f.kind === 'weekly' ? 1 : f.kind === 'monthly' ? 1 : undefined, win: [f.w0 || '07:00', f.w1 || '09:00'], pic: 'op', approve: !!f.approve, versions: [] };
     t.versions.push({ v: 1, eff: null, until: null, draft: true, items: [], by: empId(ctx), at: nowS(), note: '', cfg: { tab: tab, team: tab, win: t.win, approve: t.approve, pic: 'op', freq: t.freq } });
@@ -1491,10 +1491,10 @@
   M.workOrders = function (f) { f = f || {}; return S().wo.filter(function (w) { return (!f.mach || w.mach === f.mach) && (!f.open || w.st !== 'ready'); }).sort(function (a, b) { return (a.st === 'ready') - (b.st === 'ready') || ms(b.at) - ms(a.at); }); };
   M.setMachine = function (ctx, id, stt, reason) {
     var m = M.machine(id); if (!m) return bad(M.MSG.notfound); if (!can(ctx, 'mnt.manage') && !can(ctx, 'prod.spv')) return deny(ctx, id);
-    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Machine Master.', 'This machine is retired from the Machine Master.'), 'retired');
+    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Mesin Master.', 'This machine is retired from the Machine Master.'), 'retired');
     if (stt !== 'offline' && M.fnDown(m)) return bad(L('Ada fungsi mesin yang rusak. Lepaskan fungsi itu dulu.', 'A machine function is broken. Release that function first.'), 'fn');
     if (['normal', 'idle', 'offline'].indexOf(stt) < 0) return bad(M.MSG.invalid); if (m.batch) return bad(L('Mesin sedang dipakai.', 'The machine is in use.'), 'busy'); if (!str(reason)) return bad(M.MSG.reason, 'reason');
-    if (['repair', 'error'].indexOf(m.st) >= 0 && stt !== 'offline') return bad(L('Selesaikan work order dan verifikasi supervisor dulu.', 'Finish the work order and supervisor verification first.'), 'wo');
+    if (['repair', 'error'].indexOf(m.st) >= 0 && stt !== 'offline') return bad(L('Selesaikan work pesanan dan verifikasi supervisor dulu.', 'Finish the work order and supervisor verification first.'), 'wo');
     var from = m.st; m.st = stt; m.why = stt === 'offline' ? L(str(reason), str(reason)) : null;
     M.audit('MACHINE.STATUS', ctx, { rec: id, from: from, to: stt, reason: str(reason) }); save(); return { ok: true, machine: m };
   };
@@ -1503,7 +1503,7 @@
      stays conservative (see M.fnDown). */
   M.setMachineFn = function (ctx, id, fn, stt, reason) {
     var m = M.machine(id); if (!m) return bad(M.MSG.notfound);
-    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Machine Master.', 'This machine is retired from the Machine Master.'), 'retired');
+    if (m.retired) return bad(L('Mesin ini sudah tidak aktif di Mesin Master.', 'This machine is retired from the Machine Master.'), 'retired');
     if ((m.functions || []).indexOf(fn) < 0) return bad(L('Fungsi ini tidak terdaftar untuk mesin tersebut.', 'This function is not registered for the machine.'), 'fn');
     if (['ok', 'breakdown'].indexOf(stt) < 0) return bad(M.MSG.invalid);
     if (stt === 'breakdown' && !can(ctx, 'prod.issue') && !can(ctx, 'mnt.manage') && !can(ctx, 'prod.spv')) return deny(ctx, id);
@@ -1552,50 +1552,50 @@
       emp: emp || L('Belum ada data.', 'No data yet.'), err: L('Data produksi belum berhasil dimuat. Coba Lagi.', 'Production data could not be loaded. Try Again.'), warn: L('Ada pekerjaan yang perlu perhatian.', 'Some work needs attention.'), ok: L('Tersimpan.', 'Saved.') }, o || {});
   }
   M.SCREENS = [
-    sc('HOM-T1-001', L('Beranda Receiving & Sorting', 'Receiving & Sorting Home'), 'T01', 'prod.t1', 'NP-01', 'NV-01', 'home', L('Manifest menunggu, receiving, selisih, timbang, sorting, batch siap.', 'Waiting manifests, receiving, differences, weighing, sorting, ready batches.'), null, { lvl: 1, team: 't1' }),
-    sc('PROD-RCV-001', L('Antrian Receiving', 'Receiving Queue'), 'T02', 'prod.t1', 'NP-01', 'NV-01', 'inbox', L('Manifest & cucian datang: klien, property, driver, bag, status.', 'Incoming manifests & laundry: client, property, driver, bags, status.'), L('Belum ada cucian datang.', 'No laundry arriving yet.'), { team: 't1' }),
-    sc('PROD-RCV-002', L('Detail Receiving', 'Receiving Detail'), 'T04', 'prod.t1', 'NP-01', 'NV-01', 'clipboard', L('Cek klien, property, bag, kondisi → SESUAI / ADA SELISIH → TERIMA CUCIAN.', 'Check client, property, bags, condition → SESUAI / ADA SELISIH → TERIMA CUCIAN.'), null, { team: 't1' }),
+    sc('HOM-T1-001', L('Beranda Penerimaan & Pemilahan', 'Receiving & Sorting Home'), 'T01', 'prod.t1', 'NP-01', 'NV-01', 'home', L('Manifest menunggu, penerimaan, selisih, timbang, pemilahan, batch siap.', 'Waiting manifests, receiving, differences, weighing, sorting, ready batches.'), null, { lvl: 1, team: 't1' }),
+    sc('PROD-RCV-001', L('Antrean Penerimaan', 'Receiving Queue'), 'T02', 'prod.t1', 'NP-01', 'NV-01', 'inbox', L('Manifest & cucian datang: klien, property, pengemudi, kantong, status.', 'Incoming manifests & laundry: client, property, driver, bags, status.'), L('Belum ada cucian datang.', 'No laundry arriving yet.'), { team: 't1' }),
+    sc('PROD-RCV-002', L('Detail Penerimaan', 'Receiving Detail'), 'T04', 'prod.t1', 'NP-01', 'NV-01', 'clipboard', L('Cek klien, property, kantong, kondisi → SESUAI / ADA SELISIH → TERIMA CUCIAN.', 'Check client, property, bags, condition → SESUAI / DIFFERENCE → TERIMA CUCIAN.'), null, { team: 't1' }),
     sc('PROD-WGT-001', L('Timbang & Hitung', 'Weighing & Counting'), 'T04', 'prod.t1', 'NP-02', 'NV-02', 'scale', L('Berat kotor, tara, bersih, timbangan; hitung item dengan − angka +.', 'Gross, tare, net, scale; count items with − number +.'), L('Tidak ada cucian menunggu timbang.', 'No laundry waiting for weighing.'), { team: 't1' }),
-    sc('PROD-DIS-001', L('Selisih', 'Discrepancy'), 'T04', 'prod.t1', 'NP-02', 'NV-02', 'alert', L('Alasan, catatan, foto; selisih besar perlu review supervisor.', 'Reason, notes, photo; large differences need supervisor review.'), null, { team: 't1' }),
-    sc('PROD-SORT-001', L('Antrian Sorting', 'Sorting Queue'), 'T02', 'prod.t1', 'NP-03', 'NV-03', 'layers', L('Cucian yang sudah ditimbang menunggu sorting.', 'Weighed laundry waiting for sorting.'), L('Tidak ada cucian menunggu sorting.', 'No laundry waiting for sorting.'), { team: 't1' }),
-    sc('PROD-SORT-002', L('Detail Sorting', 'Sorting Detail'), 'T04', 'prod.t1', 'NP-03', 'NV-03', 'layers', L('Kartu kategori dengan saran dari data klien, flag, SELESAI SORTIR.', 'Category cards pre-suggested from client data, flags, SELESAI SORTIR.'), null, { team: 't1' }),
-    sc('PROD-BATCH-001', L('Batch Builder', 'Batch Builder'), 'T04', 'prod.t1', 'NP-04', 'NV-04', 'grid', L('Rekomendasi batch, mesin, utilisasi, program, SLA; validasi kapasitas.', 'Batch recommendation, machine, utilisation, program, SLA; capacity validation.'), L('Belum ada lot siap dibatch. Selesaikan sorting dulu.', 'No lots ready for a batch. Finish sorting first.'), { team: 't1' }),
-    sc('PROD-HO-001', L('Handover Receiving & Sorting → Washing & Drying', 'Receiving & Sorting → Washing & Drying Handover'), 'T04', 'prod.ho12', 'NP-04', 'NV-04', 'swap', L('KIRIM KE WASHING; Washing TERIMA HANDOVER / ADA SELISIH.', 'KIRIM KE WASHING; Washing TERIMA HANDOVER / ADA SELISIH.'), L('Tidak ada handover menunggu.', 'No handover waiting.')),
-    sc('HOM-T2-001', L('Beranda Washing & Drying', 'Washing & Drying Home'), 'T01', 'prod.t2', 'NP-05', 'NV-05', 'home', L('Siap cuci, sedang dicuci, menunggu dryer, sedang dikeringkan, mesin bermasalah, risiko SLA.', 'Ready to wash, washing, waiting for dryer, drying, machine problems, SLA risk.'), null, { lvl: 1, team: 't2' }),
-    sc('PROD-WASH-001', L('Antrian Washing', 'Washing Queue'), 'T02', 'prod.t2', 'NP-05', 'NV-05', 'droplet', L('Batch, klien, item, berat, rekomendasi mesin, program, prioritas, SLA.', 'Batch, client, items, weight, machine recommendation, program, priority, SLA.'), L('Tidak ada batch siap cuci.', 'No batch ready to wash.'), { team: 't2' }),
-    sc('PROD-WASH-002', L('Detail Washing', 'Washing Detail'), 'T04', 'prod.t2', 'NP-05', 'NV-05', 'droplet', L('MULAI CUCI; berjalan: waktu, perkiraan selesai, SELESAI CUCI / ADA MASALAH.', 'MULAI CUCI; running: time, expected finish, SELESAI CUCI / ADA MASALAH.'), null, { team: 't2' }),
-    sc('PROD-DRY-001', L('Antrian Drying', 'Drying Queue'), 'T02', 'prod.t2', 'NP-06', 'NV-06', 'wind', L('Menunggu dikeringkan: batch, item, berat, metode, prioritas, SLA.', 'Waiting for drying: batch, items, weight, method, priority, SLA.'), L('Tidak ada batch menunggu dryer.', 'No batch waiting for a dryer.'), { team: 't2' }),
-    sc('PROD-DRY-002', L('Detail Drying', 'Drying Detail'), 'T04', 'prod.t2', 'NP-06', 'NV-06', 'wind', L('Dryer, program, suhu, durasi → MULAI KERING → SELESAI KERING.', 'Dryer, program, temperature, duration → MULAI KERING → SELESAI KERING.'), null, { team: 't2' }),
-    sc('PROD-HO-002', L('Handover Washing & Drying → Finishing', 'Washing & Drying → Finishing Handover'), 'T04', 'prod.ho23', 'NP-06', 'NV-06', 'swap', L('Siap finalisasi → KIRIM KE FINISHING; Finishing TERIMA HANDOVER / ADA SELISIH.', 'Ready for finalization → KIRIM KE FINISHING; Finishing TERIMA HANDOVER / ADA SELISIH.'), L('Tidak ada handover menunggu.', 'No handover waiting.')),
-    sc('HOM-T3-001', L('Beranda Finishing, QC & Packing', 'Finishing, QC & Packing Home'), 'T01', 'prod.t3', 'NP-07', 'NV-07', 'home', L('Menunggu finishing, sedang finishing, menunggu QC, rewash, packing, siap kirim.', 'Waiting for finishing, finishing, waiting for QC, rewash, packing, ready to deliver.'), null, { lvl: 1, team: 't3' }),
-    sc('PROD-FIN-001', L('Antrian Finishing', 'Finishing Queue'), 'T02', 'prod.t3', 'NP-07', 'NV-07', 'iron', L('Batch, klien, item, qty, berat, prioritas, SLA.', 'Batch, client, items, qty, weight, priority, SLA.'), L('Tidak ada batch menunggu finishing.', 'No batch waiting for finishing.'), { team: 't3' }),
-    sc('PROD-FIN-002', L('Detail Finishing', 'Finishing Detail'), 'T04', 'prod.t3', 'NP-07', 'NV-07', 'iron', L('Metode, workstation, MULAI FINISHING, progres qty, SELESAI FINISHING.', 'Method, workstation, MULAI FINISHING, quantity progress, SELESAI FINISHING.'), null, { team: 't3' }),
-    sc('PROD-QC-001', L('Antrian QC', 'QC Queue'), 'T02', 'prod.t3', 'NP-08', 'NV-08', 'search', L('Batch menunggu QC dengan SLA dan instruksi khusus.', 'Batches waiting for QC with SLA and special instructions.'), L('Tidak ada batch menunggu QC.', 'No batch waiting for QC.'), { team: 't3' }),
-    sc('PROD-QC-002', L('Keputusan QC', 'QC Decision'), 'T04', 'prod.t3', 'NP-08', 'NV-08', 'checkc', L('Dua tombol besar: LULUS / ADA MASALAH; checklist opsional.', 'Two large buttons: LULUS / ADA MASALAH; optional checklist.'), null, { team: 't3' }),
-    sc('PROD-REWASH-001', L('Rewash / Proses Ulang', 'Rewash / Reprocess'), 'T05', 'prod.t3', 'NP-08', 'NV-08', 'refresh', L('Setiap rework: alasan, asal, tahap penyebab, qty, bukti, dampak waktu & SLA.', 'Each rework: reason, origin, responsible stage, qty, evidence, time & SLA impact.'), L('Tidak ada rework terbuka.', 'No open rework.'), { team: 't3' }),
-    sc('PROD-PACK-001', L('Antrian Packing', 'Packing Queue'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Klien, property, batch, qty, berat, SLA, jadwal kirim, status QC.', 'Client, property, batch, qty, weight, SLA, delivery schedule, QC status.'), L('Tidak ada batch menunggu packing.', 'No batch waiting for packing.'), { team: 't3' }),
-    sc('PROD-PACK-002', L('Detail Packing', 'Packing Detail'), 'T04', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Jumlah paket, berat per paket, label + QR, rekonsiliasi, PACKING SELESAI / SIAP DIKIRIM.', 'Package count, weight per package, label + QR, reconciliation, PACKING SELESAI / SIAP DIKIRIM.'), null, { team: 't3' }),
-    sc('PROD-READY-001', L('Dispatch & Delivery', 'Dispatch & Delivery'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'truck', L('Antrean pengiriman: Menunggu Pengiriman, Tugas Diambil, Dalam Pengiriman, Diterima Pelanggan, Selesai.', 'Delivery queue: Waiting, Task Taken, Out for Delivery, Received by Customer, Completed.'), L('Belum ada paket siap kirim.', 'No package ready to deliver yet.'), { team: 't3' }),
-    sc('PROD-HO-003', L('Handover Packing → Dispatch & Delivery', 'Packing → Dispatch & Delivery Handover'), 'T04', 'prod.ho3l', 'NP-09', 'NV-09', 'truck', L('Handover 4: paket, qty, berat, label → pelaksana pengiriman menerima → Dispatch & Delivery.', 'Handover 4: packages, qty, weight, labels → the delivery employee accepts → Dispatch & Delivery.'), L('Tidak ada paket menunggu diambil.', 'No packages waiting for pickup.')),
-    sc('PROD-ISSUE-002', L('Masalah Tim', 'Team Issues'), 'T06', 'prod.issue', 'NP-10', 'NV-10', 'alert', L('ADA MASALAH: jenis → keparahan → bukti → catatan → tindakan; daftar masalah tim.', 'ADA MASALAH: type → severity → evidence → notes → action; team issue list.'), L('Tidak ada masalah terbuka.', 'No open issue.')),
+    sc('PROD-DIS-001', L('Selisih', 'Discrepancy'), 'T04', 'prod.t1', 'NP-02', 'NV-02', 'alert', L('Alasan, catatan, foto; selisih besar perlu tinjauan supervisor.', 'Reason, notes, photo; large differences need supervisor review.'), null, { team: 't1' }),
+    sc('PROD-SORT-001', L('Antrean Pemilahan', 'Sorting Queue'), 'T02', 'prod.t1', 'NP-03', 'NV-03', 'layers', L('Cucian yang sudah ditimbang menunggu pemilahan.', 'Weighed laundry waiting for sorting.'), L('Tidak ada cucian menunggu pemilahan.', 'No laundry waiting for sorting.'), { team: 't1' }),
+    sc('PROD-SORT-002', L('Detail Pemilahan', 'Sorting Detail'), 'T04', 'prod.t1', 'NP-03', 'NV-03', 'layers', L('Kartu kategori dengan saran dari data klien, flag, SELESAI SORTIR.', 'Category cards pre-suggested from client data, flags, SELESAI SORTIR.'), null, { team: 't1' }),
+    sc('PROD-BATCH-001', L('Batch Builder', 'Batch Builder'), 'T04', 'prod.t1', 'NP-04', 'NV-04', 'grid', L('Rekomendasi batch, mesin, utilisasi, program, SLA; validasi kapasitas.', 'Batch recommendation, machine, utilisation, program, SLA; capacity validation.'), L('Belum ada lot siap dibatch. Selesaikan pemilahan dulu.', 'No lots ready for a batch. Finish sorting first.'), { team: 't1' }),
+    sc('PROD-HO-001', L('Serah Terima Penerimaan & Pemilahan → Pencucian & Pengeringan', 'Receiving & Sorting → Washing & Drying Handover'), 'T04', 'prod.ho12', 'NP-04', 'NV-04', 'swap', L('KIRIM KE PENCUCIAN; Pencucian TERIMA SERAH TERIMA / ADA SELISIH.', 'SEND TO WASHING; Washing ACCEPT HANDOVER / DIFFERENCE.'), L('Tidak ada serah terima menunggu.', 'No handover waiting.')),
+    sc('HOM-T2-001', L('Beranda Pencucian & Pengeringan', 'Washing & Drying Home'), 'T01', 'prod.t2', 'NP-05', 'NV-05', 'home', L('Siap cuci, sedang dicuci, menunggu dryer, sedang dikeringkan, mesin bermasalah, risiko SLA.', 'Ready to wash, washing, waiting for dryer, drying, machine problems, SLA risk.'), null, { lvl: 1, team: 't2' }),
+    sc('PROD-WASH-001', L('Antrean Pencucian', 'Washing Queue'), 'T02', 'prod.t2', 'NP-05', 'NV-05', 'droplet', L('Batch, klien, item, berat, rekomendasi mesin, program, prioritas, SLA.', 'Batch, client, items, weight, machine recommendation, program, priority, SLA.'), L('Tidak ada batch siap cuci.', 'No batch ready to wash.'), { team: 't2' }),
+    sc('PROD-WASH-002', L('Detail Pencucian', 'Washing Detail'), 'T04', 'prod.t2', 'NP-05', 'NV-05', 'droplet', L('MULAI CUCI; berjalan: waktu, perkiraan selesai, SELESAI CUCI / ADA MASALAH.', 'START WASH; running: time, expected finish, WASH DONE / REPORT ISSUE.'), null, { team: 't2' }),
+    sc('PROD-DRY-001', L('Antrean Pengeringan', 'Drying Queue'), 'T02', 'prod.t2', 'NP-06', 'NV-06', 'wind', L('Menunggu dikeringkan: batch, item, berat, metode, prioritas, SLA.', 'Waiting for drying: batch, items, weight, method, priority, SLA.'), L('Tidak ada batch menunggu dryer.', 'No batch waiting for a dryer.'), { team: 't2' }),
+    sc('PROD-DRY-002', L('Detail Pengeringan', 'Drying Detail'), 'T04', 'prod.t2', 'NP-06', 'NV-06', 'wind', L('Dryer, program, suhu, durasi → MULAI KERING → SELESAI KERING.', 'Dryer, program, temperature, duration → MULAI KERING → SELESAI KERING.'), null, { team: 't2' }),
+    sc('PROD-HO-002', L('Serah Terima Pencucian & Pengeringan → Penyelesaian', 'Washing & Drying → Finishing Handover'), 'T04', 'prod.ho23', 'NP-06', 'NV-06', 'swap', L('Siap finalisasi → KIRIM KE PENYELESAIAN; Penyelesaian TERIMA SERAH TERIMA / ADA SELISIH.', 'Ready for finalization → SEND TO FINISHING; Finishing ACCEPT HANDOVER / DIFFERENCE.'), L('Tidak ada serah terima menunggu.', 'No handover waiting.')),
+    sc('HOM-T3-001', L('Beranda Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing Home'), 'T01', 'prod.t3', 'NP-07', 'NV-07', 'home', L('Menunggu penyelesaian, sedang penyelesaian, menunggu QC, cuci ulang, pengemasan, siap kirim.', 'Waiting for finishing, finishing, waiting for QC, rewash, packing, ready to deliver.'), null, { lvl: 1, team: 't3' }),
+    sc('PROD-FIN-001', L('Antrean Penyelesaian', 'Finishing Queue'), 'T02', 'prod.t3', 'NP-07', 'NV-07', 'iron', L('Batch, klien, item, qty, berat, prioritas, SLA.', 'Batch, client, items, qty, weight, priority, SLA.'), L('Tidak ada batch menunggu penyelesaian.', 'No batch waiting for finishing.'), { team: 't3' }),
+    sc('PROD-FIN-002', L('Detail Penyelesaian', 'Finishing Detail'), 'T04', 'prod.t3', 'NP-07', 'NV-07', 'iron', L('Metode, workstation, MULAI PENYELESAIAN, progres qty, SELESAI PENYELESAIAN.', 'Method, workstation, MULAI FINISHING, quantity progress, SELESAI FINISHING.'), null, { team: 't3' }),
+    sc('PROD-QC-001', L('Antrean QC', 'QC Queue'), 'T02', 'prod.t3', 'NP-08', 'NV-08', 'search', L('Batch menunggu QC dengan SLA dan instruksi khusus.', 'Batches waiting for QC with SLA and special instructions.'), L('Tidak ada batch menunggu QC.', 'No batch waiting for QC.'), { team: 't3' }),
+    sc('PROD-QC-002', L('Keputusan QC', 'QC Decision'), 'T04', 'prod.t3', 'NP-08', 'NV-08', 'checkc', L('Dua tombol besar: LULUS / ADA MASALAH; daftar periksa opsional.', 'Two large buttons: PASS / REPORT ISSUE; optional checklist.'), null, { team: 't3' }),
+    sc('PROD-REWASH-001', L('Cuci Ulang / Proses Ulang', 'Rewash / Reprocess'), 'T05', 'prod.t3', 'NP-08', 'NV-08', 'refresh', L('Setiap pengerjaan ulang: alasan, asal, tahap penyebab, qty, bukti, dampak waktu & SLA.', 'Each rework: reason, origin, responsible stage, qty, evidence, time & SLA impact.'), L('Tidak ada pengerjaan ulang terbuka.', 'No open rework.'), { team: 't3' }),
+    sc('PROD-PACK-001', L('Antrean Pengemasan', 'Packing Queue'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Klien, property, batch, qty, berat, SLA, jadwal kirim, status QC.', 'Client, property, batch, qty, weight, SLA, delivery schedule, QC status.'), L('Tidak ada batch menunggu pengemasan.', 'No batch waiting for packing.'), { team: 't3' }),
+    sc('PROD-PACK-002', L('Detail Pengemasan', 'Packing Detail'), 'T04', 'prod.t3', 'NP-09', 'NV-09', 'package', L('Jumlah paket, berat per paket, label + QR, rekonsiliasi, PENGEMASAN SELESAI / SIAP DIKIRIM.', 'Package count, weight per package, label + QR, reconciliation, PACKING DONE / SIAP DIKIRIM.'), null, { team: 't3' }),
+    sc('PROD-READY-001', L('Penyerahan & Pengiriman', 'Dispatch & Delivery'), 'T02', 'prod.t3', 'NP-09', 'NV-09', 'truck', L('Antrean pengiriman: Menunggu Pengiriman, Tugas Diambil, Dalam Pengiriman, Diterima Pelanggan, Selesai.', 'Delivery queue: Waiting, Task Taken, Out for Delivery, Received by Customer, Completed.'), L('Belum ada paket siap kirim.', 'No package ready to deliver yet.'), { team: 't3' }),
+    sc('PROD-HO-003', L('Serah Terima Pengemasan → Penyerahan & Pengiriman', 'Packing → Dispatch & Delivery Handover'), 'T04', 'prod.ho3l', 'NP-09', 'NV-09', 'truck', L('Serah Terima 4: paket, qty, berat, label → pelaksana pengiriman menerima → Penyerahan & Pengiriman.', 'Handover 4: packages, qty, weight, labels → the delivery employee accepts → Dispatch & Delivery.'), L('Tidak ada paket menunggu diambil.', 'No packages waiting for pickup.')),
+    sc('PROD-ISSUE-002', L('Masalah Tim', 'Team Issues'), 'T06', 'prod.issue', 'NP-10', 'NV-10', 'alert', L('ADA MASALAH: jenis → keparahan → bukti → catatan → tindakan; daftar masalah tim.', 'REPORT ISSUE: type → severity → evidence → notes → action; team issue list.'), L('Tidak ada masalah terbuka.', 'No open issue.')),
     sc('PROD-HIS-001', L('Riwayat Tim', 'Team History'), 'T05', 'prod.history', 'NP-10', 'NV-10', 'history', L('Pekerjaan tim yang selesai hari ini.', 'The team\'s finished work today.'), L('Belum ada pekerjaan selesai hari ini.', 'No finished work today yet.')),
-    sc('PROD-CMD-001', L('Production Command Center', 'Production Command Center'), 'T08', 'prod.cmd', 'NP-10', 'NV-10', 'gauge', L('Live board 8 tahap, KPI utama, kapasitas, mesin, bottleneck, tindakan supervisor.', 'Live board of 8 stages, top KPI, capacity, machines, bottlenecks, supervisor actions.'), null, { lvl: 3 }),
-    sc('PROD-CAP-001', L('Kapasitas', 'Capacity'), 'T08', 'prod.cmd', 'NP-10', 'NV-10', 'chart', L('Utilisasi washing, drying, finishing, QC, packing dengan ambang peringatan.', 'Washing, drying, finishing, QC, packing utilisation with warning thresholds.'), null, { lvl: 3 }),
-    sc('PROD-MACH-001', L('Status Mesin Live', 'Machine Live Status'), 'T05', 'prod.mach', 'NP-10', 'NV-10', 'washer', L('Setiap mesin: status, batch, mulai, perkiraan selesai, utilisasi, jadwal maintenance.', 'Each machine: status, batch, start, expected finish, utilisation, maintenance due.'), null),
-    sc('PROD-ISSUE-001', L('Pusat Masalah Produksi', 'Production Issue Center'), 'T05', 'prod.cmd', 'NP-10', 'NV-10', 'alert', L('Masalah, selisih handover, rework dan review menurut keparahan.', 'Issues, handover differences, rework and reviews by severity.'), L('Tidak ada masalah terbuka.', 'No open issue.'), { lvl: 3 }),
-    sc('PROD-TRACE-001', L('Telusur Batch', 'Batch Traceability'), 'T03', 'prod.trace', 'NP-10', 'NV-10', 'route', L('Klien → order → manifest → receiving → sorting → mesin → operator → QC → packing → logistics.', 'Client → order → manifest → receiving → sorting → machine → operator → QC → packing → logistics.'), L('Pilih batch untuk ditelusuri.', 'Choose a batch to trace.'), { lvl: 3 }),
+    sc('PROD-CMD-001', L('Pusat Kendali Produksi', 'Production Command Center'), 'T08', 'prod.cmd', 'NP-10', 'NV-10', 'gauge', L('Papan langsung 8 tahap, KPI utama, kapasitas, mesin, bottleneck, tindakan supervisor.', 'Live board of 8 stages, top KPI, capacity, machines, bottlenecks, supervisor actions.'), null, { lvl: 3 }),
+    sc('PROD-CAP-001', L('Kapasitas', 'Capacity'), 'T08', 'prod.cmd', 'NP-10', 'NV-10', 'chart', L('Utilisasi pencucian, pengeringan, penyelesaian, QC, pengemasan dengan ambang peringatan.', 'Washing, drying, finishing, QC, packing utilisation with warning thresholds.'), null, { lvl: 3 }),
+    sc('PROD-MACH-001', L('Status Mesin Langsung', 'Machine Live Status'), 'T05', 'prod.mach', 'NP-10', 'NV-10', 'washer', L('Setiap mesin: status, batch, mulai, perkiraan selesai, utilisasi, jadwal maintenance.', 'Each machine: status, batch, start, expected finish, utilisation, maintenance due.'), null),
+    sc('PROD-ISSUE-001', L('Pusat Masalah Produksi', 'Production Issue Center'), 'T05', 'prod.cmd', 'NP-10', 'NV-10', 'alert', L('Masalah, selisih serah terima, pengerjaan ulang dan tinjauan menurut keparahan.', 'Issues, handover differences, rework and reviews by severity.'), L('Tidak ada masalah terbuka.', 'No open issue.'), { lvl: 3 }),
+    sc('PROD-TRACE-001', L('Telusur Batch', 'Batch Traceability'), 'T03', 'prod.trace', 'NP-10', 'NV-10', 'route', L('Klien → pesanan → manifest → penerimaan → pemilahan → mesin → operator → QC → pengemasan → logistics.', 'Client → order → manifest → receiving → sorting → machine → operator → QC → packing → logistics.'), L('Pilih batch untuk ditelusuri.', 'Choose a batch to trace.'), { lvl: 3 }),
     sc('PROD-KPI-001', L('KPI Produksi', 'Production KPI'), 'T08', 'prod.kpi', 'NP-10', 'NV-10', 'chart', L('14 KPI produksi otomatis dan alirannya ke Ambidex Fase 5.', '14 automatic production KPIs and their flow into the Phase 5 Ambidex.'), null, { lvl: 4 }),
-    sc('CHK-001', L('Checklist Hari Ini', 'Checklist Today'), 'T02', 'chk.view', 'NP-11', 'NV-11', 'clipboard', L('Tab Opening, Receiving, Washing, Finishing, Logistics, Closing: total, selesai, pending, masalah, terlambat, progres.', 'Opening, Receiving, Washing, Finishing, Logistics, Closing tabs: total, done, pending, issue, overdue, progress.'), L('Belum ada checklist hari ini.', 'No checklist today.')),
-    sc('CHK-002', L('Item Checklist', 'Checklist Item'), 'T04', 'chk.view', 'NP-11', 'NV-11', 'check', L('Satu item: instruksi singkat, nilai/bukti, SELESAI / ADA MASALAH.', 'One item: short instruction, value/evidence, SELESAI / ADA MASALAH.')),
-    sc('CHK-003', L('Master Checklist', 'Checklist Master'), 'T05', 'chk.master', 'NP-11', 'NV-11', 'list', L('Semua template, versi, tanggal berlaku, tim, frekuensi.', 'All templates, versions, effective dates, teams, frequency.'), null, { lvl: 3 }),
+    sc('CHK-001', L('Daftar Periksa Hari Ini', 'Checklist Today'), 'T02', 'chk.view', 'NP-11', 'NV-11', 'clipboard', L('Tab Opening, Penerimaan, Pencucian, Penyelesaian, Logistik, Closing: total, selesai, pending, masalah, terlambat, progres.', 'Opening, Receiving, Washing, Finishing, Logistics, Closing tabs: total, done, pending, issue, overdue, progress.'), L('Belum ada daftar periksa hari ini.', 'No checklist today.')),
+    sc('CHK-002', L('Item Daftar Periksa', 'Checklist Item'), 'T04', 'chk.view', 'NP-11', 'NV-11', 'check', L('Satu item: instruksi singkat, nilai/bukti, SELESAI / ADA MASALAH.', 'One item: short instruction, value/evidence, DONE / REPORT ISSUE.')),
+    sc('CHK-003', L('Master Daftar Periksa', 'Checklist Master'), 'T05', 'chk.master', 'NP-11', 'NV-11', 'list', L('Semua template, versi, tanggal berlaku, tim, frekuensi.', 'All templates, versions, effective dates, teams, frequency.'), null, { lvl: 3 }),
     sc('CHK-004', L('Editor Template', 'Template Editor'), 'T06', 'chk.master', 'NP-11', 'NV-11', 'edit', L('Tambah, ubah, urutkan, aktif/nonaktif item; terbitkan versi baru dengan tanggal berlaku.', 'Add, edit, reorder, activate items; publish a new version with an effective date.'), null, { lvl: 3 }),
-    sc('CHK-005', L('Approval Checklist', 'Checklist Approval'), 'T05', 'chk.approve', 'NP-11', 'NV-11', 'filecheck', L('APPROVE OPENING / RETURN ITEM setelah review team leader.', 'APPROVE OPENING / RETURN ITEM after team leader review.'), L('Tidak ada checklist menunggu persetujuan.', 'No checklist waiting for approval.'), { lvl: 3 }),
-    sc('MNT-001', L('Dashboard Maintenance', 'Maintenance Dashboard'), 'T08', 'mnt.view', 'NP-12', 'NV-12', 'wrench', L('Jatuh tempo hari ini, segera, terlambat, selesai, masalah, dalam perawatan; pengingat.', 'Due today, due soon, overdue, completed, issue found, under maintenance; reminders.')),
-    sc('MNT-002', L('Kalender Maintenance', 'Maintenance Calendar'), 'T05', 'mnt.view', 'NP-12', 'NV-12', 'calendar', L('Hari ini, minggu, bulan, kalender: mesin, tugas, frekuensi, PIC, status.', 'Today, week, month, calendar: machine, task, frequency, PIC, status.')),
-    sc('MNT-003', L('Detail Mesin', 'Machine Detail'), 'T03', 'mnt.view', 'NP-12', 'NV-12', 'washer', L('Overview, jadwal, checklist, riwayat, masalah, downtime, dokumen.', 'Overview, schedule, checklist, history, issues, downtime, documents.'), L('Pilih mesin.', 'Choose a machine.')),
-    sc('MNT-004', L('Checklist Maintenance', 'Maintenance Checklist'), 'T04', 'mnt.view', 'NP-12', 'NV-12', 'clipboard', L('Langkah SOP mesin, part, catatan, foto, hasil; catatan keselamatan.', 'Machine SOP steps, parts, notes, photo, result; safety note.')),
-    sc('MNT-005', L('Riwayat Maintenance', 'Maintenance History'), 'T05', 'mnt.view', 'NP-12', 'NV-12', 'history', L('Semua maintenance selesai, tidak pernah ditimpa.', 'All completed maintenance, never overwritten.'), L('Belum ada riwayat.', 'No history yet.')),
-    sc('MNT-006', L('Masalah Mesin / Work Order', 'Machine Issue / Work Order'), 'T04', 'mnt.view', 'NP-12', 'NV-12', 'wrench', L('Masalah → work order → perbaikan → tes → verifikasi supervisor → siap pakai.', 'Issue → work order → repair → test → supervisor verification → ready for service.'), L('Tidak ada work order terbuka.', 'No open work order.'))
+    sc('CHK-005', L('Persetujuan Daftar Periksa', 'Checklist Approval'), 'T05', 'chk.approve', 'NP-11', 'NV-11', 'filecheck', L('SETUJUI PEMBUKAAN / RETUR BARANG setelah tinjauan ketua tim.', 'APPROVE OPENING / RETURN ITEM after team leader review.'), L('Tidak ada daftar periksa menunggu persetujuan.', 'No checklist waiting for approval.'), { lvl: 3 }),
+    sc('MNT-001', L('Dasbor Perawatan', 'Maintenance Dashboard'), 'T08', 'mnt.view', 'NP-12', 'NV-12', 'wrench', L('Jatuh tempo hari ini, segera, terlambat, selesai, masalah, dalam perawatan; pengingat.', 'Due today, due soon, overdue, completed, issue found, under maintenance; reminders.')),
+    sc('MNT-002', L('Kalender Perawatan', 'Maintenance Calendar'), 'T05', 'mnt.view', 'NP-12', 'NV-12', 'calendar', L('Hari ini, minggu, bulan, kalender: mesin, tugas, frekuensi, PIC, status.', 'Today, week, month, calendar: machine, task, frequency, PIC, status.')),
+    sc('MNT-003', L('Detail Mesin', 'Machine Detail'), 'T03', 'mnt.view', 'NP-12', 'NV-12', 'washer', L('Ringkasan, jadwal, daftar periksa, riwayat, masalah, downtime, dokumen.', 'Overview, schedule, checklist, history, issues, downtime, documents.'), L('Pilih mesin.', 'Choose a machine.')),
+    sc('MNT-004', L('Daftar Periksa Perawatan', 'Maintenance Checklist'), 'T04', 'mnt.view', 'NP-12', 'NV-12', 'clipboard', L('Langkah SOP mesin, part, catatan, foto, hasil; catatan keselamatan.', 'Machine SOP steps, parts, notes, photo, result; safety note.')),
+    sc('MNT-005', L('Riwayat Perawatan', 'Maintenance History'), 'T05', 'mnt.view', 'NP-12', 'NV-12', 'history', L('Semua maintenance selesai, tidak pernah ditimpa.', 'All completed maintenance, never overwritten.'), L('Belum ada riwayat.', 'No history yet.')),
+    sc('MNT-006', L('Masalah Mesin / Perintah Kerja', 'Machine Issue / Work Order'), 'T04', 'mnt.view', 'NP-12', 'NV-12', 'wrench', L('Masalah → work pesanan → perbaikan → tes → verifikasi supervisor → siap pakai.', 'Issue → work order → repair → test → supervisor verification → ready for service.'), L('Tidak ada work pesanan terbuka.', 'No open work order.'))
   ];
   M.screen = function (id) { return by(M.SCREENS, 'id', id); };
   M.PARENTS = {
@@ -1606,55 +1606,55 @@
   function N(k, l, i, s, x) { return Object.assign({ k: k, l: l, i: i, s: s }, x || {}); }
   function G(k, l, i, sub) { return { k: k, l: l, i: i, sub: sub }; }
   var MENU = { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' };
-  var NAV_T1 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T1-001', { also: ['CHK-001', 'CHK-002'] }), N('rcv', L('Receiving', 'Receiving'), 'inbox', 'PROD-RCV-001', { also: ['PROD-RCV-002', 'PROD-DIS-001'] }), N('wgt', L('Timbang', 'Weigh'), 'scale', 'PROD-WGT-001'),
-    N('sort', L('Sorting', 'Sorting'), 'layers', 'PROD-SORT-001', { also: ['PROD-SORT-002'] }), N('batch', L('Batch', 'Batch'), 'grid', 'PROD-BATCH-001', { also: ['PROD-HO-001'] }), N('iss', L('Masalah', 'Issues'), 'alert', 'PROD-ISSUE-002')];
-  var NAV_T2 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T2-001', { also: ['CHK-001', 'CHK-002', 'PROD-HO-001'] }), N('wash', L('Washing', 'Washing'), 'droplet', 'PROD-WASH-001', { also: ['PROD-WASH-002'] }), N('dry', L('Drying', 'Drying'), 'wind', 'PROD-DRY-001', { also: ['PROD-DRY-002', 'PROD-HO-002'] }),
+  var NAV_T1 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T1-001', { also: ['CHK-001', 'CHK-002'] }), N('rcv', L('Penerimaan', 'Receiving'), 'inbox', 'PROD-RCV-001', { also: ['PROD-RCV-002', 'PROD-DIS-001'] }), N('wgt', L('Timbang', 'Weigh'), 'scale', 'PROD-WGT-001'),
+    N('sort', L('Pemilahan', 'Sorting'), 'layers', 'PROD-SORT-001', { also: ['PROD-SORT-002'] }), N('batch', L('Batch', 'Batch'), 'grid', 'PROD-BATCH-001', { also: ['PROD-HO-001'] }), N('iss', L('Masalah', 'Issues'), 'alert', 'PROD-ISSUE-002')];
+  var NAV_T2 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T2-001', { also: ['CHK-001', 'CHK-002', 'PROD-HO-001'] }), N('wash', L('Pencucian', 'Washing'), 'droplet', 'PROD-WASH-001', { also: ['PROD-WASH-002'] }), N('dry', L('Pengeringan', 'Drying'), 'wind', 'PROD-DRY-001', { also: ['PROD-DRY-002', 'PROD-HO-002'] }),
     N('mach', L('Mesin', 'Machines'), 'washer', 'PROD-MACH-001'), N('iss', L('Masalah', 'Issues'), 'alert', 'PROD-ISSUE-002'), N('his', L('Riwayat', 'History'), 'history', 'PROD-HIS-001')];
-  var NAV_T3 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T3-001', { also: ['CHK-001', 'CHK-002', 'PROD-HO-002'] }), N('fin', L('Finishing', 'Finishing'), 'iron', 'PROD-FIN-001', { also: ['PROD-FIN-002'] }), N('qc', L('QC', 'QC'), 'search', 'PROD-QC-001', { also: ['PROD-QC-002'] }),
-    N('rw', L('Rewash', 'Rewash'), 'refresh', 'PROD-REWASH-001'), N('pack', L('Packing', 'Packing'), 'package', 'PROD-PACK-001', { also: ['PROD-PACK-002'] }), N('rtd', L('Siap Kirim', 'Ready'), 'truck', 'PROD-READY-001', { also: ['PROD-HO-003'] }), N('iss', L('Masalah', 'Issues'), 'alert', 'PROD-ISSUE-002')];
-  var NAV_MNT = [N('dash', L('Dashboard', 'Dashboard'), 'wrench', 'MNT-001', { also: ['MNT-004'] }), N('cal', L('Kalender', 'Calendar'), 'calendar', 'MNT-002'), N('mach', L('Mesin', 'Machines'), 'washer', 'MNT-003'), N('wo', L('Work Order', 'Work Orders'), 'wrench', 'MNT-006'), N('his', L('Riwayat', 'History'), 'history', 'MNT-005'), N('live', L('Status Live', 'Live Status'), 'gauge', 'PROD-MACH-001'), N('chk', L('Checklist', 'Checklist'), 'clipboard', 'CHK-001', { also: ['CHK-002'] })];
-  var PROD_SPV = [N('cmd', L('Command Center', 'Command Center'), 'gauge', 'PROD-CMD-001'), N('cap', L('Kapasitas', 'Capacity'), 'chart', 'PROD-CAP-001'), N('mach', L('Status Mesin', 'Machine Status'), 'washer', 'PROD-MACH-001'), N('piss', L('Masalah Produksi', 'Production Issues'), 'alert', 'PROD-ISSUE-001'),
-    N('trace', L('Telusur Batch', 'Batch Trace'), 'route', 'PROD-TRACE-001'), N('pkpi', L('KPI Produksi', 'Production KPI'), 'chart', 'PROD-KPI-001'), N('t1', L('Workspace Receiving & Sorting', 'Receiving & Sorting Workspace'), 'basket', 'HOM-T1-001'), N('t2', L('Workspace Washing & Drying', 'Washing & Drying Workspace'), 'droplet', 'HOM-T2-001'), N('t3', L('Workspace Finishing, QC & Packing', 'Finishing, QC & Packing Workspace'), 'shirt', 'HOM-T3-001')];
-  var CTRL_SPV = [N('chk', L('Checklist Hari Ini', 'Checklist Today'), 'clipboard', 'CHK-001'), N('chka', L('Approval Checklist', 'Checklist Approval'), 'filecheck', 'CHK-005'), N('chkm', L('Master Checklist', 'Checklist Master'), 'list', 'CHK-003'), N('mnt', L('Maintenance', 'Maintenance'), 'wrench', 'MNT-001'), N('cal', L('Kalender Maintenance', 'Maintenance Calendar'), 'calendar', 'MNT-002'), N('wo', L('Work Order', 'Work Orders'), 'wrench', 'MNT-006')];
+  var NAV_T3 = [N('home', L('Beranda', 'Home'), 'home', 'HOM-T3-001', { also: ['CHK-001', 'CHK-002', 'PROD-HO-002'] }), N('fin', L('Penyelesaian', 'Finishing'), 'iron', 'PROD-FIN-001', { also: ['PROD-FIN-002'] }), N('qc', L('QC', 'QC'), 'search', 'PROD-QC-001', { also: ['PROD-QC-002'] }),
+    N('rw', L('Cuci Ulang', 'Rewash'), 'refresh', 'PROD-REWASH-001'), N('pack', L('Pengemasan', 'Packing'), 'package', 'PROD-PACK-001', { also: ['PROD-PACK-002'] }), N('rtd', L('Siap Kirim', 'Ready'), 'truck', 'PROD-READY-001', { also: ['PROD-HO-003'] }), N('iss', L('Masalah', 'Issues'), 'alert', 'PROD-ISSUE-002')];
+  var NAV_MNT = [N('dash', L('Dasbor', 'Dashboard'), 'wrench', 'MNT-001', { also: ['MNT-004'] }), N('cal', L('Kalender', 'Calendar'), 'calendar', 'MNT-002'), N('mach', L('Mesin', 'Machines'), 'washer', 'MNT-003'), N('wo', L('Perintah Kerja', 'Work Orders'), 'wrench', 'MNT-006'), N('his', L('Riwayat', 'History'), 'history', 'MNT-005'), N('live', L('Status Langsung', 'Live Status'), 'gauge', 'PROD-MACH-001'), N('chk', L('Daftar Periksa', 'Checklist'), 'clipboard', 'CHK-001', { also: ['CHK-002'] })];
+  var PROD_SPV = [N('cmd', L('Pusat Kendali', 'Command Center'), 'gauge', 'PROD-CMD-001'), N('cap', L('Kapasitas', 'Capacity'), 'chart', 'PROD-CAP-001'), N('mach', L('Status Mesin', 'Machine Status'), 'washer', 'PROD-MACH-001'), N('piss', L('Masalah Produksi', 'Production Issues'), 'alert', 'PROD-ISSUE-001'),
+    N('trace', L('Telusur Batch', 'Batch Trace'), 'route', 'PROD-TRACE-001'), N('pkpi', L('KPI Produksi', 'Production KPI'), 'chart', 'PROD-KPI-001'), N('t1', L('Workspace Penerimaan & Pemilahan', 'Receiving & Sorting Workspace'), 'basket', 'HOM-T1-001'), N('t2', L('Workspace Pencucian & Pengeringan', 'Washing & Drying Workspace'), 'droplet', 'HOM-T2-001'), N('t3', L('Workspace Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing Workspace'), 'shirt', 'HOM-T3-001')];
+  var CTRL_SPV = [N('chk', L('Daftar Periksa Hari Ini', 'Checklist Today'), 'clipboard', 'CHK-001'), N('chka', L('Persetujuan Daftar Periksa', 'Checklist Approval'), 'filecheck', 'CHK-005'), N('chkm', L('Master Daftar Periksa', 'Checklist Master'), 'list', 'CHK-003'), N('mnt', L('Perawatan', 'Maintenance'), 'wrench', 'MNT-001'), N('cal', L('Kalender Perawatan', 'Maintenance Calendar'), 'calendar', 'MNT-002'), N('wo', L('Perintah Kerja', 'Work Orders'), 'wrench', 'MNT-006')];
   M.NAV = {
-    supervisor: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', PROD_SPV), G('g-ctrl', L('Checklist & Maintenance', 'Checklist & Maintenance'), 'clipboard', CTRL_SPV)] },
-    opsmgr: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', [PROD_SPV[5]].concat(PROD_SPV.slice(0, 5))), G('g-ctrl', L('Checklist & Maintenance', 'Checklist & Maintenance'), 'clipboard', CTRL_SPV)] },
-    owner: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', [PROD_SPV[5], PROD_SPV[0], PROD_SPV[2], PROD_SPV[4], N('chk', L('Checklist Hari Ini', 'Checklist Today'), 'clipboard', 'CHK-001'), N('mnt', L('Maintenance', 'Maintenance'), 'wrench', 'MNT-001')])] },
+    supervisor: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', PROD_SPV), G('g-ctrl', L('Daftar Periksa & Perawatan', 'Checklist & Maintenance'), 'clipboard', CTRL_SPV)] },
+    opsmgr: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', [PROD_SPV[5]].concat(PROD_SPV.slice(0, 5))), G('g-ctrl', L('Daftar Periksa & Perawatan', 'Checklist & Maintenance'), 'clipboard', CTRL_SPV)] },
+    owner: { add: [G('g-prod', L('Produksi', 'Production'), 'factory', [PROD_SPV[5], PROD_SPV[0], PROD_SPV[2], PROD_SPV[4], N('chk', L('Daftar Periksa Hari Ini', 'Checklist Today'), 'clipboard', 'CHK-001'), N('mnt', L('Perawatan', 'Maintenance'), 'wrench', 'MNT-001')])] },
     driver: { append: N('ho4', L('Ambil di Plant', 'Plant Pickup'), 'package', 'PROD-HO-003') }
   };
-  function role(n, person, title, device, nav, mnav, landing, q, feel) { return { n: n, person: person, title: title, group: device === 'desktop' ? 'management' : 'frontline', device: device, site: 'Main Plant — Ubud', q: q, feel: feel, nav: nav, mnav: mnav, extra: [], hide: [L('Keuangan', 'Finance'), L('Komersial', 'Commercial'), L('CEO Dashboard', 'CEO Dashboard'), L('HR', 'HR')], levels: [1, 2, 3] }; }
+  function role(n, person, title, device, nav, mnav, landing, q, feel) { return { n: n, person: person, title: title, group: device === 'desktop' ? 'management' : 'frontline', device: device, site: 'Main Plant — Ubud', q: q, feel: feel, nav: nav, mnav: mnav, extra: [], hide: [L('Keuangan', 'Finance'), L('Komersial', 'Commercial'), L('CEO Dasbor', 'CEO Dashboard'), L('HR', 'HR')], levels: [1, 2, 3] }; }
   M.NEW_ROLES = {
     prod1: {
-      x: { exp: 'prod1', n: L('Receiving & Sorting', 'Receiving & Sorting'), landing: 'HOM-T1-001', land: 'LAND-001', group: 'frontline' },
-      c: role(L('Receiving & Sorting', 'Receiving & Sorting'), 'Putu', L('Team Leader Inbound', 'Inbound Team Leader'), 'ipad', NAV_T1,
+      x: { exp: 'prod1', n: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), landing: 'HOM-T1-001', land: 'LAND-001', group: 'frontline' },
+      c: role(L('Penerimaan & Pemilahan', 'Receiving & Sorting'), 'Putu', L('Ketua Tim Masuk', 'Inbound Team Leader'), 'ipad', NAV_T1,
         [NAV_T1[0], NAV_T1[1], NAV_T1[2], NAV_T1[3], MENU], 'HOM-T1-001', L('Cucian mana yang harus saya terima dan siapkan sekarang?', 'Which laundry do I receive and prepare now?'), L('Satu iPad, satu alur: terima, timbang, sortir, batch.', 'One iPad, one flow: receive, weigh, sort, batch.')),
       emp: { id: 'EMP-101', n: 'Putu Wardana', short: 'Putu', dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: 'USR-101', u: 'putu', email: 'putu@jfreshlaundry.app', emp: 'EMP-101', status: 'active', roles: [{ k: 'prod1', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'putu', d: L('Lama · iPad Receiving & Sorting', 'Legacy · Receiving & Sorting iPad') }
+      demo: { u: 'putu', d: L('Lama · iPad Penerimaan & Pemilahan', 'Legacy · Receiving & Sorting iPad') }
     },
     prod2: {
-      x: { exp: 'prod2', n: L('Washing & Drying', 'Washing & Drying'), landing: 'HOM-T2-001', land: 'LAND-001', group: 'frontline' },
-      c: role(L('Washing & Drying', 'Washing & Drying'), 'Wayan', L('Team Leader Washing', 'Washing Team Leader'), 'ipad', NAV_T2,
+      x: { exp: 'prod2', n: L('Pencucian & Pengeringan', 'Washing & Drying'), landing: 'HOM-T2-001', land: 'LAND-001', group: 'frontline' },
+      c: role(L('Pencucian & Pengeringan', 'Washing & Drying'), 'Wayan', L('Ketua Tim Pencucian', 'Washing Team Leader'), 'ipad', NAV_T2,
         [NAV_T2[0], NAV_T2[1], NAV_T2[2], NAV_T2[4], MENU], 'HOM-T2-001', L('Batch mana yang harus saya cuci dan keringkan sekarang?', 'Which batch do I wash and dry now?'), L('Saya tahu mesin mana, program apa, dan kapan selesai.', 'I know which machine, which program and when it finishes.')),
       emp: { id: 'EMP-071', n: 'Wayan Arta', short: 'Wayan', dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: 'USR-102', u: 'arta', email: 'arta@jfreshlaundry.app', emp: 'EMP-071', status: 'active', roles: [{ k: 'prod2', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'arta', d: L('Lama · iPad Washing & Drying', 'Legacy · Washing & Drying iPad') }
+      demo: { u: 'arta', d: L('Lama · iPad Pencucian & Pengeringan', 'Legacy · Washing & Drying iPad') }
     },
     prod3: {
-      x: { exp: 'prod3', n: L('Finishing, QC & Packing', 'Finishing, QC & Packing'), landing: 'HOM-T3-001', land: 'LAND-001', group: 'frontline' },
-      c: role(L('Finishing, QC & Packing', 'Finishing, QC & Packing'), 'Luh', L('Team Leader Finishing', 'Finishing Team Leader'), 'ipad', NAV_T3,
-        [NAV_T3[0], NAV_T3[1], NAV_T3[2], NAV_T3[4], MENU], 'HOM-T3-001', L('Apa yang harus saya selesaikan, cek dan kemas sekarang?', 'What do I finish, check and pack now?'), L('Kualitas jelas: LULUS atau ADA MASALAH.', 'Quality is clear: LULUS or ADA MASALAH.')),
+      x: { exp: 'prod3', n: L('Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing'), landing: 'HOM-T3-001', land: 'LAND-001', group: 'frontline' },
+      c: role(L('Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing'), 'Luh', L('Ketua Tim Penyelesaian', 'Finishing Team Leader'), 'ipad', NAV_T3,
+        [NAV_T3[0], NAV_T3[1], NAV_T3[2], NAV_T3[4], MENU], 'HOM-T3-001', L('Apa yang harus saya selesaikan, cek dan kemas sekarang?', 'What do I finish, check and pack now?'), L('Kualitas jelas: LULUS atau ADA MASALAH.', 'Quality is clear: PASS or REPORT ISSUE.')),
       emp: { id: 'EMP-077', n: 'Luh Putri', short: 'Luh', dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: 'USR-103', u: 'luh', email: 'luh@jfreshlaundry.app', emp: 'EMP-077', status: 'active', roles: [{ k: 'prod3', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'luh', d: L('Lama · iPad Finishing, QC & Packing', 'Legacy · Finishing, QC & Packing iPad') }
+      demo: { u: 'luh', d: L('Lama · iPad Penyelesaian, QC & Pengemasan', 'Legacy · Finishing, QC & Packing iPad') }
     },
     maint: {
-      x: { exp: 'maint', n: L('Maintenance PIC', 'Maintenance PIC'), landing: 'MNT-001', land: 'LAND-003', group: 'management' },
-      c: role(L('Maintenance PIC', 'Maintenance PIC'), 'Oka', L('Teknisi Maintenance', 'Maintenance Technician'), 'desktop', NAV_MNT,
+      x: { exp: 'maint', n: L('Perawatan PIC', 'Maintenance PIC'), landing: 'MNT-001', land: 'LAND-003', group: 'management' },
+      c: role(L('Perawatan PIC', 'Maintenance PIC'), 'Oka', L('Teknisi Perawatan', 'Maintenance Technician'), 'desktop', NAV_MNT,
         [NAV_MNT[0], NAV_MNT[1], NAV_MNT[3], NAV_MNT[2], MENU], 'MNT-001', L('Mesin mana yang perlu dirawat atau diperbaiki hari ini?', 'Which machine needs care or repair today?'), L('Jadwal jelas, SOP jelas, riwayat lengkap.', 'Clear schedule, clear SOP, full history.')),
-      emp: { id: 'EMP-102', n: 'Oka Merta', short: 'Oka', dept: L('Maintenance', 'Maintenance'), status: 'active' },
+      emp: { id: 'EMP-102', n: 'Oka Merta', short: 'Oka', dept: L('Perawatan', 'Maintenance'), status: 'active' },
       user: { id: 'USR-104', u: 'oka', email: 'oka@jfreshlaundry.app', emp: 'EMP-102', status: 'active', roles: [{ k: 'maint', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'oka', d: L('Maintenance PIC · mesin & work order', 'Maintenance PIC · machines & work orders') }
+      demo: { u: 'oka', d: L('Perawatan PIC · mesin & work pesanan', 'Maintenance PIC · machines & work orders') }
     }
   };
   /* install(): joins the Phase 8 permissions, roles, screens and menus to the shared config and access roles,

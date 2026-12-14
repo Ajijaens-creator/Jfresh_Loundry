@@ -88,7 +88,7 @@
     yes(M.release(s, 'REL-2610-002', {}), 'release after resolve');
   });
   add('np01', 'DL-05', L('Team 3 tidak bisa serahkan ke driver sebelum release; Fase 7 tidak bisa mulai pengiriman (§7)', 'Team 3 cannot hand to the driver before release; Phase 7 cannot start the delivery (§7)'), function (M) {
-    var g = M.gate('ORD-2610-105'); ok(g && /release/i.test(T0(g)), 'gate names the release');
+    var g = M.gate('ORD-2610-105'); ok(g && /release|rilis/i.test(T0(g)), 'gate names the release');
     yes(M.release(spv(M), 'REL-2610-001', {}));
     eq(M.gate('ORD-2610-105'), null);
     yes(M.holdDlv(spv(M), M.byOrd('ORD-2610-105').id, 'Klien minta tunda'));

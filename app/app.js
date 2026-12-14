@@ -47,10 +47,12 @@
   function now() { return Date.now(); }
 
   var fmt = {
+    // JF-FIX-ARCH-007 §18: number, Rupiah and long date follow the active language (display only, always IDR).
     num: function (n, d) { return Number(n).toLocaleString(S.lang === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: d || 0, maximumFractionDigits: d == null ? 1 : d }); },
+    dateLong: function (ts) { return window.JFI18N ? window.JFI18N.dateLong(ts, S.lang) : fmt.date(ts); },
     kg: function (n) { return n == null ? '—' : fmt.num(n, n % 1 ? 1 : 0) + ' kg'; },
-    rp: function (n) { return 'Rp ' + Number(Math.round(n)).toLocaleString('id-ID'); },
-    rpShort: function (n) { return n >= 1e9 ? 'Rp ' + fmt.num(n / 1e9, 2) + (S.lang === 'en' ? ' B' : ' M') : n >= 1e6 ? 'Rp ' + fmt.num(n / 1e6, 1) + (S.lang === 'en' ? ' M' : ' jt') : fmt.rp(n); },
+    rp: function (n) { return window.JFI18N ? window.JFI18N.rp(n, S.lang) : 'Rp ' + Number(Math.round(n)).toLocaleString('id-ID'); },
+    rpShort: function (n) { return n >= 1e9 ? 'Rp' + fmt.num(n / 1e9, 2) + (S.lang === 'en' ? ' B' : ' M') : n >= 1e6 ? 'Rp' + fmt.num(n / 1e6, 1) + (S.lang === 'en' ? ' M' : ' jt') : fmt.rp(n); },
     time: function (ts) { var d = new Date(ts); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); },
     date: function (ts) {
       var d = new Date(ts), m = S.lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -309,7 +311,7 @@
   function upa() { var P = window.JFPORTAL; return P && P.switchPortal && AX.ctx && AX.ctx.portal && !X.isCloud() && (!P.allowed || P.allowed(AX.ctx.uid).length > 1) ? P : null; }
   function portalBtn() {
     var P = upa(); if (!P) return '';
-    var p = P.portal(AX.ctx.portal), label = t(p.n);
+    var p = P.portal(AX.ctx.portal), label = t(p.short || p.n);   // caption "Portal" + short name (Manajemen / Management)
     return swBtn('hd-portal', p.icon, L('Portal', 'Portal'), label, true, ' hd-portal');
   }
   function portalPop() {
@@ -454,7 +456,7 @@
       var sc = C.screen(id); return i < ch.length - 1 ? '<a href="' + href(id) + '">' + t(sc.n) + '</a>' + ic('chevr') : '<span aria-current="page">' + t(cur().title || sc.n) + '</span>';
     }).join('') + '</nav>' : '';
     var apr = (r.extra || []).some(function (n) { return n.k === 'apr'; }) && can('apr.view') ? '<a class="ib hd-apr" href="' + href('APR-INB-001') + '" aria-label="' + t(L('Persetujuan', 'Approvals')) + '" title="' + t(L('Persetujuan', 'Approvals')) + '">' + ic('filecheck') + (aprCount() ? '<b class="nb">' + aprCount() + '</b>' : '') + '</a>' : '';
-    var search = r.group === 'management' && !X.isCloud() ? '<label class="hd-search hide-m hide-t">' + ic('search') + '<input type="search" placeholder="' + t(L('Cari order, klien, invoice…', 'Search orders, clients, invoices…')) + '" id="hd-q"></label>' : '';
+    var search = r.group === 'management' && !X.isCloud() ? '<label class="hd-search hide-m hide-t">' + ic('search') + '<input type="search" placeholder="' + t(L('Cari pesanan, klien, invoice…', 'Search orders, clients, invoices…')) + '" id="hd-q"></label>' : '';
     var sw = '<div class="hd-sw" role="group" aria-label="' + t(L('Konteks kerja', 'Work context')) + '">' + portalBtn() + plantBtn() + '</div>';
     document.getElementById('hd').innerHTML = '<div class="hd-row">' +
       '<button type="button" class="ib hd-menu hide-d hide-m" id="sb-open" aria-label="Menu">' + ic('menu') + '</button>' +
@@ -531,9 +533,56 @@
       try { view.innerHTML = '<div class="pg pg-' + s.a + '">' + S.cur.render({ rec: S.rec, q: S.q, s: s }) + '</div>'; }
       catch (e) { console.error(e); view.innerHTML = '<div class="pg">' + stateCard('error', s.err, btn('blue', L('Coba Lagi', 'Try Again'), 'refresh', { act: 'retry' }) + backBtn('ghost')) + '</div>'; }
       if (S.cur.after) S.cur.after({ rec: S.rec, q: S.q, s: s });
+      if (S.keepForm) { var kf = S.keepForm; S.keepForm = null; if (kf.screen === S.screen && kf.rec === S.rec) formRestore(view, kf.snap); }   // JF-FIX-ARCH-007 GLS-AC-22
       if (window.JFDS && view.querySelector('.ds')) window.JFDS.lang(view);
       if (!first) view.focus({ preventScroll: true });
     }, delay);
+  }
+  /* JF-FIX-ARCH-007 §04 / GLS-AC-22: switching language only re-draws the labels. Unsaved input in the active view
+     is read before the re-draw and written back after it (same field name + position); nothing is submitted, no
+     session, identity, role, portal, brand/outlet or operational state changes. */
+  function formSnap(root) {
+    var out = [], seen = {};
+    if (!root) return out;
+    root.querySelectorAll('input, select, textarea').forEach(function (f) {
+      var ty = (f.type || '').toLowerCase(); if (ty === 'file' || ty === 'hidden' || ty === 'submit' || ty === 'button') return;
+      var k = f.name || f.id; if (!k) return;
+      var key = k + (ty === 'radio' || ty === 'checkbox' ? '=' + f.value : ''), i = seen[key] = (seen[key] || 0) + 1;
+      out.push({ key: key, i: i, chk: ty === 'radio' || ty === 'checkbox', v: f.value, c: f.checked, multi: f.multiple ? Array.prototype.map.call(f.selectedOptions, function (o) { return o.value; }) : null });
+    });
+    return out;
+  }
+  function formRestore(root, snap) {
+    if (!root || !snap.length) return;
+    var by = {}; snap.forEach(function (x) { by[x.key + '#' + x.i] = x; });
+    var seen = {};
+    root.querySelectorAll('input, select, textarea').forEach(function (f) {
+      var ty = (f.type || '').toLowerCase(), k = f.name || f.id; if (!k) return;
+      var key = k + (ty === 'radio' || ty === 'checkbox' ? '=' + f.value : ''), i = seen[key] = (seen[key] || 0) + 1, x = by[key + '#' + i];
+      if (!x) return;
+      if (x.chk) f.checked = x.c;
+      else if (x.multi) Array.prototype.forEach.call(f.options, function (o) { o.selected = x.multi.indexOf(o.value) >= 0; });
+      else if (f.value !== x.v) f.value = x.v;
+    });
+  }
+  function setLang(l) {
+    l = l === 'en' ? 'en' : 'id'; if (l === S.lang) return;
+    var view = document.getElementById('view'), snap = formSnap(view);
+    S.lang = l; try { localStorage.setItem('jfresh-lang', l); } catch (x) {}
+    if (X && !X.isCloud()) X.setLang(l);   // the user's own preference (§05); display only
+    document.documentElement.lang = l;
+    S.keepForm = snap.length ? { snap: snap, screen: S.screen, rec: S.rec } : null;   // written back once the view is drawn again
+    var y = window.scrollY; render(); setTimeout(function () { window.scrollTo(0, y); }, 200);
+  }
+  /* §05: one language preference per account. Order = a choice made on the sign-in page just before signing in
+     > the account's saved preference > this device > System Config lang.default > 'id'. */
+  function applyUserLang() {
+    if (!X || X.isCloud() || !AX.ctx) return;
+    var pick = null; try { pick = sessionStorage.getItem('jfresh-lang-pick'); sessionStorage.removeItem('jfresh-lang-pick'); } catch (e) {}
+    var acc = X.account(AX.ctx.uid);
+    if (pick === 'id' || pick === 'en') { S.lang = pick; if (acc) X.setLang(pick); }
+    else if (window.JFI18N) S.lang = window.JFI18N.resolve(acc, S.lang, window.JFSYS && window.JFSYS.cfgGet ? window.JFSYS.cfgGet('lang.default') : null);
+    try { localStorage.setItem('jfresh-lang', S.lang); } catch (e) {}
   }
   function rerender() { var y = window.scrollY; render(); setTimeout(function () { window.scrollTo(0, y); }, 200); }
 
@@ -599,7 +648,7 @@
       (extra ? '<p>' + extra + '</p>' : '') +
       (S.force === 'offline' ? '<p class="off-note">' + ic('wifioff') + t(L('Disimpan di perangkat. Akan dikirim otomatis saat online.', 'Saved on this device. Sent automatically when online.')) + '</p>' : '') +
       '<div class="state-a">' + (next ? btn('primary', next.l, next.icon || 'arrow', { go: next.go, rec: next.rec, qs: next.qs }) : '') + (back ? btn('ghost', back.l, 'list', { go: back.go }) : '') + '</div>' +
-      (back ? '<p class="auto" id="auto">' + t(L('Kembali ke antrian dalam', 'Back to the queue in')) + ' <b id="auto-n">' + sec + '</b> ' + t(L('detik', 'seconds')) + ' · <button type="button" class="lnk" id="auto-x">' + t(L('Tetap di sini', 'Stay here')) + '</button></p>' : '') +
+      (back ? '<p class="auto" id="auto">' + t(L('Kembali ke antrean dalam', 'Back to the queue in')) + ' <b id="auto-n">' + sec + '</b> ' + t(L('detik', 'seconds')) + ' · <button type="button" class="lnk" id="auto-x">' + t(L('Tetap di sini', 'Stay here')) + '</button></p>' : '') +
       '</section></div>';
     if (back) {
       var iv = setInterval(function () {
@@ -628,7 +677,7 @@
       defs.map(function (d) {
         return '<label class="fb-f"><span class="sr">' + t(d.l) + '</span><select data-f="' + d.k + '"><option value="">' + t(d.l) + ': ' + t(L('Semua', 'All')) + '</option>' +
           d.opts.map(function (op) { return '<option value="' + esc(op[0]) + '"' + (S.q[d.k] === op[0] ? ' selected' : '') + '>' + t(op[1]) + '</option>'; }).join('') + '</select></label>';
-      }).join('') + (o.export && can('rpt.export') ? '<button type="button" class="btn btn-ghost btn-sm" data-act="export">' + ic('download') + '<span>' + t(L('Export', 'Export')) + '</span></button>' : '') + '</div>';
+      }).join('') + (o.export && can('rpt.export') ? '<button type="button" class="btn btn-ghost btn-sm" data-act="export">' + ic('download') + '<span>' + t(L('Ekspor', 'Export')) + '</span></button>' : '') + '</div>';
   }
   function applyFilters(rows, defs, searchFn) {
     var q = (S.q.q || '').toLowerCase();
@@ -700,7 +749,7 @@
   document.addEventListener('click', function (e) {
     var el;
     activity();
-    if ((el = e.target.closest('[data-lang]'))) { S.lang = el.getAttribute('data-lang'); try { localStorage.setItem('jfresh-lang', S.lang); } catch (x) {} if (X) X.setLang(S.lang); document.documentElement.lang = S.lang; rerender(); return; }
+    if ((el = e.target.closest('[data-lang]'))) { setLang(el.getAttribute('data-lang')); return; }
     if ((el = e.target.closest('[data-reveal]')) && window.JFDS) { window.JFDS.reveal(el); return; }
     if ((el = e.target.closest('#hd-me'))) { openPop('pop-me', el); return; }
     if ((el = e.target.closest('#hd-brand'))) { openPop('pop-brand', el); return; }
@@ -769,15 +818,16 @@
 
   window.JFAPP = {
     V: V, S: S, T: T, L: L, t: t, esc: esc, ic: ic, can: can, R: R, db: db, fmt: fmt, now: now, mode: mode, href: href, go: go,
-    slaInfo: slaInfo, slaChip: slaChip, chip: chip, stage: stage, stageIdx: stageIdx, typeL: typeL, cname: cname, audit: audit,
+    setLang: function (l) { setLang(l); }, slaInfo: slaInfo, slaChip: slaChip, chip: chip, stage: stage, stageIdx: stageIdx, typeL: typeL, cname: cname, audit: audit,
     btn: btn, pbtn: pbtn, backBtn: backBtn, pageHead: pageHead, attn: attn, section: section, rowLink: rowLink, empty: empty, toast: toast, stepper: stepper,
     submit: submit, success: success, list: list, filters: filters, applyFilters: applyFilters, barChart: barChart, lineChart: lineChart, hbars: hbars,
     stateCard: stateCard, greet: greet, rerender: rerender, parentOf: parentOf, aprCount: aprCount, issueCount: issueCount,
     toLogin: toLogin, logout: logout, addParents: function (m) { Object.keys(m || {}).forEach(function (k) { PARENT[k] = m[k]; }); }, ctx: function () { return AX.ctx; }, sessionSwitch: sessionSwitch, buildR: buildR,
     start: function () {
-      document.documentElement.lang = S.lang;
       if (X) {
         if (!guard()) return;
+        applyUserLang();
+        document.documentElement.lang = S.lang;
         if (!location.hash) location.replace(href(AX.ctx.landing, null, null, AX.ctx.exp));
         setInterval(sessionTick, 5000);
         window.addEventListener('storage', function (e) { if (e.key === 'jfos-access-v1') sessionTick(); });   // logout / changes in another tab

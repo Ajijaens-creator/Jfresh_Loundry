@@ -362,7 +362,8 @@
 
   document.addEventListener('click', function (e) {
     var x = e.target.closest('[data-lang]');
-    if (x) { LANG = x.getAttribute('data-lang'); try { localStorage.setItem('jfresh-lang', LANG); } catch (er) {} X.setLang(LANG); render(); return; }
+    // JF-FIX-ARCH-007: a language chosen here becomes the account's preference right after sign-in (app.js applyUserLang).
+    if (x) { LANG = x.getAttribute('data-lang'); try { localStorage.setItem('jfresh-lang', LANG); sessionStorage.setItem('jfresh-lang-pick', LANG); } catch (er) {} X.setLang(LANG); render(); return; }
     if ((x = e.target.closest('[data-fill]'))) {
       if (route().v !== '') go('');
       try { sessionStorage.setItem('jfos-demo-sel', x.getAttribute('data-fill')); } catch (er) {}
