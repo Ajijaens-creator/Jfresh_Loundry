@@ -72,13 +72,18 @@
     ok(r.cmp.filter(function (x) { return x.k === 'kg'; })[0].st === 'ok', 'within tolerance');
     ok(M.auditLog({ rec: 'RCV-2610-011' }).some(function (e) { return e.ev === 'WEIGHT.RECORDED'; }), 'audited');
   });
-  add('np02', 'PR-06', L('Berat manual butuh izin override + alasan (§9)', 'A manual weight needs override permission + a reason (§9)'), function (M) {
+  add('np02', 'PR-06', L('Berat manual/timbang ulang lewat izin supervisor, alasan opsional, histori tetap (NB Weight v1.0, Aji 2026-12-16)', 'Manual weight / re-weigh needs supervisor permission, reason optional, history kept (NB Weight v1.0, Aji 2026-12-16)'), function (M) {
     var s = M.readScale('RCV-2610-011');
     no(M.weigh(putu(M), 'RCV-2610-011', { gross: s.gross + 0.6, tare: s.tare }), 'noperm', 'operator manual weight');
-    no(M.weigh(spv(M), 'RCV-2610-011', { gross: s.gross + 0.6, tare: s.tare }), 'reason', 'supervisor without reason');
-    var r = yes(M.weigh(spv(M), 'RCV-2610-011', { gross: s.gross + 0.6, tare: s.tare, reason: 'Timbangan SC-01 kalibrasi' }));
-    ok(r.rcv.weigh.manual && r.rcv.weigh.manual.reason, 'manual flagged');
-    ok(M.auditLog({ ev: 'WEIGHT.CHANGED' }).length === 1, 'WEIGHT.CHANGED audited');
+    var r = yes(M.weigh(spv(M), 'RCV-2610-011', { gross: s.gross + 0.6, tare: s.tare }), 'supervisor without reason');
+    ok(r.rcv.weigh.manual, 'manual flagged');
+    var prev = r.rcv.weigh.net;
+    no(M.weigh(putu(M), 'RCV-2610-011', { gross: prev + 0.5, tare: 0, base: prev }), 'noperm', 'operator re-weigh refused');
+    no(M.weigh(spv(M), 'RCV-2610-011', { gross: prev + 2, tare: 0, base: prev - 1 }), 'conflict', 'stale base refused');
+    var r2 = yes(M.weigh(spv(M), 'RCV-2610-011', { gross: prev + 0.5, tare: 0, base: prev }), 're-weigh from sorting');
+    eq(r2.rcv.weigh.net, M.r1(prev + 0.5), 'latest weight');
+    var ch = M.auditLog({ ev: 'WEIGHT.CHANGED' });
+    ok(ch.length === 2 && ch[0].from === prev && ch[0].to === M.r1(prev + 0.5), 'previous weight kept in history');
   });
   add('np02', 'PR-07', L('Selisih berat ≥5% butuh alasan; ≥10% menahan sorting sampai supervisor memutuskan (§11)', 'Weight gap ≥5% needs a reason; ≥10% blocks sorting until the supervisor decides (§11)'), function (M) {
     var p = putu(M), s = spv(M);

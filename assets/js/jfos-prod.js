@@ -192,7 +192,7 @@
         bagReview: 2, kgWarn: 5, kgReview: 10, missingReview: true, disPhoto: true, disNote: true, sortTol: 1, under: 50, maxOver: 110,
         capWarn: 85, capCrit: 100, growth: 20, riskBuf: 15, dispatchBuf: 30, finKgH: 60, qcMin: 10, packMin: 15, hoMin: 10,
         capH: { rcv: 150, sort: 120, fin: 52.5, qc: 150, pack: 100 }, tat: { normal: 1440, important: 1440, express: 720, urgent: 480, superexpress: 360 },
-        qcPhoto: true, soon: 7, rem: [7, 3, 1], scale: true
+        qcPhoto: true, soon: 7, rem: [7, 3, 1], scale: true, staffWeigh: false
       }
     };
     var now = ms(D.simNow);
@@ -491,7 +491,13 @@
     f = f || {};
     var gross = +f.gross, tare = +(f.tare || 0); if (!(gross > 0) || tare < 0 || tare >= gross) return bad(L('Isi berat kotor dan tara dengan benar.', 'Enter the gross and tare weight correctly.'), 'kg');
     var auto = M.readScale(id), manual = !f.auto || Math.abs(gross - auto.gross) > 0.05 || Math.abs(tare - auto.tare) > 0.05;
-    if ((manual && c.scale) || re) { if (!can(ctx, 'prod.weight.override')) return bad(L('Ubah berat manual perlu izin supervisor.', 'A manual weight change needs supervisor permission.'), 'noperm'); if (!str(f.reason)) return bad(M.MSG.reason, 'reason'); }
+    /* NP-JFRESH-PROD-RECEIVING-001 / NB-JFRESH-PROD-RECEIVING-WEIGHT-001: the reason for a weight change is optional
+       (BR-RSW-08), while a manual (keypad) weight or a re-weigh still needs the supervisor permission prod.weight.override
+       (Aji, 2026-12-16: "lewat izin spv"; cfg.staffWeigh stays false).
+       Every change keeps the previous weight in the audit with account and time (BR-RSW-11/12). */
+    if ((manual && c.scale) || re) { if (!can(ctx, 'prod.weight.override') && c.staffWeigh === false) return bad(L('Ubah berat manual perlu izin supervisor.', 'A manual weight change needs supervisor permission.'), 'noperm'); }
+    // Another account changed the weight after this screen was opened: never overwrite it silently (§13.10).
+    if (f.base !== undefined && (r.weigh ? r.weigh.net : null) !== (f.base === null || f.base === '' ? null : +f.base)) return bad(L('Berat sudah diubah akun lain. Muat ulang untuk melihat berat terbaru.', 'Another account changed the weight. Reload to see the latest weight.'), 'conflict');
     var net = r1(gross - tare), items = {}, pcs = 0;
     Object.keys(f.items || {}).forEach(function (k) { var q = Math.max(0, Math.round(+f.items[k] || 0)); if (q && by(D.ITEMS, 'k', k)) { items[k] = q; pcs += q; } });
     var est = r.estKg ? r1((net - r.estKg) / r.estKg * 100) : 0;
