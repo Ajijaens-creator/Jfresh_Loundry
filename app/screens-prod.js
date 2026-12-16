@@ -118,7 +118,8 @@
   /* JF-FIX-PROD-003 (TSK-01/02, NP v2.7 §04): "Dikerjakan Oleh" is the signed-in account, read-only.
      The old shared-iPad name picker is gone; the engine ignores and JFTASK refuses another executor id.
      Name comes from the Employee Master; the Employee ID itself is never removed from the records. */
-  var TSK_STEP = { 'HOM-T1-001': 'rcv', 'PROD-RCV-002': 'rcv', 'PROD-DIS-001': 'rcv', 'PROD-WGT-001': 'rcv', 'PROD-SORT-002': 'rcv', 'PROD-WASH-002': 'wash', 'PROD-DRY-002': 'dry', 'PROD-FIN-002': 'fin', 'PROD-QC-002': 'qc', 'PROD-PACK-002': 'pack' };
+  // NP-JFRESH-PROD-WASHING-001: the Washing & Drying page (HOM-T2-001) holds both tasks; the batch stage picks one.
+  var TSK_STEP = { 'HOM-T2-001': function (rec) { var b = E.batch(rec); return !b ? null : ['dry_q', 'drying'].indexOf(b.stage) >= 0 ? 'dry' : ['wash_q', 'washing'].indexOf(b.stage) >= 0 ? 'wash' : null; }, 'HOM-T1-001': 'rcv', 'PROD-RCV-002': 'rcv', 'PROD-DIS-001': 'rcv', 'PROD-WGT-001': 'rcv', 'PROD-SORT-002': 'rcv', 'PROD-WASH-002': 'wash', 'PROD-DRY-002': 'dry', 'PROD-FIN-002': 'fin', 'PROD-QC-002': 'qc', 'PROD-PACK-002': 'pack' };
   function whoPick(tm, label, noPanel) {
     var id = me();
     return '<div class="who8 who8-ro" data-emp="' + esc(id) + '"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span><span class="who8-me">' + ic('user') + '<b>' + emp(id) + '</b></span>' +
@@ -128,7 +129,7 @@
   var TP_ST = { active: [L('Aktif', 'Active'), 'ok'], paused: [L('Dijeda', 'Paused'), 'warn'], left: [L('Keluar', 'Left'), 'mute'], removed: [L('Dikeluarkan', 'Removed'), 'crit'], done: [L('Selesai', 'Done'), 'ok'] };
   function tpBtn(kind, label, icon, attrs) { return '<button type="button" class="btn btn-' + kind + ' tp8-b" ' + attrs + '>' + ic(icon) + '<span>' + t(label) + '</span></button>'; }
   function taskPanel() {
-    var TK = window.JFTASK, step = TSK_STEP[A.S.screen], rec = A.S.rec; if (!TK || !step || !rec) return '';
+    var TK = window.JFTASK, rec = A.S.rec, step = typeof TSK_STEP[A.S.screen] === 'function' ? TSK_STEP[A.S.screen](rec) : TSK_STEP[A.S.screen]; if (!TK || !step || !rec) return '';
     var o = TK.options(cx(), step, rec), tk = o.task, mine = o.me;
     if (!tk) {
       if (!o.canStart) return '';

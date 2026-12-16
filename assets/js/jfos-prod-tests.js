@@ -22,7 +22,7 @@
   // Takes the rework child B-012 through Team 2 and Team 3 until QC passes and it merges back.
   function reworkThrough(M) {
     var a = arta(M), l = luh(M);
-    yes(M.startWash(a, 'B-2610-012', { mach: 'W-02' }), 'rework wash'); adv(60); yes(M.finishWash(a, 'B-2610-012'), 'finish wash');
+    yes(M.startWash(a, 'B-2610-012', { mach: 'W-02' }), 'rework wash'); adv(60); yes(M.startSpin(a, 'B-2610-012'), 'spin'); yes(M.finishWash(a, 'B-2610-012'), 'finish wash');
     yes(M.startDry(a, 'B-2610-012', { mach: 'D-01' }), 'rework dry'); adv(35); yes(M.finishDry(a, 'B-2610-012'), 'finish dry');
     var s = yes(M.send(a, 'B-2610-012'), 'send to team 3'); yes(M.accept(l, s.ho.id), 'team 3 accepts');
     yes(M.startFin(l, 'B-2610-012', { line: 'FL-02' }), 'finishing'); adv(5); yes(M.finishFin(l, 'B-2610-012'), 'finish');
@@ -184,7 +184,7 @@
     ok(r.end > M.isoT(M.now()), 'expected finish in the future');
   });
   add('np05', 'PR-19', L('SELESAI CUCI melepas mesin, menambah siklus dan lanjut ke dryer (§21)', 'SELESAI CUCI frees the machine, adds a cycle and moves to drying (§21)'), function (M) {
-    var c0 = M.machine('W-01').cycles; yes(M.finishWash(arta(M), 'B-2610-008'));
+    var c0 = M.machine('W-01').cycles; no(M.finishWash(arta(M), 'B-2610-008'), 'spin', 'spin first'); yes(M.startSpin(arta(M), 'B-2610-008')); no(M.startSpin(arta(M), 'B-2610-008'), 'jump', 'spin twice'); yes(M.finishWash(arta(M), 'B-2610-008'));
     eq(M.batch('B-2610-008').stage, 'dry_q'); eq(M.machine('W-01').batch, null); eq(M.machine('W-01').st, 'normal'); eq(M.machine('W-01').cycles, c0 + 1);
     no(M.finishWash(arta(M), 'B-2610-008'), 'jump', 'twice');
   });

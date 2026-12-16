@@ -73,7 +73,7 @@
   // wf = workflow key used by the dashboard (JFPRODWS.WORKFLOWS). Washing and Drying are one workflow, two tasks.
   M.STEPS = {
     rcv: { wf: 'rcv', team: 't1', n: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), kind: 'rcv', start: 'rcvStart', steps: ['rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh'], done: ['sortDone'], unit: 'kg' },
-    wash: { wf: 'wash', team: 't2', n: L('Pencucian', 'Washing'), kind: 'batch', start: 'startWash', steps: [], done: ['finishWash'], unit: 'kg', run: 'washing' },
+    wash: { wf: 'wash', team: 't2', n: L('Pencucian', 'Washing'), kind: 'batch', start: 'startWash', steps: ['startSpin'], done: ['finishWash'], unit: 'kg', run: 'washing' },
     dry: { wf: 'wash', team: 't2', n: L('Pengeringan', 'Drying'), kind: 'batch', start: 'startDry', steps: [], done: ['finishDry'], unit: 'kg', run: 'drying' },
     fin: { wf: 'fin', team: 't3', n: L('Penyelesaian', 'Finishing'), kind: 'batch', start: 'startFin', steps: [], done: ['finishFin'], unit: 'pcs', run: 'finishing' },
     qc: { wf: 'qc', team: 't3', n: L('Pemeriksaan Kualitas', 'Quality Control'), kind: 'batch', start: null, at: 'qc_q', steps: [], done: ['qcPass', 'qcFail'], unit: 'pcs' },
@@ -81,7 +81,7 @@
   };
   // Every JFPROD action that used to accept an executor id from the screen (opOf).
   M.ID_FNS = ['rcvStart', 'rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh', 'sortDone', 'createBatch', 'send', 'accept', 'hoDiff',
-    'startWash', 'finishWash', 'startDry', 'finishDry', 'startFin', 'finishFin', 'qcPass', 'qcFail', 'pack', 'ready',
+    'startWash', 'startSpin', 'finishWash', 'startDry', 'finishDry', 'startFin', 'finishFin', 'qcPass', 'qcFail', 'pack', 'ready',
     'chkDo', 'chkIssue', 'chkSubmit', 'mntStart', 'toStorage', 'directHandover'];
 
   /* ---------- Audit ---------- */

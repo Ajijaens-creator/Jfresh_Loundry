@@ -740,11 +740,25 @@
     return { ok: true, batch: b, end: isoT(M.runEnd(b)) };
   };
   function release(b, cyc) { var m = M.machine(b.run.mach); if (m && m.batch === b.id) { m.batch = null; m.since = null; if (m.st === 'running') m.st = 'normal'; if (cyc) { m.cycles += 1; m.hours = r1(m.hours + (ms(b.run.end) - ms(b.run.start)) / 36e5); } } }
+  /* NP-JFRESH-PROD-WASHING-001 (OD-WD-08/09): Spinning is a recorded step inside the washing run of the same washer.
+     It is not a new batch stage and not a second machine: the washer keeps its one allocation slot (m.batch) from
+     Mulai Cuci until Selesai Spinning, so a new Washing can never start on it while it spins. Spinning can start only
+     on a running wash, once; Selesai Spinning (finishWash) needs it when SPIN_REQ is on. */
+  M.SPIN_REQ = true;
+  M.startSpin = function (ctx, id, f) {
+    var b = M.batch(id), g = stageGuard(ctx, b, 'washing', 't2'); if (g) return g;
+    if (!b.run || b.run.k !== 'wash') return bad(M.MSG.jump, 'jump');
+    if (b.run.spin) return bad(L('Spinning sudah dimulai.', 'Spinning has already started.'), 'jump');
+    var op = opOf(ctx, f, 't2'); b.run.spin = nowS(); b.run.spinBy = op;
+    b.ev.push(['spin.start', b.run.spin, op]);
+    M.audit('SPINNING.STARTED', ctx, { rec: id, batch: id, to: b.run.mach }); save(); return { ok: true, batch: b };
+  };
   M.finishWash = function (ctx, id, f) {
     var b = M.batch(id), g = stageGuard(ctx, b, 'washing', 't2'); if (g) return g;
+    if (M.SPIN_REQ && b.run && !b.run.spin) return bad(L('Mulai Spinning dulu sebelum menyelesaikan cuci.', 'Start Spinning before completing the wash.'), 'spin');
     var op = opOf(ctx, f, 't2'); b.run.end = nowS(); b.run.endBy = op; release(b, true);
     b.ev.push(['wash.end', b.run.end, op]); b.run = null; b.stage = 'dry_q';
-    M.audit('WASHING.COMPLETED', ctx, { rec: id, batch: id }); save(); return { ok: true, batch: b };
+    M.audit('WASHING.COMPLETED', ctx, { rec: id, batch: id }); if (b.runs[b.runs.length - 1] && b.runs[b.runs.length - 1].spin) M.audit('SPINNING.COMPLETED', ctx, { rec: id, batch: id }); save(); return { ok: true, batch: b };
   };
 
   /* ---------- NP-06 Drying ---------- */

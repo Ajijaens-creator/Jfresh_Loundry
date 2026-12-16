@@ -95,7 +95,7 @@ add('C01', 'Production works across teams; the work is recorded on the signed-in
   PR.batches(['wash_q']).some(x => { const m = PR.washers().filter(w => PR.machAvail(w) && x.kg <= w.cap)[0]; if (m) { b = x; mach = m.id; } return !!m; });
   ok(b, 'a washable batch and a free washer in the seed');
   const r1 = PR.startWash(c, b.id, { mach: mach }); ok(r1.ok, 'start wash: ' + JSON.stringify(r1.msg)); eq(b.run.op, 'EMP-150', 'operator = santi');
-  ok(PR.finishWash(c, b.id, {}).ok, 'finish wash');
+  ok(PR.startSpin(c, b.id, {}).ok && PR.finishWash(c, b.id, {}).ok, 'finish wash');
   ok(W.myTasks(c).done.some(x => x.rec === b.id && x.k === 'wash.end'), 'shows in My Tasks · Completed Today');
   ok(!W.myTasks(as('yoga')).done.some(x => x.rec === b.id), 'not in the other employee\'s list');
   const q = PR.batches(['qc_q'])[0]; if (q) { ok(PR.qcPass(c, q.id, {}).ok, 'employee QC without supervisor (BR-03)'); eq(q.qc.by, 'EMP-150', 'QC inspector recorded (BR-13)'); }
@@ -153,7 +153,7 @@ add('D05', 'DASH-AC-18 / BR-26-27: washing then drying is two tasks but the kilo
   let b = null, mach = null;
   PR.batches(['wash_q']).some(x => { const m = PR.washers().filter(w => PR.machAvail(w) && x.kg <= w.cap)[0]; if (m) { b = x; mach = m.id; } return !!m; });
   ok(b, 'washable batch');
-  ok(PR.startWash(c, b.id, { mach }).ok && PR.finishWash(c, b.id, {}).ok, 'wash');
+  ok(PR.startWash(c, b.id, { mach }).ok && PR.startSpin(c, b.id, {}).ok && PR.finishWash(c, b.id, {}).ok, 'wash');
   let w = wf(W.performance(c, { p: 'today' }), 'wash'); eq(w.myTasks, 1, 'wash end = 1 task'); eq(w.myQty, b.kg, 'kg of the batch');
   ok(PR.startDry(c, b.id, { method: 'air' }).ok && PR.finishDry(c, b.id, {}).ok, 'dry');
   w = wf(W.performance(c, { p: 'today' }), 'wash'); eq(w.myTasks, 2, 'dry end = 2nd task'); eq(w.myQty, b.kg, 'kg not doubled');
