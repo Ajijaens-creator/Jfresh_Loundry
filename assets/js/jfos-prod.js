@@ -169,7 +169,7 @@
   try { ls = root.localStorage || null; if (ls) { ls.setItem('__jfp', '1'); ls.removeItem('__jfp'); } } catch (e) { ls = null; }
   function S() {
     if (st) return st;
-    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machWashDemoRelease(st); if (c1 || c2) save(); return st; } } } catch (e) {}
+    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machDemoRelease(st); if (c1 || c2) save(); return st; } } } catch (e) {}
     st = seed(); save(); return st;
   }
   function save() { if (!st) return; st.simAt = clock(); st.upd = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
@@ -267,7 +267,7 @@
       s.plans.push(p); mkTask(s, p);
     });
     s.mhist.sort(function (a, b) { return ms(b.at) - ms(a.at); });
-    machMasterV2(s); machWashDemoRelease(s);
+    machMasterV2(s); machDemoRelease(s);
     return s;
   }
   /* Machine Master v2 (JF-FIX-PROD-004): additive, runs once per stored state. Retires the Phase 8 demo machines
@@ -279,22 +279,22 @@
     D.MACHINES_V2.forEach(function (m) { if (!by(s.mach, 'id', m.id)) s.mach.push(clone(m)); });
     s.mmV = D.MACH_MASTER_V; return true;
   }
-  /* Beta demo release (JF-FIX-PROD-009, Owner request 2026-12-15): runs once per stored state. The 10 actual
-     washing machines that are still "unverified" are released to Available so Production can pick a washer
-     in the Beta demo. Only "unverified" washers change: a machine a Supervisor already set to maintenance,
-     offline, repair or broken function keeps its status. Retired machines, dryers and steam irons are not
-     touched. Each release is written to the audit log (MACHINE.STATUS). The BR-56 rule stays: after this,
-     only Admin/Supervisor can change machine status. */
-  D.MACH_WASH_DEMO_RELEASE = 'JF-FIX-PROD-009';
-  function machWashDemoRelease(s) {
-    if (s.mwrV === D.MACH_WASH_DEMO_RELEASE) return false;
-    var at = isoT(clock()), why = 'Rilis demo Beta: mesin cuci dibuka untuk dipilih (JF-FIX-PROD-009)';
+  /* Beta demo release (JF-FIX-PROD-009, Owner request 2026-12-15/16 "buka semua mesin" for beta testing): runs once
+     per stored state. All 18 actual machines (10 washers, 4 dryers, 4 steam irons) that are still "unverified" are
+     released to Available so Production can pick machines in the Beta demo. Only "unverified" machines change: a
+     machine a Supervisor already set to maintenance, offline, repair or broken function keeps its status. Retired
+     Phase 8 machines are not touched. Each release is written to the audit log (MACHINE.STATUS). The BR-56 rule
+     stays: after this, only Admin/Supervisor can change machine status. */
+  D.MACH_DEMO_RELEASE = 'JF-FIX-PROD-009-all';
+  function machDemoRelease(s) {
+    if (s.mwrV === D.MACH_DEMO_RELEASE) return false;
+    var at = isoT(clock()), why = 'Rilis demo Beta: semua mesin dibuka untuk beta testing (JF-FIX-PROD-009)';
     s.mach.forEach(function (m) {
-      if (m.mm !== 2 || m.retired || m.type !== 'washer' || m.st !== 'unverified') return;
+      if (m.mm !== 2 || m.retired || m.st !== 'unverified') return;
       m.st = 'normal';
       s.audit.unshift({ at: at, ev: 'MACHINE.STATUS', by: 'SYSTEM', role: 'system', rec: m.id, batch: null, from: 'unverified', to: 'normal', reason: why, note: null });
     });
-    s.mwrV = D.MACH_WASH_DEMO_RELEASE; return true;
+    s.mwrV = D.MACH_DEMO_RELEASE; return true;
   }
   function slaOf(b, r0, s) {
     var o = b.dlv && LG && LG.order ? LG.order(b.dlv) : null;

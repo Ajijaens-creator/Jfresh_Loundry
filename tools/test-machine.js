@@ -21,9 +21,9 @@ const OPR = { uid: 'T-opr', roleKey: 'production', perms: ['prod.issue'], employ
 const reset = () => { PR._reset(); LG._reset && LG._reset(); DL._reset && DL._reset(); };
 const act = () => PR.state().mach.filter(m => !m.retired);
 const g = (m, k) => m.groups.filter(x => x.k === k)[0];
-// JF-FIX-PROD-009: the Beta demo releases the 10 washers once. Tests of the release mechanics start from a
-// master where the washers are still unverified, as a freshly registered machine would be.
-const unverifyWashers = () => act().filter(m => m.type === 'washer').forEach(m => { m.st = 'unverified'; });
+// JF-FIX-PROD-009: the Beta demo releases all 18 actual machines once. Tests of the release mechanics start from a
+// master where the machines are still unverified, as a freshly registered machine would be.
+const unverifyWashers = () => act().forEach(m => { m.st = 'unverified'; });
 const release = ids => ids.forEach(id => { const r = PR.setMachine(SPV, id, 'normal', 'Diperiksa supervisor'); if (!r.ok) throw new Error('release ' + id + ' ' + r.code); });
 const SRC = [['01','washer','LG 18 Kg'],['02','washer','LG 18 Kg'],['03','washer','LG 18 Kg'],['04','washer','LG 18 Kg'],['05','washer','LG 18 Kg'],['06','washer','LG 18 Kg'],['07','washer','LG 18 Kg'],['08','washer','LG 18 Kg'],['09','washer','XGG 30 Kg'],['10','washer','XGG 30 Kg'],['1','dryer','Manual 30 Kg'],['2','dryer','Manual 30 Kg'],['3','dryer','Manual 30 Kg'],['4','dryer','Manual 30 Kg'],['A','iron','Boiler 30 Kg'],['B','iron','Boiler 30 Kg'],['C','iron','Boiler 30 Kg'],['D','iron','Boiler 30 Kg']];
 
@@ -101,24 +101,24 @@ add('MAC-11', 'Plant scope still applies: the machines belong to plant PL-01 and
   const c = as('santi'); const out = Object.assign({}, c, { plants: [] }); const m2 = W.machineAvailability(out);
   eq(m2 ? m2.physical : 0, 0, 'a production user without PL-01 in scope sees no machines');
 });
-add('MAC-12', 'JF-FIX-PROD-009 Beta demo: the 10 washers are released (Available, audited); dryers and steam irons stay unverified; BR-56 still applies', () => {
+add('MAC-12', 'JF-FIX-PROD-009 Beta demo: all 18 actual machines are released (Available, audited); BR-56 still applies', () => {
   reset(); const m = W.machineAvailability(as('santi'));
-  eq(g(m, 'washing').available, 10, 'washing available'); eq(g(m, 'spinning').available, 10, 'spinning available');
-  eq(g(m, 'drying').available, 0, 'drying not released'); eq(g(m, 'drying').unverified, 4); eq(g(m, 'ironing').unverified, 4);
-  act().filter(x => x.type === 'washer').forEach(x => { eq(x.st, 'normal', x.id); ok(PR.machAvail(x), x.id + ' allocatable'); ok(PR.auditLog({ rec: x.id }).some(e => e.ev === 'MACHINE.STATUS' && e.from === 'unverified' && e.to === 'normal'), x.id + ' audited'); });
+  eq(g(m, 'washing').available, 10, 'washing'); eq(g(m, 'spinning').available, 10, 'spinning'); eq(g(m, 'drying').available, 4, 'drying'); eq(g(m, 'ironing').available, 4, 'ironing');
+  m.groups.forEach(x => eq(x.unverified, 0, x.k + ' unverified'));
+  act().forEach(x => { eq(x.st, 'normal', x.id); ok(PR.machAvail(x), x.id + ' allocatable'); ok(PR.auditLog({ rec: x.id }).some(e => e.ev === 'MACHINE.STATUS' && e.from === 'unverified' && e.to === 'normal'), x.id + ' audited'); });
   D.MACH_RETIRED.forEach(id => ok(PR.machine(id).retired, id + ' stays retired'));
   eq(PR.setMachine(OPR, 'MC-WM-01', 'maintenance', 'x').ok, false, 'production still cannot change machine status');
   const b = PR.batches(['wash_q']).filter(x => x.kg <= 18)[0]; ok(b, 'a washable batch');
   const c = { uid: 'T-arta', roleKey: 'prod2', perms: PR.ROLE_PERMS.prod2.slice(), employee: { id: 'EMP-071' } };
   ok(PR.startWash(c, b.id, { mach: 'MC-WM-01' }).ok, 'production can pick a washer and start washing');
 });
-add('MAC-12b', 'JF-FIX-PROD-009 migration of a stored state: only still-unverified washers are released, a supervisor status is kept, runs once', () => {
+add('MAC-12b', 'JF-FIX-PROD-009 migration of a stored state: only still-unverified machines are released, a supervisor status is kept, runs once', () => {
   reset(); unverifyWashers(); const o = JSON.parse(JSON.stringify(PR.state())); delete o.mwrV;
   o.mach.filter(m => m.id === 'MC-WM-03')[0].st = 'maintenance'; o.mach.filter(m => m.id === 'MC-WM-04')[0].st = 'offline';
   let s = PR._loadRaw(JSON.stringify(o));
   eq(PR.machine('MC-WM-03').st, 'maintenance', 'maintenance kept'); eq(PR.machine('MC-WM-04').st, 'offline', 'offline kept');
-  eq(s.mach.filter(m => m.type === 'washer' && !m.retired && m.st === 'normal').length, 8, '8 released');
-  eq(PR.machine('MC-DR-01').st, 'unverified', 'dryer untouched');
+  eq(s.mach.filter(m => !m.retired && m.st === 'normal').length, 16, '16 released');
+  eq(PR.machine('MC-DR-01').st, 'normal', 'dryer released'); eq(PR.machine('MC-SI-01').st, 'normal', 'steam iron released');
   PR.machine('MC-WM-05').st = 'unverified'; s = PR._loadRaw(JSON.stringify(s)); eq(PR.machine('MC-WM-05').st, 'unverified', 'runs only once');
 });
 
