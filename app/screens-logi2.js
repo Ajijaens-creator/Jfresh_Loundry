@@ -207,7 +207,7 @@
     }
     if (f) return { o: f, l: L('MULAI PERJALANAN', 'START TRIP'), icon: 'play', act: 'start', val: f.id };
     if (tr.track && tr.track.on && !tr.ret) return { l: L('KEMBALI KE PLANT', 'RETURN TO PLANT'), icon: 'factory', act: 'ret' };
-    if (tr.ret && !tr.atPlant) return { l: L('SAYA SUDAH TIBA DI PLANT', 'I HAVE ARRIVED AT THE PLANT'), icon: 'factory', act: 'plant' };
+    if (tr.ret && !tr.atPlant) return { l: L('SAYA SUDAH TIBA DI PLANT', 'I HAVE ARRIVED AT THE PLANT'), icon: 'factory', act: 'atPlant' };
     if (openMf(tr).length) return { l: L('SERAHKAN MANIFEST', 'HAND OVER MANIFEST'), icon: 'filecheck', go: 'HANDOVER-001', rec: openMf(tr)[0].id };
     if (tr.atPlant || h.allDone) return { l: L('SELESAI SHIFT', 'END SHIFT'), icon: 'flag', act: 'endShift' };
     return null;
@@ -278,7 +278,7 @@
         go('DRIVER-MOB-002', r.order.id); toastLater(L('Perjalanan dimulai. Lokasi dibagikan untuk operasional selama perjalanan.', 'Trip started. Location is shared for operations during the trip.'));
       },
       ret: function () { var r = E.returnToPlant(cx()); if (!r.ok) return fail(r); after(L('Kembali ke plant. Receiving melihat perkiraan kedatangan Anda.', 'Returning to the plant. Receiving sees your expected arrival.')); },
-      plant: function () { var r = E.arriveAtPlant(cx()); if (!r.ok) return fail(r); after(L('Tiba di plant. Pelacakan lokasi berhenti. Serahkan manifest ke receiving.', 'Arrived at the plant. Location tracking stopped. Hand the manifest to receiving.')); },
+      atPlant: function () { var r = E.arriveAtPlant(cx()); if (!r.ok) return fail(r); after(L('Tiba di plant. Pelacakan lokasi berhenti. Serahkan manifest ke receiving.', 'Arrived at the plant. Location tracking stopped. Hand the manifest to receiving.')); },
       endShift: function () {
         dlg({ title: L('Selesai shift?', 'End the shift?'), icon: 'flag', sub: t(L('Lokasi berhenti dibagikan dan rute ditutup.', 'Location sharing stops and the route is closed.')), ok: L('SELESAI SHIFT', 'END SHIFT'),
           onOk: function () { var r = E.endShift(cx()); if (!r.ok) return r.msg; after(L('Shift selesai. Terima kasih!', 'Shift complete. Thank you!')); return true; } });
