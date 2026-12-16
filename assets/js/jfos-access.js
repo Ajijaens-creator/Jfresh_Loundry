@@ -59,7 +59,7 @@
     finance: { exp: 'finance', n: L('Finance', 'Finance'), landing: 'HOM-FIN-001', land: 'LAND-004', group: 'management' },
     sales: { exp: 'sales', n: L('Sales / Account', 'Sales / Account'), landing: 'HOM-SAL-001', land: 'LAND-005', group: 'management' },
     owner: { exp: 'owner', n: L('Owner / CEO', 'Owner / CEO'), landing: 'HOM-EXE-001', land: 'LAND-006', group: 'management' },
-    client: { exp: 'client', n: L('Client Portal', 'Client Portal'), landing: 'HOM-CLT-001', land: 'LAND-007', group: 'client' }
+    client: { exp: 'client', n: L('Portal Pelanggan', 'Customer Portal'), landing: 'HOM-CLT-001', land: 'LAND-007', group: 'client' }
   };
   X.rolePerms = function (key) { var r = X.ROLES[key]; if (!r) return []; return (r.perms || (C.ROLES[r.exp] || { perms: [] }).perms).slice(); };
 

@@ -155,7 +155,7 @@
     ok(/QC/.test(r.answer[0]) && /lulus QC/.test(r.answer[0]) && /B-2610-003/.test(r.answer[0]), 'answer explains QC must pass: ' + r.answer[0]);
     ok(/QC/.test(r.answer[1]) && /pass/i.test(r.answer[1]), 'English answer');
     ok(r.who.some(function (w) { return w.k === 'prod3'; }) && r.who.some(function (w) { return w.k === 'supervisor'; }), 'who can do QC: Team 3 & supervisor');
-    ok(/Finishing, QC & Packing/.test(r.answer[0]), 'names who can do it'); ok(r.links.some(function (l) { return l.s === 'PROD-QC-002' && l.rec === 'B-2610-003'; }), 'link to QC decision');
+    ok(/(Finishing|Penyelesaian), QC & (Packing|Pengemasan)/.test(r.answer[0]), 'names who can do it'); ok(r.links.some(function (l) { return l.s === 'PROD-QC-002' && l.rec === 'B-2610-003'; }), 'link to QC decision');
     eq(r.need, null, 'Team 3 has the permission'); eq(r.fallback, false);
     ok(H.state().asks.length === 1 && H.state().asks[0].answered, 'ask logged');
   });

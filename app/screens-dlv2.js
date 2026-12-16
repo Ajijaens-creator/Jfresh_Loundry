@@ -19,14 +19,14 @@
   }
   function mhead(d, extra) {
     return '<section class="card dm7-h dh9"><div class="nx7-h"><span class="mono6">' + esc(d.id) + '</span>' + stC(d) + P.priC(d.pri) + '</div><h1>' + pname(d.prop) + '</h1><p class="sub5">' + cname(d.cl) + ' · ' + win(d) + '</p>' +
-      '<div class="dh9-f"><div><span>' + t(L('Order', 'Order')) + '</span><b class="mono6">' + esc(d.ord || d.oref || '—') + '</b></div><div><span>' + t(L('Paket', 'Packages')) + '</span><b class="num">' + d.pkgs + '</b></div><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(d.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(d.qty) + '</b></div></div>' + (extra || '') + '</section>';
+      '<div class="dh9-f"><div><span>' + t(L('Pesanan', 'Order')) + '</span><b class="mono6">' + esc(d.ord || d.oref || '—') + '</b></div><div><span>' + t(L('Paket', 'Packages')) + '</span><b class="num">' + d.pkgs + '</b></div><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(d.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(d.qty) + '</b></div></div>' + (extra || '') + '</section>';
   }
   function secBtns(d) {
     return '<div class="dm7-sec">' + (d.ord && H.open('CHAT-001') ? A.btn('ghost', 'Chat', 'message', { go: 'CHAT-001', rec: d.ord }) : '') + A.btn('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'DLV-ISSUE-001', rec: d.id }) + '</div>';
   }
   function ownGate(c0, d) {
-    if (!d) return A.stateCard('empty', L('Delivery tidak ditemukan.', 'Delivery not found.'), A.btn('blue', L('Delivery Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
-    if (E.driverOf(d) !== me()) return A.stateCard('noperm', L('Delivery ini bukan tugas Anda.', 'This delivery is not your task.'), A.btn('blue', L('Delivery Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
+    if (!d) return A.stateCard('empty', L('Pengiriman tidak ditemukan.', 'Delivery not found.'), A.btn('blue', L('Pengiriman Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
+    if (E.driverOf(d) !== me()) return A.stateCard('noperm', L('Pengiriman ini bukan tugas Anda.', 'This delivery is not your task.'), A.btn('blue', L('Pengiriman Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
     return null;
   }
 
@@ -34,7 +34,7 @@
   function nextFor(d) {
     var o = E.order(d.ord), s0 = E.status(d);
     if (d.pod) return null;
-    if (!o) return { l: L('Menunggu dispatch', 'Waiting for dispatch'), i: 'clock' };
+    if (!o) return { l: L('Menunggu penyerahan', 'Waiting for dispatch'), i: 'clock' };
     if (['assigned', 'ready'].indexOf(o.st) >= 0) return { l: L('MULAI PENGIRIMAN', 'START DELIVERY'), i: 'play' };
     if (o.st === 'ontheway') return { l: L('SAYA SUDAH TIBA', 'I HAVE ARRIVED'), i: 'pin' };
     if (['arrived', 'inprogress'].indexOf(o.st) >= 0) return { l: d.ho && d.ho.verified ? L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIPT') : L('SERAH TERIMA', 'HANDOVER'), i: 'filecheck' };
@@ -43,24 +43,24 @@
   function homeList(c0) {
     var list = E.driverDeliveries(c0), open = list.filter(function (d) { return !d.pod && ['returned', 'cancelled'].indexOf(d.st) < 0; }), done = list.filter(function (d) { return d.pod || d.st === 'returned'; });
     var cur = open.filter(function (d) { var o = E.order(d.ord); return o && ['ontheway', 'arrived', 'inprogress'].indexOf(o.st) >= 0; })[0] || open[0];
-    var nx = cur ? '<section class="card nx8"><span class="nx8-k">' + t(L('Delivery berikutnya', 'Next delivery')) + '</span><div class="nx8-b"><span class="nx8-ic">' + ic('truck') + '</span><div><h2>' + pname(cur.prop) + '</h2><p>' + esc(cur.id) + ' · ' + win(cur) + ' · ' + cur.pkgs + ' ' + t(L('paket', 'pkg')) + '</p></div></div><div class="nx8-a">' + A.btn('primary', nextFor(cur).l, nextFor(cur).i, { go: 'DRV-HO-001', rec: cur.id, cls: 'btn-xl' }) + '</div></section>' : '';
+    var nx = cur ? '<section class="card nx8"><span class="nx8-k">' + t(L('Pengiriman berikutnya', 'Next delivery')) + '</span><div class="nx8-b"><span class="nx8-ic">' + ic('truck') + '</span><div><h2>' + pname(cur.prop) + '</h2><p>' + esc(cur.id) + ' · ' + win(cur) + ' · ' + cur.pkgs + ' ' + t(L('paket', 'pkg')) + '</p></div></div><div class="nx8-a">' + A.btn('primary', nextFor(cur).l, nextFor(cur).i, { go: 'DRV-HO-001', rec: cur.id, cls: 'btn-xl' }) + '</div></section>' : '';
     function row(d) { var n = nextFor(d); return P.drow(d, { go: 'DRV-HO-001', icon: 'package', right: d.pod ? A.chip('ok', L('POD TERSIMPAN', 'POD SAVED'), 'checkc') : stC(d), meta: n && !d.pod ? '<span>' + ic(n.i) + '<b>' + t(n.l) + '</b></span>' : '' }); }
-    return P8.hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Delivery & serah terima', 'Delivery & handover'))) + nx +
+    return P8.hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Pengiriman & serah terima', 'Delivery & handover'))) + nx +
       (open.length > 1 ? '<h3 class="h8">' + ic('list') + t(L('Belum terkirim', 'Not delivered yet')) + '</h3>' + P.dlist(open.filter(function (d) { return d !== cur; }).map(row), L('Tidak ada.', 'None.')) : '') +
       (done.length ? '<h3 class="h8">' + ic('checkc') + t(L('Selesai hari ini', 'Done today')) + '</h3>' + P.dlist(done.map(row), L('Tidak ada.', 'None.')) : '') +
-      (!list.length ? A.stateCard('empty', L('Belum ada delivery hari ini.', 'No delivery today yet.'), H.open('DRIVER-MOB-001') ? A.btn('blue', L('Ke Tugas Hari Ini', 'To Today\'s Tasks'), 'calendar', { go: 'DRIVER-MOB-001' }) : '') : '');
+      (!list.length ? A.stateCard('empty', L('Belum ada pengiriman hari ini.', 'No delivery today yet.'), H.open('DRIVER-MOB-001') ? A.btn('blue', L('Ke Tugas Hari Ini', 'To Today\'s Tasks'), 'calendar', { go: 'DRIVER-MOB-001' }) : '') : '');
   }
   V['DRV-HO-001'] = {
-    title: function (rec) { return rec ? L('Serah Terima', 'Handover') : L('Delivery Hari Ini', 'Today\'s Deliveries'); },
+    title: function (rec) { return rec ? L('Serah Terima', 'Handover') : L('Pengiriman Hari Ini', 'Today\'s Deliveries'); },
     render: function (c) {
       var c0 = cx();
       if (!c.rec) return homeList(c0);
       var d = E.dlv(c.rec), g = ownGate(c0, d); if (g) return g;
       E.sync();
       var o = E.order(d.ord), s0 = E.status(d);
-      if (d.pod) return A.stateCard('success', L('POD tersimpan ' + d.pod.id + '. Barang sudah diterima ' + d.pod.recv + '.', 'POD saved ' + d.pod.id + '. Goods received by ' + d.pod.recv + '.'), A.btn('primary', L('Delivery Berikutnya', 'Next Delivery'), 'arrow', { go: 'DRV-HO-001' }) + (H.open('DRIVER-MOB-001') ? A.btn('ghost', L('Tugas Hari Ini', 'Today\'s Tasks'), 'calendar', { go: 'DRIVER-MOB-001' }) : ''), L('Delivery selesai', 'Delivery complete'));
-      if (d.st === 'returned') return A.stateCard('warning', L('Barang dibawa kembali ke plant (' + (d.ret || '') + '). Serahkan ke QC saat tiba.', 'The goods go back to the plant (' + (d.ret || '') + '). Hand them to QC on arrival.'), A.btn('blue', L('Delivery Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
-      if (!o) return A.stateCard('warning', L('Delivery ini belum ditugaskan. Tunggu dispatch.', 'This delivery is not assigned yet. Wait for dispatch.'), A.backBtn());
+      if (d.pod) return A.stateCard('success', L('POD tersimpan ' + d.pod.id + '. Barang sudah diterima ' + d.pod.recv + '.', 'POD saved ' + d.pod.id + '. Goods received by ' + d.pod.recv + '.'), A.btn('primary', L('Pengiriman Berikutnya', 'Next Delivery'), 'arrow', { go: 'DRV-HO-001' }) + (H.open('DRIVER-MOB-001') ? A.btn('ghost', L('Tugas Hari Ini', 'Today\'s Tasks'), 'calendar', { go: 'DRIVER-MOB-001' }) : ''), L('Pengiriman selesai', 'Delivery complete'));
+      if (d.st === 'returned') return A.stateCard('warning', L('Barang dibawa kembali ke plant (' + (d.ret || '') + '). Serahkan ke QC saat tiba.', 'The goods go back to the plant (' + (d.ret || '') + '). Hand them to QC on arrival.'), A.btn('blue', L('Pengiriman Hari Ini', 'Today\'s Deliveries'), 'package', { go: 'DRV-HO-001' }));
+      if (!o) return A.stateCard('warning', L('Pengiriman ini belum ditugaskan. Tunggu penyerahan.', 'This delivery is not assigned yet. Wait for dispatch.'), A.backBtn());
       var gate = E.gate(d.ord);
       if (['assigned', 'ready'].indexOf(o.st) >= 0) {
         return '<div class="dm7">' + mhead(d, gate ? note(t(gate), 'lock', 'crit') : '') + card(L('Sebelum berangkat', 'Before you leave'), kv([[L('Instruksi', 'Instructions'), esc(T(d.instr) || '—')], [L('Kontak', 'Contact'), esc((E.contact(d.ct) || {}).n || '—')], [L('Kendaraan', 'Vehicle'), esc(E.vehOf(d) || '—')]]), { icon: 'clipboard' }) +
@@ -106,7 +106,7 @@
     title: function () { return L('Konfirmasi Penerimaan', 'Confirm Receipt'); },
     render: function (c) {
       var c0 = cx(), d = E.dlv(c.rec), g = ownGate(c0, d); if (g) return g;
-      if (d.pod) return A.stateCard('success', L('POD sudah tersimpan: ' + d.pod.id + '.', 'POD already saved: ' + d.pod.id + '.'), A.btn('primary', L('Delivery Berikutnya', 'Next Delivery'), 'arrow', { go: 'DRV-HO-001' }));
+      if (d.pod) return A.stateCard('success', L('POD sudah tersimpan: ' + d.pod.id + '.', 'POD already saved: ' + d.pod.id + '.'), A.btn('primary', L('Pengiriman Berikutnya', 'Next Delivery'), 'arrow', { go: 'DRV-HO-001' }));
       if (!d.ho || !d.ho.verified) return A.stateCard('warning', L('Selesaikan verifikasi serah terima dulu.', 'Finish the handover verification first.'), A.btn('primary', L('Ke Serah Terima', 'To Handover'), 'filecheck', { go: 'DRV-HO-001', rec: d.id }));
       var ho = d.ho, diff = ho.pkgs !== d.pkgs || ho.cond === 'damaged' || ho.cond === 'partial';
       var sum = '<section class="card rs9 rs9-' + (diff ? 'warn' : 'ok') + '"><span class="rs9-ic">' + ic(diff ? 'alert' : 'checkc') + '</span><div><h2>' + t(diff ? L('Ada selisih', 'Difference') : L('Barang telah diterima.', 'The goods have been received.')) + '</h2><p>' + esc(ho.recv) + (ho.role ? ' · ' + esc(ho.role) : '') + ' · ' + ho.pkgs + ' / ' + d.pkgs + ' ' + t(L('paket', 'pkg')) + ' · ' + t(E.COND[ho.cond][0]) + '</p></div></section>';
@@ -115,9 +115,9 @@
         '<div class="f6-g">' + fld(L('Jumlah item diterima', 'Items received'), inp('qty', d.qty, { num: true })) + fld(L('Berat diterima (kg)', 'Weight received (kg)'), inp('kg', '', { num: true, ph: L('opsional', 'optional') })) + '</div>' +
         fld(L('Alasan selisih', 'Reason'), area('reason', '', L('Contoh: satu paket tertinggal di plant', 'Example: one package was left at the plant')), { req: true, wide: true }) +
         fld(L('Foto bukti selisih', 'Difference photo'), photoIn('rc9', L('Ambil Foto', 'Take Photo')), { req: true, wide: true }) +
-        fld(L('Keputusan PIC klien', 'Client PIC decision'), choice('acc', [['full', E.ACC.full[0], 'checkc'], ['partial', E.ACC.partial[0], 'minus', 'appr']], 'full', { cls: 'ch7-w' }), { req: true, wide: true, hint: t(L('Klien menolak semua? Kembali dan pilih ADA MASALAH · Klien Menolak.', 'The client rejects everything? Go back and choose ADA MASALAH · Client Rejects.')) }) +
+        fld(L('Keputusan PIC klien', 'Client PIC decision'), choice('acc', [['full', E.ACC.full[0], 'checkc'], ['partial', E.ACC.partial[0], 'minus', 'appr']], 'full', { cls: 'ch7-w' }), { req: true, wide: true, hint: t(L('Klien menolak semua? Kembali dan pilih ADA MASALAH · Klien Menolak.', 'The client rejects everything? Go back and choose REPORT ISSUE · Client Rejects.')) }) +
         '<div class="f6-g" id="pt9" hidden>' + fld(L('Qty diterima', 'Accepted qty'), inp('accQty', '', { num: true })) + fld(L('Qty ditolak', 'Rejected qty'), inp('rejQty', '', { num: true })) + '</div>' +
-        '<label class="cb9" id="pt9r" hidden><input type="checkbox" name="retReq" checked><span>' + t(L('Bawa yang ditolak kembali ke plant (BUAT RETURN)', 'Take the rejected items back to the plant (BUAT RETURN)')) + '</span></label></section>' : '';
+        '<label class="cb9" id="pt9r" hidden><input type="checkbox" name="retReq" checked><span>' + t(L('Bawa yang ditolak kembali ke plant (BUAT RETUR)', 'Take the rejected items back to the plant (BUAT RETURN)')) + '</span></label></section>' : '';
       return '<div class="dm7">' + mhead(d, steps3(2)) + sum + rec +
         '<section class="card"><h2 class="h5">' + ic('sign') + t(L('Tanda tangan penerima', 'Recipient signature')) + ' <i class="req9">*</i></h2>' + sigPad('sg9') + '</section>' +
         '<section class="card"><h2 class="h5">' + ic('camera') + t(L('Foto serah terima', 'Handover photo')) + ' <i class="req9">*</i></h2>' + photoIn('pod9', L('Ambil Foto', 'Take Photo'), { big: true, multi: false }) + '<label class="cb9"><input type="checkbox" name="loc" checked><span>' + t(L('Catat lokasi serah terima (jika diizinkan)', 'Record the handover location (if permitted)')) + '</span></label></section>' +
@@ -137,8 +137,8 @@
         var r = E.podConfirm(cx(), id, f);
         if (!r.ok) { e.textContent = T(r.msg); e.scrollIntoView({ block: 'center' }); return; }
         resetPh('pod9'); resetPh('rc9');
-        A.success(L('POD TERSIMPAN', 'POD SAVED'), { l: L('Delivery Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null,
-          esc(r.pod.id) + ' · ' + esc(r.pod.recv) + ' · ' + r.pod.pkgs + ' ' + t(L('paket', 'pkg')) + ' · ' + esc(P.hm(r.pod.at)) + '. ' + t(r.rec.res === 'ok' ? L('Rekonsiliasi SESUAI. Klien menerima bukti pengiriman.', 'Reconciliation MATCHED. The client receives the proof of delivery.') : r.rec.review === 'pending' ? L('Selisih dikirim ke supervisor untuk review.', 'The difference went to the supervisor for review.') : L('Selisih diterima PIC klien dan tercatat.', 'The difference was accepted by the client PIC and recorded.')) + (d.ret ? ' ' + t(L('Return ' + d.ret + ' dibuat.', 'Return ' + d.ret + ' created.')) : ''));
+        A.success(L('POD TERSIMPAN', 'POD SAVED'), { l: L('Pengiriman Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null,
+          esc(r.pod.id) + ' · ' + esc(r.pod.recv) + ' · ' + r.pod.pkgs + ' ' + t(L('paket', 'pkg')) + ' · ' + esc(P.hm(r.pod.at)) + '. ' + t(r.rec.res === 'ok' ? L('Rekonsiliasi SESUAI. Klien menerima bukti pengiriman.', 'Reconciliation MATCHED. The client receives the proof of delivery.') : r.rec.review === 'pending' ? L('Selisih dikirim ke supervisor untuk tinjauan.', 'The difference went to the supervisor for review.') : L('Selisih diterima PIC klien dan tercatat.', 'The difference was accepted by the client PIC and recorded.')) + (d.ret ? ' ' + t(L('Retur ' + d.ret + ' dibuat.', 'Return ' + d.ret + ' created.')) : ''));
       }
     }
   };
@@ -160,14 +160,14 @@
       (acts.length ? fld(L('Tindakan lanjut', 'Next action'), choice('action', acts.map(function (k) { return [k, E.ISSUE_ACT[k][0], E.ISSUE_ACT[k][1]]; }), acts[0], { cls: 'ch7-w' }), { req: true, wide: true }) : '') +
       fld(L('Catatan', 'Notes'), area('note', '', cli ? L('Ceritakan apa yang terjadi', 'Tell us what happened') : L('Contoh: klien menolak karena ada noda pada 2 towel', 'Example: the client rejected it because of stains on 2 towels')), { req: cli, wide: true }) +
       fld(L('Foto bukti', 'Photo evidence'), photoIn('is9', L('Ambil Foto', 'Take Photo')), { wide: true, hint: t(L('Wajib (foto atau catatan) untuk rusak, ditolak, item salah dan kualitas.', 'Required (photo or note) for damaged, rejected, wrong item and quality.')) }) +
-      '<p class="dlg5-e" role="alert" id="f9i-e"></p></form>' + cta(A.btn('danger', atSite && !cli ? L('BUAT RETURN / KIRIM LAPORAN', 'CREATE RETURN / SEND REPORT') : L('KIRIM LAPORAN', 'SEND REPORT'), 'alert', { act: 'send', val: d.id, cls: 'btn-xl', id: 'b9i' })) +
+      '<p class="dlg5-e" role="alert" id="f9i-e"></p></form>' + cta(A.btn('danger', atSite && !cli ? L('BUAT RETUR / KIRIM LAPORAN', 'CREATE RETURN / SEND REPORT') : L('KIRIM LAPORAN', 'SEND REPORT'), 'alert', { act: 'send', val: d.id, cls: 'btn-xl', id: 'b9i' })) +
       '<div class="dm7-sec">' + A.btn('ghost', L('Batal', 'Cancel'), 'x', { go: cli ? 'CLIENT-DEL-001' : E.driverOf(d) === me() ? 'DRV-HO-001' : 'DISP-002', rec: d.id }) + '</div></div>';
   }
   function issueCard(i, manage) {
     var d = E.dlv(i.dlv), x = E.ISSUE_TYPES[i.type] || E.ISSUE_TYPES.other;
     return '<section class="card is8 is8-' + (i.sev === 'crit' ? 'crit' : i.sev === 'warn' ? 'high' : 'low') + (['resolved', 'closed'].indexOf(i.st) >= 0 ? ' is-done' : '') + '"><div class="is8-h">' + sevC(i.sev) + '<b>' + t(x[0]) + '</b>' + issC(i) + '<span class="sub5 num">' + esc(i.id) + ' · ' + esc(when(i.at)) + '</span></div>' +
       '<p>' + esc(T(i.note)) + '</p><div class="is8-m">' + (d ? '<span>' + ic('truck') + (E.isClient(cx()) ? lnk('CLIENT-DEL-001', d.id, esc(d.id)) : dLink(d.id)) + '</span><span>' + ic('building') + pname(d.prop) + '</span>' : '') +
-      '<span>' + ic('user') + t(i.src === 'client' ? L('Klien', 'Client') : i.src === 'driver' ? L('Driver', 'Driver') : L('Staf', 'Staff')) + '</span>' + (i.action ? '<span>' + ic(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][1] : 'flag') + t(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][0] : L(i.action, i.action)) + '</span>' : '') +
+      '<span>' + ic('user') + t(i.src === 'client' ? L('Klien', 'Client') : i.src === 'driver' ? L('Pengemudi', 'Driver') : L('Staf', 'Staff')) + '</span>' + (i.action ? '<span>' + ic(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][1] : 'flag') + t(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][0] : L(i.action, i.action)) + '</span>' : '') +
       (i.ret ? '<span>' + ic('arrowl') + lnk('RETURN-001', i.ret, esc(i.ret)) + '</span>' : '') + (i.cmp ? '<span>' + ic('flag') + esc(i.cmp) + '</span>' : '') + '</div>' + (i.photo ? '<div class="ev8">' + img(i.photo, 'bukti') + '</div>' : '') +
       (i.res ? note(t(L('Penyelesaian: ', 'Resolution: ')) + esc(T(i.res)) + (i.resBy && !E.isClient(cx()) ? ' · ' + first(i.resBy) : ''), 'checkc', 'ok') : '') +
       (manage && ['resolved', 'closed'].indexOf(i.st) < 0 ? '<div class="ho8-a">' + A.btn('blue', L('Putuskan', 'Decide'), 'checkc', { act: 'decide', val: i.id, cls: 'btn-sm' }) + '</div>' : '') + '</section>';
@@ -178,15 +178,15 @@
       var c0 = cx(), cli = E.isClient(c0);
       if (c.rec) {
         var d = E.dlv(c.rec);
-        if (!d || !E.canSee(c0, d)) return A.stateCard('noperm', L('Anda tidak memiliki akses ke delivery ini.', 'You do not have access to this delivery.'), A.backBtn());
+        if (!d || !E.canSee(c0, d)) return A.stateCard('noperm', L('Anda tidak memiliki akses ke pengiriman ini.', 'You do not have access to this delivery.'), A.backBtn());
         if (cli && ['delivered', 'completed'].indexOf(d.st) < 0) return A.stateCard('warning', L('Laporan bisa dibuat setelah barang diterima. Untuk pengiriman berjalan, gunakan Chat.', 'You can report after the goods are delivered. For a running delivery, use Chat.'), (d.ord && H.open('CHAT-001') ? A.btn('primary', 'Chat', 'message', { go: 'CHAT-001', rec: d.ord }) : '') + A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: 'CLIENT-DEL-001', rec: d.id }));
         if (!can('dlv.issue.report')) return A.stateCard('noperm', L('Anda tidak memiliki akses.', 'You do not have access.'), A.backBtn());
         if (c.q.list !== '1') return issueForm(c0, d);
       }
       var tab = c.q.tab || 'open', all = E.issues(c0, c.rec ? { dlv: c.rec } : {}), open = all.filter(function (i) { return ['resolved', 'closed'].indexOf(i.st) < 0; }), list = tab === 'open' ? open : all;
       var manage = can('dlv.issue.manage');
-      return A.pageHead(null, t(cli ? L('Laporan Anda setelah barang diterima. Tim JFRESH menindaklanjuti setiap laporan.', 'Your reports after delivery. The JFRESH team follows up every report.') : L('Masalah dari driver, klien dan staf. Supervisor memutuskan tindak lanjut.', 'Issues from drivers, clients and staff. The supervisor decides the follow-up.'))) +
-        (manage ? P8.bigCount([{ k: L('Baru', 'New'), v: all.filter(function (i) { return i.st === 'new'; }).length, icon: 'bell', tone: 'crit' }, { k: L('Dalam review', 'In review'), v: all.filter(function (i) { return i.st === 'review'; }).length, icon: 'users', tone: 'warn' }, { k: L('Kritis terbuka', 'Critical open'), v: open.filter(function (i) { return i.sev === 'crit'; }).length, icon: 'alert' }, { k: L('Selesai', 'Resolved'), v: all.length - open.length, icon: 'checkc', tone: 'ok' }]) : '') +
+      return A.pageHead(null, t(cli ? L('Laporan Anda setelah barang diterima. Tim JFRESH menindaklanjuti setiap laporan.', 'Your reports after delivery. The JFRESH team follows up every report.') : L('Masalah dari pengemudi, klien dan staf. Supervisor memutuskan tindak lanjut.', 'Issues from drivers, clients and staff. The supervisor decides the follow-up.'))) +
+        (manage ? P8.bigCount([{ k: L('Baru', 'New'), v: all.filter(function (i) { return i.st === 'new'; }).length, icon: 'bell', tone: 'crit' }, { k: L('Dalam tinjauan', 'In review'), v: all.filter(function (i) { return i.st === 'review'; }).length, icon: 'users', tone: 'warn' }, { k: L('Kritis terbuka', 'Critical open'), v: open.filter(function (i) { return i.sev === 'crit'; }).length, icon: 'alert' }, { k: L('Selesai', 'Resolved'), v: all.length - open.length, icon: 'checkc', tone: 'ok' }]) : '') +
         tabs([['open', L('Terbuka', 'Open'), 'alert', open.length], ['all', L('Semua', 'All'), 'list', all.length]], tab, 'tab', { def: 'open' }) +
         (list.length ? list.map(function (i) { return issueCard(i, manage); }).join('') : A.empty(c.s.emp));
     },
@@ -198,7 +198,7 @@
         resetPh('is9');
         var d = E.dlv(id), i = r.issue;
         if (E.isClient(c0)) return A.success(L('Laporan terkirim', 'Report sent'), { l: L('Lihat Pengiriman', 'View Delivery'), go: 'CLIENT-DEL-001', rec: id, icon: 'truck' }, null, esc(i.id) + ' · ' + t(L('Tim JFRESH akan menghubungi Anda.', 'The JFRESH team will contact you.')));
-        if (i.ret) return A.success(L('Return dibuat', 'Return created'), { l: L('Delivery Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null, esc(i.ret) + ' · ' + t(L('Bawa barang kembali ke plant dan serahkan ke QC. Klien dan supervisor sudah diberi tahu.', 'Take the goods back to the plant and hand them to QC. The client and supervisor are notified.')));
+        if (i.ret) return A.success(L('Retur dibuat', 'Return created'), { l: L('Pengiriman Berikutnya', 'Next Delivery'), go: 'DRV-HO-001', icon: 'arrow' }, null, esc(i.ret) + ' · ' + t(L('Bawa barang kembali ke plant dan serahkan ke QC. Klien dan supervisor sudah diberi tahu.', 'Take the goods back to the plant and hand them to QC. The client and supervisor are notified.')));
         A.success(L('Masalah terkirim', 'Issue sent'), { l: L('Kembali', 'Back'), go: E.driverOf(d) === me() ? 'DRV-HO-001' : 'DISP-002', rec: d.pod && E.driverOf(d) === me() ? null : id, icon: 'arrowl' }, null, esc(i.id) + ' · ' + t(i.st === 'resolved' ? L('Dicatat sebagai catatan.', 'Recorded as a note.') : L('Supervisor menerima laporan ini.', 'The supervisor received this report.')));
       },
       decide: function (el) {
@@ -226,20 +226,20 @@
   function clDetail(c0, id) {
     var v = E.clientView(c0, id); if (!v) return '';
     var d = v.d, s0 = v.st, o = v.track ? v.track.o : null, tr = v.track;
-    var top = '<section class="card ct7 ct9"><div class="nx7-h"><span>' + t(L('Pengiriman Anda', 'Your delivery')) + '</span>' + (v.done ? A.chip('ok', L('ORDER COMPLETE', 'ORDER COMPLETE'), 'checkc') : stC(d)) + '</div>' +
+    var top = '<section class="card ct7 ct9"><div class="nx7-h"><span>' + t(L('Pengiriman Anda', 'Your delivery')) + '</span>' + (v.done ? A.chip('ok', L('PESANAN SELESAI', 'ORDER COMPLETE'), 'checkc') : stC(d)) + '</div>' +
       '<div class="ct9-h"><div><b class="mono6">' + esc(d.ord || d.oref || d.id) + '</b><h2>' + pname(d.prop) + '</h2><p class="sub5">' + win(d) + '</p></div>' +
       (v.eta && !v.eta.arrived && ['ontheway', 'near'].indexOf(s0) >= 0 ? '<div class="ct9-e"><span>' + t(L('Estimasi tiba', 'Estimated arrival')) + '</span><b class="num">' + esc(E.hm(v.eta.at)) + '</b><small>' + esc(G.minT(v.eta.min)) + ' ' + t(L('lagi', 'left')) + '</small></div>' : '') + '</div>' +
-      (s0 === 'near' ? '<p class="cmg7 cmg7-n">' + ic('pin') + t(L('Driver JFRESH hampir tiba', 'The JFRESH driver is almost there')) + '</p>' : s0 === 'arrived' || s0 === 'handover' ? '<p class="cmg7 cmg7-a">' + ic('flag') + t(L('Driver JFRESH sudah tiba', 'The JFRESH driver has arrived')) + '</p>' : s0 === 'issue' || s0 === 'returned' ? '<p class="cmg7 cmg7-d">' + ic('alert') + t(L('Ada kendala pada pengiriman ini. Tim JFRESH sedang menanganinya.', 'There is a problem with this delivery. The JFRESH team is handling it.')) + '</p>' : '') +
+      (s0 === 'near' ? '<p class="cmg7 cmg7-n">' + ic('pin') + t(L('Pengemudi JFRESH hampir tiba', 'The JFRESH driver is almost there')) + '</p>' : s0 === 'arrived' || s0 === 'handover' ? '<p class="cmg7 cmg7-a">' + ic('flag') + t(L('Pengemudi JFRESH sudah tiba', 'The JFRESH driver has arrived')) + '</p>' : s0 === 'issue' || s0 === 'returned' ? '<p class="cmg7 cmg7-d">' + ic('alert') + t(L('Ada kendala pada pengiriman ini. Tim JFRESH sedang menanganinya.', 'There is a problem with this delivery. The JFRESH team is handling it.')) + '</p>' : '') +
       clSteps(v.step) + '</section>';
-    var mp = v.live && tr ? card(L('Lokasi driver', 'Driver location'), G.map({ dests: [{ p: tr.dest, n: E.propName(d.prop) }], drivers: [{ p: tr.pos, st: LG.liveStatus(LG.tripOf(o)), n: 'JFRESH' }], fit: true, client: true, label: L('Posisi driver JFRESH', 'JFRESH driver position') }) + '<p class="sub5">' + G.freshC(tr.pos) + '</p>', { icon: 'pin' }) : '';
-    var drv = v.driver ? '<section class="card dr9">' + ic('user') + '<div><b>' + esc(v.driver) + '</b><small>' + t(L('Driver JFRESH', 'JFRESH driver')) + (v.plate ? ' · ' + esc(v.plate) : '') + '</small></div>' + (o && H.open('CHAT-001') ? A.btn('blue', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) : '') + '</section>' : '';
+    var mp = v.live && tr ? card(L('Lokasi pengemudi', 'Driver location'), G.map({ dests: [{ p: tr.dest, n: E.propName(d.prop) }], drivers: [{ p: tr.pos, st: LG.liveStatus(LG.tripOf(o)), n: 'JFRESH' }], fit: true, client: true, label: L('Posisi pengemudi JFRESH', 'JFRESH driver position') }) + '<p class="sub5">' + G.freshC(tr.pos) + '</p>', { icon: 'pin' }) : '';
+    var drv = v.driver ? '<section class="card dr9">' + ic('user') + '<div><b>' + esc(v.driver) + '</b><small>' + t(L('Pengemudi JFRESH', 'JFRESH driver')) + (v.plate ? ' · ' + esc(v.plate) : '') + '</small></div>' + (o && H.open('CHAT-001') ? A.btn('blue', 'Chat', 'message', { go: 'CHAT-001', rec: o.id, cls: 'btn-sm' }) : '') + '</section>' : '';
     var facts = '<section class="card"><div class="dh9-f"><div><span>' + t(L('Paket', 'Packages')) + '</span><b class="num">' + (v.pod ? v.pod.pkgs + ' / ' : '') + d.pkgs + '</b></div><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(d.kg) + '</b></div><div><span>' + t(L('Jadwal', 'Window')) + '</span><b class="num">' + esc(d.win.join('–')) + '</b></div></div></section>';
     var pod = v.pod ? card(L('Bukti pengiriman', 'Proof of delivery'), kv([[L('Diterima oleh', 'Received by'), esc(v.pod.recv)], [L('Waktu', 'Time'), esc(when(v.pod.at))], [L('Paket', 'Packages'), v.pod.pkgs + ' / ' + d.pkgs], [L('Kondisi', 'Condition'), A.chip(E.COND[v.pod.cond][1], E.COND[v.pod.cond][0])], [L('SLA', 'SLA'), slaC(v.sla)]]) + '<p>' + A.btn('ghost', L('Lihat POD', 'View POD'), 'sign', { act: 'doc', val: 'pod|' + d.id, cls: 'btn-sm' }) + '</p>', { icon: 'sign' }) : '';
     var tl = E.timeline(c0, d.id), tlh = tl && tl.rows.length ? card(L('Riwayat layanan', 'Service history'), '<ol class="tl9">' + tl.rows.map(function (r) { var x = E.TL[r.k]; return '<li><span class="tl9-t num">' + esc(when(r.at)) + '</span><span class="tl9-ic">' + ic(x[1]) + '</span><b>' + t(x[0]) + '</b></li>'; }).join('') + '</ol>', { icon: 'history' }) : '';
     var done = v.done ? '<section class="card ok9b">' + ic('checkc') + '<div><h2>ORDER COMPLETE</h2><p>' + t(L('Terima kasih. Layanan sudah selesai.', 'Thank you. The service is complete.')) + '</p></div></section>' : '';
     var act = (v.canRate ? A.btn('primary', L('Beri Rating', 'Rate the Service'), 'star', { go: 'FEEDBACK-001', rec: d.id, cls: 'btn-xl' }) : '') + (v.canIssue ? A.btn(v.canRate ? 'ghost' : 'danger', L('Ada Masalah?', 'Report a Problem'), 'alert', { go: 'DLV-ISSUE-001', rec: d.id }) : '');
     return top + done + mp + drv + facts + pod + (v.fb ? note(t(L('Rating Anda: ', 'Your rating: ')) + '★ ' + v.fb.dr + ' · ' + t(L('kualitas ', 'quality ')) + '★ ' + v.fb.qr, 'star', 'ok') : '') + tlh + (act ? '<div class="dm7-sec">' + act + '</div>' : '') +
-      note(t(L('Anda hanya melihat driver yang menuju property Anda, selama perjalanan berlangsung.', 'You only see the driver heading to your property, while the trip is running.')), 'lock', 'info');
+      note(t(L('Anda hanya melihat pengemudi yang menuju property Anda, selama perjalanan berlangsung.', 'You only see the driver heading to your property, while the trip is running.')), 'lock', 'info');
   }
   V['CLIENT-DEL-001'] = {
     title: function () { return L('Pengiriman Anda', 'Your Deliveries'); },
@@ -266,20 +266,20 @@
         if (c.rec) {
           var v = E.clientView(c0, c.rec); if (!v) return A.stateCard('noperm', L('Data ini berada di luar akun Anda.', 'This record is outside your account.'), A.backBtn());
           if (v.fb) return A.stateCard('success', L('Terima kasih, feedback sudah dikirim.', 'Thank you, feedback was already sent.'), A.btn('blue', L('Lihat Pengiriman', 'View Delivery'), 'truck', { go: 'CLIENT-DEL-001', rec: c.rec }));
-          if (!v.done) return A.stateCard('warning', L('Feedback bisa dikirim setelah order selesai.', 'Feedback can be sent once the order is complete.'), A.btn('blue', L('Lihat Pengiriman', 'View Delivery'), 'truck', { go: 'CLIENT-DEL-001', rec: c.rec }));
+          if (!v.done) return A.stateCard('warning', L('Feedback bisa dikirim setelah pesanan selesai.', 'Feedback can be sent once the order is complete.'), A.btn('blue', L('Lihat Pengiriman', 'View Delivery'), 'truck', { go: 'CLIENT-DEL-001', rec: c.rec }));
           var d = v.d;
           return '<div class="dm7"><section class="card dm7-h"><div class="nx7-h"><span class="mono6">' + esc(d.ord || d.oref || d.id) + '</span>' + A.chip('ok', L('Selesai', 'Completed'), 'checkc') + '</div><h1>' + pname(d.prop) + '</h1><p class="sub5">' + win(d) + '</p></section>' +
             '<form class="card f6" id="f9f" onsubmit="return false">' + fld(L('Bagaimana pengirimannya?', 'How was the delivery?'), stars('dr'), { req: true, wide: true }) + fld(L('Bagaimana kualitas cucian?', 'How was the laundry quality?'), stars('qr'), { req: true, wide: true }) +
             fld(L('Komentar (opsional)', 'Comment (optional)'), area('c', '', L('Contoh: pengiriman tepat waktu, barang bersih dan rapi', 'Example: on time, clean and neat')), { wide: true }) + '<p class="dlg5-e" role="alert" id="f9f-e"></p></form>' +
-            cta(A.btn('primary', L('KIRIM FEEDBACK', 'SEND FEEDBACK'), 'checkc', { act: 'send', val: d.id, cls: 'btn-xl' })) + '</div>';
+            cta(A.btn('primary', L('KIRIM UMPAN BALIK', 'SEND FEEDBACK'), 'checkc', { act: 'send', val: d.id, cls: 'btn-xl' })) + '</div>';
         }
         var list = E.clientDeliveries(c0).filter(function (d) { return d.st === 'completed'; });
-        return A.pageHead(null, t(L('Beri rating untuk pengiriman yang sudah selesai.', 'Rate your completed deliveries.'))) + (list.length ? '<div class="oc7l">' + list.map(function (d) { var f = d.fb && E.feedback(d.fb); return '<a class="oc7 oc9" href="' + href('FEEDBACK-001', d.id) + '"><span class="oc7-h"><span class="mono6">' + esc(d.ord || d.oref || d.id) + '</span>' + (f ? A.chip('ok', '★ ' + f.dr + ' · ★ ' + f.qr) : A.chip('appr', L('Belum dinilai', 'Not rated'), 'star')) + '</span><b>' + pname(d.prop) + '</b><span class="sub5">' + win(d) + '</span></a>'; }).join('') + '</div>' : A.empty(L('Belum ada order selesai.', 'No completed order yet.')));
+        return A.pageHead(null, t(L('Beri rating untuk pengiriman yang sudah selesai.', 'Rate your completed deliveries.'))) + (list.length ? '<div class="oc7l">' + list.map(function (d) { var f = d.fb && E.feedback(d.fb); return '<a class="oc7 oc9" href="' + href('FEEDBACK-001', d.id) + '"><span class="oc7-h"><span class="mono6">' + esc(d.ord || d.oref || d.id) + '</span>' + (f ? A.chip('ok', '★ ' + f.dr + ' · ★ ' + f.qr) : A.chip('appr', L('Belum dinilai', 'Not rated'), 'star')) + '</span><b>' + pname(d.prop) + '</b><span class="sub5">' + win(d) + '</span></a>'; }).join('') + '</div>' : A.empty(L('Belum ada pesanan selesai.', 'No completed order yet.')));
       }
       var all = E.state().fb.slice().sort(function (a, b) { return String(b.at).localeCompare(a.at); }), k = E.kpi(30);
-      return A.pageHead(null, t(L('Rating dan komentar klien setelah order selesai. Masuk ke KPI pengalaman klien dan Client Health.', 'Client ratings and comments after completion. They feed the client experience KPIs and Client Health.'))) +
+      return A.pageHead(null, t(L('Rating dan komentar klien setelah pesanan selesai. Masuk ke KPI pengalaman klien dan Client Health.', 'Client ratings and comments after completion. They feed the client experience KPIs and Client Health.'))) +
         P8.bigCount([{ k: L('Rating pengiriman 30 hari', 'Delivery rating, 30 days'), v: k.rateD == null ? '—' : k.rateD + '/5', icon: 'star', tone: 'ok' }, { k: L('Rating kualitas 30 hari', 'Quality rating, 30 days'), v: k.rateQ == null ? '—' : k.rateQ + '/5', icon: 'sparkles' }, { k: L('Jumlah rating', 'Ratings'), v: k.n.ratings, icon: 'users' }, { k: L('Penerimaan penuh', 'Full acceptance'), v: k.acc + '%', icon: 'checkc' }]) +
-        A.list(all, [{ h: L('Feedback', 'Feedback'), v: function (f) { return '<span class="mono6">' + esc(f.id) + '</span>'; } }, { h: L('Delivery', 'Delivery'), v: function (f) { return dLink(f.dlv); } }, { h: L('Klien', 'Client'), v: function (f) { return cname(f.cl); } }, { h: L('Pengiriman', 'Delivery'), cls: 'num', v: function (f) { return '★ ' + f.dr; } }, { h: L('Kualitas', 'Quality'), cls: 'num', v: function (f) { return '★ ' + f.qr; } }, { h: L('Komentar', 'Comment'), v: function (f) { return esc(f.c ? T(f.c) : '—'); } }, { h: L('Waktu', 'Time'), cls: 'num', v: function (f) { return esc(when(f.at)); } }],
+        A.list(all, [{ h: L('Feedback', 'Feedback'), v: function (f) { return '<span class="mono6">' + esc(f.id) + '</span>'; } }, { h: L('Pengiriman', 'Delivery'), v: function (f) { return dLink(f.dlv); } }, { h: L('Klien', 'Client'), v: function (f) { return cname(f.cl); } }, { h: L('Pengiriman', 'Delivery'), cls: 'num', v: function (f) { return '★ ' + f.dr; } }, { h: L('Kualitas', 'Quality'), cls: 'num', v: function (f) { return '★ ' + f.qr; } }, { h: L('Komentar', 'Comment'), v: function (f) { return esc(f.c ? T(f.c) : '—'); } }, { h: L('Waktu', 'Time'), cls: 'num', v: function (f) { return esc(when(f.at)); } }],
           function (f) { return { t: cname(f.cl), r: '★ ' + f.dr + ' · ★ ' + f.qr, s: esc(f.c ? T(f.c) : '') + ' · ' + esc(when(f.at)) }; }, null, { empty: c.s.emp });
     },
     act: {

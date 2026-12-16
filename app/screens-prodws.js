@@ -16,7 +16,7 @@
     var b = x.kind === 'batch' ? E.batch(x.rec) : null;
     return '<a class="q8" href="' + href(x.s, x.rec) + '"><span class="q8-i">' + ic(x.kind === 'rcv' ? 'inbox' : 'package') + '</span>' +
       // JF-FIX-PROD-002: customer first, batch / nota second (shared P.custHead).
-      '<span class="q8-b">' + P.custHead({ cl: x.cl, prop: x.prop, batch: b ? x.rec : null, rec: b ? null : x.rec, recLabel: L('Receiving', 'Receiving'), nota: b || (x.kind === 'rcv' && E.rcv ? E.rcv(x.rec) : null), chips: P.priC(x.pri) + (x.rw ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (b ? P.slaC(b) : '') }) +
+      '<span class="q8-b">' + P.custHead({ cl: x.cl, prop: x.prop, batch: b ? x.rec : null, rec: b ? null : x.rec, recLabel: L('Penerimaan', 'Receiving'), nota: b || (x.kind === 'rcv' && E.rcv ? E.rcv(x.rec) : null), chips: P.priC(x.pri) + (x.rw ? A.chip('appr', L('Pengerjaan Ulang', 'Rework'), 'refresh') : '') + (b ? P.slaC(b) : '') }) +
       '<span class="q8-m"><span>' + t(x.act || x.why || L('', '')) + '</span>' + (qtyLine(x) ? '<span>' + qtyLine(x) + '</span>' : '') + '</span></span>' +
       (right || '') + ic('chevr', 'q8-go') + '</a>';
   }
@@ -24,23 +24,23 @@
 
   /* ================= PRD-HOM-001 Dashboard (NV-P01) ================= */
   var ATT = {
-    qty: [L('Quantity Discrepancy Hold', 'Quantity Discrepancy Hold'), 'crit', 'scale'], hold: [L('Batch ditahan', 'Batch on hold'), 'crit', 'pause'],
-    mach: [L('Machine Breakdown', 'Machine Breakdown'), 'crit', 'wrench'], damage: [L('Damaged Linen / klaim', 'Damaged Linen / claim'), 'warn', 'alert'],
-    missing: [L('Missing Linen', 'Missing Linen'), 'warn', 'alert'], sla: [L('SLA Attention', 'SLA Attention'), 'warn', 'clock'],
-    storage: [L('Storage Reminder', 'Storage Reminder'), 'warn', 'layers'], stgqc: [L('Stored Package QC Issue', 'Stored Package QC Issue'), 'warn', 'alert']
+    qty: [L('Penahanan Selisih Jumlah', 'Quantity Discrepancy Hold'), 'crit', 'scale'], hold: [L('Batch ditahan', 'Batch on hold'), 'crit', 'pause'],
+    mach: [L('Mesin Breakdown', 'Machine Breakdown'), 'crit', 'wrench'], damage: [L('Damaged Linen / klaim', 'Damaged Linen / claim'), 'warn', 'alert'],
+    missing: [L('Hilang Linen', 'Missing Linen'), 'warn', 'alert'], sla: [L('SLA Attention', 'SLA Attention'), 'warn', 'clock'],
+    storage: [L('Pengingat Penyimpanan', 'Storage Reminder'), 'warn', 'layers'], stgqc: [L('Masalah QC Paket Tersimpan', 'Stored Package QC Issue'), 'warn', 'alert']
   };
   var NOT_YET = {
-    stored: L('Stored Orders / Stored Packages', 'Stored Orders / Stored Packages'), putaway: L('Waiting Put Away, Ready Collection', 'Waiting Put Away, Ready Collection'),
-    storage: L('Storage Reminder, jadwal storage', 'Storage Reminder, storage schedule'), stockHold: L('Stock Hold chemical, parfum, bahan packing', 'Chemical, perfume, packing material Stock Hold'),
-    recurring: L('Recurring Pickup menunggu konfirmasi', 'Recurring Pickup waiting for confirmation')
+    stored: L('Pesanan Tersimpan / Paket Tersimpan', 'Stored Orders / Stored Packages'), putaway: L('Waiting Simpan ke Rak, Siap Diambil', 'Waiting Put Away, Ready Collection'),
+    storage: L('Pengingat Penyimpanan, jadwal penyimpanan', 'Storage Reminder, storage schedule'), stockHold: L('Penahanan Stok bahan kimia, parfum, bahan pengemasan', 'Chemical, perfume, packing material Stock Hold'),
+    recurring: L('Recurring Penjemputan menunggu konfirmasi', 'Recurring Pickup waiting for confirmation')
   };
   V['PRD-HOM-001'] = {
-    title: function () { return L('Dashboard', 'Dashboard'); },
+    title: function () { return L('Dasbor', 'Dashboard'); },
     render: function (c) {
       var d = W.dashboard(cx());
-      if (!d) return A.empty(L('Dashboard Production tidak tersedia untuk akun ini.', 'The Production dashboard is not available for this account.'));
+      if (!d) return A.empty(L('Dasbor Produksi tidak tersedia untuk akun ini.', 'The Production dashboard is not available for this account.'));
       var k = d.kpi, q = (c && c.q) || {};
-      return P.hello(t(L('Production · semua tahap dalam satu workspace', 'Production · every stage in one workspace'))) + demoNote() +
+      return P.hello(t(L('Produksi · semua tahap dalam satu ruang kerja', 'Production · every stage in one workspace'))) + demoNote() +
         secTasks(k) + secLogi() + secProd() + secMach() + secAtt(d) +
         '<div class="perf-pws" id="perf-pws">' + secPerf(q) + '</div>';
     },
@@ -72,10 +72,10 @@
   function secLogi() {
     var g = W.logistics(cx()); if (!g) return '';
     function v(x) { return x == null ? t(NA) : x; }
-    return card(L('Logistik hari ini', 'Logistics today'), '<div class="lg-pws"><div><h3>' + ic('package') + t(L('Pickup', 'Pickup')) + '</h3>' + P.bigCount([
-        { k: L('Pickup menunggu', 'Pending Pickup'), v: g.pickPending, icon: 'clock', go: 'DRIVER-MOB-001' },
-        { k: L('Pickup berjalan', 'Pickup in Progress'), v: g.pickProgress, icon: 'truck', go: 'DRIVER-MOB-001' }
-      ]) + '</div><div><h3>' + ic('truck') + t(L('Dispatch & Delivery', 'Dispatch & Delivery')) + '</h3>' + P.bigCount([
+    return card(L('Logistik hari ini', 'Logistics today'), '<div class="lg-pws"><div><h3>' + ic('package') + t(L('Penjemputan', 'Pickup')) + '</h3>' + P.bigCount([
+        { k: L('Penjemputan menunggu', 'Pending Pickup'), v: g.pickPending, icon: 'clock', go: 'DRIVER-MOB-001' },
+        { k: L('Penjemputan berjalan', 'Pickup in Progress'), v: g.pickProgress, icon: 'truck', go: 'DRIVER-MOB-001' }
+      ]) + '</div><div><h3>' + ic('truck') + t(L('Penyerahan & Pengiriman', 'Dispatch & Delivery')) + '</h3>' + P.bigCount([
         { k: L('Siap dikirim', 'Ready for Delivery'), v: v(g.dlvReady), icon: 'package', go: 'PROD-READY-001', tone: g.dlvReady ? 'ok' : '' },
         { k: L('Pengiriman berjalan', 'Delivery in Progress'), v: v(g.dlvProgress), icon: 'truck', go: 'PROD-READY-001' }
       ]) + '</div></div>', { icon: 'truck' });
@@ -85,19 +85,19 @@
     var rows = W.productionOverview(cx()); if (!rows) return '';
     return card(L('Produksi', 'Production'), P.bigCount(rows.map(function (r) {
       return { k: L(T(r.n) + ' · ' + T(r.unit), T(r.n) + ' · ' + T(r.unit)), v: r.v == null ? t(NA) : r.v, icon: { rcv: 'inbox', wash: 'washer', fin: 'iron', qc: 'search', pack: 'package', stg: 'layers' }[r.k], go: r.go };
-    })) + '<p class="muted sm-pws">' + t(L('Angka = pekerjaan yang sedang menunggu atau berjalan di tiap workflow. Satuan berbeda tidak dijumlahkan.', 'Numbers = work waiting or running in each workflow. Different units are never added up.')) + '</p>', { icon: 'factory' });
+    })) + '<p class="muted sm-pws">' + t(L('Angka = pekerjaan yang sedang menunggu atau berjalan di tiap alur kerja. Satuan berbeda tidak dijumlahkan.', 'Numbers = work waiting or running in each workflow. Different units are never added up.')) + '</p>', { icon: 'factory' });
   }
   /* 4 · Machine Availability by function (v2.4 §06). Live. */
   function secMach() {
     var m = W.machineAvailability(cx()); if (!m) return '';
     var head = '<tr><th>' + t(L('Fungsi', 'Function')) + '</th><th class="num">' + t(L('Mesin terdaftar', 'Registered Machines')) + '</th><th class="num">' + t(L('Tersedia', 'Available')) + '</th><th class="num">' + t(L('Dipakai', 'In Use')) + '</th><th class="num">' + t(L('Tidak tersedia', 'Unavailable')) + '</th><th>' + t(L('Detail', 'Detail')) + '</th></tr>';
     var body = m.groups.map(function (g) {
-      var det = [[L('Belum diverifikasi', 'Not verified'), g.unverified], [L('Breakdown', 'Breakdown'), g.breakdown], [L('Fungsi ini rusak', 'This function broken'), g.fnBreakdown], [L('Fungsi lain di mesin yang sama rusak', 'Another function of the same machine broken'), g.otherFnDown], [L('Maintenance', 'Maintenance'), g.maintenance], [L('Offline', 'Offline'), g.offline]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ' ' + x[1]; });
-      det.push(t(L('Locked', 'Locked')) + ' ' + t(NA), t(L('Pending Release', 'Pending Release')) + ' ' + t(NA));
+      var det = [[L('Belum diverifikasi', 'Not verified'), g.unverified], [L('Breakdown', 'Breakdown'), g.breakdown], [L('Fungsi ini rusak', 'This function broken'), g.fnBreakdown], [L('Fungsi lain di mesin yang sama rusak', 'Another function of the same machine broken'), g.otherFnDown], [L('Perawatan', 'Maintenance'), g.maintenance], [L('Offline', 'Offline'), g.offline]].filter(function (x) { return x[1]; }).map(function (x) { return t(x[0]) + ' ' + x[1]; });
+      det.push(t(L('Locked', 'Locked')) + ' ' + t(NA), t(L('Menunggu Rilis', 'Pending Release')) + ' ' + t(NA));
       return '<tr><td>' + ic(g.icon) + ' <b>' + t(g.n) + '</b></td><td class="num">' + g.total + '</td><td class="num ok-pws">' + g.available + '</td><td class="num">' + g.inUse + '</td><td class="num' + (g.unavailable ? ' crit-pws' : '') + '">' + g.unavailable + '</td><td><small>' + esc(det.join(' · ')) + '</small></td></tr>';
     }).join('');
     return card(L('Ketersediaan Mesin', 'Machine Availability'), '<div class="tblw"><table class="tbl mach-pws"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
-      '<p class="muted sm-pws">' + t(L('Aset fisik produksi: ', 'Physical production assets: ')) + '<b>' + m.physical + '</b> ' + t(L('mesin · fungsi terdaftar: ', 'machines · registered functions: ')) + '<b>' + m.functions + '</b>. ' + t(L('Satu Washing Machine punya fungsi Washing dan Spinning tetapi tetap dihitung satu aset; saat dipakai, kedua fungsinya Dipakai. Mesin yang belum diverifikasi Supervisor tidak dihitung Tersedia.', 'One Washing Machine has Washing and Spinning but still counts as one asset; while it runs, both functions are In Use. Machines not verified by a Supervisor are never counted Available.')) + ' <a href="' + href('PROD-MACH-001') + '">' + t(L('Lihat mesin', 'View machines')) + '</a></p>', { icon: 'washer' });
+      '<p class="muted sm-pws">' + t(L('Aset fisik produksi: ', 'Physical production assets: ')) + '<b>' + m.physical + '</b> ' + t(L('mesin · fungsi terdaftar: ', 'machines · registered functions: ')) + '<b>' + m.functions + '</b>. ' + t(L('Satu Mesin Cuci punya fungsi Pencucian dan Spinning tetapi tetap dihitung satu aset; saat dipakai, kedua fungsinya Dipakai. Mesin yang belum diverifikasi Supervisor tidak dihitung Tersedia.', 'One Washing Machine has Washing and Spinning but still counts as one asset; while it runs, both functions are In Use. Machines not verified by a Supervisor are never counted Available.')) + ' <a href="' + href('PROD-MACH-001') + '">' + t(L('Lihat mesin', 'View machines')) + '</a></p>', { icon: 'washer' });
   }
   /* 5 · Production Attention (v2.4 §07): the existing attention center; sources without data say so. */
   function secAtt(d) {
@@ -125,7 +125,7 @@
       '<button type="submit" class="btn btn-blue">' + ic('check') + '<span>' + t(L('Terapkan', 'Apply')) + '</span></button></span>' +
       '<span class="pf-range">' + ic('calendar') + '<span>' + esc(per.from === per.to ? per.from : per.from + ' – ' + per.to) + '</span></span></form>' +
       (per.err ? note(t(ERR[per.err]) + ' ' + t(L('Sementara ditampilkan: hari ini.', 'Showing today for now.')), 'alert', 'warn') : '') +
-      '<p class="muted sm-pws">' + t(L('Filter ini hanya untuk Kinerja Saya dan Kontribusi per Workflow. Tugas, Logistik, Produksi, Mesin dan Perhatian di atas tetap live. Tanggal = tanggal plant, minggu mulai Senin (usulan, menunggu konfirmasi D-6).', 'This filter only applies to My Performance and Contribution by Workflow. Tasks, Logistics, Production, Machines and Attention above stay live. Dates = plant dates, week starts Monday (proposal, waiting for D-6).')) + '</p>';
+      '<p class="muted sm-pws">' + t(L('Filter ini hanya untuk Kinerja Saya dan Kontribusi per Alur Kerja. Tugas, Logistik, Produksi, Mesin dan Perhatian di atas tetap live. Tanggal = tanggal plant, minggu mulai Senin (usulan, menunggu konfirmasi D-6).', 'This filter only applies to My Performance and Contribution by Workflow. Tasks, Logistics, Production, Machines and Attention above stay live. Dates = plant dates, week starts Monday (proposal, waiting for D-6).')) + '</p>';
   }
   function secPerf(q) {
     var pf = W.performance(cx(), { p: q.p, from: q.from, to: q.to }); if (!pf) return '';
@@ -138,25 +138,25 @@
       tile(L('Jam produktif', 'Productive Hours'), o.productiveHours, 'productiveHours') +
       tile(L('Sesi kerja', 'Working Sessions'), o.workingSessions, 'workingSessions') +
       tile(L('Kontribusi tugas', 'Task Contribution'), o.taskContribution, 'taskContribution') +
-      tile(L('Kontribusi quantity', 'Quantity Contribution'), o.quantityContribution, 'quantityContribution') +
+      tile(L('Kontribusi jumlah', 'Quantity Contribution'), o.quantityContribution, 'quantityContribution') +
       tile(L('Utilisasi kerja', 'Work Utilization'), o.workUtilization, 'workUtilization') + '</div>' +
       '<p class="muted sm-pws">' + t(L('Hanya data aktivitas yang tercatat di sistem. Angka tanpa sumber atau tanpa formula yang disetujui ditampilkan N/A, bukan skor. Cuti yang disetujui tidak dihitung sebagai tugas selesai atau jam produktif.', 'Only activity recorded in the system. Numbers without a source or an approved formula show N/A, never a score. Approved leave never counts as a completed task or productive hours.')) + '</p>';
-    var head = '<tr><th>' + t(L('Workflow', 'Workflow')) + '</th><th class="num">' + t(L('Tugas saya', 'My tasks')) + '</th><th class="num" title="' + esc(T(L('Tugas yang benar-benar saya ikuti (Start atau Join), bukan assignment.', 'Tasks I actually took part in (Start or Join), not assignments.'))) + '">' + t(L('Ikut serta', 'Took part')) + '</th><th class="num">' + t(L('Semua tugas', 'All tasks')) + '</th><th class="num">' + t(L('Qty saya', 'My qty')) + '</th><th class="num">' + t(L('Qty semua', 'All qty')) + '</th><th class="num">' + t(L('Partisipasi', 'Participation')) + '</th><th class="num">' + t(L('Kontribusi qty', 'Qty contribution')) + '</th></tr>';
+    var head = '<tr><th>' + t(L('Alur Kerja', 'Workflow')) + '</th><th class="num">' + t(L('Tugas saya', 'My tasks')) + '</th><th class="num" title="' + esc(T(L('Tugas yang benar-benar saya ikuti (Mulai atau Gabung), bukan penugasan.', 'Tasks I actually took part in (Start or Join), not assignments.'))) + '">' + t(L('Ikut serta', 'Took part')) + '</th><th class="num">' + t(L('Semua tugas', 'All tasks')) + '</th><th class="num">' + t(L('Qty saya', 'My qty')) + '</th><th class="num">' + t(L('Qty semua', 'All qty')) + '</th><th class="num">' + t(L('Partisipasi', 'Participation')) + '</th><th class="num">' + t(L('Kontribusi qty', 'Qty contribution')) + '</th></tr>';
     var rows = pf.workflows.map(function (w) {
       var u = ' <small>' + esc(T(w.unit)) + '</small>';
       return '<tr><td><b>' + t(w.n) + '</b></td><td class="num">' + w.myTasks + '</td>' + (w.myJoined == null ? '<td class="num na-pws">' + t(NA) + '</td>' : '<td class="num">' + w.myJoined + '</td>') + '<td class="num">' + w.allTasks + '</td><td class="num">' + esc(A.fmt.num(w.myQty, w.myQty % 1 ? 1 : 0)) + u + '</td><td class="num">' + esc(A.fmt.num(w.allQty, w.allQty % 1 ? 1 : 0)) + u + '</td>' +
         '<td class="num na-pws" title="' + esc(t(WHY['D-1'])) + '">' + t(NA) + '</td><td class="num na-pws" title="' + esc(t(WHY['D-2'])) + '">' + t(NA) + '</td></tr>';
     }).join('');
     var contrib = '<div class="tblw"><table class="tbl wf-pws"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p class="muted sm-pws">' + t(L('Delapan workflow, termasuk Pickup, Storage & Staging dan Dispatch & Delivery. "Semua" = workflow, periode dan plant yang sama. Satu langkah selesai = satu tugas; output fisik dihitung sekali per langkah dan tidak digandakan. Persentase per workflow tidak dijumlahkan menjadi satu skor. Partisipasi dan kontribusi quantity menunggu formula Human Growth (D-1, D-2).', 'Eight workflows, including Pickup, Storage & Staging and Dispatch & Delivery. "All" = same workflow, period and plant. One completed step = one task; physical output counts once per step and is never doubled. Workflow percentages are never added into one score. Participation and quantity contribution wait for the Human Growth formula (D-1, D-2).')) + '</p>' +
-      (can('perf.self') ? '<p class="sm-pws"><a href="' + href('PERF-001') + '">' + ic('star') + ' ' + t(L('Buka Kinerja Saya (My Performance)', 'Open My Performance')) + '</a></p>' : '');
-    return periodBar(pf.period, q) + card(L('Ringkasan Kinerja Saya', 'My Performance Overview'), ov, { icon: 'star' }) + card(L('Kontribusi Saya per Workflow', 'My Contribution by Workflow'), contrib, { icon: 'layers' });
+      '<p class="muted sm-pws">' + t(L('Delapan alur kerja, termasuk Penjemputan, Penyimpanan & Persiapan dan Penyerahan & Pengiriman. "Semua" = alur kerja, periode dan plant yang sama. Satu langkah selesai = satu tugas; output fisik dihitung sekali per langkah dan tidak digandakan. Persentase per alur kerja tidak dijumlahkan menjadi satu skor. Partisipasi dan kontribusi jumlah menunggu formula Human Growth (D-1, D-2).', 'Eight workflows, including Pickup, Storage & Staging and Dispatch & Delivery. "All" = same workflow, period and plant. One completed step = one task; physical output counts once per step and is never doubled. Workflow percentages are never added into one score. Participation and quantity contribution wait for the Human Growth formula (D-1, D-2).')) + '</p>' +
+      (can('perf.self') ? '<p class="sm-pws"><a href="' + href('PERF-001') + '">' + ic('star') + ' ' + t(L('Buka Kinerja Saya (My Kinerja)', 'Open My Performance')) + '</a></p>' : '');
+    return periodBar(pf.period, q) + card(L('Ringkasan Kinerja Saya', 'My Performance Overview'), ov, { icon: 'star' }) + card(L('Kontribusi Saya per Alur Kerja', 'My Contribution by Workflow'), contrib, { icon: 'layers' });
   }
 
   /* ================= PRD-TSK-001 My Tasks (NV-P02) ================= */
-  var DONE = { rcv: L('Diterima', 'Received'), wgt: L('Ditimbang', 'Weighed'), sort: L('Disortir', 'Sorted'), batch: L('Batch dibuat', 'Batch created'), 'ho.t1t2': L('Handover ke Washing', 'Handover to Washing'),
-    'wash.end': L('Cuci selesai', 'Wash done'), 'dry.end': L('Kering selesai', 'Dry done'), 'ho.t2t3.sent': L('Dikirim ke Finishing', 'Sent to Finishing'), 'fin.end': L('Finishing selesai', 'Finishing done'),
-    qc: L('QC lulus', 'QC passed'), 'qc.fail': L('QC ada masalah', 'QC issue'), packed: L('Packing selesai', 'Packed'), rtd: L('Siap kirim', 'Ready to deliver'), 'ho.t2t3': L('Diterima dari Washing', 'Accepted from Washing'), 'ho.t3log.sent': L('Diserahkan ke delivery', 'Handed to delivery') };
+  var DONE = { rcv: L('Diterima', 'Received'), wgt: L('Ditimbang', 'Weighed'), sort: L('Disortir', 'Sorted'), batch: L('Batch dibuat', 'Batch created'), 'ho.t1t2': L('Serah Terima ke Pencucian', 'Handover to Washing'),
+    'wash.end': L('Cuci selesai', 'Wash done'), 'dry.end': L('Kering selesai', 'Dry done'), 'ho.t2t3.sent': L('Dikirim ke Penyelesaian', 'Sent to Finishing'), 'fin.end': L('Penyelesaian selesai', 'Finishing done'),
+    qc: L('QC lulus', 'QC passed'), 'qc.fail': L('QC ada masalah', 'QC issue'), packed: L('Pengemasan selesai', 'Packed'), rtd: L('Siap kirim', 'Ready to deliver'), 'ho.t2t3': L('Diterima dari Pencucian', 'Accepted from Washing'), 'ho.t3log.sent': L('Diserahkan ke pengiriman', 'Handed to delivery') };
   V['PRD-TSK-001'] = {
     title: function () { return L('Tugas Saya', 'My Tasks'); },
     render: function (c) {

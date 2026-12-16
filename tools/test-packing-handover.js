@@ -45,7 +45,7 @@ function partial182() {
 
 add('PKG-AC-01', 'Packing Completion uses status Packing Selesai (not Siap Kirim)', () => {
   reset(); const r = PR.pack(as('santi'), 'B-2610-002', { pkgs: 3, label: 'qr' }); ok(r.ok, 'pack');
-  eq(r.batch.stage, 'packed', 'stage'); eq(PR.STAGE.packed[0][0], 'Packing Selesai', 'label');
+  eq(r.batch.stage, 'packed', 'stage'); eq(PR.STAGE.packed[0][0], 'Pengemasan Selesai', 'label (JF-FIX-ARCH-007 ID term)'); eq(PR.STAGE.packed[0][1], 'Packing Completed', 'label EN');
   ok(!r.batch.rtdAt, 'no Ready to Deliver mark'); eq(r.batch.pack.pkgs.filter(p => p.ho).length, 0, 'no package handed over yet');
 });
 add('PKG-AC-02', 'Storage & Staging is the normal destination: production sends with a valid handover record', () => {
@@ -65,7 +65,7 @@ add('PKG-AC-03', 'Direct Handover only for QC-passed packed batches and only wit
   eq(PR.directHandover(saras, 'B-2610-003', {}).code, 'jump', 'not packed (still in QC) refused');
   eq(PR.directHandover(saras, 'B-2610-002', {}).code, 'reason', 'gap (4 pcs in rework) needs a supervisor reason');
   const r = PR.directHandover(saras, 'B-2610-002', { reason: 'Klien minta kirim sebagian hari ini' }); ok(r.ok, 'supervisor direct handover');
-  eq(r.batch.stage, 'ho3l', 'waiting for the delivery employee'); eq(PR.STAGE.ho3l[0][0], 'Direct Handover · Menunggu Pelaksana', 'status names the real destination (JF-FIX-PROD-007: no Driver team)');
+  eq(r.batch.stage, 'ho3l', 'waiting for the delivery employee'); eq(PR.STAGE.ho3l[0][0], 'Serah Terima Langsung · Menunggu Pelaksana', 'status names the real destination (JF-FIX-PROD-007: no Driver team)');
   ok(r.ho.direct && r.ho.kind === 't3log', 'direct handover record'); eq(r.ho.sender, 'EMP-021', 'sender = saras'); eq(G.waiting(santi).length, 0, 'not in the storage queue');
   // QC cannot be skipped: packing by supervisor override without QC → Direct Handover refused.
   reset(); const b = PR.batch('B-2610-003'); b.stage = 'pack_q';

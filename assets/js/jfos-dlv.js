@@ -50,7 +50,7 @@
     invalid: L('Periksa data dan coba lagi.', 'Check the data and try again.'),
     reason: L('Alasan wajib diisi.', 'A reason is required.'),
     jump: L('Langkah ini belum bisa dilakukan. Ikuti urutan proses.', 'This step is not possible yet. Follow the process order.'),
-    notrel: L('Barang belum di-release untuk pengiriman. Delivery Release dilakukan Supervisor.', 'The goods have not been released for delivery yet. The supervisor does the Delivery Release.'),
+    notrel: L('Barang belum dirilis untuk pengiriman. Rilis Pengiriman dilakukan Supervisor.', 'The goods have not been released for delivery yet. The supervisor does the Delivery Release.'),
     notready: L('Barang belum siap kirim di produksi.', 'The goods are not ready to deliver in production yet.'),
     held: L('Pengiriman ditahan supervisor.', 'The delivery is on hold by the supervisor.'),
     podFail: L('POD belum berhasil disimpan. Coba Lagi.', 'POD could not be saved. Try Again.'),
@@ -64,16 +64,16 @@
 
   /* ---------- Permissions (§82) ---------- */
   M.PERMS = {
-    'dlv.release.view': L('Lihat antrian siap kirim', 'View the ready-to-deliver queue'), 'dlv.release': L('Release ke Logistics, hold, ada masalah', 'Release to Logistics, hold, report issue'),
-    'dlv.override': L('Override release terkontrol', 'Controlled release override'), 'dlv.view': L('Lihat delivery semua klien', 'View deliveries of all clients'),
-    'dlv.dispatch': L('Dispatch delivery: driver, kendaraan, rute, jendela, hold, batal', 'Dispatch deliveries: driver, vehicle, route, window, hold, cancel'),
-    'dlv.drv': L('Tugas delivery driver: serah terima & POD', 'Driver delivery tasks: handover & POD'), 'dlv.pod.amend': L('Amandemen POD', 'POD amendment'),
-    'dlv.rec.review': L('Review rekonsiliasi & partial', 'Reconciliation & partial review'), 'dlv.issue.report': L('Laporkan masalah delivery', 'Report delivery issues'),
-    'dlv.issue.manage': L('Putuskan masalah delivery', 'Decide delivery issues'), 'dlv.return': L('Kelola return & redelivery', 'Manage returns & redeliveries'),
+    'dlv.release.view': L('Lihat antrean siap kirim', 'View the ready-to-deliver queue'), 'dlv.release': L('Rilis ke Logistik, penahanan, ada masalah', 'Release to Logistics, hold, report issue'),
+    'dlv.override': L('Override rilis terkontrol', 'Controlled release override'), 'dlv.view': L('Lihat pengiriman semua klien', 'View deliveries of all clients'),
+    'dlv.dispatch': L('Penyerahan pengiriman: pengemudi, kendaraan, rute, jendela, penahanan, batal', 'Dispatch deliveries: driver, vehicle, route, window, hold, cancel'),
+    'dlv.drv': L('Tugas pengiriman pengemudi: serah terima & POD', 'Driver delivery tasks: handover & POD'), 'dlv.pod.amend': L('Amandemen POD', 'POD amendment'),
+    'dlv.rec.review': L('Tinjauan rekonsiliasi & sebagian', 'Reconciliation & partial review'), 'dlv.issue.report': L('Laporkan masalah pengiriman', 'Report delivery issues'),
+    'dlv.issue.manage': L('Putuskan masalah pengiriman', 'Decide delivery issues'), 'dlv.return': L('Kelola return & redelivery', 'Manage returns & redeliveries'),
     'dlv.return.receive': L('Terima return di plant', 'Receive returns at the plant'), 'dlv.complete': L('Tetapkan Service Completed', 'Set Service Completed'),
-    'dlv.comp.amend': L('Amandemen service completion', 'Service completion amendment'), 'dlv.bill.view': L('Lihat Billing Ready', 'View Billing Ready'),
-    'dlv.bill': L('Validasi & kirim Billing Ready ke Finance', 'Validate & send Billing Ready to Finance'), 'dlv.kpi': L('KPI delivery & pengalaman klien', 'Delivery & client experience KPI'),
-    'dlv.timeline': L('Timeline layanan lengkap', 'Full service timeline'), 'dlv.track.own': L('Lacak delivery sendiri (klien)', 'Track own deliveries (client)'), 'dlv.feedback': L('Kirim feedback (klien)', 'Send feedback (client)'),
+    'dlv.comp.amend': L('Amandemen service completion', 'Service completion amendment'), 'dlv.bill.view': L('Lihat Siap Ditagih', 'View Billing Ready'),
+    'dlv.bill': L('Validasi & kirim Siap Ditagih ke Finance', 'Validate & send Billing Ready to Finance'), 'dlv.kpi': L('KPI pengiriman & pengalaman klien', 'Delivery & client experience KPI'),
+    'dlv.timeline': L('Lini Waktu layanan lengkap', 'Full service timeline'), 'dlv.track.own': L('Lacak pengiriman sendiri (klien)', 'Track own deliveries (client)'), 'dlv.feedback': L('Kirim feedback (klien)', 'Send feedback (client)'),
     'dlv.feedback.view': L('Lihat feedback klien', 'View client feedback')
   };
   var SPV9 = ['dlv.release.view', 'dlv.release', 'dlv.override', 'dlv.view', 'dlv.dispatch', 'dlv.pod.amend', 'dlv.rec.review', 'dlv.issue.report', 'dlv.issue.manage', 'dlv.return', 'dlv.return.receive', 'dlv.complete', 'dlv.kpi', 'dlv.timeline', 'dlv.feedback.view'];
@@ -97,54 +97,54 @@
   function sysPerms() { if (!SYS.perms.length) SYS.perms = Object.keys((LG && LG.PERMS) || {}).concat(Object.keys(M.PERMS)); return SYS; }
 
   /* ---------- Labels ---------- */
-  M.REL_ST = { waiting: [L('Menunggu Release', 'Waiting Release'), 'appr'], ready: [L('Siap Release', 'Ready'), 'ok'], hold: [L('Ditahan', 'Hold'), 'warn'], issue: [L('Ada Masalah', 'Issue'), 'crit'], released: [L('Di-release ke Logistics', 'Released to Logistics'), 'info'] };
+  M.REL_ST = { waiting: [L('Menunggu Rilis', 'Waiting Release'), 'appr'], ready: [L('Siap Dirilis', 'Ready'), 'ok'], hold: [L('Ditahan', 'Hold'), 'warn'], issue: [L('Ada Masalah', 'Issue'), 'crit'], released: [L('Dirilis ke Logistik', 'Released to Logistics'), 'info'] };
   M.REL_CHECKS = [
-    ['qc', L('QC lulus', 'QC Passed'), 'ovr'], ['qty', L('Qty packing sesuai', 'Packed Quantity matches'), 'ovr'], ['pkgs', L('Jumlah paket benar', 'Package Count correct'), 'ovr'], ['label', L('Label terpasang', 'Label attached'), 'fix'],
-    ['client', L('Klien benar', 'Client correct'), 'hard'], ['prop', L('Property benar', 'Property correct'), 'hard'], ['order', L('Order benar', 'Order correct'), 'hard'], ['date', L('Tanggal kirim benar', 'Delivery Date correct'), 'fix'],
+    ['qc', L('QC lulus', 'QC Passed'), 'ovr'], ['qty', L('Qty pengemasan sesuai', 'Packed Quantity matches'), 'ovr'], ['pkgs', L('Jumlah paket benar', 'Package Count correct'), 'ovr'], ['label', L('Label terpasang', 'Label attached'), 'fix'],
+    ['client', L('Klien benar', 'Client correct'), 'hard'], ['prop', L('Properti benar', 'Property correct'), 'hard'], ['order', L('Pesanan benar', 'Order correct'), 'hard'], ['date', L('Tanggal kirim benar', 'Delivery Date correct'), 'fix'],
     ['win', L('Jendela waktu benar', 'Delivery Time Window correct'), 'fix'], ['sla', L('SLA diketahui', 'SLA known'), 'hard'], ['instr', L('Instruksi khusus tersedia', 'Special Instructions available'), 'info'], ['crit', L('Tidak ada masalah kritis terbuka', 'No unresolved critical issue'), 'ovr']
   ];
   M.DLV_ST = {
-    waiting: [L('Menunggu Dispatch', 'Waiting Dispatch'), 'appr'], assigned: [L('Ditugaskan', 'Assigned'), 'info'], ready: [L('Siap Berangkat', 'Ready'), 'info'], ontheway: [L('Dalam Perjalanan', 'On The Way'), 'info'],
+    waiting: [L('Menunggu Penyerahan', 'Waiting Dispatch'), 'appr'], assigned: [L('Ditugaskan', 'Assigned'), 'info'], ready: [L('Siap Berangkat', 'Ready'), 'info'], ontheway: [L('Dalam Perjalanan', 'On The Way'), 'info'],
     near: [L('Hampir Tiba', 'Near Destination'), 'info'], arrived: [L('Sudah Tiba', 'Arrived'), 'info'], handover: [L('Serah Terima', 'Handover In Progress'), 'appr'], delivered: [L('Terkirim', 'Delivered'), 'ok'],
     completed: [L('Selesai', 'Completed'), 'ok'], issue: [L('Ada Masalah', 'Issue'), 'crit'], returned: [L('Dikembalikan', 'Returned'), 'warn'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute']
   };
   M.ACTIVE = ['assigned', 'ready', 'ontheway', 'near', 'arrived', 'handover'];
   // §12: six simple client steps.
-  M.CL_STEPS = [['ready', L('Siap Dikirim', 'Ready'), 'package'], ['assigned', L('Driver Ditugaskan', 'Assigned'), 'user'], ['ontheway', L('Dalam Perjalanan', 'On The Way'), 'truck'], ['near', L('Hampir Tiba', 'Almost There'), 'pin'], ['arrived', L('Sudah Tiba', 'Arrived'), 'flag'], ['delivered', L('Diterima', 'Delivered'), 'checkc']];
+  M.CL_STEPS = [['ready', L('Siap Dikirim', 'Ready'), 'package'], ['assigned', L('Pengemudi Ditugaskan', 'Assigned'), 'user'], ['ontheway', L('Dalam Perjalanan', 'On The Way'), 'truck'], ['near', L('Hampir Tiba', 'Almost There'), 'pin'], ['arrived', L('Sudah Tiba', 'Arrived'), 'flag'], ['delivered', L('Diterima', 'Delivered'), 'checkc']];
   M.PRI = LG && LG.PRI ? LG.PRI : { normal: [L('Normal', 'Normal'), 'mute', 1] };
   M.priRank = function (p) { return (M.PRI[p] || M.PRI.normal)[2]; };
   M.COND = { good: [L('Baik', 'Good'), 'ok', 'checkc'], note: [L('Ada Catatan', 'With Note'), 'warn', 'edit'], damaged: [L('Rusak', 'Damaged'), 'crit', 'alert'], partial: [L('Partial', 'Partial'), 'appr', 'minus'] };
   M.REC_TYPES = { missing: L('Paket kurang', 'Package Missing'), extra: L('Paket lebih', 'Package Extra'), qty: L('Selisih jumlah', 'Quantity Difference'), wrong: L('Item salah', 'Wrong Item'), damaged: L('Paket rusak', 'Damaged Package'), other: L('Lainnya', 'Other') };
   M.ACC = { full: [L('TERIMA SEMUA', 'FULL ACCEPT'), 'ok', 'checkc'], partial: [L('TERIMA SEBAGIAN', 'PARTIAL ACCEPT'), 'appr', 'minus'], reject: [L('TOLAK', 'REJECT'), 'crit', 'xc'] };
   M.REC_RES = { ok: [L('Sesuai', 'Matched'), 'ok'], diff: [L('Ada Selisih', 'Difference'), 'crit'] };
-  M.REV_ST = { pending: [L('Menunggu review supervisor', 'Waiting for supervisor review'), 'appr'], approved: [L('Disetujui supervisor', 'Approved by supervisor'), 'ok'], client: [L('Diterima PIC klien', 'Accepted by the client PIC'), 'ok'] };
+  M.REV_ST = { pending: [L('Menunggu tinjauan supervisor', 'Waiting for supervisor review'), 'appr'], approved: [L('Disetujui supervisor', 'Approved by supervisor'), 'ok'], client: [L('Diterima PIC klien', 'Accepted by the client PIC'), 'ok'] };
   M.ISSUE_TYPES = {
     unavail: [L('Klien Tidak Ada', 'Client Unavailable'), 'warn', 'user', 'notavail'], reject: [L('Klien Menolak', 'Client Rejects Delivery'), 'crit', 'xc', 'rejected'],
-    wrongprop: [L('Property Salah', 'Wrong Property'), 'crit', 'pin', 'address'], missing: [L('Paket Hilang', 'Missing Package'), 'crit', 'search', 'missing'],
+    wrongprop: [L('Properti Salah', 'Wrong Property'), 'crit', 'pin', 'address'], missing: [L('Paket Hilang', 'Missing Package'), 'crit', 'search', 'missing'],
     wrongitem: [L('Item Salah', 'Wrong Item'), 'warn', 'swap', 'other'], qty: [L('Jumlah Salah', 'Wrong Quantity'), 'warn', 'hash', 'bagdiff'],
     damaged: [L('Paket Rusak', 'Damaged Package'), 'crit', 'package', 'damaged'], quality: [L('Komplain Kualitas', 'Quality Complaint'), 'warn', 'star', 'other'],
     late: [L('Terlambat', 'Late Delivery'), 'warn', 'clock', 'traffic'], other: [L('Lainnya', 'Other'), 'info', 'more', 'other']
   };
   M.ISSUE_ACT = { note: [L('Terima dengan Catatan', 'Accept with Note'), 'edit'], partial: [L('Terima Sebagian', 'Partial Accept'), 'minus'], return: [L('Bawa Kembali ke Plant', 'Return to Plant'), 'arrowl'],
-    redelivery: [L('Kirim Ulang', 'Redelivery'), 'refresh'], review: [L('Review Supervisor', 'Supervisor Review'), 'users'], complaint: [L('Buat Kasus Komplain', 'Create Complaint Case'), 'flag'] };
-  M.ISS_ST = { new: [L('Baru', 'New'), 'crit'], review: [L('Review', 'Review'), 'appr'], resolved: [L('Selesai', 'Resolved'), 'ok'], closed: [L('Ditutup', 'Closed'), 'mute'] };
+    redelivery: [L('Kirim Ulang', 'Redelivery'), 'refresh'], review: [L('Tinjauan Supervisor', 'Supervisor Review'), 'users'], complaint: [L('Buat Kasus Komplain', 'Create Complaint Case'), 'flag'] };
+  M.ISS_ST = { new: [L('Baru', 'New'), 'crit'], review: [L('Tinjauan', 'Review'), 'appr'], resolved: [L('Selesai', 'Resolved'), 'ok'], closed: [L('Ditutup', 'Closed'), 'mute'] };
   M.SEV = { info: [L('Info', 'Info'), 'info', 1], warn: [L('Peringatan', 'Warning'), 'warn', 2], crit: [L('Kritis', 'Critical'), 'crit', 3] };
-  M.RET_ST = { created: [L('Dibuat', 'Created'), 'appr'], intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'Arrived at Plant'), 'info'], review: [L('Dalam Review', 'Under Review'), 'appr'],
+  M.RET_ST = { created: [L('Dibuat', 'Created'), 'appr'], intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'Arrived at Plant'), 'info'], review: [L('Dalam Tinjauan', 'Under Review'), 'appr'],
     reprocess: [L('Proses Ulang', 'Reprocess'), 'warn'], repack: [L('Kemas Ulang', 'Repack'), 'warn'], ready: [L('Siap Kirim Ulang', 'Ready for Redelivery'), 'ok'], closed: [L('Ditutup', 'Closed'), 'mute'] };
   M.RET_FLOW = { created: ['intransit'], intransit: ['arrived'], arrived: ['review'], review: ['reprocess', 'repack', 'ready', 'closed'], reprocess: ['ready'], repack: ['ready'], ready: ['closed'], closed: [] };
   M.RET_NEED = { redelivery: L('Kirim ulang', 'Redelivery'), reprocess: L('Proses ulang lalu kirim ulang', 'Reprocess then redeliver'), repack: L('Kemas ulang lalu kirim ulang', 'Repack then redeliver'), claim: L('Klaim / tidak dikirim ulang', 'Claim / no redelivery'), none: L('Tidak perlu tindakan', 'No action needed') };
   M.SLA_ST = { ontime: [L('Tepat Waktu', 'On Time'), 'ok'], late: [L('Terlambat', 'Late'), 'crit'], exception: [L('Pengecualian', 'Exception'), 'appr'], pending: [L('Belum dihitung', 'Not calculated'), 'mute'] };
-  M.SLA_CAUSE = { traffic: L('Macet', 'Traffic'), client: L('Klien tidak siap / tidak ada', 'Client not ready / unavailable'), prevstop: L('Stop sebelumnya terlambat', 'Previous stop delay'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), production: L('Produksi terlambat', 'Production delay'), other: L('Lainnya', 'Other') };
-  M.BILL_ST = { notready: [L('Belum Siap', 'Not Ready'), 'mute'], validation: [L('Perlu Validasi', 'Validation Required'), 'appr'], ready: [L('Billing Ready', 'Billing Ready'), 'ok'], sent: [L('Terkirim ke Finance', 'Sent to Finance'), 'info'], hold: [L('Billing Ditahan', 'Billing Hold'), 'warn'], issue: [L('Ada Masalah', 'Issue'), 'crit'] };
+  M.SLA_CAUSE = { traffic: L('Macet', 'Traffic'), client: L('Klien tidak siap / tidak ada', 'Client not ready / unavailable'), prevstop: L('Perhentian sebelumnya terlambat', 'Previous stop delay'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), production: L('Produksi terlambat', 'Production delay'), other: L('Lainnya', 'Other') };
+  M.BILL_ST = { notready: [L('Belum Siap', 'Not Ready'), 'mute'], validation: [L('Perlu Validasi', 'Validation Required'), 'appr'], ready: [L('Siap Ditagih', 'Billing Ready'), 'ok'], sent: [L('Terkirim ke Finance', 'Sent to Finance'), 'info'], hold: [L('Tagihan Ditahan', 'Billing Hold'), 'warn'], issue: [L('Ada Masalah', 'Issue'), 'crit'] };
   M.BILL_CHECKS = [['contract', L('Kontrak valid', 'Contract Valid')], ['rc', L('Rate card valid', 'Rate Card Valid')], ['eff', L('Tanggal berlaku tarif valid', 'Rate Effective Date valid')], ['done', L('Service completed', 'Service Completed')],
     ['qty', L('Jumlah tagih valid', 'Billable Quantity Valid')], ['disc', L('Diskon disetujui', 'Discount Approved')], ['sur', L('Surcharge valid', 'Surcharge Valid')], ['block', L('Tidak ada blok billing kritis', 'No Critical Billing Block')]];
-  M.COMP_CHECKS = [['delivered', L('Delivery selesai', 'Delivery Completed')], ['pod', L('POD valid', 'POD Valid')], ['rec', L('Rekonsiliasi jelas / disetujui', 'Reconciliation clear / approved')], ['crit', L('Tidak ada masalah kritis terbuka', 'No unresolved critical issue')], ['sla', L('SLA final dihitung', 'Final SLA calculated')]];
+  M.COMP_CHECKS = [['delivered', L('Pengiriman selesai', 'Delivery Completed')], ['pod', L('POD valid', 'POD Valid')], ['rec', L('Rekonsiliasi jelas / disetujui', 'Reconciliation clear / approved')], ['crit', L('Tidak ada masalah kritis terbuka', 'No unresolved critical issue')], ['sla', L('SLA final dihitung', 'Final SLA calculated')]];
   // §34 full service timeline steps; c = what the client sees (§35).
   M.TL = {
-    order: [L('Order Dibuat', 'Order Created'), 'file', 1], pickup: [L('Pickup', 'Pickup'), 'truck', 1], plant: [L('Tiba di Plant', 'Arrived at Plant'), 'factory', 0], rcv: [L('Receiving', 'Receiving'), 'inbox', 0], sort: [L('Sorting', 'Sorting'), 'layers', 0],
-    wash: [L('Washing', 'Washing'), 'washer', 0], dry: [L('Drying', 'Drying'), 'wind', 0], fin: [L('Finishing', 'Finishing'), 'iron', 0], qc: [L('QC', 'QC'), 'search', 0], pack: [L('Packing', 'Packing'), 'package', 0], rtd: [L('Siap Dikirim', 'Ready to Deliver'), 'package', 1],
-    rel: [L('Di-release', 'Released'), 'filecheck', 0], dispatch: [L('Dispatch', 'Dispatched'), 'user', 0], otw: [L('Dalam Perjalanan', 'On The Way'), 'truck', 1], arr: [L('Sudah Tiba', 'Arrived'), 'flag', 1], pod: [L('POD', 'POD'), 'sign', 1],
-    delivered: [L('Diterima', 'Delivered'), 'checkc', 1], issue: [L('Ada Masalah', 'Issue'), 'alert', 1], ret: [L('Return', 'Return'), 'arrowl', 1], redel: [L('Kirim Ulang', 'Redelivery'), 'refresh', 1], done: [L('Service Completed', 'Service Completed'), 'checkc', 1], bill: [L('Billing Ready', 'Billing Ready'), 'invoice', 0]
+    order: [L('Pesanan Dibuat', 'Order Created'), 'file', 1], pickup: [L('Penjemputan', 'Pickup'), 'truck', 1], plant: [L('Tiba di Plant', 'Arrived at Plant'), 'factory', 0], rcv: [L('Penerimaan', 'Receiving'), 'inbox', 0], sort: [L('Pemilahan', 'Sorting'), 'layers', 0],
+    wash: [L('Pencucian', 'Washing'), 'washer', 0], dry: [L('Pengeringan', 'Drying'), 'wind', 0], fin: [L('Penyelesaian', 'Finishing'), 'iron', 0], qc: [L('QC', 'QC'), 'search', 0], pack: [L('Pengemasan', 'Packing'), 'package', 0], rtd: [L('Siap Dikirim', 'Ready to Deliver'), 'package', 1],
+    rel: [L('Dirilis', 'Released'), 'filecheck', 0], dispatch: [L('Penyerahan', 'Dispatched'), 'user', 0], otw: [L('Dalam Perjalanan', 'On The Way'), 'truck', 1], arr: [L('Sudah Tiba', 'Arrived'), 'flag', 1], pod: [L('POD', 'POD'), 'sign', 1],
+    delivered: [L('Diterima', 'Delivered'), 'checkc', 1], issue: [L('Ada Masalah', 'Issue'), 'alert', 1], ret: [L('Retur', 'Return'), 'arrowl', 1], redel: [L('Kirim Ulang', 'Redelivery'), 'refresh', 1], done: [L('Service Completed', 'Service Completed'), 'checkc', 1], bill: [L('Siap Ditagih', 'Billing Ready'), 'invoice', 0]
   };
 
   /* ---------- State ---------- */
@@ -185,10 +185,10 @@
   }
 
   /* ---------- Audit (§59) and notifications (§58) ---------- */
-  M.AUDIT = { 'RELEASE.LOGISTICS': L('Di-release ke Logistics', 'Released to Logistics'), 'DELIVERY.CREATE': L('Delivery dibuat', 'Delivery Created'), 'DRIVER.ASSIGN': L('Driver ditugaskan', 'Driver Assigned'), 'DELIVERY.START': L('Delivery dimulai', 'Delivery Started'),
+  M.AUDIT = { 'RELEASE.LOGISTICS': L('Dirilis ke Logistik', 'Released to Logistics'), 'DELIVERY.CREATE': L('Pengiriman dibuat', 'Delivery Created'), 'DRIVER.ASSIGN': L('Pengemudi ditugaskan', 'Driver Assigned'), 'DELIVERY.START': L('Pengiriman dimulai', 'Delivery Started'),
     'DELIVERY.ARRIVE': L('Tiba', 'Arrived'), 'HANDOVER.START': L('Serah terima dimulai', 'Handover Started'), 'POD.CAPTURE': L('POD tersimpan', 'POD Captured'), 'RECON.COMPLETE': L('Rekonsiliasi selesai', 'Reconciliation Completed'),
-    'RECON.DIFF': L('Selisih ditemukan', 'Difference Found'), 'RETURN.CREATE': L('Return dibuat', 'Return Created'), 'RETURN.RECEIVE': L('Return diterima', 'Return Received'), 'REDELIVERY.CREATE': L('Redelivery dibuat', 'Redelivery Created'),
-    'SERVICE.COMPLETE': L('Service completed', 'Service Completed'), 'BILLING.READY': L('Billing ready', 'Billing Ready'), 'FEEDBACK.SUBMIT': L('Feedback dikirim', 'Feedback Submitted'), 'ISSUE.CREATE': L('Masalah dibuat', 'Issue Created'), 'OVERRIDE': L('Override', 'Override') };
+    'RECON.DIFF': L('Selisih ditemukan', 'Difference Found'), 'RETURN.CREATE': L('Retur dibuat', 'Return Created'), 'RETURN.RECEIVE': L('Retur diterima', 'Return Received'), 'REDELIVERY.CREATE': L('Redelivery dibuat', 'Redelivery Created'),
+    'SERVICE.COMPLETE': L('Service completed', 'Service Completed'), 'BILLING.READY': L('Tagihan ready', 'Billing Ready'), 'FEEDBACK.SUBMIT': L('Feedback dikirim', 'Feedback Submitted'), 'ISSUE.CREATE': L('Masalah dibuat', 'Issue Created'), 'OVERRIDE': L('Override', 'Override') };
   M.audit = function (ev, ctx, o) {
     o = o || {};
     var e = { at: nowS(), ev: ev, by: ctx && ctx.client ? (ctx.contact || ctx.uid || ctx.client) : empId(ctx), name: ctx && (ctx.fullName || ctx.name) || 'system', role: ctx && ctx.roleKey || null, rec: o.rec || null, dlv: o.dlv || null,
@@ -337,7 +337,7 @@
     var p = M.prop(v.prop);
     out.client = [!!(p && p.cl === v.cl && M.client(v.cl)), M.clientName(v.cl)];
     out.prop = [!!(p && p.status === 'active'), M.propName(v.prop)];
-    out.order = [v.live ? !!(v.o && v.o.kind === 'delivery' && v.o.prop === v.prop && v.o.cl === v.cl) : true, v.ord || (v.live ? T(L('Tidak ada order delivery', 'No delivery order')) : T(L('Dibuat saat release', 'Created at release')))];
+    out.order = [v.live ? !!(v.o && v.o.kind === 'delivery' && v.o.prop === v.prop && v.o.cl === v.cl) : true, v.ord || (v.live ? T(L('Tidak ada pesanan pengiriman', 'No delivery order')) : T(L('Dibuat saat rilis', 'Created at release')))];
     var dOk = !!v.date && v.date >= M.TODAY, wOk = !!(v.win && v.win[0] < v.win[1] && (v.date > M.TODAY || ms(v.date + ' ' + v.win[1]) > M.now()));
     out.date = [dOk, v.date || '—'];
     out.win = [wOk, v.win ? v.win.join('–') : '—'];
@@ -362,12 +362,12 @@
     f = f || {};
     var g = relGuard(ctx, id); if (g.e) return g.e; var r = g.r;
     var s0 = M.relSt(r);
-    if (s0 === 'released') return bad(L('Sudah di-release.', 'Already released.'), 'done');
-    if (s0 === 'hold') return bad(L('Lepas hold dulu sebelum release.', 'Release the hold first.'), 'hold');
-    if (s0 === 'issue') return bad(L('Selesaikan masalah dulu sebelum release.', 'Resolve the issue first.'), 'issue');
+    if (s0 === 'released') return bad(L('Sudah dirilis.', 'Already released.'), 'done');
+    if (s0 === 'hold') return bad(L('Lepas penahanan dulu sebelum rilis.', 'Release the hold first.'), 'hold');
+    if (s0 === 'issue') return bad(L('Selesaikan masalah dulu sebelum rilis.', 'Resolve the issue first.'), 'issue');
     var chk = M.relChecks(r), fail = chk.filter(function (c) { return !c.ok; });
     var hard = fail.filter(function (c) { return c.kind !== 'ovr'; });
-    if (hard.length) return bad(L('Belum bisa release: ' + hard.map(function (c) { return T(c.n); }).join(', ') + '.', 'Cannot release yet: ' + hard.map(function (c) { return c.n[1]; }).join(', ') + '.'), 'check', { fail: hard });
+    if (hard.length) return bad(L('Belum bisa rilis: ' + hard.map(function (c) { return T(c.n); }).join(', ') + '.', 'Cannot release yet: ' + hard.map(function (c) { return c.n[1]; }).join(', ') + '.'), 'check', { fail: hard });
     if (fail.length) {
       if (!can(ctx, 'dlv.override')) return bad(L('Perlu override supervisor: ' + fail.map(function (c) { return T(c.n); }).join(', ') + '.', 'Supervisor override needed: ' + fail.map(function (c) { return c.n[1]; }).join(', ') + '.'), 'override', { fail: fail });
       if (!str(f.reason)) return bad(M.MSG.reason, 'reason', { fail: fail });
@@ -393,7 +393,7 @@
   M.confirmLabel = function (ctx, id) { var g = relGuard(ctx, id); if (g.e) return g.e; var r = g.r; if (r.src === 'prod') return bad(M.MSG.jump, 'jump'); r.label = true; r.labelBy = empId(ctx); r.labelAt = nowS(); M.audit('RELEASE.LABEL', ctx, { rec: id, to: 'label' }); save(); return { ok: true, rel: r }; };
   M.setRelWindow = function (ctx, id, date, win, reason) {
     var g = relGuard(ctx, id); if (g.e) return g.e; var r = g.r;
-    if (r.src === 'prod') return bad(L('Ubah jadwal di order delivery (Dispatch).', 'Change the schedule on the delivery order (Dispatch).'), 'jump');
+    if (r.src === 'prod') return bad(L('Ubah jadwal di pesanan pengiriman (Penyerahan).', 'Change the schedule on the delivery order (Dispatch).'), 'jump');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date < M.TODAY || !win || !(win[0] < win[1])) return bad(L('Tanggal dan jam tidak valid.', 'Invalid date or time.'), 'win');
     if (!str(reason)) return bad(M.MSG.reason, 'reason');
     var from = r.date + ' ' + r.win.join('–'); r.date = date; r.win = [win[0], win[1]];
@@ -414,7 +414,7 @@
       drv: null, veh: null, route: null, st: 'waiting', ev: [['waiting', nowS(), empId(ctx), null]], created: [nowS(), empId(ctx)], ho: null, pod: null, rec: null, issues: [], ret: null, orig: null, redel: null, sla: null, comp: null, bill: null, fb: null, attempt: 1, hold: null };
     S().dlv.push(d); r.dlv = d.id;
     if (o) { o.bags = d.pkgs; o.kg = d.kg; if (LG.save) LG.save(); }
-    else linkOrder(d, T(L('Release ', 'Release ')) + r.id);
+    else linkOrder(d, T(L('Rilis ', 'Release ')) + r.id);
     M.audit('DELIVERY.CREATE', ctx, { dlv: d.id, rec: d.id, to: (d.ord || '—') + ' · ' + d.pkgs + ' ' + T(L('paket', 'packages')) });
     notify(d.cl, 'sched', d, { date: d.date, win: d.win.join('–') });
     syncOne(d);
@@ -432,7 +432,7 @@
     var d = M.dlv(id); if (!d) return bad(M.MSG.notfound, 'notfound'); if (!can(ctx, 'dlv.dispatch')) return deny(ctx, id);
     if (d.hold) return bad(M.MSG.held, 'hold');
     if (['waiting', 'assigned', 'ready'].indexOf(d.st) < 0) return bad(M.MSG.jump, 'jump');
-    var r = linkOrder(d, T(L('Dispatch ', 'Dispatch ')) + d.id); if (!r.ok) return r;
+    var r = linkOrder(d, T(L('Penyerahan ', 'Dispatch ')) + d.id); if (!r.ok) return r;
     save(); return { ok: true, dlv: d, ord: d.ord };
   };
   M.deliveries = function (ctx, f) {
@@ -450,7 +450,7 @@
     }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.win[0].localeCompare(b.win[0]) || M.priRank(b.pri) - M.priRank(a.pri); });
   };
   // The board lanes (§9) for today.
-  M.LANES = [['waiting', L('Menunggu Dispatch', 'Waiting Dispatch'), 'inbox'], ['assigned', L('Ditugaskan / Siap', 'Assigned / Ready'), 'user'], ['moving', L('Di Jalan', 'On The Way'), 'truck'], ['site', L('Di Lokasi', 'At Client'), 'flag'], ['delivered', L('Terkirim', 'Delivered'), 'checkc'], ['exception', L('Masalah / Return', 'Issue / Return'), 'alert']];
+  M.LANES = [['waiting', L('Menunggu Penyerahan', 'Waiting Dispatch'), 'inbox'], ['assigned', L('Ditugaskan / Siap', 'Assigned / Ready'), 'user'], ['moving', L('Di Jalan', 'On The Way'), 'truck'], ['site', L('Di Lokasi', 'At Client'), 'flag'], ['delivered', L('Terkirim', 'Delivered'), 'checkc'], ['exception', L('Masalah / Retur', 'Issue / Return'), 'alert']];
   M.laneOf = function (d) { var s0 = M.status(d); return s0 === 'waiting' ? 'waiting' : s0 === 'assigned' || s0 === 'ready' ? 'assigned' : s0 === 'ontheway' || s0 === 'near' ? 'moving' : s0 === 'arrived' || s0 === 'handover' ? 'site' : s0 === 'delivered' || s0 === 'completed' ? 'delivered' : 'exception'; };
   M.board = function (ctx, date) {
     var list = M.deliveries(ctx, { date: date || M.TODAY }), out = {};
@@ -466,16 +466,16 @@
       if (s0 === 'waiting' && d.date === M.TODAY && start - now < 120 * MIN) add(start < now ? 'crit' : 'warn', 'nodrv', L(M.propName(d.prop) + ' ' + d.win.join('–'), M.propName(d.prop) + ' ' + d.win.join('–')), d);
       if (d.hold) add('warn', 'hold', L(M.propName(d.prop) + ': ' + T(d.hold.reason), M.propName(d.prop) + ': ' + d.hold.reason[1]), d);
       if (M.late(d)) { var e = M.eta(d); add(e.delay >= 30 ? 'crit' : 'warn', 'delay', L('Terlambat ± ' + e.delay + ' menit · ' + M.propName(d.prop), 'Late by ~' + e.delay + ' min · ' + M.propName(d.prop)), d); }
-      if (d.rec && d.rec.review === 'pending') add('crit', 'recdiff', L('Menunggu review supervisor · ' + M.propName(d.prop), 'Difference waiting for review · ' + M.propName(d.prop)), d);
+      if (d.rec && d.rec.review === 'pending') add('crit', 'recdiff', L('Menunggu tinjauan supervisor · ' + M.propName(d.prop), 'Difference waiting for review · ' + M.propName(d.prop)), d);
       if ((s0 === 'delivered' || s0 === 'completed') && !d.pod) add('crit', 'podmiss', L('POD belum ada · ' + d.id, 'POD missing · ' + d.id), d);
       if (s0 === 'delivered' && d.pod && M.compChecks(d).every(function (c) { return c.ok; })) add('info', 'complete', L('Semua syarat terpenuhi · ' + M.propName(d.prop), 'Every condition met · ' + M.propName(d.prop)), d);
     });
-    if (can(ctx, 'dlv.return') || can(ctx, 'dlv.return.receive')) S().rets.filter(function (r) { return ['arrived', 'review', 'ready'].indexOf(r.st) >= 0; }).forEach(function (r) { add(r.st === 'ready' ? 'info' : 'warn', 'ret', L('Return ' + r.id + ' · ' + T(M.RET_ST[r.st][0]), 'Return ' + r.id + ' · ' + M.RET_ST[r.st][0][1]), null, { ret: r.id }); });
+    if (can(ctx, 'dlv.return') || can(ctx, 'dlv.return.receive')) S().rets.filter(function (r) { return ['arrived', 'review', 'ready'].indexOf(r.st) >= 0; }).forEach(function (r) { add(r.st === 'ready' ? 'info' : 'warn', 'ret', L('Retur ' + r.id + ' · ' + T(M.RET_ST[r.st][0]), 'Return ' + r.id + ' · ' + M.RET_ST[r.st][0][1]), null, { ret: r.id }); });
     if (can(ctx, 'dlv.release.view')) M.releases(ctx, { st: 'ready' }).forEach(function (r) { var v = M.relView(r); add('info', 'rel', L(r.id + ' · ' + M.propName(v.prop), r.id + ' · ' + M.propName(v.prop)), null, { rel: r.id }); });
     var R = { crit: 3, warn: 2, info: 1 };
     return out.sort(function (a, b) { return R[b.sev] - R[a.sev]; });
   };
-  M.ATT_KIND = { nodrv: L('Belum ada driver', 'No driver'), hold: L('Ditahan', 'On hold'), delay: L('Terlambat', 'Late'), recdiff: L('Selisih', 'Difference'), podmiss: L('POD belum ada', 'POD missing'), complete: L('Siap selesai', 'Ready to complete'), ret: L('Return', 'Return'), rel: L('Siap release', 'Ready to release') };
+  M.ATT_KIND = { nodrv: L('Belum ada pengemudi', 'No driver'), hold: L('Ditahan', 'On hold'), delay: L('Terlambat', 'Late'), recdiff: L('Selisih', 'Difference'), podmiss: L('POD belum ada', 'POD missing'), complete: L('Siap selesai', 'Ready to complete'), ret: L('Retur', 'Return'), rel: L('Siap rilis', 'Ready to release') };
   M.setWindow = function (ctx, id, date, win, reason) {
     var d = M.dlv(id); if (!d) return bad(M.MSG.notfound, 'notfound'); if (!can(ctx, 'dlv.dispatch')) return deny(ctx, id);
     if (['waiting', 'assigned', 'ready'].indexOf(d.st) < 0) return bad(M.MSG.jump, 'jump');
@@ -490,7 +490,7 @@
   };
   M.holdDlv = function (ctx, id, reason) {
     var d = M.dlv(id); if (!d) return bad(M.MSG.notfound, 'notfound'); if (!can(ctx, 'dlv.dispatch')) return deny(ctx, id);
-    M.sync(); if (['waiting', 'assigned', 'ready'].indexOf(d.st) < 0) return bad(L('Delivery sudah berjalan, tidak bisa ditahan.', 'The delivery is already running and cannot be held.'), 'jump');
+    M.sync(); if (['waiting', 'assigned', 'ready'].indexOf(d.st) < 0) return bad(L('Pengiriman sudah berjalan, tidak bisa ditahan.', 'The delivery is already running and cannot be held.'), 'jump');
     if (!str(reason)) return bad(M.MSG.reason, 'reason');
     d.hold = { by: empId(ctx), at: nowS(), reason: L(str(reason), str(reason)) }; M.audit('DELIVERY.HOLD', ctx, { dlv: id, rec: id, reason: reason }); save(); return { ok: true, dlv: d };
   };
@@ -550,7 +550,7 @@
     var d = M.dlv(id), e = ownDrv(ctx, d); if (e) return e; f = f || {};
     if (!d.ho || !d.ho.start) return bad(M.MSG.jump, 'jump');
     if (d.pod) return bad(L('POD sudah tersimpan.', 'The POD is already saved.'), 'done');
-    if (!f.prop) return bad(L('Pastikan property benar. Jika salah, pilih ADA MASALAH · Property Salah.', 'Confirm the property. If it is wrong, choose ADA MASALAH · Wrong Property.'), 'prop');
+    if (!f.prop) return bad(L('Pastikan property benar. Jika salah, pilih ADA MASALAH · Properti Salah.', 'Confirm the property. If it is wrong, choose REPORT ISSUE · Wrong Property.'), 'prop');
     if (!str(f.recv)) return bad(L('Isi nama penerima.', 'Enter the recipient name.'), 'recv');
     var pk = Math.round(+f.pkgs); if (!(pk >= 0 && pk <= 99) || f.pkgs === '' || f.pkgs == null) return bad(L('Isi jumlah paket yang diterima.', 'Enter the packages received.'), 'pkgs');
     var cond = M.COND[f.cond] ? f.cond : 'good';
@@ -563,7 +563,7 @@
   /* KONFIRMASI PENERIMAAN (§18): signature + photo → Phase 7 completes the trip stop → POD TERSIMPAN → reconciliation (§20–§23). */
   M.podConfirm = function (ctx, id, f) {
     var d = M.dlv(id), e = ownDrv(ctx, d); if (e) return e; f = f || {};
-    if (!d.ord) return bad(L('POD wajib punya order dan delivery.', 'A POD needs an order and a delivery.'), 'ref');
+    if (!d.ord) return bad(L('POD wajib punya pesanan dan pengiriman.', 'A POD needs an order and a delivery.'), 'ref');
     if (d.pod) return bad(L('POD sudah tersimpan.', 'The POD is already saved.'), 'done');
     if (!d.ho || !d.ho.verified) return bad(L('Selesaikan verifikasi serah terima dulu.', 'Finish the handover verification first.'), 'jump');
     if (!f.sign) return bad(M.MSG.sign, 'sign');
@@ -576,7 +576,7 @@
       if (!str(rc.reason)) return bad(L('Tulis alasan selisih.', 'Write the reason for the difference.'), 'reason');
       if (!rc.photo) return bad(M.MSG.photo, 'photo');
       if (!M.ACC[rc.acc]) return bad(L('Pilih keputusan penerimaan.', 'Choose the acceptance decision.'), 'acc');
-      if (rc.acc === 'reject') return bad(L('Untuk TOLAK pilih ADA MASALAH · Klien Menolak, barang dibawa kembali.', 'For REJECT choose ADA MASALAH · Client Rejects, the goods go back.'), 'reject');
+      if (rc.acc === 'reject') return bad(L('Untuk TOLAK pilih ADA MASALAH · Klien Menolak, barang dibawa kembali.', 'For REJECT choose REPORT ISSUE · Client Rejects, the goods go back.'), 'reject');
       if (rc.acc === 'partial') { var a = Math.round(+rc.accQty), j = Math.round(+rc.rejQty); if (!(a >= 0) || !(j >= 0) || a + j <= 0) return bad(L('Isi qty diterima dan ditolak.', 'Enter the accepted and rejected quantity.'), 'qty'); }
       if (qty == null) qty = rc.acc === 'partial' ? Math.round(+rc.accQty) + Math.round(+rc.rejQty) : d.qty;
     }
@@ -632,11 +632,11 @@
 
   /* ---------- NP-06 Reconciliation review (§22–§23, §62) ---------- */
   M.recQueue = function (ctx) { if (!can(ctx, 'dlv.rec.review') && !can(ctx, 'dlv.view')) return []; return M.deliveries(ctx, {}).filter(function (d) { return d.rec; }).sort(function (a, b) { return (b.rec.review === 'pending') - (a.rec.review === 'pending') || String(b.rec.at).localeCompare(a.rec.at); }); };
-  M.REC_DEC = { approve: L('Setujui selisih (partial / catatan)', 'Approve the difference (partial / note)'), redeliver: L('Setujui & kirim ulang yang kurang', 'Approve & redeliver what is missing') };
+  M.REC_DEC = { approve: L('Setujui selisih (sebagian / catatan)', 'Approve the difference (partial / note)'), redeliver: L('Setujui & kirim ulang yang kurang', 'Approve & redeliver what is missing') };
   M.recReview = function (ctx, id, dec, f) {
     var d = M.dlv(id); if (!d || !d.rec) return bad(M.MSG.notfound, 'notfound');
     if (!can(ctx, 'dlv.rec.review')) return deny(ctx, id);
-    f = f || {}; if (d.rec.review !== 'pending') return bad(L('Tidak ada selisih yang menunggu review.', 'No difference is waiting for review.'), 'done');
+    f = f || {}; if (d.rec.review !== 'pending') return bad(L('Tidak ada selisih yang menunggu tinjauan.', 'No difference is waiting for review.'), 'done');
     if (!M.REC_DEC[dec]) return bad(); if (!str(f.note)) return bad(M.MSG.reason, 'reason');
     var nr = null;
     if (dec === 'redeliver') {
@@ -697,7 +697,7 @@
     else if (act === 'return' || act === 'redelivery') {
       if (atSite) {
         var tp = M.ISSUE_TYPES[f.type][3], li = LG.reportIssue(ctx, o.id, { type: tp, action: 'return', note: T(i.note), photo: f.photo || null, sev: i.sev === 'crit' ? 'crit' : 'warn' });
-        if (li.ok) { i.lg = li.issue.id; var dr = LG.decide(sysPerms(), li.issue.id, 'cancel', { note: T(L('Return ', 'Return ')) + i.id }); if (!dr.ok && LG.order(o.id).st === 'issue') LG.setStatus(sysPerms(), o.id, 'cancelled', { reason: 'Return ' + i.id }); }
+        if (li.ok) { i.lg = li.issue.id; var dr = LG.decide(sysPerms(), li.issue.id, 'cancel', { note: T(L('Retur ', 'Return ')) + i.id }); if (!dr.ok && LG.order(o.id).st === 'issue') LG.setStatus(sysPerms(), o.id, 'cancelled', { reason: 'Return ' + i.id }); }
       }
       if (d.pod) return bad(L('Barang sudah diterima. Gunakan TERIMA SEBAGIAN dengan return.', 'The goods are already received. Use PARTIAL ACCEPT with a return.'), 'jump');
       d.st = 'returned'; d.ev.push(['returned', nowS(), empId(ctx), L(T(M.ISSUE_TYPES[f.type][0]), M.ISSUE_TYPES[f.type][0][1])]);
@@ -789,7 +789,7 @@
     f = f || {};
     var r = M.ret(retId); if (!r) return bad(M.MSG.notfound, 'notfound');
     if (!can(ctx, 'dlv.return') && !can(ctx, 'dlv.dispatch')) return deny(ctx, retId);
-    if (r.st !== 'ready') return bad(L('Return belum siap dikirim ulang.', 'The return is not ready for redelivery yet.'), 'jump');
+    if (r.st !== 'ready') return bad(L('Retur belum siap dikirim ulang.', 'The return is not ready for redelivery yet.'), 'jump');
     if (r.redel) return bad(L('Redelivery sudah dibuat: ' + r.redel, 'Redelivery already created: ' + r.redel), 'done');
     var d = M.dlv(r.dlv);
     var res = newRedelivery(ctx, d, r, { date: f.date, win: f.win, pkgs: r.pkgs, qty: r.qty, kg: r.kg, reason: f.reason });
@@ -855,7 +855,7 @@
     notify(d.cl, 'done', d, {}); save();
     return { ok: true, dlv: d };
   };
-  M.COMP_FIELDS = { qty: L('Qty final', 'Final quantity'), kg: L('Berat final', 'Final weight'), pkgs: L('Jumlah paket', 'Package count'), slaDel: L('SLA delivery', 'Delivery SLA') };
+  M.COMP_FIELDS = { qty: L('Qty final', 'Final quantity'), kg: L('Berat final', 'Final weight'), pkgs: L('Jumlah paket', 'Package count'), slaDel: L('SLA pengiriman', 'Delivery SLA') };
   /* Frozen completion (§60): change = amendment with reason, user and time; a new version that billing references. */
   M.amendComp = function (ctx, id, f) {
     f = f || {};
@@ -949,7 +949,7 @@
       qty: [c.qty > 0, (c.qty == null ? '—' : c.qty) + ' ' + c.unit],
       disc: [c.discPct <= S().cfg.maxRate * 4, c.discPct ? c.discPct + '% · ' + T(L('dari rate card', 'from the rate card')) : T(L('Tanpa diskon', 'No discount'))],
       sur: [c.sur >= 0, c.sur ? 'Rp ' + c.sur + ' · ' + T(L('dari rate card', 'from the rate card')) : T(L('Tanpa surcharge', 'No surcharge'))],
-      block: [!(cl && cl.status === 'onhold') && !(d.bill && d.bill.st === 'hold') && !crit.length, cl && cl.status === 'onhold' ? T(L('Klien on hold', 'Client on hold')) : d.bill && d.bill.st === 'hold' ? T(d.bill.note || L('Billing ditahan', 'Billing on hold')) : crit.length ? crit.map(function (i) { return i.id; }).join(', ') : T(L('Tidak ada', 'None'))]
+      block: [!(cl && cl.status === 'onhold') && !(d.bill && d.bill.st === 'hold') && !crit.length, cl && cl.status === 'onhold' ? T(L('Klien on penahanan', 'Client on hold')) : d.bill && d.bill.st === 'hold' ? T(d.bill.note || L('Tagihan ditahan', 'Billing on hold')) : crit.length ? crit.map(function (i) { return i.id; }).join(', ') : T(L('Tidak ada', 'None'))]
     };
     return M.BILL_CHECKS.map(function (k) { return { k: k[0], n: k[1], ok: out[k[0]][0], v: out[k[0]][1] }; });
   };
@@ -972,8 +972,8 @@
     if (!can(ctx, 'dlv.bill')) return deny(ctx, id);
     var s0 = M.billSt(d);
     if (s0 === 'notready') return bad(L('Service belum completed.', 'Service is not completed yet.'), 'jump');
-    if (s0 === 'ready' || s0 === 'sent') return bad(L('Sudah Billing Ready.', 'Already Billing Ready.'), 'done');
-    if (s0 === 'hold') return bad(L('Billing ditahan. Lepas hold dulu.', 'Billing is on hold. Release the hold first.'), 'hold');
+    if (s0 === 'ready' || s0 === 'sent') return bad(L('Sudah Siap Ditagih.', 'Already Billing Ready.'), 'done');
+    if (s0 === 'hold') return bad(L('Tagihan ditahan. Lepas penahanan dulu.', 'Billing is on hold. Release the hold first.'), 'hold');
     var fail = M.billChecks(d).filter(function (c) { return !c.ok; });
     if (fail.length) return bad(L('Validasi belum lulus: ' + fail.map(function (c) { return T(c.n); }).join(', ') + '.', 'Validation not passed: ' + fail.map(function (c) { return c.n[1]; }).join(', ') + '.'), 'check', { fail: fail });
     d.bill = { st: 'ready', id: d.bill && d.bill.id || nid('bil', 'BIL-2610-', 3), at: nowS(), by: empId(ctx), sent: null, ver: d.comp.ver, calc: M.billCalc(d) };
@@ -991,7 +991,7 @@
     ids = [].concat(ids || []); if (!ids.length) return bad(L('Pilih transaksi.', 'Choose transactions.'), 'none');
     var sent = [], skip = [];
     ids.forEach(function (id) { var d = M.dlv(id); if (!d || M.billSt(d) !== 'ready') { skip.push(id); return; } d.bill.st = 'sent'; d.bill.sent = nowS(); S().outbox.unshift(payload(d, d.bill.sent)); sent.push(id); M.audit('BILLING.SENT', ctx, { dlv: id, rec: d.bill.id, to: 'Finance' }); });
-    if (!sent.length) return bad(L('Tidak ada transaksi Billing Ready yang dipilih.', 'No Billing Ready transaction selected.'), 'none');
+    if (!sent.length) return bad(L('Tidak ada transaksi Siap Ditagih yang dipilih.', 'No Billing Ready transaction selected.'), 'none');
     save(); return { ok: true, sent: sent, skip: skip };
   };
   M.billHold = function (ctx, id, reason) {
@@ -1012,7 +1012,7 @@
     var d = M.dlv(id); if (!d) return bad(M.MSG.notfound, 'notfound');
     if (!isClient(ctx) || d.cl !== ctx.client) return deny(ctx, id);
     if (!can(ctx, 'dlv.feedback')) return deny(ctx, id);
-    if (d.st !== 'completed') return bad(L('Feedback bisa dikirim setelah order selesai.', 'Feedback can be sent once the order is complete.'), 'jump');
+    if (d.st !== 'completed') return bad(L('Feedback bisa dikirim setelah pesanan selesai.', 'Feedback can be sent once the order is complete.'), 'jump');
     if (d.fb) return bad(L('Terima kasih, feedback sudah dikirim.', 'Thank you, feedback was already sent.'), 'done');
     var dr = Math.round(+f.dr), qr = Math.round(+f.qr);
     if (!(dr >= 1 && dr <= 5) || !(qr >= 1 && qr <= 5)) return bad(L('Pilih rating 1–5 untuk pengiriman dan kualitas.', 'Choose a 1–5 rating for delivery and quality.'), 'rating');
@@ -1024,12 +1024,12 @@
 
   /* ---------- NP-10 KPI (§43–§48) and the Phase 5 / Phase 6 feeds (§71–§72) ---------- */
   M.KPIS = [
-    ['otd', L('Delivery Tepat Waktu', 'On-Time Delivery'), '%', 'higher', 96], ['comp', L('Delivery Selesai', 'Delivery Completion'), '%', 'higher', 99], ['first', L('Berhasil Percobaan Pertama', 'First Attempt Success'), '%', 'higher', 97], ['pod', L('Kelengkapan POD', 'POD Completion'), '%', 'higher', 100],
-    ['rec', L('Akurasi Rekonsiliasi', 'Reconciliation Accuracy'), '%', 'higher', 99], ['ret', L('Return Rate', 'Return Rate'), '%', 'lower', 1.5], ['redel', L('Redelivery Rate', 'Redelivery Rate'), '%', 'lower', 1], ['iss', L('Delivery Issue Rate', 'Delivery Issue Rate'), '%', 'lower', 3]
+    ['otd', L('Pengiriman Tepat Waktu', 'On-Time Delivery'), '%', 'higher', 96], ['comp', L('Pengiriman Selesai', 'Delivery Completion'), '%', 'higher', 99], ['first', L('Berhasil Percobaan Pertama', 'First Attempt Success'), '%', 'higher', 97], ['pod', L('Kelengkapan POD', 'POD Completion'), '%', 'higher', 100],
+    ['rec', L('Akurasi Rekonsiliasi', 'Reconciliation Accuracy'), '%', 'higher', 99], ['ret', L('Tingkat Retur', 'Return Rate'), '%', 'lower', 1.5], ['redel', L('Redelivery Rate', 'Redelivery Rate'), '%', 'lower', 1], ['iss', L('Tingkat Masalah Pengiriman', 'Delivery Issue Rate'), '%', 'lower', 3]
   ];
   M.CX = [
     ['rateD', L('Rating Pengiriman', 'Delivery Rating'), '/5', 'higher', 4.6], ['rateQ', L('Rating Kualitas', 'Quality Rating'), '/5', 'higher', 4.5], ['acc', L('Tingkat Penerimaan Penuh', 'Acceptance Rate'), '%', 'higher', 98],
-    ['cmp', L('Komplain Setelah Delivery', 'Complaint After Delivery'), '%', 'lower', 0.5], ['wait', L('Rata-rata Waktu Tunggu Klien', 'Average Client Waiting Time'), L('mnt', 'min'), 'lower', 5], ['resp', L('Waktu Respons Masalah', 'Response Time'), L('mnt', 'min'), 'lower', 20]
+    ['cmp', L('Komplain Setelah Pengiriman', 'Complaint After Delivery'), '%', 'lower', 0.5], ['wait', L('Rata-rata Waktu Tunggu Klien', 'Average Client Waiting Time'), L('mnt', 'min'), 'lower', 5], ['resp', L('Waktu Respons Masalah', 'Response Time'), L('mnt', 'min'), 'lower', 20]
   ];
   // Today's closed and running deliveries, in the same shape as a history row.
   function todayRow() {
@@ -1055,7 +1055,7 @@
   M.rows = function (days) { var h = D.HIST, base = days >= h.length ? h.slice() : h.slice(h.length - days + 1); return base.concat([todayRow()]); };
   M.kpi = function (days) { return agg(M.rows(days || 30)); };
   M.GRAN = { day: L('Harian', 'Daily'), week: L('Mingguan', 'Weekly'), month: L('Bulanan', 'Monthly'), quarter: L('Kuartalan', 'Quarterly') };
-  M.TREND_M = { otd: L('Tepat waktu', 'On-time'), late: L('Terlambat', 'Delay'), ret: L('Return', 'Return'), redel: L('Redelivery', 'Redelivery'), cmp: L('Komplain', 'Complaint'), rateD: L('Rating', 'Rating') };
+  M.TREND_M = { otd: L('Tepat waktu', 'On-time'), late: L('Terlambat', 'Delay'), ret: L('Retur', 'Return'), redel: L('Redelivery', 'Redelivery'), cmp: L('Komplain', 'Complaint'), rateD: L('Rating', 'Rating') };
   M.trend = function (gran) {
     var rows = D.HIST.concat([todayRow()]), groups = {}, order = [];
     rows.forEach(function (r) {
@@ -1101,18 +1101,18 @@
   // §47 team KPI and §71 the Ambidex lines (computed, never typed in again).
   M.teamKpi = function () {
     var k = M.kpi(30), iss = S().issues, res = iss.filter(function (i) { return ['resolved', 'closed'].indexOf(i.st) >= 0; }).length;
-    return [['otd', L('Delivery tepat waktu', 'On-Time Delivery'), k.otd, '%', 96], ['comp', L('Delivery selesai', 'Delivery Completion'), k.comp, '%', 99], ['pod', L('Akurasi POD', 'POD Accuracy'), k.pod, '%', 100],
-      ['rec', L('Akurasi rekonsiliasi', 'Reconciliation Accuracy'), k.rec, '%', 99], ['ret', L('Return rate', 'Return Rate'), k.ret, '%', 1.5], ['res', L('Penyelesaian masalah', 'Issue Resolution'), pct(res, iss.length), '%', 90]];
+    return [['otd', L('Pengiriman tepat waktu', 'On-Time Delivery'), k.otd, '%', 96], ['comp', L('Pengiriman selesai', 'Delivery Completion'), k.comp, '%', 99], ['pod', L('Akurasi POD', 'POD Accuracy'), k.pod, '%', 100],
+      ['rec', L('Akurasi rekonsiliasi', 'Reconciliation Accuracy'), k.rec, '%', 99], ['ret', L('Tingkat retur', 'Return Rate'), k.ret, '%', 1.5], ['res', L('Penyelesaian masalah', 'Issue Resolution'), pct(res, iss.length), '%', 90]];
   };
   M.ambidex = function () {
     var k1 = M.kpi(1), k7 = M.kpi(7), k30 = M.kpi(30), dp = M.driverPerf();
     return [
-      { to: 'Daily Race', line: L('Delivery tepat waktu hari ini', 'On-time delivery today'), v: (k1.otd == null ? '—' : k1.otd + '%') },
+      { to: 'Daily Race', line: L('Pengiriman tepat waktu hari ini', 'On-time delivery today'), v: (k1.otd == null ? '—' : k1.otd + '%') },
       { to: 'Weekly Race', line: L('Tepat waktu 7 hari', 'On-time, 7 days'), v: k7.otd + '%' },
-      { to: 'R2RE', line: L('Return & redelivery 30 hari', 'Returns & redeliveries, 30 days'), v: k30.ret + '% · ' + k30.redel + '%' },
-      { to: L('Monthly Reflection', 'Monthly Reflection'), line: L('Masalah delivery teratas', 'Top delivery issues'), v: M.topIssues().slice(0, 2).map(function (x) { return T(M.ISSUE_TYPES[x.type][0]) + ' ' + x.n; }).join(' · ') },
-      { to: L('Teamwork Score', 'Teamwork Score'), line: L('Tim Delivery: KPI tim', 'Delivery team: team KPI'), v: 'T-DLV-01 ' + k30.otd + '% · T-DLV-02 ' + k30.pod + '%' },
-      { to: L('Personal Score', 'Personal Score'), line: L('Per driver: tepat waktu, POD, percobaan pertama', 'Per driver: on-time, POD, first attempt'), v: dp.length + ' driver' },
+      { to: 'R2RE', line: L('Retur & kirim ulang 30 hari', 'Returns & redeliveries, 30 days'), v: k30.ret + '% · ' + k30.redel + '%' },
+      { to: L('Monthly Reflection', 'Monthly Reflection'), line: L('Masalah pengiriman teratas', 'Top delivery issues'), v: M.topIssues().slice(0, 2).map(function (x) { return T(M.ISSUE_TYPES[x.type][0]) + ' ' + x.n; }).join(' · ') },
+      { to: L('Teamwork Skor', 'Teamwork Score'), line: L('Tim Pengiriman: KPI tim', 'Delivery team: team KPI'), v: 'T-DLV-01 ' + k30.otd + '% · T-DLV-02 ' + k30.pod + '%' },
+      { to: L('Personal Skor', 'Personal Score'), line: L('Per pengemudi: tepat waktu, POD, percobaan pertama', 'Per driver: on-time, POD, first attempt'), v: dp.length + ' driver' },
       { to: 'XScore', line: L('Pengalaman klien: rating & penerimaan', 'Client experience: rating & acceptance'), v: (k30.rateD || '—') + '/5 · ' + k30.acc + '%' }
     ];
   };
@@ -1135,8 +1135,8 @@
     return n;
   };
   // §70 reports, generated from the same records.
-  M.REPORTS = [['daily', L('Laporan Delivery Harian', 'Delivery Daily Report')], ['sla', L('Laporan SLA Delivery', 'Delivery SLA Report')], ['ret', L('Laporan Return', 'Return Report')], ['redel', L('Laporan Redelivery', 'Redelivery Report')],
-    ['pod', L('Laporan Kelengkapan POD', 'POD Completion Report')], ['cx', L('Laporan Pengalaman Klien', 'Client Experience Report')], ['comp', L('Laporan Service Completion', 'Service Completion Report')], ['bill', L('Laporan Billing Ready', 'Billing Ready Report')]];
+  M.REPORTS = [['daily', L('Laporan Pengiriman Harian', 'Delivery Daily Report')], ['sla', L('Laporan SLA Pengiriman', 'Delivery SLA Report')], ['ret', L('Laporan Retur', 'Return Report')], ['redel', L('Laporan Redelivery', 'Redelivery Report')],
+    ['pod', L('Laporan Kelengkapan POD', 'POD Completion Report')], ['cx', L('Laporan Pengalaman Klien', 'Client Experience Report')], ['comp', L('Laporan Service Completion', 'Service Completion Report')], ['bill', L('Laporan Siap Ditagih', 'Billing Ready Report')]];
   M.report = function (ctx, k) {
     if (!can(ctx, 'dlv.kpi') && !can(ctx, 'dlv.bill.view')) return null;
     var ds = M.deliveries(ctx, {}), H = [], R = [];
@@ -1153,21 +1153,21 @@
   };
 
   /* ---------- Notifications (§56, §58) ---------- */
-  M.NOTIF = { sched: L('Pengiriman Dijadwalkan', 'Delivery Scheduled'), redel: L('Pengiriman Ulang Dijadwalkan', 'Redelivery Scheduled'), issue: L('Ada Kendala Pengiriman', 'Delivery Issue'), done: L('Order Selesai', 'Order Complete'),
-    reject: L('Klien Menolak', 'Client Reject'), ret: L('Return Dibuat', 'Return Created'), recdiff: L('Selisih Rekonsiliasi', 'Reconciliation Difference'), crit: L('Masalah Kritis', 'Critical Issue'), billblock: L('Billing Ditahan', 'Billing Block'), clientiss: L('Laporan Klien', 'Client Report'), podmiss: L('POD Belum Ada', 'POD Missing') };
+  M.NOTIF = { sched: L('Pengiriman Dijadwalkan', 'Delivery Scheduled'), redel: L('Pengiriman Ulang Dijadwalkan', 'Redelivery Scheduled'), issue: L('Ada Kendala Pengiriman', 'Delivery Issue'), done: L('Pesanan Selesai', 'Order Complete'),
+    reject: L('Klien Menolak', 'Client Reject'), ret: L('Retur Dibuat', 'Return Created'), recdiff: L('Selisih Rekonsiliasi', 'Reconciliation Difference'), crit: L('Masalah Kritis', 'Critical Issue'), billblock: L('Tagihan Ditahan', 'Billing Block'), clientiss: L('Laporan Klien', 'Client Report'), podmiss: L('POD Belum Ada', 'POD Missing') };
   M.notifText = function (n) {
     var d = n.dlv && M.dlv(n.dlv), v = n.v || {}, pn = d ? M.propName(d.prop) : '';
     switch (n.kind) {
       case 'sched': return L('Pengiriman ke ' + pn + ' dijadwalkan ' + (v.date === M.TODAY ? 'hari ini' : v.date) + ' ' + v.win + '.', 'Delivery to ' + pn + ' scheduled ' + (v.date === M.TODAY ? 'today' : v.date) + ' ' + v.win + '.');
       case 'redel': return L('Pengiriman ulang ke ' + pn + ' dijadwalkan ' + (v.date === M.TODAY ? 'hari ini' : v.date) + ' ' + v.win + '.', 'Redelivery to ' + pn + ' scheduled ' + (v.date === M.TODAY ? 'today' : v.date) + ' ' + v.win + '.');
       case 'issue': return L('Ada kendala pada pengiriman ' + pn + '. Tim JFRESH sedang menanganinya.', 'There is a problem with the ' + pn + ' delivery. The JFRESH team is handling it.');
-      case 'done': return L('Order ' + (d && d.ord || '') + ' selesai. Lihat POD dan beri rating.', 'Order ' + (d && d.ord || '') + ' is complete. View the POD and rate it.');
-      case 'reject': return L('Klien menolak delivery ' + pn + '.', 'The client rejected the ' + pn + ' delivery.');
-      case 'ret': return L('Return ' + (v.ref || '') + ' dibuat untuk ' + pn + '.', 'Return ' + (v.ref || '') + ' created for ' + pn + '.');
+      case 'done': return L('Pesanan ' + (d && d.ord || '') + ' selesai. Lihat POD dan beri rating.', 'Order ' + (d && d.ord || '') + ' is complete. View the POD and rate it.');
+      case 'reject': return L('Klien menolak pengiriman ' + pn + '.', 'The client rejected the ' + pn + ' delivery.');
+      case 'ret': return L('Retur ' + (v.ref || '') + ' dibuat untuk ' + pn + '.', 'Return ' + (v.ref || '') + ' created for ' + pn + '.');
       case 'recdiff': return L('Selisih paket ' + pn + ': dikirim ' + v.from + ', diterima ' + v.to + '.', 'Package difference ' + pn + ': sent ' + v.from + ', received ' + v.to + '.');
       case 'crit': return L('Masalah kritis: ' + (v.type || v.txt || '') + (pn ? ' · ' + pn : '') + '.', 'Critical issue: ' + (v.typeEn || v.txt || '') + (pn ? ' · ' + pn : '') + '.');
-      case 'billblock': return L('Billing ' + (d ? d.id : '') + ' ditahan: ' + (v.txt || ''), 'Billing ' + (d ? d.id : '') + ' on hold: ' + (v.txt || ''));
-      case 'clientiss': return L('Klien melaporkan masalah setelah delivery · ' + pn + '.', 'The client reported an issue after delivery · ' + pn + '.');
+      case 'billblock': return L('Tagihan ' + (d ? d.id : '') + ' ditahan: ' + (v.txt || ''), 'Billing ' + (d ? d.id : '') + ' on hold: ' + (v.txt || ''));
+      case 'clientiss': return L('Klien melaporkan masalah setelah pengiriman · ' + pn + '.', 'The client reported an issue after delivery · ' + pn + '.');
     }
     return L(n.kind, n.kind);
   };
@@ -1184,9 +1184,9 @@
   M.notifCta = function (ctx, n) {
     if (isClient(ctx)) return { l: L('Lihat Pengiriman', 'View Delivery'), s: 'CLIENT-DEL-001', rec: n.dlv };
     if (n.kind === 'recdiff') return { l: L('Buka Rekonsiliasi', 'Open Reconciliation'), s: 'REC-001', rec: n.dlv };
-    if (n.kind === 'ret') return { l: L('Buka Return', 'Open Return'), s: 'RETURN-001', rec: n.v && n.v.ref };
-    if (n.kind === 'billblock') return { l: L('Buka Billing Ready', 'Open Billing Ready'), s: 'BILL-001' };
-    return { l: L('Buka Masalah Delivery', 'Open Delivery Issues'), s: 'DLV-ISSUE-001' };
+    if (n.kind === 'ret') return { l: L('Buka Retur', 'Open Return'), s: 'RETURN-001', rec: n.v && n.v.ref };
+    if (n.kind === 'billblock') return { l: L('Buka Siap Ditagih', 'Open Billing Ready'), s: 'BILL-001' };
+    return { l: L('Buka Masalah Pengiriman', 'Open Delivery Issues'), s: 'DLV-ISSUE-001' };
   };
   M.joinNotifs = function (X) {
     if (!X || !X.notifsFor || X.__p9n) return; X.__p9n = true;
@@ -1215,24 +1215,24 @@
       emp: emp || L('Belum ada data.', 'No data yet.'), err: L('Data pengiriman belum sinkron. Coba Lagi.', 'Delivery data is not in sync yet. Try Again.'), warn: L('Ada pengiriman yang perlu perhatian.', 'Some deliveries need attention.'), ok: L('Tersimpan.', 'Saved.') }, o || {});
   }
   M.SCREENS = [
-    sc('REL-001', L('Antrian Siap Kirim', 'Ready to Deliver Queue'), 'T02', 'dlv.release.view', 'NP-01', 'NV-01', 'package', L('Barang siap kirim dari produksi: Menunggu Release, Siap, Ditahan, Ada Masalah, Di-release.', 'Ready goods from production: Waiting Release, Ready, Hold, Issue, Released.'), L('Belum ada barang siap release.', 'No goods ready for release yet.'), { dev: 't' }),
-    sc('REL-002', L('Detail Release', 'Release Detail'), 'T04', 'dlv.release.view', 'NP-01', 'NV-01', 'filecheck', L('12 cek validasi → RELEASE KE LOGISTICS, HOLD, ADA MASALAH; override terkontrol.', '12 validation checks → RELEASE KE LOGISTICS, HOLD, ADA MASALAH; controlled override.'), null, { dev: 't' }),
-    sc('DISP-001', L('Dispatch Board Delivery', 'Delivery Dispatch Board'), 'T08', 'dlv.view', 'NP-02', 'NV-02', 'columns', L('Lajur delivery hari ini dan panel perhatian; driver, kendaraan dan rute lewat Fase 7.', 'Today\'s delivery lanes and the attention panel; driver, vehicle and route through Phase 7.'), L('Belum ada delivery hari ini.', 'No delivery today yet.'), { lvl: 3, dev: 't' }),
-    sc('DISP-002', L('Detail Delivery', 'Delivery Detail'), 'T03', 'dlv.view', 'NP-02', 'NV-02', 'truck', L('Satu delivery: order, klien, jendela, paket, driver, ETA, SLA, POD, rekonsiliasi, dokumen.', 'One delivery: order, client, window, packages, driver, ETA, SLA, POD, reconciliation, documents.'), null, { dev: 't' }),
-    sc('CLIENT-DEL-001', L('Pengiriman Saya', 'Client Delivery Tracking'), 'T03', 'dlv.track.own', 'NP-03', 'NV-03', 'truck', L('Klien: status 6 langkah, ETA, peta saat aktif, POD, ORDER COMPLETE, laporan dan rating.', 'Client: 6-step status, ETA, map while active, POD, ORDER COMPLETE, report and rating.'), L('Belum ada delivery hari ini.', 'No delivery today yet.'), { dom: 'clt', dev: 'm' }),
-    sc('DRV-HO-001', L('Serah Terima Delivery', 'Delivery Handover'), 'T04', 'dlv.drv', 'NP-04', 'NV-04', 'filecheck', L('Driver: TIBA DI LOKASI → verifikasi property, penerima, paket, kondisi → LANJUT KE KONFIRMASI.', 'Driver: TIBA DI LOKASI → verify property, recipient, packages, condition → LANJUT KE KONFIRMASI.'), L('Belum ada delivery hari ini.', 'No delivery today yet.'), { dev: 'm' }),
+    sc('REL-001', L('Antrean Siap Kirim', 'Ready to Deliver Queue'), 'T02', 'dlv.release.view', 'NP-01', 'NV-01', 'package', L('Barang siap kirim dari produksi: Menunggu Rilis, Siap, Ditahan, Ada Masalah, Dirilis.', 'Ready goods from production: Waiting Release, Ready, Hold, Issue, Released.'), L('Belum ada barang siap rilis.', 'No goods ready for release yet.'), { dev: 't' }),
+    sc('REL-002', L('Detail Rilis', 'Release Detail'), 'T04', 'dlv.release.view', 'NP-01', 'NV-01', 'filecheck', L('12 cek validasi → RILIS KE LOGISTIK, TAHAN, ADA MASALAH; override terkontrol.', '12 validation checks → RELEASE TO LOGISTICS, HOLD, REPORT ISSUE; controlled override.'), null, { dev: 't' }),
+    sc('DISP-001', L('Papan Penyerahan Pengiriman', 'Delivery Dispatch Board'), 'T08', 'dlv.view', 'NP-02', 'NV-02', 'columns', L('Lajur pengiriman hari ini dan panel perhatian; pengemudi, kendaraan dan rute lewat Fase 7.', 'Today\'s delivery lanes and the attention panel; driver, vehicle and route through Phase 7.'), L('Belum ada pengiriman hari ini.', 'No delivery today yet.'), { lvl: 3, dev: 't' }),
+    sc('DISP-002', L('Detail Pengiriman', 'Delivery Detail'), 'T03', 'dlv.view', 'NP-02', 'NV-02', 'truck', L('Satu pengiriman: pesanan, klien, jendela, paket, pengemudi, ETA, SLA, POD, rekonsiliasi, dokumen.', 'One delivery: order, client, window, packages, driver, ETA, SLA, POD, reconciliation, documents.'), null, { dev: 't' }),
+    sc('CLIENT-DEL-001', L('Pengiriman Saya', 'Client Delivery Tracking'), 'T03', 'dlv.track.own', 'NP-03', 'NV-03', 'truck', L('Klien: status 6 langkah, ETA, peta saat aktif, POD, PESANAN SELESAI, laporan dan rating.', 'Client: 6-step status, ETA, map while active, POD, ORDER COMPLETE, report and rating.'), L('Belum ada pengiriman hari ini.', 'No delivery today yet.'), { dom: 'clt', dev: 'm' }),
+    sc('DRV-HO-001', L('Serah Terima Pengiriman', 'Delivery Handover'), 'T04', 'dlv.drv', 'NP-04', 'NV-04', 'filecheck', L('Pengemudi: TIBA DI LOKASI → verifikasi property, penerima, paket, kondisi → LANJUT KE KONFIRMASI.', 'Driver: TIBA DI LOKASI → verify property, recipient, packages, condition → LANJUT KE KONFIRMASI.'), L('Belum ada pengiriman hari ini.', 'No delivery today yet.'), { dev: 'm' }),
     sc('DLV-POD-001', L('Ambil POD', 'POD Capture'), 'T04', 'dlv.drv', 'NP-05', 'NV-05', 'sign', L('"Barang telah diterima." Kondisi, tanda tangan, foto → KONFIRMASI PENERIMAAN → POD TERSIMPAN.', '"Barang telah diterima." Condition, signature, photo → KONFIRMASI PENERIMAAN → POD TERSIMPAN.'), null, { dev: 'm' }),
     sc('DLV-POD-002', L('Detail POD', 'POD Detail'), 'T03', 'dlv.view', 'NP-05', 'NV-05', 'filecheck', L('POD asli, amandemen (alasan, user, waktu), QR, dokumen POD.', 'Original POD, amendments (reason, user, time), QR, POD document.'), null, { dev: 't' }),
-    sc('REC-001', L('Rekonsiliasi Delivery', 'Delivery Reconciliation'), 'T05', 'dlv.view', 'NP-06', 'NV-06', 'scale', L('Dikirim vs diterima: paket, qty, berat; SESUAI / ADA SELISIH; partial; review supervisor.', 'Sent vs received: packages, qty, weight; SESUAI / ADA SELISIH; partial; supervisor review.'), L('Belum ada rekonsiliasi.', 'No reconciliation yet.'), { dev: 't' }),
-    sc('DLV-ISSUE-001', L('Masalah Delivery', 'Delivery Issue'), 'T06', 'dlv.issue.report', 'NP-07', 'NV-07', 'alert', L('ADA MASALAH: jenis, bukti, tindakan; daftar masalah dan keputusan supervisor.', 'ADA MASALAH: type, evidence, action; issue list and supervisor decisions.'), L('Tidak ada masalah delivery terbuka.', 'No open delivery issue.'), { dev: 't' }),
-    sc('RETURN-001', L('Detail Return', 'Return Detail'), 'T05', 'dlv.return.receive', 'NP-07', 'NV-07', 'arrowl', L('Return dari dibuat sampai siap kirim ulang; riwayat tidak pernah dihapus.', 'A return from created to ready for redelivery; history never deleted.'), L('Belum ada return.', 'No return yet.'), { dev: 't' }),
-    sc('REDEL-001', L('Detail Redelivery', 'Redelivery Detail'), 'T03', 'dlv.view', 'NP-07', 'NV-07', 'refresh', L('Rantai delivery asli → return → redelivery; delivery asli tidak ditimpa.', 'Chain original delivery → return → redelivery; the original is never overwritten.'), L('Belum ada redelivery.', 'No redelivery yet.'), { dev: 't' }),
-    sc('COMP-001', L('Service Completion', 'Service Completion'), 'T05', 'dlv.view', 'NP-08', 'NV-08', 'checkc', L('Cek penyelesaian, SLA final, data beku berversi; amandemen dengan alasan.', 'Completion checks, final SLA, frozen versioned data; amendments with a reason.'), L('Belum ada delivery yang siap diselesaikan.', 'No delivery ready to complete yet.'), { lvl: 3, dev: 'd' }),
-    sc('DLV-TIMELINE-001', L('Timeline Layanan Lengkap', 'Full Service Timeline'), 'T03', 'dlv.timeline', 'NP-08', 'NV-08', 'history', L('Dari order dibuat sampai Billing Ready; versi klien disederhanakan.', 'From order created to Billing Ready; the client version is simplified.'), null, { dev: 'd' }),
-    sc('BILL-001', L('Antrian Billing Ready', 'Billing Ready Queue'), 'T05', 'dlv.bill.view', 'NP-09', 'NV-09', 'invoice', L('Transaksi selesai: Belum Siap, Perlu Validasi, Billing Ready, Terkirim, Ditahan, Masalah.', 'Completed transactions: Not Ready, Validation Required, Billing Ready, Sent, Hold, Issue.'), L('Belum ada transaksi Billing Ready.', 'No Billing Ready transaction yet.'), { lvl: 3, dev: 'd' }),
-    sc('BILL-002', L('Validasi Billing', 'Billing Validation'), 'T04', 'dlv.bill.view', 'NP-09', 'NV-09', 'filecheck', L('Kontrak, rate card, tarif historis, qty, diskon, surcharge, pajak → MARK AS BILLING READY.', 'Contract, rate card, historical rate, qty, discount, surcharge, tax → MARK AS BILLING READY.'), null, { lvl: 3, dev: 'd' }),
-    sc('DLV-KPI-001', L('Performa Delivery', 'Delivery Performance Dashboard'), 'T08', 'dlv.kpi', 'NP-10', 'NV-10', 'gauge', L('8 KPI delivery, pengalaman klien, tren, driver, tim, property, masalah teratas, Ambidex & Client Health.', '8 delivery KPIs, client experience, trends, drivers, team, properties, top issues, Ambidex & Client Health.'), null, { lvl: 4, dev: 'd' }),
-    sc('FEEDBACK-001', L('Feedback Klien', 'Client Feedback'), 'T06', 'dlv.feedback.view', 'NP-10', 'NV-10', 'star', L('Klien: rating pengiriman dan kualitas 1–5, komentar opsional → KIRIM FEEDBACK.', 'Client: delivery and quality rating 1–5, optional comment → KIRIM FEEDBACK.'), L('Belum ada feedback.', 'No feedback yet.'), { dev: 'm' })
+    sc('REC-001', L('Rekonsiliasi Pengiriman', 'Delivery Reconciliation'), 'T05', 'dlv.view', 'NP-06', 'NV-06', 'scale', L('Dikirim vs diterima: paket, qty, berat; SESUAI / ADA SELISIH; sebagian; tinjauan supervisor.', 'Sent vs received: packages, qty, weight; SESUAI / DIFFERENCE; partial; supervisor review.'), L('Belum ada rekonsiliasi.', 'No reconciliation yet.'), { dev: 't' }),
+    sc('DLV-ISSUE-001', L('Masalah Pengiriman', 'Delivery Issue'), 'T06', 'dlv.issue.report', 'NP-07', 'NV-07', 'alert', L('ADA MASALAH: jenis, bukti, tindakan; daftar masalah dan keputusan supervisor.', 'REPORT ISSUE: type, evidence, action; issue list and supervisor decisions.'), L('Tidak ada masalah pengiriman terbuka.', 'No open delivery issue.'), { dev: 't' }),
+    sc('RETURN-001', L('Detail Retur', 'Return Detail'), 'T05', 'dlv.return.receive', 'NP-07', 'NV-07', 'arrowl', L('Retur dari dibuat sampai siap kirim ulang; riwayat tidak pernah dihapus.', 'A return from created to ready for redelivery; history never deleted.'), L('Belum ada return.', 'No return yet.'), { dev: 't' }),
+    sc('REDEL-001', L('Detail Redelivery', 'Redelivery Detail'), 'T03', 'dlv.view', 'NP-07', 'NV-07', 'refresh', L('Rantai pengiriman asli → return → redelivery; pengiriman asli tidak ditimpa.', 'Chain original delivery → return → redelivery; the original is never overwritten.'), L('Belum ada redelivery.', 'No redelivery yet.'), { dev: 't' }),
+    sc('COMP-001', L('Service Completion', 'Service Completion'), 'T05', 'dlv.view', 'NP-08', 'NV-08', 'checkc', L('Cek penyelesaian, SLA final, data beku berversi; amandemen dengan alasan.', 'Completion checks, final SLA, frozen versioned data; amendments with a reason.'), L('Belum ada pengiriman yang siap diselesaikan.', 'No delivery ready to complete yet.'), { lvl: 3, dev: 'd' }),
+    sc('DLV-TIMELINE-001', L('Lini Waktu Layanan Lengkap', 'Full Service Timeline'), 'T03', 'dlv.timeline', 'NP-08', 'NV-08', 'history', L('Dari pesanan dibuat sampai Siap Ditagih; versi klien disederhanakan.', 'From order created to Billing Ready; the client version is simplified.'), null, { dev: 'd' }),
+    sc('BILL-001', L('Antrean Siap Ditagih', 'Billing Ready Queue'), 'T05', 'dlv.bill.view', 'NP-09', 'NV-09', 'invoice', L('Transaksi selesai: Belum Siap, Perlu Validasi, Siap Ditagih, Terkirim, Ditahan, Masalah.', 'Completed transactions: Not Ready, Validation Required, Billing Ready, Sent, Hold, Issue.'), L('Belum ada transaksi Siap Ditagih.', 'No Billing Ready transaction yet.'), { lvl: 3, dev: 'd' }),
+    sc('BILL-002', L('Validasi Tagihan', 'Billing Validation'), 'T04', 'dlv.bill.view', 'NP-09', 'NV-09', 'filecheck', L('Kontrak, rate card, tarif historis, qty, diskon, surcharge, pajak → TANDAI SIAP DITAGIH.', 'Contract, rate card, historical rate, qty, discount, surcharge, tax → MARK AS BILLING READY.'), null, { lvl: 3, dev: 'd' }),
+    sc('DLV-KPI-001', L('Performa Pengiriman', 'Delivery Performance Dashboard'), 'T08', 'dlv.kpi', 'NP-10', 'NV-10', 'gauge', L('8 KPI pengiriman, pengalaman klien, tren, pengemudi, tim, property, masalah teratas, Ambidex & Client Health.', '8 delivery KPIs, client experience, trends, drivers, team, properties, top issues, Ambidex & Client Health.'), null, { lvl: 4, dev: 'd' }),
+    sc('FEEDBACK-001', L('Feedback Klien', 'Client Feedback'), 'T06', 'dlv.feedback.view', 'NP-10', 'NV-10', 'star', L('Klien: rating pengiriman dan kualitas 1–5, komentar opsional → KIRIM UMPAN BALIK.', 'Client: delivery and quality rating 1–5, optional comment → KIRIM FEEDBACK.'), L('Belum ada feedback.', 'No feedback yet.'), { dev: 'm' })
   ];
   M.screen = function (id) { return by(M.SCREENS, 'id', id); };
   M.PARENTS = { 'REL-002': ['REL-001'], 'DISP-002': ['DISP-001'], 'DLV-POD-001': ['DRV-HO-001'], 'DLV-POD-002': ['DISP-002'], 'REDEL-001': ['RETURN-001', 'DISP-001'], 'BILL-002': ['BILL-001'], 'DLV-TIMELINE-001': ['DISP-002', 'COMP-001'] };
@@ -1240,24 +1240,24 @@
   function G(k, l, i, sub) { return { k: k, l: l, i: i, sub: sub }; }
   var MENU = { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' };
   var DL = {
-    rel: N('rel9', L('Siap Kirim', 'Ready Release'), 'package', 'REL-001', { also: ['REL-002'] }), disp: N('disp9', L('Dispatch Delivery', 'Delivery Dispatch'), 'columns', 'DISP-001', { also: ['DISP-002', 'DLV-POD-002', 'DLV-TIMELINE-001'] }),
-    rec: N('rec9', L('Rekonsiliasi', 'Reconciliation'), 'scale', 'REC-001'), ret: N('ret9', L('Return & Redelivery', 'Returns & Redelivery'), 'arrowl', 'RETURN-001', { also: ['REDEL-001'] }), iss: N('iss9', L('Masalah Delivery', 'Delivery Issues'), 'alert', 'DLV-ISSUE-001'),
-    comp: N('comp9', L('Service Completion', 'Service Completion'), 'checkc', 'COMP-001'), bill: N('bill9', L('Billing Ready', 'Billing Ready'), 'invoice', 'BILL-001', { also: ['BILL-002'] }), kpi: N('kpi9', L('Performa Delivery', 'Delivery Performance'), 'gauge', 'DLV-KPI-001'),
+    rel: N('rel9', L('Siap Kirim', 'Ready Release'), 'package', 'REL-001', { also: ['REL-002'] }), disp: N('disp9', L('Penyerahan Pengiriman', 'Delivery Dispatch'), 'columns', 'DISP-001', { also: ['DISP-002', 'DLV-POD-002', 'DLV-TIMELINE-001'] }),
+    rec: N('rec9', L('Rekonsiliasi', 'Reconciliation'), 'scale', 'REC-001'), ret: N('ret9', L('Retur & Kirim Ulang', 'Returns & Redelivery'), 'arrowl', 'RETURN-001', { also: ['REDEL-001'] }), iss: N('iss9', L('Masalah Pengiriman', 'Delivery Issues'), 'alert', 'DLV-ISSUE-001'),
+    comp: N('comp9', L('Service Completion', 'Service Completion'), 'checkc', 'COMP-001'), bill: N('bill9', L('Siap Ditagih', 'Billing Ready'), 'invoice', 'BILL-001', { also: ['BILL-002'] }), kpi: N('kpi9', L('Performa Pengiriman', 'Delivery Performance'), 'gauge', 'DLV-KPI-001'),
     fb: N('fb9', L('Feedback Klien', 'Client Feedback'), 'star', 'FEEDBACK-001')
   };
   M.NAV = {
-    supervisor: { add: [G('g-dlv', L('Delivery & Penyelesaian', 'Delivery & Completion'), 'package', [DL.rel, DL.disp, DL.rec, DL.ret, DL.iss, DL.comp, DL.kpi])] },
-    opsmgr: { add: [G('g-dlv', L('Delivery & Penyelesaian', 'Delivery & Completion'), 'package', [DL.kpi, DL.comp, DL.bill, DL.iss, DL.ret, DL.disp, DL.rel, DL.rec, DL.fb])] },
-    owner: { add: [G('g-dlv', L('Delivery & Penyelesaian', 'Delivery & Completion'), 'package', [DL.kpi, DL.comp, DL.bill, DL.disp, DL.rel])] },
-    finance: { add: [G('g-dlv', L('Billing Ready', 'Billing Ready'), 'invoice', [DL.bill, DL.comp, DL.kpi])] },
-    sales: { add: [G('g-dlv', L('Delivery Klien', 'Client Delivery'), 'package', [DL.kpi, DL.disp, DL.fb])] },
-    prod3: { append: [N('rel9', L('Release', 'Release'), 'package', 'REL-001', { also: ['REL-002'] }), N('ret9', L('Return', 'Returns'), 'arrowl', 'RETURN-001')] },
-    driver: { insertAt: [2, N('dlv', L('Delivery', 'Delivery'), 'package', 'DRV-HO-001', { also: ['DLV-POD-001', 'DLV-ISSUE-001'] })], mnav: ['route', N('dlv', L('Delivery', 'Delivery'), 'package', 'DRV-HO-001', { also: ['DLV-POD-001', 'DLV-ISSUE-001'] })] },
+    supervisor: { add: [G('g-dlv', L('Pengiriman & Penyelesaian', 'Delivery & Completion'), 'package', [DL.rel, DL.disp, DL.rec, DL.ret, DL.iss, DL.comp, DL.kpi])] },
+    opsmgr: { add: [G('g-dlv', L('Pengiriman & Penyelesaian', 'Delivery & Completion'), 'package', [DL.kpi, DL.comp, DL.bill, DL.iss, DL.ret, DL.disp, DL.rel, DL.rec, DL.fb])] },
+    owner: { add: [G('g-dlv', L('Pengiriman & Penyelesaian', 'Delivery & Completion'), 'package', [DL.kpi, DL.comp, DL.bill, DL.disp, DL.rel])] },
+    finance: { add: [G('g-dlv', L('Siap Ditagih', 'Billing Ready'), 'invoice', [DL.bill, DL.comp, DL.kpi])] },
+    sales: { add: [G('g-dlv', L('Pengiriman Klien', 'Client Delivery'), 'package', [DL.kpi, DL.disp, DL.fb])] },
+    prod3: { append: [N('rel9', L('Rilis', 'Release'), 'package', 'REL-001', { also: ['REL-002'] }), N('ret9', L('Retur', 'Returns'), 'arrowl', 'RETURN-001')] },
+    driver: { insertAt: [2, N('dlv', L('Pengiriman', 'Delivery'), 'package', 'DRV-HO-001', { also: ['DLV-POD-001', 'DLV-ISSUE-001'] })], mnav: ['route', N('dlv', L('Pengiriman', 'Delivery'), 'package', 'DRV-HO-001', { also: ['DLV-POD-001', 'DLV-ISSUE-001'] })] },
     client: { insertAt: [2, N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] })], mnav: ['trk', N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001', 'TRACK-003'] })] }
   };
   // A client user for Kayana so the live Phase 7 delivery of ORD-2610-105 can be followed by its client.
-  M.NEW_USERS = [{ user: { id: 'USR-093', u: 'nyoman.kayana', email: 'ubud@kayana.com', name: 'Pak Nyoman', client: 'CL-03', contact: 'CT-034', status: 'active', roles: [{ k: 'client', def: true }], plants: [], lang: 'id' }, demo: { u: 'nyoman.kayana', d: L('Klien · Kayana (delivery live)', 'Client · Kayana (live delivery)') } },
-    { user: { id: 'USR-096', u: 'dewi', email: 'dewi@jfreshlaundry.app', emp: 'EMP-010', status: 'active', roles: [{ k: 'opsmgr', def: true }], plants: ['*'], lang: 'id' }, emp: { id: 'EMP-010', n: 'Dewi Lestari', short: 'Dewi', dept: L('Operasional', 'Operations'), status: 'active' }, demo: { u: 'dewi', d: L('Operations Manager · completion & performa delivery', 'Operations Manager · completion & delivery performance') } }];
+  M.NEW_USERS = [{ user: { id: 'USR-093', u: 'nyoman.kayana', email: 'ubud@kayana.com', name: 'Pak Nyoman', client: 'CL-03', contact: 'CT-034', status: 'active', roles: [{ k: 'client', def: true }], plants: [], lang: 'id' }, demo: { u: 'nyoman.kayana', d: L('Klien · Kayana (pengiriman live)', 'Client · Kayana (live delivery)') } },
+    { user: { id: 'USR-096', u: 'dewi', email: 'dewi@jfreshlaundry.app', emp: 'EMP-010', status: 'active', roles: [{ k: 'opsmgr', def: true }], plants: ['*'], lang: 'id' }, emp: { id: 'EMP-010', n: 'Dewi Lestari', short: 'Dewi', dept: L('Operasional', 'Operations'), status: 'active' }, demo: { u: 'dewi', d: L('Operations Manager · completion & performa pengiriman', 'Operations Manager · completion & delivery performance') } }];
   /* install(): joins the Phase 9 permissions, screens and menus to the shared config and access roles, guards
      the Phase 7 trip start and the Phase 8 logistics handover on release, feeds Phase 5 and Phase 6. Safe to call more than once. */
   M.install = function (C, X, P, CM2, LG2, PR2) {

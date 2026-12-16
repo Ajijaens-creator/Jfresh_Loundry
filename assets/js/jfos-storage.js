@@ -28,12 +28,12 @@
   var M = { version: 'JF-IMP-PROD-001 v2.2 NV-P14', KEY: 'jfos-stg-v1', C: null, X: null, PR: null };
 
   M.PERMS = {
-    'stg.view': L('Storage & Staging: lihat rak, paket tersimpan, aging dan riwayat', 'Storage & Staging: view racks, stored packages, aging and history'),
-    'stg.move': L('Storage & Staging: Put Away, Retrieval, Rack Transfer, Return to Rack', 'Storage & Staging: put away, retrieval, rack transfer, return to rack'),
-    'stg.issue': L('Storage & Staging: laporkan masalah QC paket tersimpan', 'Storage & Staging: report a QC issue on a stored package'),
-    'stg.qc': L('Storage & Staging: otorisasi Return to QC paket tersimpan', 'Storage & Staging: authorize return to QC of a stored package'),
-    'stg.rack': L('Storage & Staging: kelola Rack Master', 'Storage & Staging: manage the rack master'),
-    'stg.label': L('Storage & Staging: cetak ulang label paket (Label Reprint)', 'Storage & Staging: reprint package labels')
+    'stg.view': L('Penyimpanan & Persiapan: lihat rak, paket tersimpan, umur simpan dan riwayat', 'Storage & Staging: view racks, stored packages, aging and history'),
+    'stg.move': L('Penyimpanan & Persiapan: Simpan ke Rak, Ambil dari Rak, Pindah Rak, Kembali ke Rak', 'Storage & Staging: put away, retrieval, rack transfer, return to rack'),
+    'stg.issue': L('Penyimpanan & Persiapan: laporkan masalah QC paket tersimpan', 'Storage & Staging: report a QC issue on a stored package'),
+    'stg.qc': L('Penyimpanan & Persiapan: otorisasi Kembali ke QC paket tersimpan', 'Storage & Staging: authorize return to QC of a stored package'),
+    'stg.rack': L('Penyimpanan & Persiapan: kelola Master Rak', 'Storage & Staging: manage the rack master'),
+    'stg.label': L('Penyimpanan & Persiapan: cetak ulang label paket (Label Reprint)', 'Storage & Staging: reprint package labels')
   };
   // Section 22 / Section 28: Production puts away, retrieves, transfers and reports. Admin & Supervisor also
   // manage the rack master and authorize Return to QC. There is no Admin Outlet role yet, so Supervisor and
@@ -55,7 +55,7 @@
     notfound: L('Data tidak ditemukan.', 'Record not found.'),
     pick: L('Pilih minimal satu paket.', 'Pick at least one package.'),
     rack: L('Pilih rak tujuan yang aktif.', 'Choose an active destination rack.'),
-    notEligible: L('Paket belum lulus QC dan Packing, atau sudah tersimpan.', 'The package has not passed QC and packing, or is already stored.'),
+    notEligible: L('Paket belum lulus QC dan Pengemasan, atau sudah tersimpan.', 'The package has not passed QC and packing, or is already stored.'),
     notStored: L('Paket tidak sedang tersimpan di rak.', 'The package is not stored on a rack.'),
     notRetrieved: L('Paket tidak sedang dalam status diambil dari rak.', 'The package is not in the retrieved state.'),
     sameRack: L('Rak tujuan sama dengan rak sekarang.', 'The destination is the current rack.'),
@@ -64,7 +64,7 @@
     scope: L('Paket atau rak di luar lokasi kerja Anda.', 'Package or rack outside your work location.'),
     plant: L('Paket dan rak harus berada di plant yang sama.', 'Package and rack must be in the same plant.')
   };
-  function singleRackMsg(code, ord) { return L('Order ' + ord + ' masih punya paket di rak ' + code + '. Paket tambahan wajib disimpan di rak yang sama (Single Rack Rule, BR-88).', 'Order ' + ord + ' still has packages on rack ' + code + '. Extra packages must go to the same rack (Single Rack Rule, BR-88).'); }
+  function singleRackMsg(code, ord) { return L('Pesanan ' + ord + ' masih punya paket di rak ' + code + '. Paket tambahan wajib disimpan di rak yang sama (Single Aturan Rak, BR-88).', 'Order ' + ord + ' still has packages on rack ' + code + '. Extra packages must go to the same rack (Single Rack Rule, BR-88).'); }
 
   /* ---------- Seed (examples) ---------- */
   function rack(id, code, plant, outlet, brand, cap, dim, note) { return { id: id, code: code, n: 'Rak ' + code, plant: plant, outlet: outlet, brand: brand, dim: dim, cap: cap, st: 'active', note: note || '', demo: true }; }
@@ -383,11 +383,11 @@
 
   /* ---------- Screen + install ---------- */
   M.SCREENS = [
-    { id: 'STG-001', n: L('Storage & Staging', 'Storage & Staging'), a: 'T02', p: 'stg.view', np: 'JF-NP-PROD-001', nv: 'NV-P14', icon: 'layers', dom: 'prd', lvl: 2, nb: [], bf: [], aud: [],
-      pur: L('Rak, Put Away, Retrieval, Rack Transfer, Return to Rack, Return to QC, aging, reminder dan riwayat penyimpanan paket.', 'Racks, put away, retrieval, rack transfer, return to rack, return to QC, aging, reminders and storage history.'),
-      emp: L('Belum ada paket tersimpan.', 'No stored packages yet.'), err: L('Data storage belum berhasil dimuat. Coba lagi.', 'Storage data could not be loaded. Try again.'), warn: L('Perlu perhatian.', 'Needs attention.'), ok: L('Tersimpan.', 'Saved.') }
+    { id: 'STG-001', n: L('Penyimpanan & Persiapan', 'Storage & Staging'), a: 'T02', p: 'stg.view', np: 'JF-NP-PROD-001', nv: 'NV-P14', icon: 'layers', dom: 'prd', lvl: 2, nb: [], bf: [], aud: [],
+      pur: L('Rak, Simpan ke Rak, Ambil dari Rak, Pindah Rak, Kembali ke Rak, Kembali ke QC, umur simpan, pengingat dan riwayat penyimpanan paket.', 'Racks, put away, retrieval, rack transfer, return to rack, return to QC, aging, reminders and storage history.'),
+      emp: L('Belum ada paket tersimpan.', 'No stored packages yet.'), err: L('Data penyimpanan belum berhasil dimuat. Coba lagi.', 'Storage data could not be loaded. Try again.'), warn: L('Perlu perhatian.', 'Needs attention.'), ok: L('Tersimpan.', 'Saved.') }
   ];
-  M.NAV = { k: 'stg', l: L('Storage & Staging', 'Storage & Staging'), i: 'layers', s: 'STG-001' };
+  M.NAV = { k: 'stg', l: L('Penyimpanan & Persiapan', 'Storage & Staging'), i: 'layers', s: 'STG-001' };
   function addP(list, extra) { if (!Array.isArray(list)) return; extra.forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); }); }
   function applyPerms(C, X) {
     Object.keys(M.ROLE_PERMS).forEach(function (r) {

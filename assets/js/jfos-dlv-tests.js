@@ -27,7 +27,7 @@
   // Ketut finishes the running pickup ORD-103 so the next stop can start.
   function pick103(M) {
     var d = ketut(M), LG = M.LG;
-    LG.arrive(d, 'ORD-2610-103'); LG.savePickup(d, 'ORD-2610-103', { bags: 10, cont: 0, kg: 80, cat: 'linen', cond: 'good' });
+    LG.arrive(d, 'ORD-2610-103'); LG.savePickup(d, 'ORD-2610-103', { bags: 10, cont: 0, kg: 80, cat: 'linen', cond: 'good', photos: [PH] });
     return yes(LG.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus Pratama', sign: PH }), 'pickup 103');
   }
   // Release B-2610-001 and drive ORD-2610-105 to the handover: on the way → arrived → handover started.
@@ -88,7 +88,7 @@
     yes(M.release(s, 'REL-2610-002', {}), 'release after resolve');
   });
   add('np01', 'DL-05', L('Team 3 tidak bisa serahkan ke driver sebelum release; Fase 7 tidak bisa mulai pengiriman (§7)', 'Team 3 cannot hand to the driver before release; Phase 7 cannot start the delivery (§7)'), function (M) {
-    var g = M.gate('ORD-2610-105'); ok(g && /release/i.test(T0(g)), 'gate names the release');
+    var g = M.gate('ORD-2610-105'); ok(g && /release|rilis/i.test(T0(g)), 'gate names the release');
     yes(M.release(spv(M), 'REL-2610-001', {}));
     eq(M.gate('ORD-2610-105'), null);
     yes(M.holdDlv(spv(M), M.byOrd('ORD-2610-105').id, 'Klien minta tunda'));
