@@ -55,12 +55,12 @@
 
   M.MSG = {
     identity: L('Identitas pelaksana mengikuti akun login. Mencatat pekerjaan atas nama orang lain tidak diizinkan.', 'The executor is the signed-in account. Recording work in someone else\'s name is not allowed.'),
-    checkin: L('Lakukan Check In Operasional dulu (tombol Clock In di header) sebelum Start atau Join Task.', 'Do the Operational Check In first (Clock In in the header) before you Start or Join a task.'),
-    join: L('Anda belum menjadi peserta aktif tugas ini. Tekan Join Task dulu.', 'You are not an active participant of this task. Press Join Task first.'),
+    checkin: L('Lakukan Check In Operasional dulu (tombol Clock In di header) sebelum Mulai atau Gabung Tugas.', 'Do the Operational Check In first (Clock In in the header) before you Start or Join a task.'),
+    join: L('Anda belum menjadi peserta aktif tugas ini. Tekan Gabung Tugas dulu.', 'You are not an active participant of this task. Press Join Task first.'),
     paused: L('Partisipasi Anda sedang dijeda. Tekan Lanjutkan dulu.', 'Your participation is paused. Press Resume first.'),
     dup: L('Anda sudah menjadi peserta aktif tugas ini.', 'You are already an active participant of this task.'),
     notask: L('Tugas tidak ditemukan atau sudah selesai.', 'Task not found or already completed.'),
-    noperm: L('Anda tidak punya izin untuk workflow ini.', 'You have no permission for this workflow.'),
+    noperm: L('Anda tidak punya izin untuk alur kerja ini.', 'You have no permission for this workflow.'),
     scope: L('Tugas ini di luar plant Anda.', 'This task is outside your plant.'),
     reason: L('Alasan wajib diisi.', 'A reason is required.'),
     notpart: L('Karyawan ini bukan peserta aktif tugas ini.', 'This employee is not an active participant of this task.'),
@@ -72,12 +72,12 @@
   /* ---------- Workflow steps (NP §07) ---------- */
   // wf = workflow key used by the dashboard (JFPRODWS.WORKFLOWS). Washing and Drying are one workflow, two tasks.
   M.STEPS = {
-    rcv: { wf: 'rcv', team: 't1', n: L('Receiving & Sorting', 'Receiving & Sorting'), kind: 'rcv', start: 'rcvStart', steps: ['rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh'], done: ['sortDone'], unit: 'kg' },
-    wash: { wf: 'wash', team: 't2', n: L('Washing', 'Washing'), kind: 'batch', start: 'startWash', steps: [], done: ['finishWash'], unit: 'kg', run: 'washing' },
-    dry: { wf: 'wash', team: 't2', n: L('Drying', 'Drying'), kind: 'batch', start: 'startDry', steps: [], done: ['finishDry'], unit: 'kg', run: 'drying' },
-    fin: { wf: 'fin', team: 't3', n: L('Finishing', 'Finishing'), kind: 'batch', start: 'startFin', steps: [], done: ['finishFin'], unit: 'pcs', run: 'finishing' },
-    qc: { wf: 'qc', team: 't3', n: L('Quality Control', 'Quality Control'), kind: 'batch', start: null, at: 'qc_q', steps: [], done: ['qcPass', 'qcFail'], unit: 'pcs' },
-    pack: { wf: 'pack', team: 't3', n: L('Packing', 'Packing'), kind: 'batch', start: null, at: 'pack_q', steps: [], done: ['pack'], unit: 'pcs' }
+    rcv: { wf: 'rcv', team: 't1', n: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), kind: 'rcv', start: 'rcvStart', steps: ['rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh'], done: ['sortDone'], unit: 'kg' },
+    wash: { wf: 'wash', team: 't2', n: L('Pencucian', 'Washing'), kind: 'batch', start: 'startWash', steps: [], done: ['finishWash'], unit: 'kg', run: 'washing' },
+    dry: { wf: 'wash', team: 't2', n: L('Pengeringan', 'Drying'), kind: 'batch', start: 'startDry', steps: [], done: ['finishDry'], unit: 'kg', run: 'drying' },
+    fin: { wf: 'fin', team: 't3', n: L('Penyelesaian', 'Finishing'), kind: 'batch', start: 'startFin', steps: [], done: ['finishFin'], unit: 'pcs', run: 'finishing' },
+    qc: { wf: 'qc', team: 't3', n: L('Pemeriksaan Kualitas', 'Quality Control'), kind: 'batch', start: null, at: 'qc_q', steps: [], done: ['qcPass', 'qcFail'], unit: 'pcs' },
+    pack: { wf: 'pack', team: 't3', n: L('Pengemasan', 'Packing'), kind: 'batch', start: null, at: 'pack_q', steps: [], done: ['pack'], unit: 'pcs' }
   };
   // Every JFPROD action that used to accept an executor id from the screen (opOf).
   M.ID_FNS = ['rcvStart', 'rcvVerify', 'rcvAccept', 'rcvDifference', 'weigh', 'sortDone', 'createBatch', 'send', 'accept', 'hoDiff',

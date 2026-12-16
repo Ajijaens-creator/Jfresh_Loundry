@@ -26,7 +26,7 @@
   var M = {}, PR = null, LG = null, C0 = null, X0 = null;
   M.KEY = 'production';
   M.PERMS = {
-    'prod.ws': L('Production Workspace: satu workspace untuk semua tahap produksi sesuai izin', 'Production Workspace: one workspace for every production stage the role is allowed')
+    'prod.ws': L('Ruang Kerja Produksi: satu ruang kerja untuk semua tahap produksi sesuai izin', 'Production Workspace: one workspace for every production stage the role is allowed')
   };
   // Section 23 "Production" business needs → existing permission keys (Phase 01 scope).
   M.ROLE_PERMS = {
@@ -52,31 +52,34 @@
   // lg.manifest.edit, lg.chat (TBC), dlv.return.receive (return-to-rack authority TBC), chk.lead, chk.approve,
   // prod.spv, prod.issue.manage, prod.weight.override, prod.cmd, mnt.*, inv.*, fin.*, pos.*.
 
+  // JF-FIX-ARCH-007: the 14 menu labels come from the shared dictionary (jfos-i18n.js, NP GLS §10).
+  var I18N = root.JFI18N || (typeof require === 'function' ? require('./jfos-i18n.js') : null);
+  function D(k) { return I18N.pair(k); }
   M.SCREENS_NEW = ['PRD-HOM-001', 'PRD-TSK-001'];
   function N(k, l, i, s, also) { var n = { k: k, l: l, i: i, s: s }; if (also) n.also = also; return n; }
   function G(k, l, i, sub) { return { k: k, l: l, i: i, sub: sub }; }
   // NV-P01 … NV-P13 in the Section 06 order. Existing route ids are kept; a menu lands on the existing hub.
   M.MENU = [
-    N('pdash', L('Dashboard', 'Dashboard'), 'home', 'PRD-HOM-001'),
-    N('ptask', L('Tugas Saya', 'My Tasks'), 'clipboard', 'PRD-TSK-001'),
-    N('ppick', L('Pickup', 'Pickup'), 'package', 'DRIVER-MOB-001', ['DRIVER-MOB-002', 'DRIVER-MOB-003', 'EVIDENCE-001', 'POD-001', 'TIMELINE-001']),
-    N('prcv', L('Receiving & Sorting', 'Receiving & Sorting'), 'inbox', 'HOM-T1-001', ['PROD-RCV-001', 'PROD-RCV-002', 'PROD-DIS-001', 'PROD-WGT-001', 'PROD-SORT-001', 'PROD-SORT-002', 'PROD-BATCH-001', 'PROD-HO-001', 'ARRIVAL-001', 'HANDOVER-001', 'MANIFEST-001']),
-    N('pwash', L('Washing & Drying', 'Washing & Drying'), 'droplet', 'HOM-T2-001', ['PROD-WASH-001', 'PROD-WASH-002', 'PROD-DRY-001', 'PROD-DRY-002', 'PROD-MACH-001', 'PROD-HO-002']),
-    N('pfin', L('Finishing', 'Finishing'), 'iron', 'PROD-FIN-001', ['PROD-FIN-002', 'HOM-T3-001']),
-    N('pqc', L('Quality Control', 'Quality Control'), 'search', 'PROD-QC-001', ['PROD-QC-002', 'PROD-REWASH-001']),
-    N('ppack', L('Packing', 'Packing'), 'package', 'PROD-PACK-001', ['PROD-PACK-002']),
-    N('pstg', L('Storage & Staging', 'Storage & Staging'), 'layers', 'STG-001'),
-    N('pdlv', L('Dispatch & Delivery', 'Dispatch & Delivery'), 'truck', 'PROD-READY-001', ['PROD-HO-003', 'REL-001', 'REL-002', 'DRV-HO-001', 'DLV-POD-001']),
-    N('pchk', L('Daily Checklist', 'Daily Checklist'), 'clipboard', 'CHK-001', ['CHK-002']),
-    N('piss', L('Report Issue', 'Report Issue'), 'alert', 'PROD-ISSUE-002', ['ISSUE-001', 'DLV-ISSUE-001']),
-    N('phis', L('Work History', 'Work History'), 'history', 'PROD-HIS-001'),
-    N('pperf', L('My Performance', 'My Performance'), 'star', 'PERF-001')
+    N('pdash', D('prod.menu.pdash'), 'home', 'PRD-HOM-001'),
+    N('ptask', D('prod.menu.ptask'), 'clipboard', 'PRD-TSK-001'),
+    N('ppick', D('prod.menu.ppick'), 'package', 'DRIVER-MOB-001', ['DRIVER-MOB-002', 'DRIVER-MOB-003', 'EVIDENCE-001', 'POD-001', 'TIMELINE-001']),
+    N('prcv', D('prod.menu.prcv'), 'inbox', 'HOM-T1-001', ['PROD-RCV-001', 'PROD-RCV-002', 'PROD-DIS-001', 'PROD-WGT-001', 'PROD-SORT-001', 'PROD-SORT-002', 'PROD-BATCH-001', 'PROD-HO-001', 'ARRIVAL-001', 'HANDOVER-001', 'MANIFEST-001']),
+    N('pwash', D('prod.menu.pwash'), 'droplet', 'HOM-T2-001', ['PROD-WASH-001', 'PROD-WASH-002', 'PROD-DRY-001', 'PROD-DRY-002', 'PROD-MACH-001', 'PROD-HO-002']),
+    N('pfin', D('prod.menu.pfin'), 'iron', 'PROD-FIN-001', ['PROD-FIN-002', 'HOM-T3-001']),
+    N('pqc', D('prod.menu.pqc'), 'search', 'PROD-QC-001', ['PROD-QC-002', 'PROD-REWASH-001']),
+    N('ppack', D('prod.menu.ppack'), 'package', 'PROD-PACK-001', ['PROD-PACK-002']),
+    N('pstg', D('prod.menu.pstg'), 'layers', 'STG-001'),
+    N('pdlv', D('prod.menu.pdlv'), 'truck', 'PROD-READY-001', ['PROD-HO-003', 'REL-001', 'REL-002', 'DRV-HO-001', 'DLV-POD-001']),
+    N('pchk', D('prod.menu.pchk'), 'clipboard', 'CHK-001', ['CHK-002']),
+    N('piss', D('prod.menu.piss'), 'alert', 'PROD-ISSUE-002', ['ISSUE-001', 'DLV-ISSUE-001']),
+    N('phis', D('prod.menu.phis'), 'history', 'PROD-HIS-001'),
+    N('pperf', D('prod.menu.pperf'), 'star', 'PERF-001')
   ];
   M.nav = function () {
     var m = M.MENU;
     return [m[0], m[1],
-      G('g-pflow', L('Alur Produksi', 'Production Workflow'), 'factory', m.slice(2, 10)),
-      G('g-psup', L('Dukungan', 'Support'), 'help', m.slice(10))];
+      G('g-pflow', D('prod.group.flow'), 'factory', m.slice(2, 10)),
+      G('g-psup', D('prod.group.support'), 'help', m.slice(10))];
   };
   M.mnav = function () { var m = M.MENU; return [m[0], m[1], m[3], m[11], { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }]; };
   // Section 11: all 14 menus. Storage & Staging (NV-P14, between Packing and Dispatch) is the demo storage engine (jfos-storage.js).
@@ -84,15 +87,15 @@
   var STG = null;
   M.useStorage = function (S) { STG = S || null; };
 
-  M.ROLE = { exp: 'production', n: L('Production', 'Production'), landing: 'PRD-HOM-001', land: 'LAND-001', group: 'frontline' };
+  M.ROLE = { exp: 'production', n: L('Produksi', 'Production'), landing: 'PRD-HOM-001', land: 'LAND-001', group: 'frontline' };
   // Two individual accounts (no shared account, Section 05). Demo password as every demo account.
   M.PEOPLE = [
     { emp: { id: 'EMP-150', n: 'Ni Kadek Santi', short: 'Santi', dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: 'USR-150', u: 'santi', email: 'santi@jfreshlaundry.app', emp: 'EMP-150', status: 'active', roles: [{ k: 'production', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'santi', d: L('Production · satu workspace, 14 menu', 'Production · one workspace, 14 menus') } },
+      demo: { u: 'santi', d: L('Produksi · satu ruang kerja, 14 menu', 'Production · one workspace, 14 menus') } },
     { emp: { id: 'EMP-151', n: 'I Made Yoga', short: 'Yoga', dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: 'USR-151', u: 'yoga', email: 'yoga@jfreshlaundry.app', emp: 'EMP-151', status: 'active', roles: [{ k: 'production', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: 'yoga', d: L('Production · akun individu kedua', 'Production · second individual account') } }
+      demo: { u: 'yoga', d: L('Produksi · akun individu kedua', 'Production · second individual account') } }
   ];
   /* JF-FIX-PROD-006 Demo Production Account Register (Section 04). Source: Google Sheet "Modul", sheet
      "Portal Production", header E1:M1, read 2026-12-11. Isolated demo accounts on Beta only: no Live
@@ -117,7 +120,7 @@
   M.REGISTER.forEach(function (r) {
     M.PEOPLE.push({ emp: { id: r[0], n: r[2], short: r[3], dept: L('Produksi', 'Production'), status: 'active' },
       user: { id: r[1], u: r[4], email: r[4] + '@demo.jfreshlaundry.app', emp: r[0], status: 'active', roles: [{ k: 'production', def: true }], plants: ['PL-01'], lang: 'id' },
-      demo: { u: r[4], d: L('Production · ' + r[2], 'Production · ' + r[2]), sheet: true } });
+      demo: { u: r[4], d: L('Produksi · ' + r[2], 'Production · ' + r[2]), sheet: true } });
   });
   M.SHEET_USERS = M.REGISTER.map(function (r) { return r[4]; });
 
@@ -170,15 +173,15 @@
      Phase 01 has no task model of its own yet (Take / Pause / Collaborative / Return to Queue = Phase 02).
      A "task" here is a unit of work waiting at a stage, with the existing screen that does it. */
   var STAGE_TASK = {
-    ready: ['t1', 'PROD-HO-001', L('Kirim ke Washing', 'Send to Washing')], ho12: ['t2', 'PROD-HO-001', L('Terima dari Receiving', 'Accept from Receiving')],
+    ready: ['t1', 'PROD-HO-001', L('Kirim ke Pencucian', 'Send to Washing')], ho12: ['t2', 'PROD-HO-001', L('Terima dari Penerimaan', 'Accept from Receiving')],
     wash_q: ['t2', 'PROD-WASH-002', L('Mulai cuci', 'Start washing')], dry_q: ['t2', 'PROD-DRY-002', L('Mulai kering', 'Start drying')],
-    fin_ready: ['t2', 'PROD-HO-002', L('Kirim ke Finishing', 'Send to Finishing')], ho23: ['t3', 'PROD-HO-002', L('Terima dari Washing', 'Accept from Washing')],
-    fin_q: ['t3', 'PROD-FIN-002', L('Mulai finishing', 'Start finishing')], qc_q: ['t3', 'PROD-QC-002', L('Periksa QC', 'QC inspection')],
-    pack_q: ['t3', 'PROD-PACK-002', L('Packing', 'Packing')], packed: ['t3', 'PROD-READY-001', L('Tandai siap kirim', 'Mark ready to deliver')],
-    rtd: ['t3', 'PROD-HO-003', L('Serahkan ke delivery', 'Hand over to delivery')]
+    fin_ready: ['t2', 'PROD-HO-002', L('Kirim ke Penyelesaian', 'Send to Finishing')], ho23: ['t3', 'PROD-HO-002', L('Terima dari Pencucian', 'Accept from Washing')],
+    fin_q: ['t3', 'PROD-FIN-002', L('Mulai penyelesaian', 'Start finishing')], qc_q: ['t3', 'PROD-QC-002', L('Periksa QC', 'QC inspection')],
+    pack_q: ['t3', 'PROD-PACK-002', L('Pengemasan', 'Packing')], packed: ['t3', 'PROD-READY-001', L('Tandai siap kirim', 'Mark ready to deliver')],
+    rtd: ['t3', 'PROD-HO-003', L('Serahkan ke pengiriman', 'Hand over to delivery')]
   };
-  var RUN_TASK = { washing: ['t2', 'PROD-WASH-002', L('Sedang dicuci', 'Washing')], drying: ['t2', 'PROD-DRY-002', L('Sedang dikeringkan', 'Drying')], finishing: ['t3', 'PROD-FIN-002', L('Sedang finishing', 'Finishing')] };
-  var RCV_TASK = { wgt: ['PROD-WGT-001', L('Timbang', 'Weigh')], sort: ['PROD-SORT-002', L('Sorting', 'Sorting')], batch: ['PROD-BATCH-001', L('Buat batch', 'Build batch')] };
+  var RUN_TASK = { washing: ['t2', 'PROD-WASH-002', L('Sedang dicuci', 'Washing')], drying: ['t2', 'PROD-DRY-002', L('Sedang dikeringkan', 'Drying')], finishing: ['t3', 'PROD-FIN-002', L('Sedang diselesaikan', 'Finishing')] };
+  var RCV_TASK = { wgt: ['PROD-WGT-001', L('Timbang', 'Weigh')], sort: ['PROD-SORT-002', L('Pemilahan', 'Sorting')], batch: ['PROD-BATCH-001', L('Buat batch', 'Build batch')] };
   M.STAGE_TASK = STAGE_TASK; M.RUN_TASK = RUN_TASK; M.RCV_TASK = RCV_TASK;
   M.myTasks = function (ctx) {
     var out = { available: [], active: [], hold: [], done: [] };
@@ -190,7 +193,7 @@
     function joined(rec, stage) { if (!TK || !RUN_STEP[stage]) return false; var t = TK.current(RUN_STEP[stage], rec); return !!(t && t.st === 'active' && t.parts.some(function (p) { return p.emp === mine && (p.st === 'active' || p.st === 'paused'); })); }
     st.rcv.forEach(function (r) {
       if (['waiting', 'receiving', 'verified'].indexOf(r.st) >= 0 && teamOk('t1')) out.available.push({ kind: 'rcv', rec: r.id, s: 'PROD-RCV-002', act: L('Terima cucian', 'Receive laundry'), cl: r.cl, prop: r.prop, pri: r.pri, qty: r.estPcs, kg: r.estKg });
-      else if (r.st === 'difference' && r.dis && r.dis.review === 'pending') out.hold.push({ kind: 'rcv', rec: r.id, s: 'PROD-RCV-002', why: L('Selisih quantity menunggu Supervisor', 'Quantity difference waiting for the Supervisor'), cl: r.cl, prop: r.prop });
+      else if (r.st === 'difference' && r.dis && r.dis.review === 'pending') out.hold.push({ kind: 'rcv', rec: r.id, s: 'PROD-RCV-002', why: L('Selisih jumlah menunggu Supervisor', 'Quantity difference waiting for the Supervisor'), cl: r.cl, prop: r.prop });
       else if (r.st === 'received' && RCV_TASK[r.stage] && teamOk('t1')) out.available.push({ kind: 'rcv', rec: r.id, s: RCV_TASK[r.stage][0], act: RCV_TASK[r.stage][1], cl: r.cl, prop: r.prop, pri: r.pri, qty: r.estPcs, kg: r.estKg });
     });
     st.batches.forEach(function (b) {
@@ -259,12 +262,12 @@
 
   /* ---------- Section 3 · Production Overview (v2.4 §05): one count per workflow, each with its own unit ---------- */
   M.PROD_OV = [
-    { k: 'rcv', n: L('Receiving & Sorting', 'Receiving & Sorting'), unit: L('penerimaan', 'receipts'), go: 'HOM-T1-001' },
-    { k: 'wash', n: L('Washing & Drying', 'Washing & Drying'), unit: L('batch', 'batches'), go: 'HOM-T2-001', stages: ['ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready'] },
-    { k: 'fin', n: L('Finishing', 'Finishing'), unit: L('batch', 'batches'), go: 'PROD-FIN-001', stages: ['ho23', 'fin_q', 'finishing'] },
-    { k: 'qc', n: L('Quality Control', 'Quality Control'), unit: L('batch', 'batches'), go: 'PROD-QC-001', stages: ['qc_q'] },
-    { k: 'pack', n: L('Packing', 'Packing'), unit: L('batch', 'batches'), go: 'PROD-PACK-001', stages: ['pack_q'] },
-    { k: 'stg', n: L('Storage & Staging', 'Storage & Staging'), unit: L('paket', 'packages'), go: 'STG-001' }
+    { k: 'rcv', n: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), unit: L('penerimaan', 'receipts'), go: 'HOM-T1-001' },
+    { k: 'wash', n: L('Pencucian & Pengeringan', 'Washing & Drying'), unit: L('batch', 'batches'), go: 'HOM-T2-001', stages: ['ho12', 'wash_q', 'washing', 'dry_q', 'drying', 'fin_ready'] },
+    { k: 'fin', n: L('Penyelesaian', 'Finishing'), unit: L('batch', 'batches'), go: 'PROD-FIN-001', stages: ['ho23', 'fin_q', 'finishing'] },
+    { k: 'qc', n: L('Pemeriksaan Kualitas', 'Quality Control'), unit: L('batch', 'batches'), go: 'PROD-QC-001', stages: ['qc_q'] },
+    { k: 'pack', n: L('Pengemasan', 'Packing'), unit: L('batch', 'batches'), go: 'PROD-PACK-001', stages: ['pack_q'] },
+    { k: 'stg', n: L('Penyimpanan & Persiapan', 'Storage & Staging'), unit: L('paket', 'packages'), go: 'STG-001' }
   ];
   M.productionOverview = function (ctx) {
     if (!PR || !can(ctx, 'prod.ws')) return null;
@@ -291,9 +294,9 @@
                     another function of the same machine broken (safety not confirmed, BR-59)
      Locked and Pending Release are not defined yet (rest of D-14): shown as N/A. */
   M.MACH_FN = [
-    { k: 'washing', n: L('Washing', 'Washing'), types: ['washer'], icon: 'washer' },
+    { k: 'washing', n: L('Pencucian', 'Washing'), types: ['washer'], icon: 'washer' },
     { k: 'spinning', n: L('Spinning', 'Spinning'), types: [], icon: 'refresh' },
-    { k: 'drying', n: L('Drying', 'Drying'), types: ['dryer'], icon: 'wind' },
+    { k: 'drying', n: L('Pengeringan', 'Drying'), types: ['dryer'], icon: 'wind' },
     { k: 'ironing', n: L('Ironing', 'Ironing'), types: ['iron'], icon: 'iron' }
   ];
   M.MACH_UNAVAIL = { breakdown: ['error', 'repair'], maintenance: ['maintenance'], offline: ['offline'], unverified: ['unverified'] };
@@ -362,14 +365,14 @@
      workflow only one step kind carries quantity (e.g. Washing & Drying: kg on wash end only,
      not again on dry end). Different units are never added together (v2.4 §12, D-5). */
   M.WORKFLOWS = [
-    { k: 'pickup', n: L('Pickup', 'Pickup'), unit: L('bag', 'bags'), menu: 'ppick' },
-    { k: 'rcv', n: L('Receiving & Sorting', 'Receiving & Sorting'), unit: L('kg', 'kg'), menu: 'prcv' },
-    { k: 'wash', n: L('Washing & Drying', 'Washing & Drying'), unit: L('kg', 'kg'), menu: 'pwash' },
-    { k: 'fin', n: L('Finishing', 'Finishing'), unit: L('pcs', 'pcs'), menu: 'pfin' },
-    { k: 'qc', n: L('Quality Control', 'Quality Control'), unit: L('pcs', 'pcs'), menu: 'pqc' },
-    { k: 'pack', n: L('Packing', 'Packing'), unit: L('pcs', 'pcs'), menu: 'ppack' },
-    { k: 'stg', n: L('Storage & Staging', 'Storage & Staging'), unit: L('paket', 'packages'), menu: 'pstg' },
-    { k: 'dlv', n: L('Dispatch & Delivery', 'Dispatch & Delivery'), unit: L('pcs', 'pcs'), menu: 'pdlv' }
+    { k: 'pickup', n: L('Penjemputan', 'Pickup'), unit: L('kantong', 'bags'), menu: 'ppick' },
+    { k: 'rcv', n: L('Penerimaan & Pemilahan', 'Receiving & Sorting'), unit: L('kg', 'kg'), menu: 'prcv' },
+    { k: 'wash', n: L('Pencucian & Pengeringan', 'Washing & Drying'), unit: L('kg', 'kg'), menu: 'pwash' },
+    { k: 'fin', n: L('Penyelesaian', 'Finishing'), unit: L('pcs', 'pcs'), menu: 'pfin' },
+    { k: 'qc', n: L('Pemeriksaan Kualitas', 'Quality Control'), unit: L('pcs', 'pcs'), menu: 'pqc' },
+    { k: 'pack', n: L('Pengemasan', 'Packing'), unit: L('pcs', 'pcs'), menu: 'ppack' },
+    { k: 'stg', n: L('Penyimpanan & Persiapan', 'Storage & Staging'), unit: L('paket', 'packages'), menu: 'pstg' },
+    { k: 'dlv', n: L('Penyerahan & Pengiriman', 'Dispatch & Delivery'), unit: L('pcs', 'pcs'), menu: 'pdlv' }
   ];
   // Production engine batch events → workflow. Starts are not tasks; their end is.
   M.BATCH_EV = { created: 'rcv', 'ho.t1t2': 'rcv', 'wash.end': 'wash', 'dry.end': 'wash', 'ho.t2t3.sent': 'wash', 'ho.t2t3': 'fin', 'fin.end': 'fin',
@@ -451,12 +454,12 @@
       emp: emp || L('Belum ada data.', 'No data yet.'), err: L('Data produksi belum berhasil dimuat. Coba lagi.', 'Production data could not be loaded. Try again.'), warn: L('Ada pekerjaan yang perlu perhatian.', 'Some work needs attention.'), ok: L('Tersimpan.', 'Saved.') };
   }
   M.SCREENS = [
-    sc('PRD-HOM-001', L('Dashboard Production', 'Production Dashboard'), 'T01', 'prod.ws', 'NV-P01', 'home', L('Ringkasan pekerjaan dan kondisi produksi: antrean tiap tahap, mesin, masalah, perhatian.', 'Work and production summary: queues per stage, machines, issues, attention.')),
+    sc('PRD-HOM-001', L('Dasbor Produksi', 'Production Dashboard'), 'T01', 'prod.ws', 'NV-P01', 'home', L('Ringkasan pekerjaan dan kondisi produksi: antrean tiap tahap, mesin, masalah, perhatian.', 'Work and production summary: queues per stage, machines, issues, attention.')),
     sc('PRD-TSK-001', L('Tugas Saya', 'My Tasks'), 'T05', 'prod.ws', 'NV-P02', 'clipboard', L('Pekerjaan yang menunggu, sedang berjalan, ditahan dan yang sudah saya selesaikan hari ini.', 'Work waiting, running, on hold and what I finished today.'), L('Tidak ada pekerjaan di antrean.', 'No work in the queue.'))
   ];
   M.screen = function (id) { return M.SCREENS.filter(function (s) { return s.id === id; })[0]; };
   function roleDef() {
-    return { n: M.ROLE.n, person: M.PEOPLE[0].emp.n, title: L('Production · Main Plant Ubud', 'Production · Main Plant Ubud'), group: 'frontline', device: 'ipad', site: 'Main Plant — Ubud',
+    return { n: M.ROLE.n, person: M.PEOPLE[0].emp.n, title: L('Produksi · Main Plant Ubud', 'Production · Main Plant Ubud'), group: 'frontline', device: 'ipad', site: 'Main Plant — Ubud',
       q: L('Pekerjaan apa yang bisa saya kerjakan sekarang, di tahap mana pun?', 'What work can I do now, at any stage?'), feel: L('Satu workspace, semua tahap, akun sendiri.', 'One workspace, every stage, my own account.'),
       nav: M.nav(), mnav: M.mnav(), extra: [], hide: [L('HPP, margin, keuangan, data HR', 'COGS, margin, finance, HR data')], levels: [1, 2, 3], perms: M.ROLE_PERMS.production.slice() };
   }

@@ -50,27 +50,27 @@
     loc: L('Lokasi belum dapat diperbarui.', 'Location could not be updated yet.'),
     weak: L('Koneksi internet lemah.', 'Weak internet connection.'),
     manifest: L('Manifest belum lengkap.', 'Manifest is not complete.'),
-    bagdiff: L('Jumlah bag berbeda.', 'Bag count differs.'),
+    bagdiff: L('Jumlah kantong berbeda.', 'Bag count differs.'),
     retry: L('Coba Lagi.', 'Try Again.'),
-    dup: L('Kemungkinan order ganda. Periksa order yang sudah ada.', 'Possible duplicate order. Check the existing order.'),
-    hold: L('Klien sedang ditahan (on hold). Hubungi Finance.', 'The client is on hold. Contact Finance.'),
+    dup: L('Kemungkinan pesanan ganda. Periksa pesanan yang sudah ada.', 'Possible duplicate order. Check the existing order.'),
+    hold: L('Klien sedang ditahan (on penahanan). Hubungi Finance.', 'The client is on hold. Contact Finance.'),
     maint: L('Kendaraan sedang dalam perawatan.', 'The vehicle is under maintenance.'),
-    pending: L('Selisih handover belum diputuskan supervisor.', 'The handover difference has not been decided by a supervisor.')
+    pending: L('Selisih serah terima belum diputuskan supervisor.', 'The handover difference has not been decided by a supervisor.')
   };
 
   /* ---------- Permissions (§82, §90) ---------- */
   M.PERMS = {
-    'lg.order.view': L('Lihat order pickup & delivery', 'View pickup & delivery orders'), 'lg.order.create': L('Buat order / minta pickup', 'Create orders / request pickup'), 'lg.order.edit': L('Ubah, prioritaskan, reschedule & batalkan order', 'Edit, prioritise, reschedule & cancel orders'),
-    'lg.schedule.view': L('Lihat jadwal rutin', 'View recurring schedules'), 'lg.schedule.edit': L('Kelola jadwal rutin & auto order', 'Manage recurring schedules & auto orders'),
-    'lg.dispatch': L('Dispatch: tugaskan driver, kendaraan & rute', 'Dispatch: assign driver, vehicle & route'),
-    'lg.route.view': L('Lihat rute', 'View routes'), 'lg.route.edit': L('Ubah master rute', 'Edit route master'), 'lg.fleet.view': L('Lihat driver & kendaraan', 'View drivers & vehicles'),
-    'lg.drv.task': L('Kerjakan tugas driver sendiri', 'Run own driver tasks'),
-    'lg.manifest.view': L('Lihat manifest & bag', 'View manifests & bags'), 'lg.manifest.edit': L('Ubah bag (tambah, lepas, rusak, hilang)', 'Change bags (add, remove, damaged, missing)'),
+    'lg.order.view': L('Lihat pesanan penjemputan & pengiriman', 'View pickup & delivery orders'), 'lg.order.create': L('Buat pesanan / minta penjemputan', 'Create orders / request pickup'), 'lg.order.edit': L('Ubah, prioritaskan, reschedule & batalkan pesanan', 'Edit, prioritise, reschedule & cancel orders'),
+    'lg.schedule.view': L('Lihat jadwal rutin', 'View recurring schedules'), 'lg.schedule.edit': L('Kelola jadwal rutin & auto pesanan', 'Manage recurring schedules & auto orders'),
+    'lg.dispatch': L('Penyerahan: tugaskan pengemudi, kendaraan & rute', 'Dispatch: assign driver, vehicle & route'),
+    'lg.route.view': L('Lihat rute', 'View routes'), 'lg.route.edit': L('Ubah master rute', 'Edit route master'), 'lg.fleet.view': L('Lihat pengemudi & kendaraan', 'View drivers & vehicles'),
+    'lg.drv.task': L('Kerjakan tugas pengemudi sendiri', 'Run own driver tasks'),
+    'lg.manifest.view': L('Lihat manifest & kantong', 'View manifests & bags'), 'lg.manifest.edit': L('Ubah kantong (tambah, lepas, rusak, hilang)', 'Change bags (add, remove, damaged, missing)'),
     'lg.evidence.view': L('Lihat bukti & POD', 'View evidence & POD'), 'lg.evidence.amend': L('Koreksi bukti (amended record)', 'Correct evidence (amended record)'),
-    'lg.issue.report': L('Laporkan masalah (ADA MASALAH)', 'Report an issue (ADA MASALAH)'), 'lg.issue.view': L('Lihat inbox masalah logistik', 'View the logistics issue inbox'), 'lg.issue.manage': L('Putuskan masalah logistik', 'Decide logistics issues'),
-    'lg.arrival': L('Arrival board plant', 'Plant arrival board'), 'lg.handover': L('Handover di plant', 'Handover at the plant'),
-    'lg.track.fleet': L('Live map armada', 'Fleet live map'), 'lg.track.own': L('Lacak order sendiri (klien)', 'Track own order (client)'),
-    'lg.chat': L('Chat tugas', 'Task chat'), 'lg.timeline': L('Timeline rute', 'Route timeline'), 'lg.kpi': L('KPI logistik', 'Logistics KPI'), 'lg.audit': L('Log akses lokasi & audit logistik', 'Location access log & logistics audit')
+    'lg.issue.report': L('Laporkan masalah (ADA MASALAH)', 'Report an issue (REPORT ISSUE)'), 'lg.issue.view': L('Lihat inbox masalah logistik', 'View the logistics issue inbox'), 'lg.issue.manage': L('Putuskan masalah logistik', 'Decide logistics issues'),
+    'lg.arrival': L('Papan kedatangan plant', 'Plant arrival board'), 'lg.handover': L('Serah Terima di plant', 'Handover at the plant'),
+    'lg.track.fleet': L('Peta langsung armada', 'Fleet live map'), 'lg.track.own': L('Lacak pesanan sendiri (klien)', 'Track own order (client)'),
+    'lg.chat': L('Chat tugas', 'Task chat'), 'lg.timeline': L('Lini Waktu rute', 'Route timeline'), 'lg.kpi': L('KPI logistik', 'Logistics KPI'), 'lg.audit': L('Log akses lokasi & audit logistik', 'Location access log & logistics audit')
   };
   var ALL7 = Object.keys(M.PERMS).filter(function (p) { return p !== 'lg.drv.task' && p !== 'lg.track.own'; });
   M.ROLE_PERMS = {
@@ -98,13 +98,13 @@
     draft: [L('Draft', 'Draft'), 'mute', 'edit'], requested: [L('Diminta', 'Requested'), 'info', 'bell'], scheduled: [L('Terjadwal', 'Scheduled'), 'info', 'calendar'],
     assigned: [L('Ditugaskan', 'Assigned'), 'info', 'user'], ready: [L('Siap', 'Ready'), 'info', 'check'], ontheway: [L('Dalam Perjalanan', 'On The Way'), 'info', 'truck'],
     arrived: [L('Tiba', 'Arrived'), 'info', 'pin'], inprogress: [L('Sedang Dikerjakan', 'In Progress'), 'appr', 'clipboard'], completed: [L('Selesai', 'Completed'), 'ok', 'checkc'],
-    atplant: [L('Tiba di Plant', 'Arrived at Plant'), 'ok', 'factory'], received: [L('Diterima Receiving', 'Received'), 'ok', 'filecheck'], issue: [L('Masalah', 'Issue'), 'crit', 'alert'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute', 'xc']
+    atplant: [L('Tiba di Plant', 'Arrived at Plant'), 'ok', 'factory'], received: [L('Diterima Penerimaan', 'Received'), 'ok', 'filecheck'], issue: [L('Masalah', 'Issue'), 'crit', 'alert'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute', 'xc']
   };
   // §6 lifecycle labels per kind: pickup / drop in progress
   M.stLabel = function (o, st) {
     st = st || o.st;
-    if (st === 'inprogress') return o.kind === 'delivery' ? L('Drop Berlangsung', 'Drop In Progress') : L('Pickup Berlangsung', 'Pickup In Progress');
-    if (st === 'completed') return o.kind === 'delivery' ? L('Delivery Selesai', 'Delivery Completed') : L('Pickup Selesai', 'Pickup Completed');
+    if (st === 'inprogress') return o.kind === 'delivery' ? L('Drop Berlangsung', 'Drop In Progress') : L('Penjemputan Berlangsung', 'Pickup In Progress');
+    if (st === 'completed') return o.kind === 'delivery' ? L('Pengiriman Selesai', 'Delivery Completed') : L('Penjemputan Selesai', 'Pickup Completed');
     return (M.ST[st] || [L(st, st)])[0];
   };
   M.ORDER_FLOW = ['draft', 'requested', 'scheduled', 'assigned', 'ready', 'ontheway', 'arrived', 'inprogress', 'completed', 'atplant', 'received'];
@@ -127,7 +127,7 @@
   };
   M.priRank = function (p) { return (M.PRI[p] || M.PRI.normal)[2]; };
   M.SRC = { scheduled: L('Terjadwal', 'Scheduled'), ondemand: L('On Demand', 'On Demand'), manual: L('Manual', 'Manual'), contract: L('Dari Kontrak', 'Contract Generated'), client: L('Aplikasi Klien', 'Client App'), walkin: L('Personal / Walk-in', 'Personal / Walk-in') };
-  M.KIND = { pickup: L('Pickup', 'Pickup'), delivery: L('Delivery', 'Delivery') };
+  M.KIND = { pickup: L('Penjemputan', 'Pickup'), delivery: L('Pengiriman', 'Delivery') };
   M.CAT = { linen: L('Linen', 'Linen'), towel: L('Handuk', 'Towel'), spa: L('Linen Spa', 'Spa Linen'), uniform: L('Seragam', 'Uniform'), garment: L('Pakaian', 'Garment'), fnb: L('Linen F&B', 'F&B Linen'), mixed: L('Campuran', 'Mixed') };
   M.COND = { good: [L('Baik', 'Good'), 'ok'], wet: [L('Basah', 'Wet'), 'warn'], stained: [L('Noda berat', 'Heavy stains'), 'warn'], damaged: [L('Rusak', 'Damaged'), 'crit'], contam: [L('Terkontaminasi', 'Contaminated'), 'crit'] };
   M.FREQ = { daily: L('Setiap hari', 'Daily'), days: L('Hari tertentu', 'Specific days'), weekly: L('Mingguan', 'Weekly'), multi: L('Beberapa kali sehari', 'Multiple times per day'), custom: L('Jadwal khusus', 'Custom schedule') };
@@ -136,24 +136,24 @@
   M.HOL_RULE = { skip: L('Lewati', 'Skip'), earlier: L('Majukan', 'Move earlier'), later: L('Mundurkan', 'Move later'), confirm: L('Perlu konfirmasi', 'Require confirmation') };
   M.VEH_TYPE = { van: L('Van', 'Van'), pickup: L('Pick-up', 'Pick-up'), motor: L('Motor + box', 'Motorbike + box'), mobil: L('Mobil', 'Car') };
   M.MAINT = { ok: [L('Siap jalan', 'Ready'), 'ok'], service: [L('Jadwal servis', 'Service due'), 'warn'], repair: [L('Perawatan', 'Maintenance'), 'crit'] };
-  M.MF_ST = { intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'At Plant'), 'info'], handed: [L('Sudah Diserahkan', 'Handed Over'), 'ok'], discrepancy: [L('Selisih Handover', 'Handover Difference'), 'crit'], received: [L('Diterima Receiving', 'Received'), 'ok'] };
+  M.MF_ST = { intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'At Plant'), 'info'], handed: [L('Sudah Diserahkan', 'Handed Over'), 'ok'], discrepancy: [L('Selisih Serah Terima', 'Handover Difference'), 'crit'], received: [L('Diterima Penerimaan', 'Received'), 'ok'] };
   M.BAG_ST = { picked: [L('Diambil', 'Picked Up'), 'info'], intransit: [L('Dalam Perjalanan', 'In Transit'), 'info'], arrived: [L('Tiba di Plant', 'At Plant'), 'ok'], received: [L('Diterima', 'Received'), 'ok'], missing: [L('Hilang', 'Missing'), 'crit'], removed: [L('Dilepas', 'Removed'), 'mute'], delivered: [L('Diserahkan', 'Delivered'), 'ok'] };
   M.ISSUE_TYPES = {
     notready: [L('Klien Belum Siap', 'Client Not Ready'), 'warn', 'hourglass', 'client'], notavail: [L('Klien Tidak Ada', 'Client Not Available'), 'warn', 'user', 'client'],
-    address: [L('Alamat Bermasalah', 'Address Problem'), 'warn', 'pin', 'other'], bagdiff: [L('Jumlah Bag Tidak Sesuai', 'Bag Count Difference'), 'warn', 'package', null],
-    damaged: [L('Bag Rusak', 'Damaged Bag'), 'warn', 'package', null], wet: [L('Laundry Basah', 'Wet Laundry'), 'info', 'droplet', null],
+    address: [L('Alamat Bermasalah', 'Address Problem'), 'warn', 'pin', 'other'], bagdiff: [L('Jumlah Kantong Tidak Sesuai', 'Bag Count Difference'), 'warn', 'package', null],
+    damaged: [L('Kantong Rusak', 'Damaged Bag'), 'warn', 'package', null], wet: [L('Laundry Basah', 'Wet Laundry'), 'info', 'droplet', null],
     contam: [L('Laundry Terkontaminasi', 'Contaminated Laundry'), 'crit', 'alert', null], special: [L('Ada Barang Khusus', 'Special Item Found'), 'info', 'star', null],
     traffic: [L('Terlambat (Macet)', 'Traffic Delay'), 'warn', 'clock', 'traffic'], vehicle: [L('Masalah Kendaraan', 'Vehicle Problem'), 'crit', 'truck', 'vehicle'],
-    routedelay: [L('Rute Terlambat', 'Route Delay'), 'warn', 'route', 'prevstop'], pickcancel: [L('Pickup Dibatalkan', 'Pickup Cancelled'), 'warn', 'xc', null],
-    rejected: [L('Delivery Ditolak', 'Delivery Rejected'), 'crit', 'xc', null], missing: [L('Bag Hilang', 'Missing Bag'), 'crit', 'search', null], other: [L('Lainnya', 'Other'), 'info', 'more', null]
+    routedelay: [L('Rute Terlambat', 'Route Delay'), 'warn', 'route', 'prevstop'], pickcancel: [L('Penjemputan Dibatalkan', 'Pickup Cancelled'), 'warn', 'xc', null],
+    rejected: [L('Pengiriman Ditolak', 'Delivery Rejected'), 'crit', 'xc', null], missing: [L('Kantong Hilang', 'Missing Bag'), 'crit', 'search', null], other: [L('Lainnya', 'Other'), 'info', 'more', null]
   };
   M.SEV = { info: [L('Info', 'Info'), 'info', 1], warn: [L('Peringatan', 'Warning'), 'warn', 2], crit: [L('Kritis', 'Critical'), 'crit', 3] };
   M.ISSUE_ACT = { continue: [L('Lanjutkan', 'Continue'), 'play'], wait: [L('Tunggu', 'Wait'), 'hourglass'], reschedule: [L('Jadwalkan Ulang', 'Reschedule'), 'calendar'], return: [L('Kembali / Bawa Pulang', 'Return'), 'arrowl'], review: [L('Minta Supervisor', 'Supervisor Review'), 'users'], cancel: [L('Batalkan', 'Cancel'), 'xc'] };
-  M.ISSUE_ST = { open: [L('Terbuka', 'Open'), 'warn'], review: [L('Review Supervisor', 'Supervisor Review'), 'crit'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
-  M.DELAY = { traffic: L('Macet', 'Traffic'), prevstop: L('Stop sebelumnya terlambat', 'Previous stop delay'), client: L('Klien terlambat', 'Client delay'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), routechange: L('Rute berubah', 'Route change'), weather: L('Cuaca', 'Weather'), other: L('Lainnya', 'Other') };
+  M.ISSUE_ST = { open: [L('Terbuka', 'Open'), 'warn'], review: [L('Tinjauan Supervisor', 'Supervisor Review'), 'crit'], resolved: [L('Selesai', 'Resolved'), 'ok'] };
+  M.DELAY = { traffic: L('Macet', 'Traffic'), prevstop: L('Perhentian sebelumnya terlambat', 'Previous stop delay'), client: L('Klien terlambat', 'Client delay'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), routechange: L('Rute berubah', 'Route change'), weather: L('Cuaca', 'Weather'), other: L('Lainnya', 'Other') };
   // §63 trip status (what the client and the driver see)
   M.TRIP_ST = {
-    assigned: [L('Driver Ditugaskan', 'Assigned'), 'info'], ready: [L('Siap Berangkat', 'Ready'), 'info'], ontheway: [L('Dalam Perjalanan', 'On The Way'), 'info'], near: [L('Hampir Tiba', 'Near Destination'), 'info'],
+    assigned: [L('Pengemudi Ditugaskan', 'Assigned'), 'info'], ready: [L('Siap Berangkat', 'Ready'), 'info'], ontheway: [L('Dalam Perjalanan', 'On The Way'), 'info'], near: [L('Hampir Tiba', 'Near Destination'), 'info'],
     arrived: [L('Tiba', 'Arrived'), 'ok'], inprogress: [L('Sedang Dikerjakan', 'In Progress'), 'appr'], completed: [L('Selesai', 'Completed'), 'ok'], delayed: [L('Terlambat', 'Delayed'), 'warn'], issue: [L('Ada Masalah', 'Issue'), 'crit']
   };
   // §57 driver status on the operations map
@@ -162,36 +162,36 @@
     weak: [L('Sinyal Lemah', 'Weak Connection'), 'warn'], offline: [L('Offline', 'Offline'), 'mute'], ended: [L('Shift Selesai', 'Shift Ended'), 'mute'], idle: [L('Di Plant / Belum Jalan', 'At Plant / Not Started'), 'mute'], returning: [L('Kembali ke Plant', 'Returning to Plant'), 'info']
   };
   M.EV_KIND = {
-    arrive: [L('Driver Tiba', 'Driver Arrived'), 'pin'], photo: [L('Foto Ditambahkan', 'Photo Added'), 'camera'], file: [L('File Ditambahkan', 'File Added'), 'file'], sign: [L('Tanda Tangan', 'Signature'), 'sign'],
-    pic: [L('PIC Klien', 'Client PIC'), 'user'], recv: [L('Penerima', 'Recipient'), 'user'], pin: [L('Map Pin', 'Map Pin'), 'pin'], note: [L('Catatan', 'Notes'), 'edit'], bags: [L('Jumlah Bag', 'Bag Count'), 'package'],
+    arrive: [L('Pengemudi Tiba', 'Driver Arrived'), 'pin'], photo: [L('Foto Ditambahkan', 'Photo Added'), 'camera'], file: [L('File Ditambahkan', 'File Added'), 'file'], sign: [L('Tanda Tangan', 'Signature'), 'sign'],
+    pic: [L('PIC Klien', 'Client PIC'), 'user'], recv: [L('Penerima', 'Recipient'), 'user'], pin: [L('Pin Peta', 'Map Pin'), 'pin'], note: [L('Catatan', 'Notes'), 'edit'], bags: [L('Jumlah Kantong', 'Bag Count'), 'package'],
     cond: [L('Kondisi', 'Condition'), 'shield'], doc: [L('Dokumen', 'Document'), 'file'], done: [L('Selesai', 'Completed'), 'checkc'], amend: [L('Koreksi', 'Amendment'), 'edit']
   };
   M.TL = {
     shift: [L('Mulai Shift', 'Shift Start'), 'user'], tripstart: [L('Mulai Perjalanan', 'Trip Start'), 'play'], depart: [L('Berangkat', 'Depart'), 'truck'], arrive: [L('Tiba', 'Arrival'), 'pin'],
-    pickstart: [L('Mulai Pickup', 'Pickup Start'), 'clipboard'], pickdone: [L('Pickup Selesai', 'Pickup Complete'), 'checkc'], delstart: [L('Mulai Delivery', 'Delivery Start'), 'package'], deldone: [L('Delivery Selesai', 'Delivery Complete'), 'checkc'],
-    issue: [L('Masalah', 'Issue'), 'alert'], ret: [L('Kembali ke Plant', 'Return to Plant'), 'route'], plant: [L('Tiba di Plant', 'Arrived at Plant'), 'factory'], handover: [L('Handover', 'Handover'), 'filecheck'], shiftend: [L('Shift Selesai', 'Shift Complete'), 'flag']
+    pickstart: [L('Mulai Penjemputan', 'Pickup Start'), 'clipboard'], pickdone: [L('Penjemputan Selesai', 'Pickup Complete'), 'checkc'], delstart: [L('Mulai Pengiriman', 'Delivery Start'), 'package'], deldone: [L('Pengiriman Selesai', 'Delivery Complete'), 'checkc'],
+    issue: [L('Masalah', 'Issue'), 'alert'], ret: [L('Kembali ke Plant', 'Return to Plant'), 'route'], plant: [L('Tiba di Plant', 'Arrived at Plant'), 'factory'], handover: [L('Serah Terima', 'Handover'), 'filecheck'], shiftend: [L('Shift Selesai', 'Shift Complete'), 'flag']
   };
   M.EVENTS = {
-    'ORDER.CREATE': L('Order dibuat', 'Order created'), 'ORDER.STATUS': L('Status order berubah', 'Order status changed'), 'ORDER.EDIT': L('Order diubah', 'Order changed'), 'ORDER.GENERATE': L('Order otomatis dari jadwal', 'Auto order from schedule'),
+    'ORDER.CREATE': L('Pesanan dibuat', 'Order created'), 'ORDER.STATUS': L('Status pesanan berubah', 'Order status changed'), 'ORDER.EDIT': L('Pesanan diubah', 'Order changed'), 'ORDER.GENERATE': L('Pesanan otomatis dari jadwal', 'Auto order from schedule'),
     'SCHEDULE.CREATE': L('Jadwal dibuat', 'Schedule created'), 'SCHEDULE.CHANGE': L('Jadwal diubah', 'Schedule changed'),
-    'DRIVER.ASSIGN': L('Driver ditugaskan', 'Driver assigned'), 'VEHICLE.ASSIGN': L('Kendaraan ditugaskan', 'Vehicle assigned'), 'ROUTE.CHANGE': L('Rute diubah', 'Route changed'), 'ROUTE.EDIT': L('Master rute diubah', 'Route master changed'),
-    'TRIP.START': L('Perjalanan dimulai', 'Trip started'), 'TRIP.ARRIVE': L('Driver tiba', 'Driver arrived'), 'PICKUP.COMPLETE': L('Pickup selesai', 'Pickup completed'), 'DELIVERY.COMPLETE': L('Delivery selesai', 'Delivery completed'),
+    'DRIVER.ASSIGN': L('Pengemudi ditugaskan', 'Driver assigned'), 'VEHICLE.ASSIGN': L('Kendaraan ditugaskan', 'Vehicle assigned'), 'ROUTE.CHANGE': L('Rute diubah', 'Route changed'), 'ROUTE.EDIT': L('Master rute diubah', 'Route master changed'),
+    'TRIP.START': L('Perjalanan dimulai', 'Trip started'), 'TRIP.ARRIVE': L('Pengemudi tiba', 'Driver arrived'), 'PICKUP.COMPLETE': L('Penjemputan selesai', 'Pickup completed'), 'DELIVERY.COMPLETE': L('Pengiriman selesai', 'Delivery completed'),
     'ISSUE.CREATE': L('Masalah dilaporkan', 'Issue created'), 'ISSUE.ESCALATE': L('Masalah kritis dieskalasi', 'Critical issue escalated'), 'ISSUE.DECIDE': L('Masalah diputuskan', 'Issue decided'),
-    'EVIDENCE.ADD': L('Bukti ditambahkan', 'Evidence added'), 'EVIDENCE.AMEND': L('Bukti dikoreksi (amended)', 'Evidence amended'), 'MANIFEST.CHANGE': L('Manifest / bag diubah', 'Manifest / bag changed'),
-    'PLANT.ARRIVE': L('Tiba di plant', 'Arrived at plant'), 'HANDOVER.CONFIRM': L('Handover dikonfirmasi', 'Handover confirmed'), 'HANDOVER.DIFF': L('Selisih handover', 'Handover difference'), 'RECEIVING.START': L('Receiving dimulai', 'Receiving started'),
+    'EVIDENCE.ADD': L('Bukti ditambahkan', 'Evidence added'), 'EVIDENCE.AMEND': L('Bukti dikoreksi (amended)', 'Evidence amended'), 'MANIFEST.CHANGE': L('Manifest / kantong diubah', 'Manifest / bag changed'),
+    'PLANT.ARRIVE': L('Tiba di plant', 'Arrived at plant'), 'HANDOVER.CONFIRM': L('Serah Terima dikonfirmasi', 'Handover confirmed'), 'HANDOVER.DIFF': L('Selisih serah terima', 'Handover difference'), 'RECEIVING.START': L('Penerimaan dimulai', 'Receiving started'),
     'TRACK.START': L('Pelacakan lokasi dimulai', 'Tracking started'), 'TRACK.STOP': L('Pelacakan lokasi dihentikan', 'Tracking stopped'), 'ETA.UPDATE': L('ETA diperbarui', 'ETA updated'),
     'CHAT.PROMOTE': L('Lampiran chat dijadikan bukti', 'Chat evidence promoted'), 'LOCATION.VIEW': L('Lokasi live dilihat', 'Live location viewed'), 'SHIFT.END': L('Shift selesai', 'Shift ended'), 'VEHICLE.STATUS': L('Status kendaraan diubah', 'Vehicle status changed'),
     'ACCESS.DENIED': L('Tindakan ditolak', 'Action denied')
   };
   M.NOTIF = {
-    assigned: [L('Driver Ditugaskan', 'Driver Assigned'), 'user'], tripstart: [L('Driver Berangkat', 'Trip Started'), 'truck'], near: [L('Hampir Tiba', 'Near Arrival'), 'pin'], arrived: [L('Driver Tiba', 'Driver Arrived'), 'pin'],
-    pickdone: [L('Pickup Selesai', 'Pickup Complete'), 'checkc'], deldone: [L('Delivery Selesai', 'Delivery Complete'), 'checkc'], delay: [L('Terlambat', 'Delay'), 'clock'], resched: [L('Jadwal Diubah', 'Reschedule'), 'calendar'],
-    urgent: [L('Urgent Belum Ditugaskan', 'Urgent Unassigned'), 'alert'], routedelay: [L('Rute Terlambat', 'Route Delay'), 'route'], vehicle: [L('Masalah Kendaraan', 'Vehicle Issue'), 'truck'], critical: [L('Masalah Pickup Kritis', 'Critical Pickup Issue'), 'alert'],
-    bagdiff: [L('Selisih Bag', 'Bag Difference'), 'package'], offline: [L('Driver Offline', 'Driver Offline'), 'wifioff'], slarisk: [L('Risiko SLA', 'SLA Risk'), 'clock'], routechange: [L('Rute Berubah', 'Route Changed'), 'route'], task: [L('Tugas Baru', 'New Task'), 'clipboard']
+    assigned: [L('Pengemudi Ditugaskan', 'Driver Assigned'), 'user'], tripstart: [L('Pengemudi Berangkat', 'Trip Started'), 'truck'], near: [L('Hampir Tiba', 'Near Arrival'), 'pin'], arrived: [L('Pengemudi Tiba', 'Driver Arrived'), 'pin'],
+    pickdone: [L('Penjemputan Selesai', 'Pickup Complete'), 'checkc'], deldone: [L('Pengiriman Selesai', 'Delivery Complete'), 'checkc'], delay: [L('Terlambat', 'Delay'), 'clock'], resched: [L('Jadwal Diubah', 'Reschedule'), 'calendar'],
+    urgent: [L('Urgent Belum Ditugaskan', 'Urgent Unassigned'), 'alert'], routedelay: [L('Rute Terlambat', 'Route Delay'), 'route'], vehicle: [L('Masalah Kendaraan', 'Vehicle Issue'), 'truck'], critical: [L('Masalah Penjemputan Kritis', 'Critical Pickup Issue'), 'alert'],
+    bagdiff: [L('Selisih Kantong', 'Bag Difference'), 'package'], offline: [L('Pengemudi Offline', 'Driver Offline'), 'wifioff'], slarisk: [L('Risiko SLA', 'SLA Risk'), 'clock'], routechange: [L('Rute Berubah', 'Route Changed'), 'route'], task: [L('Tugas Baru', 'New Task'), 'clipboard']
   };
   M.CHAT_SYS = {
-    assigned: L('Driver ditugaskan', 'Driver assigned'), tripstart: L('Perjalanan dimulai', 'Trip started'), eta: L('ETA diperbarui', 'ETA updated'), near: L('Driver hampir tiba', 'Driver near arrival'), arrived: L('Driver tiba', 'Driver arrived'),
-    pickdone: L('Pickup selesai', 'Pickup complete'), deldone: L('Delivery selesai', 'Delivery complete'), issue: L('Masalah dilaporkan', 'Issue created'), routechange: L('Rute diubah', 'Route changed'), resched: L('Jadwal diubah', 'Rescheduled')
+    assigned: L('Pengemudi ditugaskan', 'Driver assigned'), tripstart: L('Perjalanan dimulai', 'Trip started'), eta: L('ETA diperbarui', 'ETA updated'), near: L('Pengemudi hampir tiba', 'Driver near arrival'), arrived: L('Pengemudi tiba', 'Driver arrived'),
+    pickdone: L('Penjemputan selesai', 'Pickup complete'), deldone: L('Pengiriman selesai', 'Delivery complete'), issue: L('Masalah dilaporkan', 'Issue created'), routechange: L('Rute diubah', 'Route changed'), resched: L('Jadwal diubah', 'Rescheduled')
   };
 
   /* ---------- State (browser: localStorage · node: memory) ---------- */
@@ -407,7 +407,7 @@
     var p = M.prop(f.prop); if (!p) return bad(L('Pilih property.', 'Choose a property.'), 'prop');
     if (isClient(ctx) && p.cl !== ctx.client) return deny(ctx, f.prop);
     var cl = M.client(p.cl);
-    if (p.status !== 'active') return bad(L('Property tidak aktif.', 'The property is not active.'), 'prop');
+    if (p.status !== 'active') return bad(L('Properti tidak aktif.', 'The property is not active.'), 'prop');
     if (cl && cl.status === 'onhold') return bad(M.MSG.hold, 'hold');
     var kind = f.kind === 'delivery' ? 'delivery' : 'pickup';
     if (isClient(ctx) && kind !== 'pickup') return bad(M.MSG.invalid);
@@ -417,7 +417,7 @@
     if (f.date === M.TODAY && at(f.date, win[1]) <= M.now()) return bad(L('Jam yang dipilih sudah lewat.', 'The chosen time has already passed.'), 'win');
     // JF-NP-CUST-MASTER-001 (CSM-18): a multi-menu customer request carries no bag count; Production records the actual bags at pickup.
     var multi = !!(f.menus && f.menus.length);
-    var bags = multi && (f.bags === '' || f.bags == null) ? null : +f.bags; if (bags !== null && !(bags >= 1 && bags <= 99)) return bad(L('Isi perkiraan jumlah bag (1–99).', 'Enter the estimated bags (1–99).'), 'bags');
+    var bags = multi && (f.bags === '' || f.bags == null) ? null : +f.bags; if (bags !== null && !(bags >= 1 && bags <= 99)) return bad(L('Isi perkiraan jumlah kantong (1–99).', 'Enter the estimated bags (1–99).'), 'bags');
     var kg = f.kg === '' || f.kg == null ? null : +f.kg; if (kg != null && (isNaN(kg) || kg < 0 || kg > 2000)) return bad(L('Perkiraan berat tidak valid.', 'Estimated weight is not valid.'), 'kg');
     var pri = M.PRI[f.pri] ? f.pri : 'normal', svc = f.svc && CM.service(f.svc) ? f.svc : null; if (!svc && !multi) return bad(L('Pilih layanan.', 'Choose a service.'), 'svc');
     var ct = f.ct ? M.contact(f.ct) : null; if (f.ct && (!ct || ct.cl !== p.cl)) return bad(L('PIC bukan kontak klien ini.', 'The PIC is not a contact of this client.'), 'ct');
@@ -433,7 +433,7 @@
     o.ev.push([o.st, o.at, o.by]);
     var sl = M.sla(o); o.slaTat = sl ? sl.tat : null; o.slaRule = sl ? sl.rule.id : null;
     S().orders.push(o); save();
-    M.audit('ORDER.CREATE', ctx, { ord: o.id, rec: o.id, to: o.st, reason: dup.length ? T(L('Order ganda dikonfirmasi: ', 'Duplicate confirmed: ')) + opt.reason : null });
+    M.audit('ORDER.CREATE', ctx, { ord: o.id, rec: o.id, to: o.st, reason: dup.length ? T(L('Pesanan ganda dikonfirmasi: ', 'Duplicate confirmed: ')) + opt.reason : null });
     if (M.priRank(pri) >= 4) notify('sup', 'urgent', o, { prop: M.propName(o.prop) });
     return { ok: true, order: o, dup: dup };
   };
@@ -449,7 +449,7 @@
   M.reschedule = function (ctx, id, date, win, reason) {
     var o = M.order(id); if (!o) return bad(M.MSG.notfound);
     if (!can(ctx, 'lg.order.edit')) return deny(ctx, id);
-    if (['ontheway', 'arrived', 'inprogress', 'completed', 'atplant', 'received', 'cancelled'].indexOf(o.st) >= 0) return bad(L('Order yang sudah berjalan tidak bisa dijadwalkan ulang.', 'An order already running cannot be rescheduled.'), 'jump');
+    if (['ontheway', 'arrived', 'inprogress', 'completed', 'atplant', 'received', 'cancelled'].indexOf(o.st) >= 0) return bad(L('Pesanan yang sudah berjalan tidak bisa dijadwalkan ulang.', 'An order already running cannot be rescheduled.'), 'jump');
     if (!String(reason || '').trim()) return bad(M.MSG.reason, 'reason');
     if (!date || date < M.TODAY || !win || win[0] >= win[1]) return bad(L('Periksa tanggal dan jam.', 'Check the date and time.'), 'date');
     var from = o.date + ' ' + o.win.join('–');
@@ -529,11 +529,11 @@
   function schValid(f) {
     if (!f.prop || !M.prop(f.prop)) return L('Pilih property.', 'Choose a property.');
     if (!f.svc) return L('Pilih layanan.', 'Choose a service.');
-    if (!/^\d{2}:\d{2}$/.test(f.pick || '') || !/^\d{2}:\d{2}$/.test(f.del || '')) return L('Isi jam pickup dan delivery.', 'Enter pickup and delivery times.');
+    if (!/^\d{2}:\d{2}$/.test(f.pick || '') || !/^\d{2}:\d{2}$/.test(f.del || '')) return L('Isi jam penjemputan dan pengiriman.', 'Enter pickup and delivery times.');
     if (!f.days || !f.days.length) return L('Pilih minimal satu hari.', 'Choose at least one day.');
     if (!f.eff) return L('Isi tanggal berlaku.', 'Enter the effective date.');
     if (f.end && f.end < f.eff) return L('Tanggal akhir sebelum tanggal berlaku.', 'The end date is before the effective date.');
-    if (f.veh && M.vehicle(f.veh) && M.vehicle(f.veh).cap && M.vehicle(f.veh).cap.bags < (+f.bags || 0)) return L('Perkiraan bag melebihi kapasitas kendaraan pilihan.', 'Estimated bags exceed the preferred vehicle capacity.');
+    if (f.veh && M.vehicle(f.veh) && M.vehicle(f.veh).cap && M.vehicle(f.veh).cap.bags < (+f.bags || 0)) return L('Perkiraan kantong melebihi kapasitas kendaraan pilihan.', 'Estimated bags exceed the preferred vehicle capacity.');
     return null;
   }
   M.saveSchedule = function (ctx, id, f) {
@@ -569,7 +569,7 @@
     var to;
     if (act === 'skip') { if (!a.date || a.date < M.TODAY) return bad(L('Pilih tanggal yang akan dilewati.', 'Choose the date to skip.')); if (s.skips.indexOf(a.date) < 0) s.skips.push(a.date); to = a.date; cancelGenerated(ctx, s, a.date, reason); }
     else if (act === 'reschedule') { if (!a.from || !a.to || a.to < M.TODAY) return bad(L('Pilih tanggal asal dan tanggal baru.', 'Choose the original and the new date.')); s.moves.push({ from: a.from, to: a.to, pick: a.pick || s.pick, reason: reason }); to = a.from + ' → ' + a.to + ' ' + (a.pick || s.pick); cancelGenerated(ctx, s, a.from, reason); }
-    else if (act === 'extra') { if (!a.date || a.date < M.TODAY || !/^\d{2}:\d{2}$/.test(a.pick || '')) return bad(L('Isi tanggal dan jam pickup tambahan.', 'Enter the extra pickup date and time.')); s.extra.push({ date: a.date, pick: a.pick, reason: reason }); to = a.date + ' ' + a.pick; }
+    else if (act === 'extra') { if (!a.date || a.date < M.TODAY || !/^\d{2}:\d{2}$/.test(a.pick || '')) return bad(L('Isi tanggal dan jam penjemputan tambahan.', 'Enter the extra pickup date and time.')); s.extra.push({ date: a.date, pick: a.pick, reason: reason }); to = a.date + ' ' + a.pick; }
     else if (act === 'pause') { s.active = false; s.paused = L(reason, reason); to = 'paused'; }
     else if (act === 'resume') { s.active = true; s.paused = null; to = 'active'; }
     else if (act === 'cancel') { s.active = false; s.end = a.date || M.TODAY; s.cancelled = true; s.paused = L(reason, reason); to = 'cancelled ' + s.end; }
@@ -706,7 +706,7 @@
     var who = isClient(ctx) ? (ctx.uid || 'client') : empId(ctx), now = M.now();
     var last = S().locLog.filter(function (x) { return x.who === who && x.trip === tripId; })[0];
     if (last && now - ms(last.at) < 10 * MIN && !reason) return { ok: true, dup: true };
-    var e = { who: who, name: ctx.fullName || ctx.name || who, role: ctx.roleKey || (isClient(ctx) ? 'client' : ''), drv: t.drv, trip: tripId, at: isoT(now), reason: reason || (isClient(ctx) ? T(L('Pelacakan order sendiri', 'Own order tracking')) : T(L('Monitoring dispatch', 'Dispatch monitoring'))) };
+    var e = { who: who, name: ctx.fullName || ctx.name || who, role: ctx.roleKey || (isClient(ctx) ? 'client' : ''), drv: t.drv, trip: tripId, at: isoT(now), reason: reason || (isClient(ctx) ? T(L('Pelacakan pesanan sendiri', 'Own order tracking')) : T(L('Monitoring penyerahan', 'Dispatch monitoring'))) };
     S().locLog.unshift(e); save();
     M.audit('LOCATION.VIEW', ctx, { rec: tripId, to: M.empName(t.drv), reason: e.reason });
     return { ok: true, entry: e };
@@ -726,20 +726,20 @@
     var o = n.ord && M.order(n.ord), v = n.v || {}, pn = o ? M.propName(o.prop) : '', k = o ? T(M.KIND[o.kind]) : '';
     var t = o && o.trip ? M.trip(o.trip) : null, dn = t ? M.first(t.drv) : '';
     switch (n.kind) {
-      case 'assigned': return L('Driver ' + dn + ' ditugaskan untuk ' + k.toLowerCase() + ' ' + pn + (o ? ' (' + o.win.join('–') + ')' : '') + '.', 'Driver ' + dn + ' assigned to the ' + T(M.KIND[o ? o.kind : 'pickup'][1]).toLowerCase() + ' at ' + pn + '.');
-      case 'tripstart': return L('Driver JFRESH sedang menuju ' + pn + '.', 'The JFRESH driver is on the way to ' + pn + '.');
-      case 'near': return L('Driver JFRESH hampir tiba di ' + pn + '.', 'The JFRESH driver is almost at ' + pn + '.');
-      case 'arrived': return L('Driver JFRESH sudah tiba di ' + pn + '.', 'The JFRESH driver has arrived at ' + pn + '.');
-      case 'pickdone': return L('Pickup selesai di ' + pn + (v.bags ? ': ' + v.bags + ' bag' : '') + '.', 'Pickup complete at ' + pn + (v.bags ? ': ' + v.bags + ' bags' : '') + '.');
-      case 'deldone': return L('Delivery selesai di ' + pn + (v.bags ? ': ' + v.bags + ' bag diterima' : '') + '.', 'Delivery complete at ' + pn + (v.bags ? ': ' + v.bags + ' bags received' : '') + '.');
-      case 'delay': return L((o && o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' diperkirakan terlambat ' + (v.min || o && o.lastDelay || '') + ' menit.', (o && o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' is expected ' + (v.min || o && o.lastDelay || '') + ' min late.');
+      case 'assigned': return L('Pengemudi ' + dn + ' ditugaskan untuk ' + k.toLowerCase() + ' ' + pn + (o ? ' (' + o.win.join('–') + ')' : '') + '.', 'Driver ' + dn + ' assigned to the ' + T(M.KIND[o ? o.kind : 'pickup'][1]).toLowerCase() + ' at ' + pn + '.');
+      case 'tripstart': return L('Pengemudi JFRESH sedang menuju ' + pn + '.', 'The JFRESH driver is on the way to ' + pn + '.');
+      case 'near': return L('Pengemudi JFRESH hampir tiba di ' + pn + '.', 'The JFRESH driver is almost at ' + pn + '.');
+      case 'arrived': return L('Pengemudi JFRESH sudah tiba di ' + pn + '.', 'The JFRESH driver has arrived at ' + pn + '.');
+      case 'pickdone': return L('Penjemputan selesai di ' + pn + (v.bags ? ': ' + v.bags + ' kantong' : '') + '.', 'Pickup complete at ' + pn + (v.bags ? ': ' + v.bags + ' bags' : '') + '.');
+      case 'deldone': return L('Pengiriman selesai di ' + pn + (v.bags ? ': ' + v.bags + ' kantong diterima' : '') + '.', 'Delivery complete at ' + pn + (v.bags ? ': ' + v.bags + ' bags received' : '') + '.');
+      case 'delay': return L((o && o.kind === 'pengiriman' ? 'Pengiriman' : 'Penjemputan') + ' diperkirakan terlambat ' + (v.min || o && o.lastDelay || '') + ' menit.', (o && o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' is expected ' + (v.min || o && o.lastDelay || '') + ' min late.');
       case 'resched': return L('Jadwal ' + k.toLowerCase() + ' ' + pn + ' dipindah ke ' + (v.date || '') + ' ' + (v.win || '') + '.', 'The ' + pn + ' ' + T(M.KIND[o ? o.kind : 'pickup'][1]).toLowerCase() + ' moved to ' + (v.date || '') + ' ' + (v.win || '') + '.');
-      case 'urgent': return L('Order ' + (o ? T(M.PRI[o.pri][0]).toLowerCase() : 'urgent') + ' belum ditugaskan: ' + pn + '.', 'Unassigned ' + (o ? M.PRI[o.pri][0][1].toLowerCase() : 'urgent') + ' order: ' + pn + '.');
+      case 'urgent': return L('Pesanan ' + (o ? T(M.PRI[o.pri][0]).toLowerCase() : 'urgent') + ' belum ditugaskan: ' + pn + '.', 'Unassigned ' + (o ? M.PRI[o.pri][0][1].toLowerCase() : 'urgent') + ' order: ' + pn + '.');
       case 'routedelay': return L('Rute ' + (v.drv || dn) + ' terlambat ± ' + (v.min || '') + ' menit.', (v.drv || dn) + '\'s route is about ' + (v.min || '') + ' min late.');
       case 'vehicle': return L('Masalah kendaraan ' + (n.ref || v.veh || '') + '.', 'Vehicle problem ' + (n.ref || v.veh || '') + '.');
       case 'critical': return L('Masalah kritis: ' + (v.type || '') + (pn ? ' di ' + pn : '') + '.', 'Critical issue: ' + (v.typeEn || v.type || '') + (pn ? ' at ' + pn : '') + '.');
-      case 'bagdiff': return L('Selisih bag ' + (v.mf || '') + (v.from != null ? ': ' + v.from + ' → ' + v.to : '') + '.', 'Bag difference ' + (v.mf || '') + (v.from != null ? ': ' + v.from + ' → ' + v.to : '') + '.');
-      case 'offline': return L('Driver ' + (v.drv || dn) + ' offline. Lokasi terakhir dipakai.', 'Driver ' + (v.drv || dn) + ' is offline. Last known location in use.');
+      case 'bagdiff': return L('Selisih kantong ' + (v.mf || '') + (v.from != null ? ': ' + v.from + ' → ' + v.to : '') + '.', 'Bag difference ' + (v.mf || '') + (v.from != null ? ': ' + v.from + ' → ' + v.to : '') + '.');
+      case 'offline': return L('Pengemudi ' + (v.drv || dn) + ' offline. Lokasi terakhir dipakai.', 'Driver ' + (v.drv || dn) + ' is offline. Last known location in use.');
       case 'slarisk': return L('Risiko SLA: ' + pn + '.', 'SLA risk: ' + pn + '.');
       case 'routechange': return L('Rute berubah: ' + (v.txt || pn) + '.', 'Route changed: ' + (v.txtEn || v.txt || pn) + '.');
       case 'task': return L('Tugas baru: ' + k.toLowerCase() + ' ' + pn + (o ? ' ' + o.win.join('–') : '') + '.', 'New task: ' + pn + (o ? ' ' + o.win.join('–') : '') + '.');
@@ -928,12 +928,12 @@
     if (other) blocks.push(['vehDouble', L('Kendaraan ' + veh + ' sedang dipakai ' + M.first(other.drv) + '.', 'Vehicle ' + veh + ' is in use by ' + M.first(other.drv) + '.')]);
     var cur = S().trips.filter(function (x) { return x.drv === drv && x.st !== 'done'; })[0];
     if (cur && cur.veh !== veh) warns.push(['drvDouble', L(M.first(drv) + ' sudah memakai ' + cur.veh + ' hari ini. Kendaraan trip tidak diganti.', M.first(drv) + ' already uses ' + cur.veh + ' today. The trip vehicle stays.')]);
-    if (o.trip && cur && o.trip !== cur.id) warns.push(['ordDouble', L('Order sudah ada di rute ' + M.first(M.trip(o.trip).drv) + '. Order akan dipindah.', 'The order is on ' + M.first(M.trip(o.trip).drv) + '\'s route. It will be moved.')]);
+    if (o.trip && cur && o.trip !== cur.id) warns.push(['ordDouble', L('Pesanan sudah ada di rute ' + M.first(M.trip(o.trip).drv) + '. Pesanan akan dipindah.', 'The order is on ' + M.first(M.trip(o.trip).drv) + '\'s route. It will be moved.')]);
     // JF-FIX-PROD-008 v1.2: no SIM / driving-licence warning (handled operationally outside the system).
     if (M.isCrew(drv) && d.off) warns.push(['dayoff', L(d.short + ' sedang libur hari ini.', d.short + ' is off today.')]);
-    if (!onShift(d, at(o.date, o.win[0]))) warns.push(['shift', L('Jam order di luar shift ' + d.short + ' (' + d.shift.join('–') + ').', 'The order time is outside ' + d.short + '\'s shift (' + d.shift.join('–') + ').')]);
+    if (!onShift(d, at(o.date, o.win[0]))) warns.push(['shift', L('Jam pesanan di luar shift ' + d.short + ' (' + d.shift.join('–') + ').', 'The order time is outside ' + d.short + '\'s shift (' + d.shift.join('–') + ').')]);
     var useV = cur ? M.vehicle(cur.veh) : v, ld = cur ? M.load(cur) : { bags: 0, kg: 0, stops: 0 };
-    if (useV.cap && (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg)) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bag, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
+    if (useV.cap && (ld.bags + o.bags > useV.cap.bags || ld.kg + (o.kg || 0) > useV.cap.kg)) warns.push(['overload', L('Kendaraan kelebihan muatan: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' kantong, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.', 'Vehicle overloaded: ' + (ld.bags + o.bags) + '/' + useV.cap.bags + ' bags, ' + (ld.kg + (o.kg || 0)) + '/' + useV.cap.kg + ' kg.')]);
     var r = M.route(cur ? cur.route : (o.prefRoute || null)), maxS = r ? r.maxStops : 7;
     if (ld.stops + 1 > maxS) warns.push(['stops', L('Terlalu banyak stop: ' + (ld.stops + 1) + ' dari maksimal ' + maxS + '.', 'Too many stops: ' + (ld.stops + 1) + ' of max ' + maxS + '.')]);
     // projected timing with the new stop appended
@@ -950,7 +950,7 @@
     opt = opt || {};
     if (!can(ctx, 'lg.dispatch')) return deny(ctx, ordId);
     var o = M.order(ordId); if (!o) return bad(M.MSG.notfound);
-    if (['requested', 'scheduled', 'assigned', 'ready'].indexOf(o.st) < 0) return bad(L('Order ini sudah berjalan dan tidak bisa ditugaskan ulang dari sini.', 'This order is already running and cannot be reassigned here.'), 'jump');
+    if (['requested', 'scheduled', 'assigned', 'ready'].indexOf(o.st) < 0) return bad(L('Pesanan ini sudah berjalan dan tidak bisa ditugaskan ulang dari sini.', 'This order is already running and cannot be reassigned here.'), 'jump');
     var chk = M.checkAssign(ordId, drv, veh);
     if (chk.blocks.length) return bad(chk.blocks[0][1], chk.blocks[0][0], { check: chk });
     var moving = o.trip && M.trip(o.trip).drv !== drv;
@@ -1106,15 +1106,15 @@
     M.orders(ctx, { date: M.TODAY }).forEach(function (o) {
       var lane = M.laneOf(o), start = at(o.date, o.win[0]);
       if (lane === 'unassigned' && M.priRank(o.pri) >= 3) add(M.priRank(o.pri) >= 4 ? 'crit' : 'warn', 'urgent', L(T(M.PRI[o.pri][0]) + ' belum ditugaskan · ' + M.propName(o.prop), M.PRI[o.pri][0][1] + ' unassigned · ' + M.propName(o.prop)), o);
-      if ((lane === 'unassigned' || lane === 'assigned') && start - now < 90 * MIN) add(start < now ? 'crit' : 'warn', 'slarisk', L('Risiko SLA: ' + M.propName(o.prop) + ' mulai ' + o.win[0] + (o.trip ? '' : ', belum ada driver'), 'SLA risk: ' + M.propName(o.prop) + ' starts ' + o.win[0] + (o.trip ? '' : ', no driver yet')), o);
-      if (o.st === 'ontheway') { var e = M.eta(o); if (e && e.late) add(e.delay >= 30 ? 'crit' : 'warn', o.kind === 'delivery' ? 'deldelay' : 'pickdelay', L((o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' terlambat ± ' + e.delay + ' menit · ' + M.propName(o.prop), (o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' late by ~' + e.delay + ' min · ' + M.propName(o.prop)), o); }
+      if ((lane === 'unassigned' || lane === 'assigned') && start - now < 90 * MIN) add(start < now ? 'crit' : 'warn', 'slarisk', L('Risiko SLA: ' + M.propName(o.prop) + ' mulai ' + o.win[0] + (o.trip ? '' : ', belum ada pengemudi'), 'SLA risk: ' + M.propName(o.prop) + ' starts ' + o.win[0] + (o.trip ? '' : ', no driver yet')), o);
+      if (o.st === 'ontheway') { var e = M.eta(o); if (e && e.late) add(e.delay >= 30 ? 'crit' : 'warn', o.kind === 'delivery' ? 'deldelay' : 'pickdelay', L((o.kind === 'pengiriman' ? 'Pengiriman' : 'Penjemputan') + ' terlambat ± ' + e.delay + ' menit · ' + M.propName(o.prop), (o.kind === 'delivery' ? 'Delivery' : 'Pickup') + ' late by ~' + e.delay + ' min · ' + M.propName(o.prop)), o); }
       if (o.trip && ['assigned', 'ready'].indexOf(o.st) >= 0) { var row = M.plan(M.trip(o.trip)).filter(function (x) { return x.ord === o.id; })[0]; if (row && row.late) add('warn', o.kind === 'delivery' ? 'deldelay' : 'pickdelay', L('Diperkirakan terlambat: ' + M.propName(o.prop) + ' (perkiraan ' + hm(row.eta) + ', jendela ' + o.win.join('–') + ')', 'Likely late: ' + M.propName(o.prop) + ' (expected ' + hm(row.eta) + ', window ' + o.win.join('–') + ')'), o); }
     });
     S().trips.filter(function (t) { return t.st !== 'done'; }).forEach(function (t) {
       var d = M.driver(t.drv), pl = M.plan(t);
       if (pl.end > at(D.today, d.shift[1])) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Rute ' + d.short + ' selesai ± ' + hm(pl.end) + ', melewati shift ' + d.shift[1], d.short + '\'s route ends ~' + hm(pl.end) + ', past shift end ' + d.shift[1]), trip: t.id, at: pl.end });
       var ld = M.load(t), v = M.vehicle(t.veh);
-      if (v.cap && ld.bags > v.cap.bags) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Muatan ' + t.veh + ' melebihi kapasitas (' + ld.bags + '/' + v.cap.bags + ' bag)', t.veh + ' load over capacity (' + ld.bags + '/' + v.cap.bags + ' bags)'), trip: t.id, at: now });
+      if (v.cap && ld.bags > v.cap.bags) out.push({ sev: 'warn', kind: 'routeconflict', txt: L('Muatan ' + t.veh + ' melebihi kapasitas (' + ld.bags + '/' + v.cap.bags + ' kantong)', t.veh + ' load over capacity (' + ld.bags + '/' + v.cap.bags + ' bags)'), trip: t.id, at: now });
       if (v.maint === 'repair') out.push({ sev: 'crit', kind: 'vehicle', txt: L('Kendaraan ' + v.id + ' dalam perawatan tapi ada di rute ' + d.short, 'Vehicle ' + v.id + ' in maintenance but on ' + d.short + '\'s route'), trip: t.id, at: now });
       var lst = M.liveStatus(t); if (lst === 'offline' || lst === 'weak') out.push({ sev: lst === 'offline' ? 'crit' : 'warn', kind: 'offline', txt: L('Sinyal ' + d.short + (lst === 'offline' ? ' hilang' : ' lemah') + ' · lokasi terakhir ' + Math.round(M.position(t).age / 60) + ' menit lalu', d.short + '\'s signal ' + (lst === 'offline' ? 'lost' : 'weak') + ' · last location ' + Math.round(M.position(t).age / 60) + ' min ago'), trip: t.id, at: now });
       var dbl = S().trips.filter(function (x) { return x !== t && x.drv === t.drv && x.st !== 'done'; }); if (dbl.length) out.push({ sev: 'crit', kind: 'drvconflict', txt: L(d.short + ' punya dua rute aktif', d.short + ' has two active routes'), trip: t.id, at: now });
@@ -1124,7 +1124,7 @@
     out.sort(function (a, b) { return M.SEV[b.sev][2] - M.SEV[a.sev][2] || a.at - b.at; });
     return out;
   };
-  M.ATT_KIND = { urgent: L('Urgent belum ditugaskan', 'Urgent unassigned'), slarisk: L('Risiko SLA', 'SLA risk'), routeconflict: L('Konflik rute', 'Route conflict'), drvconflict: L('Konflik driver', 'Driver conflict'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), pickdelay: L('Pickup terlambat', 'Pickup delay'), deldelay: L('Delivery terlambat', 'Delivery delay'), offline: L('Sinyal driver', 'Driver signal'), critical: L('Masalah kritis', 'Critical issue') };
+  M.ATT_KIND = { urgent: L('Urgent belum ditugaskan', 'Urgent unassigned'), slarisk: L('Risiko SLA', 'SLA risk'), routeconflict: L('Konflik rute', 'Route conflict'), drvconflict: L('Konflik pengemudi', 'Driver conflict'), vehicle: L('Masalah kendaraan', 'Vehicle issue'), pickdelay: L('Penjemputan terlambat', 'Pickup delay'), deldelay: L('Pengiriman terlambat', 'Delivery delay'), offline: L('Sinyal pengemudi', 'Driver signal'), critical: L('Masalah kritis', 'Critical issue') };
 
   /* ---------- Live tick: near arrival, material ETA change, offline (§61, §64, §75) ---------- */
   M.tick = function () {
@@ -1202,7 +1202,7 @@
     if (o.st === 'arrived') setSt(o, 'inprogress', ctx);
     if (o.st !== 'inprogress') return bad(M.MSG.jump, 'jump');
     var bags = +f.bags, cont = +(f.cont || 0), kg = f.kg === '' || f.kg == null ? o.kg : +f.kg;
-    if (!(bags >= 1 && bags <= 99)) return bad(L('Isi jumlah bag (minimal 1).', 'Enter the bag count (at least 1).'), 'bags');
+    if (!(bags >= 1 && bags <= 99)) return bad(L('Isi jumlah kantong (minimal 1).', 'Enter the bag count (at least 1).'), 'bags');
     if (!(cont >= 0 && cont <= 20)) return bad(L('Jumlah container tidak valid.', 'Container count is not valid.'), 'cont');
     if (kg != null && (isNaN(kg) || kg < 0 || kg > 2000)) return bad(L('Perkiraan berat tidak valid.', 'Estimated weight is not valid.'), 'kg');
     var cond = M.COND[f.cond] ? f.cond : 'good';
@@ -1221,7 +1221,7 @@
     if (o.kind !== 'pickup' || o.st !== 'inprogress' || !o.exec) return bad(M.MSG.manifest, 'manifest');
     // NP-JFRESH-PROD-PICKUP-001 (Aji, 2026-12-16): a pickup photo is required before the pickup is confirmed.
     // The client PIC name and signature stay required as before.
-    if (M.PICK_PHOTO_REQ && !M.hasPickPhoto(o)) return bad(L('Ambil foto pickup dulu.', 'Take the pickup photo first.'), 'photo');
+    if (M.PICK_PHOTO_REQ && !M.hasPickPhoto(o)) return bad(L('Ambil foto penjemputan dulu.', 'Take the pickup photo first.'), 'photo');
     var pic = String(f.pic || '').trim(); if (!pic) return bad(L('Isi nama PIC klien.', 'Enter the client PIC name.'), 'pic');
     var nosign = !f.sign;
     if (nosign && !(String(f.nosignReason || '').trim() && f.photo)) return bad(L('Minta tanda tangan klien, atau isi alasan dan foto bukti.', 'Ask for the client signature, or give a reason and a photo.'), 'sign');
@@ -1249,11 +1249,11 @@
     if (o.st !== 'inprogress') return bad(M.MSG.jump, 'jump');
     var recv = String(f.recv || '').trim(), bags = +f.bags, pk = +(f.pkg || 0);
     if (!recv) return bad(L('Isi nama penerima.', 'Enter the recipient name.'), 'recv');
-    if (!(bags >= 0 && bags <= 99)) return bad(L('Isi jumlah bag yang diserahkan.', 'Enter the bags handed over.'), 'bags');
+    if (!(bags >= 0 && bags <= 99)) return bad(L('Isi jumlah kantong yang diserahkan.', 'Enter the bags handed over.'), 'bags');
     if (!f.sign) return bad(L('Minta tanda tangan penerima.', 'Ask for the recipient signature.'), 'sign');
     if (!f.photo) return bad(L('Ambil foto bukti pengiriman.', 'Take a delivery photo.'), 'photo');
     var cond = M.COND[f.cond] ? f.cond : 'good';
-    if (bags !== o.bags && !String(f.issue || '').trim()) return bad(L('Jumlah bag berbeda dari rencana (' + o.bags + '). Tulis alasannya.', 'Bag count differs from the plan (' + o.bags + '). Give the reason.'), 'bagdiff');
+    if (bags !== o.bags && !String(f.issue || '').trim()) return bad(L('Jumlah kantong berbeda dari rencana (' + o.bags + '). Tulis alasannya.', 'Bag count differs from the plan (' + o.bags + '). Give the reason.'), 'bagdiff');
     addEv(ctx, o, 'recv', recv); addEv(ctx, o, 'bags', { bags: bags, pkg: pk }); addEv(ctx, o, 'cond', cond); addEv(ctx, o, 'sign', recv, { img: f.sign }); addEv(ctx, o, 'photo', 'pod', { img: f.photo });
     o.pod = { recv: recv, bags: bags, pkg: pk, cond: cond, issue: String(f.issue || '').trim() || null, at: isoT(M.now()) };
     setSt(o, 'completed', ctx); addEv(ctx, o, 'done', null);
@@ -1287,7 +1287,7 @@
     var t = h.trip;
     if (M.curOrder(t)) return bad(L('Masih ada stop yang berjalan.', 'A stop is still running.'), 'busy');
     var openMf = S().manifests.filter(function (m) { return m.trip === t.id && ['intransit', 'arrived'].indexOf(m.st) >= 0 && !(m.ho && m.ho.drv); });
-    if (openMf.length) return bad(L('Serahkan dulu ' + openMf.length + ' manifest ke receiving.', 'First hand over ' + openMf.length + ' manifest(s) to receiving.'), 'handover');
+    if (openMf.length) return bad(L('Serahkan dulu ' + openMf.length + ' manifest ke penerimaan.', 'First hand over ' + openMf.length + ' manifest(s) to receiving.'), 'handover');
     if (t.track.on) { t.track.on = false; t.track.to = isoT(M.now()); M.audit('TRACK.STOP', ctx, { rec: t.id, to: T(L('Shift selesai', 'Shift ended')) }); }
     t.st = 'done'; t.log.push(['shiftend', isoT(M.now()), t.drv]);
     M.audit('SHIFT.END', ctx, { rec: t.id }); save();
@@ -1335,7 +1335,7 @@
     return { ok: true, issue: i };
   };
   /* Supervisor decision (§46–§47). Discrepancies (Selisih Handover) are decided here too. */
-  M.DECIDE = { continue: L('Lanjutkan tugas', 'Continue the task'), reschedule: L('Jadwalkan ulang', 'Reschedule'), return: L('Bawa kembali ke plant', 'Return to plant'), cancel: L('Batalkan order', 'Cancel order'), found: L('Bag ditemukan, jumlah cocok', 'Bag found, count matches'), accept: L('Terima selisih (bag hilang, klaim diproses)', 'Accept the difference (bag missing, claim follows)'), close: L('Tutup (sudah ditangani)', 'Close (handled)') };
+  M.DECIDE = { continue: L('Lanjutkan tugas', 'Continue the task'), reschedule: L('Jadwalkan ulang', 'Reschedule'), return: L('Bawa kembali ke plant', 'Return to plant'), cancel: L('Batalkan pesanan', 'Cancel order'), found: L('Kantong ditemukan, jumlah cocok', 'Bag found, count matches'), accept: L('Terima selisih (kantong hilang, klaim diproses)', 'Accept the difference (bag missing, claim follows)'), close: L('Tutup (sudah ditangani)', 'Close (handled)') };
   M.decide = function (ctx, issId, dec, f) {
     f = f || {};
     if (!can(ctx, 'lg.issue.manage')) return deny(ctx, issId);
@@ -1384,11 +1384,11 @@
     var m = M.manifest(mfId); if (!m) return bad(M.MSG.notfound);
     var o = M.order(m.ord), t = M.trip(m.trip), isDrv = can(ctx, 'lg.drv.task') && t && t.drv === empId(ctx);
     if (!can(ctx, 'lg.manifest.edit') && !isDrv) return deny(ctx, mfId);
-    if (['received'].indexOf(m.st) >= 0) return bad(L('Manifest sudah diterima receiving dan terkunci.', 'The manifest is received and locked.'), 'locked');
+    if (['received'].indexOf(m.st) >= 0) return bad(L('Manifest sudah diterima penerimaan dan terkunci.', 'The manifest is received and locked.'), 'locked');
     var b = a.bag ? M.bag(a.bag) : null, reason = String(a.reason || '').trim(), now = isoT(M.now()), from = null, to = null;
     if (act === 'scan') {
-      b = M.bag(String(a.code || '').trim()); if (!b) return bad(L('Kode bag tidak dikenali. Coba scan lagi.', 'Bag code not recognised. Scan again.'), 'scan');
-      if (b.mf !== m.id) return bad(L('Bag ini milik manifest ' + b.mf + '.', 'This bag belongs to manifest ' + b.mf + '.'), 'wrongmf');
+      b = M.bag(String(a.code || '').trim()); if (!b) return bad(L('Kode kantong tidak dikenali. Coba pindai lagi.', 'Bag code not recognised. Scan again.'), 'scan');
+      if (b.mf !== m.id) return bad(L('Kantong ini milik manifest ' + b.mf + '.', 'This bag belongs to manifest ' + b.mf + '.'), 'wrongmf');
       b.scan = now; b.hist.push(['scan', now, empId(ctx)]); save(); return { ok: true, bag: b };
     }
     if (act === 'add') {
@@ -1433,11 +1433,11 @@
   M.hoVerify = function (ctx, mfId, f) {
     var m = M.manifest(mfId); if (!m) return bad(M.MSG.notfound);
     if (!can(ctx, 'lg.handover') || can(ctx, 'lg.drv.task')) return deny(ctx, mfId);
-    if (['handed', 'received'].indexOf(m.st) >= 0) return bad(L('Handover manifest ini sudah selesai.', 'This manifest handover is already complete.'), 'done');
+    if (['handed', 'received'].indexOf(m.st) >= 0) return bad(L('Serah Terima manifest ini sudah selesai.', 'This manifest handover is already complete.'), 'done');
     if (m.st === 'discrepancy') return bad(M.MSG.pending, 'pending');
-    var count = +f.count; if (!(count >= 0 && count <= 199) || f.count === '' || f.count == null) return bad(L('Isi jumlah bag yang tiba.', 'Enter the bags that arrived.'), 'count');
+    var count = +f.count; if (!(count >= 0 && count <= 199) || f.count === '' || f.count == null) return bad(L('Isi jumlah kantong yang tiba.', 'Enter the bags that arrived.'), 'count');
     var cond = M.COND[f.cond] ? f.cond : 'good', pick = m.bags + (m.cont || 0), diff = count - pick;
-    if (diff !== 0 && !(String(f.reason || '').trim() && f.photo)) return bad(L('Jumlah bag berbeda. Isi alasan dan tambahkan foto bukti.', 'Bag count differs. Give a reason and add a photo.'), 'bagdiff', { diff: diff });
+    if (diff !== 0 && !(String(f.reason || '').trim() && f.photo)) return bad(L('Jumlah kantong berbeda. Isi alasan dan tambahkan foto bukti.', 'Bag count differs. Give a reason and add a photo.'), 'bagdiff', { diff: diff });
     if (cond !== 'good' && !String(f.notes || f.reason || '').trim()) return bad(L('Kondisi tidak baik: tulis catatan.', 'Condition not good: write a note.'), 'cond');
     var now = isoT(M.now());
     m.ho = Object.assign(m.ho || {}, { arrAt: (m.ho && m.ho.arrAt) || now, count: count, cond: cond, notes: f.notes || null, rcvBy: empId(ctx), verAt: now, diff: diff, reason: diff ? L(f.reason, f.reason) : null, photo: f.photo || null });
@@ -1446,7 +1446,7 @@
     S().bags.filter(function (b) { return b.mf === m.id && b.st === 'intransit'; }).forEach(function (b) { b.st = 'arrived'; });
     if (diff !== 0) {
       m.st = 'discrepancy';
-      var r = M.reportIssue(Object.assign({}, ctx, { perms: (ctx.perms || []).concat(['lg.issue.report']) }), m.ord, { type: 'bagdiff', note: T(L('Pickup ', 'Picked up ')) + pick + ' → ' + T(L('tiba ', 'arrived ')) + count + '. ' + f.reason, action: 'review', photo: f.photo, noStatus: true, silent: true });
+      var r = M.reportIssue(Object.assign({}, ctx, { perms: (ctx.perms || []).concat(['lg.issue.report']) }), m.ord, { type: 'bagdiff', note: T(L('Penjemputan ', 'Picked up ')) + pick + ' → ' + T(L('tiba ', 'arrived ')) + count + '. ' + f.reason, action: 'review', photo: f.photo, noStatus: true, silent: true });
       m.ho.issue = r.issue.id; r.issue.mf = m.id;
       notify('sup', 'bagdiff', M.order(m.ord), { mf: m.id, from: pick, to: count });
       M.audit('HANDOVER.DIFF', ctx, { ord: m.ord, rec: m.id, from: pick, to: count, reason: f.reason });
@@ -1461,9 +1461,9 @@
     if (can(ctx, 'lg.drv.task')) { if (!t || t.drv !== empId(ctx)) return deny(ctx, mfId); side = 'drv'; }
     else if (can(ctx, 'lg.handover')) side = 'rcv';
     else return deny(ctx, mfId);
-    if (['handed', 'received'].indexOf(m.st) >= 0) return bad(L('Handover manifest ini sudah selesai.', 'This manifest handover is already complete.'), 'done');
+    if (['handed', 'received'].indexOf(m.st) >= 0) return bad(L('Serah Terima manifest ini sudah selesai.', 'This manifest handover is already complete.'), 'done');
     if (side === 'drv' && !(t.atPlant || t.ret || (m.ho && m.ho.arrAt))) return bad(L('Konfirmasi setelah tiba di plant.', 'Confirm after arriving at the plant.'), 'notyet');
-    if (side === 'rcv' && !(m.ho && m.ho.count != null)) return bad(L('Verifikasi jumlah dan kondisi bag dulu.', 'Verify bag count and condition first.'), 'verify');
+    if (side === 'rcv' && !(m.ho && m.ho.count != null)) return bad(L('Verifikasi jumlah dan kondisi kantong dulu.', 'Verify bag count and condition first.'), 'verify');
     if (m.st === 'discrepancy') {
       var iss = m.ho && m.ho.issue && M.issue(m.ho.issue);
       if (side === 'rcv' && (!iss || iss.st !== 'resolved')) return bad(M.MSG.pending, 'pending');
@@ -1473,7 +1473,7 @@
     var both = !S().cfg.dual || (m.ho.drv && m.ho.rcv);
     if (both && m.st !== 'discrepancy' && (m.ho.diff === 0 || m.ho.accepted || m.ho.diff == null)) {
       m.st = 'handed';
-      var o = M.order(m.ord); if (o.st === 'completed') setSt(o, 'atplant', ctx, T(L('Handover dikonfirmasi dua pihak', 'Handover confirmed by both sides')));
+      var o = M.order(m.ord); if (o.st === 'completed') setSt(o, 'atplant', ctx, T(L('Serah Terima dikonfirmasi dua pihak', 'Handover confirmed by both sides')));
       if (t) t.log.push(['handover', now, t.drv, m.id]);
     }
     save();
@@ -1483,7 +1483,7 @@
   M.startReceiving = function (ctx, mfId) {
     var m = M.manifest(mfId); if (!m) return bad(M.MSG.notfound);
     if (!can(ctx, 'lg.handover') || can(ctx, 'lg.drv.task')) return deny(ctx, mfId);
-    if (m.st !== 'handed') return bad(L('Selesaikan handover dua pihak dulu.', 'Complete the two-sided handover first.'), 'jump');
+    if (m.st !== 'handed') return bad(L('Selesaikan serah terima dua pihak dulu.', 'Complete the two-sided handover first.'), 'jump');
     var o = M.order(m.ord); if (!M.canMove(o, 'received')) return bad(M.MSG.jump, 'jump');
     m.st = 'received'; S().bags.filter(function (b) { return b.mf === m.id && ['arrived', 'intransit'].indexOf(b.st) >= 0; }).forEach(function (b) { b.st = 'received'; });
     setSt(o, 'received', ctx); M.audit('RECEIVING.START', ctx, { ord: o.id, rec: m.id }); save();
@@ -1516,10 +1516,10 @@
 
   /* ---------- KPI (§76) and the Phase 5 link (§77) ---------- */
   M.KPIS = [
-    ['arrOn', L('Kedatangan tepat waktu', 'On-Time Arrival'), '%', 'higher', 95], ['pickOn', L('Pickup tepat waktu', 'Pickup On-Time'), '%', 'higher', 95], ['delOn', L('Delivery tepat waktu', 'Delivery On-Time'), '%', 'higher', 96],
-    ['travel', L('Rata-rata waktu tempuh', 'Average Travel Time'), L('mnt', 'min'), 'lower', 20], ['stop', L('Rata-rata waktu di stop', 'Average Stop Time'), L('mnt', 'min'), 'lower', 12], ['perDay', L('Tugas per driver / hari', 'Tasks per Driver / day'), '', 'higher', 4],
-    ['eff', L('Efisiensi rute', 'Route Efficiency'), '%', 'higher', 95], ['failed', L('Pickup gagal', 'Failed Pickup Rate'), '%', 'lower', 1], ['wait', L('Waktu tunggu klien', 'Client Waiting Time'), L('mnt', 'min'), 'lower', 2],
-    ['evid', L('Kelengkapan bukti', 'Evidence Completion'), '%', 'higher', 98], ['hoAcc', L('Akurasi handover', 'Handover Accuracy'), '%', 'higher', 99], ['routeIss', L('Rasio masalah rute', 'Route Issue Rate'), '%', 'lower', 3]
+    ['arrOn', L('Kedatangan tepat waktu', 'On-Time Arrival'), '%', 'higher', 95], ['pickOn', L('Penjemputan tepat waktu', 'Pickup On-Time'), '%', 'higher', 95], ['delOn', L('Pengiriman tepat waktu', 'Delivery On-Time'), '%', 'higher', 96],
+    ['travel', L('Rata-rata waktu tempuh', 'Average Travel Time'), L('mnt', 'min'), 'lower', 20], ['stop', L('Rata-rata waktu di stop', 'Average Stop Time'), L('mnt', 'min'), 'lower', 12], ['perDay', L('Tugas per pengemudi / hari', 'Tasks per Driver / day'), '', 'higher', 4],
+    ['eff', L('Efisiensi rute', 'Route Efficiency'), '%', 'higher', 95], ['failed', L('Penjemputan gagal', 'Failed Pickup Rate'), '%', 'lower', 1], ['wait', L('Waktu tunggu klien', 'Client Waiting Time'), L('mnt', 'min'), 'lower', 2],
+    ['evid', L('Kelengkapan bukti', 'Evidence Completion'), '%', 'higher', 98], ['hoAcc', L('Akurasi serah terima', 'Handover Accuracy'), '%', 'higher', 99], ['routeIss', L('Rasio masalah rute', 'Route Issue Rate'), '%', 'lower', 3]
   ];
   function todayAgg(drv) {
     var a = { tasks: 0, arrOn: 0, pick: 0, pickOn: 0, del: 0, delOn: 0, travel: 0, stop: 0, failed: 0, wait: 0, evOk: 0, ho: 0, hoOk: 0, routeIss: 0, km: 0, kmPlan: 0, podOk: 0 };
@@ -1568,33 +1568,33 @@
       emp: emp || L('Belum ada data.', 'No data yet.'), err: L('Data logistik belum berhasil dimuat. Coba Lagi.', 'Logistics data could not be loaded. Try Again.'), warn: L('Ada tugas yang perlu perhatian.', 'Some tasks need attention.'), ok: L('Tersimpan.', 'Saved.') }, o || {});
   }
   M.SCREENS = [
-    sc('ORDER-001', L('Daftar Order', 'Order List'), 'T05', 'lg.order.view', 'NP-01', 'NV-01', 'list', L('Semua order pickup & delivery: sumber, prioritas, status, SLA.', 'All pickup & delivery orders: source, priority, status, SLA.'), L('Belum ada order hari ini.', 'No order today yet.')),
-    sc('ORDER-002', L('Buat Order', 'Create Order'), 'T06', 'lg.order.create', 'NP-01', 'NV-01', 'plus', L('Buat order / minta pickup dengan cek order ganda.', 'Create an order / request a pickup with a duplicate check.')),
-    sc('ORDER-003', L('Detail Order', 'Order Detail'), 'T03', 'lg.order.view', 'NP-01', 'NV-01', 'file', L('Satu order: status, driver, ETA, bukti, manifest, chat dan riwayat.', 'One order: status, driver, ETA, evidence, manifest, chat and history.')),
-    sc('SCHEDULE-001', L('Jadwal Rutin', 'Recurring Schedule'), 'T05', 'lg.schedule.view', 'NP-02', 'NV-02', 'calendar', L('Jadwal pickup rutin, kalender 7 hari, libur dan auto order.', 'Recurring pickups, 7-day calendar, holidays and auto orders.'), L('Belum ada jadwal rutin.', 'No recurring schedule yet.')),
+    sc('ORDER-001', L('Daftar Pesanan', 'Order List'), 'T05', 'lg.order.view', 'NP-01', 'NV-01', 'list', L('Semua pesanan penjemputan & pengiriman: sumber, prioritas, status, SLA.', 'All pickup & delivery orders: source, priority, status, SLA.'), L('Belum ada pesanan hari ini.', 'No order today yet.')),
+    sc('ORDER-002', L('Buat Pesanan', 'Create Order'), 'T06', 'lg.order.create', 'NP-01', 'NV-01', 'plus', L('Buat pesanan / minta penjemputan dengan cek pesanan ganda.', 'Create an order / request a pickup with a duplicate check.')),
+    sc('ORDER-003', L('Detail Pesanan', 'Order Detail'), 'T03', 'lg.order.view', 'NP-01', 'NV-01', 'file', L('Satu pesanan: status, pengemudi, ETA, bukti, manifest, chat dan riwayat.', 'One order: status, driver, ETA, evidence, manifest, chat and history.')),
+    sc('SCHEDULE-001', L('Jadwal Rutin', 'Recurring Schedule'), 'T05', 'lg.schedule.view', 'NP-02', 'NV-02', 'calendar', L('Jadwal penjemputan rutin, kalender 7 hari, libur dan auto pesanan.', 'Recurring pickups, 7-day calendar, holidays and auto orders.'), L('Belum ada jadwal rutin.', 'No recurring schedule yet.')),
     sc('SCHEDULE-002', L('Editor Jadwal', 'Schedule Editor'), 'T06', 'lg.schedule.edit', 'NP-02', 'NV-02', 'edit', L('Buat jadwal atau ubah jadwal mendatang (versi baru).', 'Create a schedule or change future dates (new version).')),
-    sc('DISPATCH-001', L('Dispatch Board', 'Dispatch Board'), 'T08', 'lg.dispatch', 'NP-03', 'NV-03', 'columns', L('Tujuh lajur kerja harian dan panel perhatian.', 'Seven daily work lanes and the attention panel.'), L('Belum ada tugas hari ini.', 'No task today yet.'), { lvl: 3 }),
+    sc('DISPATCH-001', L('Papan Penyerahan', 'Dispatch Board'), 'T08', 'lg.dispatch', 'NP-03', 'NV-03', 'columns', L('Tujuh lajur kerja harian dan panel perhatian.', 'Seven daily work lanes and the attention panel.'), L('Belum ada tugas hari ini.', 'No task today yet.'), { lvl: 3 }),
     sc('ROUTE-001', L('Perencanaan Rute', 'Route Planner'), 'T05', 'lg.route.view', 'NP-04', 'NV-04', 'route', L('Master rute dan rute hari ini dengan peta, muatan dan peringatan.', 'Route master and today\'s routes with map, load and warnings.'), L('Belum ada rute.', 'No route yet.'), { lvl: 3 }),
-    sc('ROUTE-002', L('Detail Rute', 'Route Detail'), 'T03', 'lg.route.view', 'NP-04', 'NV-04', 'route', L('Stop berurutan, perkiraan tiba, muatan dan ubah urutan dengan alasan.', 'Ordered stops, expected arrival, load and reorder with a reason.'), null, { lvl: 3 }),
-    sc('DRIVER-001', L('Penugasan Driver', 'Driver Assignment'), 'T05', 'lg.fleet.view', 'NP-04', 'NV-04', 'users', L('Driver, shift, ketersediaan, kendaraan, rute dan sisa tugas.', 'Drivers, shift, availability, vehicle, route and tasks left.'), L('Belum ada driver.', 'No driver yet.'), { lvl: 3 }),
-    sc('VEHICLE-001', L('Penugasan Kendaraan', 'Vehicle Assignment'), 'T05', 'lg.fleet.view', 'NP-04', 'NV-04', 'truck', L('Kendaraan, kapasitas, muatan, perawatan dan driver.', 'Vehicles, capacity, load, maintenance and driver.'), L('Belum ada kendaraan.', 'No vehicle yet.'), { lvl: 3 }),
-    sc('DRIVER-MOB-001', L('Hari Ini', 'Driver Today'), 'T01', 'lg.drv.task', 'NP-05', 'NV-05', 'calendar', L('Tugas hari ini, tugas berikutnya dan MULAI PERJALANAN.', 'Today\'s tasks, next task and MULAI PERJALANAN.'), L('Belum ada tugas hari ini.', 'No task today.'), { lvl: 1 }),
+    sc('ROUTE-002', L('Detail Rute', 'Route Detail'), 'T03', 'lg.route.view', 'NP-04', 'NV-04', 'route', L('Perhentian berurutan, perkiraan tiba, muatan dan ubah urutan dengan alasan.', 'Ordered stops, expected arrival, load and reorder with a reason.'), null, { lvl: 3 }),
+    sc('DRIVER-001', L('Penugasan Pengemudi', 'Driver Assignment'), 'T05', 'lg.fleet.view', 'NP-04', 'NV-04', 'users', L('Pengemudi, shift, ketersediaan, kendaraan, rute dan sisa tugas.', 'Drivers, shift, availability, vehicle, route and tasks left.'), L('Belum ada pengemudi.', 'No driver yet.'), { lvl: 3 }),
+    sc('VEHICLE-001', L('Penugasan Kendaraan', 'Vehicle Assignment'), 'T05', 'lg.fleet.view', 'NP-04', 'NV-04', 'truck', L('Kendaraan, kapasitas, muatan, perawatan dan pengemudi.', 'Vehicles, capacity, load, maintenance and driver.'), L('Belum ada kendaraan.', 'No vehicle yet.'), { lvl: 3 }),
+    sc('DRIVER-MOB-001', L('Hari Ini', 'Driver Today'), 'T01', 'lg.drv.task', 'NP-05', 'NV-05', 'calendar', L('Tugas hari ini, tugas berikutnya dan MULAI PERJALANAN.', 'Today\'s tasks, next task and START TRIP.'), L('Belum ada tugas hari ini.', 'No task today.'), { lvl: 1 }),
     sc('DRIVER-MOB-002', L('Perjalanan', 'Trip Detail'), 'T04', 'lg.drv.task', 'NP-05', 'NV-05', 'truck', L('Tujuan, kontak, ETA, peta, instruksi dan SAYA SUDAH TIBA.', 'Destination, contact, ETA, map, instructions and SAYA SUDAH TIBA.')),
-    sc('DRIVER-MOB-003', L('Pickup di Lokasi', 'Arrived / Pickup Execution'), 'T04', 'lg.drv.task', 'NP-05', 'NV-05', 'clipboard', L('Bag, kategori, kondisi, foto, catatan dan SELESAIKAN PICKUP.', 'Bags, category, condition, photo, notes and SELESAIKAN PICKUP.')),
-    sc('MANIFEST-001', L('Detail Manifest', 'Manifest Detail'), 'T03', 'lg.manifest.view', 'NP-06', 'NV-06', 'clipboard', L('Manifest: order, klien, driver, bag, berat, status dan versi.', 'Manifest: order, client, driver, bags, weight, status and versions.'), L('Belum ada manifest.', 'No manifest yet.')),
-    sc('BAG-001', L('Pelacakan Bag', 'Bag Tracking'), 'T05', 'lg.manifest.view', 'NP-06', 'NV-06', 'package', L('Setiap bag: ID, order, klien, status, kode scan (QR/barcode/RFID siap).', 'Each bag: ID, order, client, status, scan code (QR/barcode/RFID ready).'), L('Belum ada bag.', 'No bag yet.')),
-    sc('EVIDENCE-001', L('Bukti & Konfirmasi', 'Evidence Capture'), 'T04', 'lg.evidence.view', 'NP-07', 'NV-07', 'camera', L('Barang diserahkan: PIC, tanda tangan, foto dan KONFIRMASI PENYERAHAN; timeline bukti.', 'Items handed over: PIC, signature, photo and KONFIRMASI PENYERAHAN; evidence timeline.')),
-    sc('POD-001', L('Konfirmasi Delivery', 'Delivery Confirmation'), 'T04', 'lg.drv.task', 'NP-07', 'NV-07', 'sign', L('Penerima, tanda tangan, foto, bag, kondisi dan SELESAIKAN DELIVERY.', 'Recipient, signature, photo, bags, condition and SELESAIKAN DELIVERY.')),
+    sc('DRIVER-MOB-003', L('Penjemputan di Lokasi', 'Arrived / Pickup Execution'), 'T04', 'lg.drv.task', 'NP-05', 'NV-05', 'clipboard', L('Kantong, kategori, kondisi, foto, catatan dan SELESAIKAN PENJEMPUTAN.', 'Bags, category, condition, photo, notes and COMPLETE PICKUP.')),
+    sc('MANIFEST-001', L('Detail Manifest', 'Manifest Detail'), 'T03', 'lg.manifest.view', 'NP-06', 'NV-06', 'clipboard', L('Manifest: pesanan, klien, pengemudi, kantong, berat, status dan versi.', 'Manifest: order, client, driver, bags, weight, status and versions.'), L('Belum ada manifest.', 'No manifest yet.')),
+    sc('BAG-001', L('Pelacakan Kantong', 'Bag Tracking'), 'T05', 'lg.manifest.view', 'NP-06', 'NV-06', 'package', L('Setiap kantong: ID, pesanan, klien, status, kode pindai (QR/barcode/RFID siap).', 'Each bag: ID, order, client, status, scan code (QR/barcode/RFID ready).'), L('Belum ada kantong.', 'No bag yet.')),
+    sc('EVIDENCE-001', L('Bukti & Konfirmasi', 'Evidence Capture'), 'T04', 'lg.evidence.view', 'NP-07', 'NV-07', 'camera', L('Barang diserahkan: PIC, tanda tangan, foto dan KONFIRMASI PENYERAHAN; lini waktu bukti.', 'Items handed over: PIC, signature, photo and KONFIRMASI PENYERAHAN; evidence timeline.')),
+    sc('POD-001', L('Konfirmasi Pengiriman', 'Delivery Confirmation'), 'T04', 'lg.drv.task', 'NP-07', 'NV-07', 'sign', L('Penerima, tanda tangan, foto, kantong, kondisi dan SELESAIKAN PENGIRIMAN.', 'Recipient, signature, photo, bags, condition and COMPLETE DELIVERY.')),
     sc('ISSUE-001', L('Ada Masalah', 'Report Issue'), 'T06', 'lg.issue.report', 'NP-08', 'NV-08', 'alert', L('Pilih alasan, foto, catatan dan tindakan.', 'Choose reason, photo, notes and action.')),
     sc('ISSUE-002', L('Inbox Masalah Logistik', 'Supervisor Issue Inbox'), 'T05', 'lg.issue.view', 'NP-08', 'NV-08', 'alert', L('Masalah menurut keparahan dengan pemilik dan tindakan berikutnya.', 'Issues by severity with owner and next action.'), L('Tidak ada masalah terbuka.', 'No open issue.'), { lvl: 3 }),
-    sc('ARRIVAL-001', L('Arrival Board', 'Arrival Board'), 'T08', 'lg.arrival', 'NP-09', 'NV-09', 'factory', L('Kendaraan menuju plant: diharapkan, segera tiba, tiba, masalah.', 'Vehicles heading to the plant: expected, arriving soon, arrived, issue.'), L('Belum ada kendaraan menuju plant.', 'No vehicle heading to the plant.')),
-    sc('HANDOVER-001', L('Handover Receiving', 'Receiving Handover'), 'T04', 'lg.handover', 'NP-09', 'NV-09', 'filecheck', L('Verifikasi bag dan kondisi, rekonsiliasi, konfirmasi dua pihak.', 'Verify bags and condition, reconcile, two-sided confirmation.'), L('Tidak ada manifest menunggu handover.', 'No manifest waiting for handover.')),
-    sc('TRACK-001', L('Live Map Operasional', 'Live Operations Map'), 'T08', 'lg.track.fleet', 'NP-10', 'NV-10', 'pin', L('Posisi driver selama trip aktif, status, ETA dan tugas.', 'Driver positions during active trips, status, ETA and tasks.'), L('Tidak ada trip aktif. Lokasi hanya tampil selama perjalanan.', 'No active trip. Location shows only during a trip.'), { lvl: 3 }),
-    sc('TRACK-002', L('Detail Driver Live', 'Driver Live Detail'), 'T03', 'lg.track.fleet', 'NP-10', 'NV-10', 'user', L('Satu driver: tugas sekarang, berikutnya, ETA, progres, SLA, update terakhir.', 'One driver: current task, next stop, ETA, progress, SLA, last update.'), null, { lvl: 3 }),
-    sc('TRACK-003', L('Lacak Driver', 'Client Tracking'), 'T03', 'lg.track.own', 'NP-10', 'NV-10', 'truck', L('Klien: status trip, ETA dan peta hanya untuk order sendiri.', 'Client: trip status, ETA and map for own order only.'), L('Tidak ada pickup atau delivery aktif hari ini.', 'No active pickup or delivery today.'), { dom: 'clt' }),
-    sc('CHAT-001', L('Chat Tugas', 'Task Chat'), 'T03', 'lg.chat', 'NP-10', 'NV-10', 'message', L('Satu ruang chat per order: teks, foto, file, pin, lokasi, event sistem.', 'One chat room per order: text, photo, file, pin, location, system events.'), L('Belum ada chat tugas.', 'No task chat yet.')),
-    sc('TIMELINE-001', L('Timeline Rute', 'Route Timeline'), 'T05', 'lg.timeline', 'NP-10', 'NV-10', 'history', L('Shift, trip, berangkat, tiba, pickup, delivery, masalah, kembali, selesai.', 'Shift, trip, depart, arrive, pickup, delivery, issue, return, complete.'), L('Belum ada perjalanan hari ini.', 'No trip today yet.')),
-    sc('LOG-KPI-001', L('KPI Logistik', 'Logistics KPI'), 'T08', 'lg.kpi', 'NP-10', 'NV-10', 'gauge', L('12 KPI logistik otomatis per driver dan sambungan ke Personal Score.', '12 automatic logistics KPIs per driver and the link to the Personal Score.'), null, { lvl: 4 })
+    sc('ARRIVAL-001', L('Kedatangan Papan', 'Arrival Board'), 'T08', 'lg.arrival', 'NP-09', 'NV-09', 'factory', L('Kendaraan menuju plant: diharapkan, segera tiba, tiba, masalah.', 'Vehicles heading to the plant: expected, arriving soon, arrived, issue.'), L('Belum ada kendaraan menuju plant.', 'No vehicle heading to the plant.')),
+    sc('HANDOVER-001', L('Serah Terima Penerimaan', 'Receiving Handover'), 'T04', 'lg.handover', 'NP-09', 'NV-09', 'filecheck', L('Verifikasi kantong dan kondisi, rekonsiliasi, konfirmasi dua pihak.', 'Verify bags and condition, reconcile, two-sided confirmation.'), L('Tidak ada manifest menunggu serah terima.', 'No manifest waiting for handover.')),
+    sc('TRACK-001', L('Peta Langsung Operasional', 'Live Operations Map'), 'T08', 'lg.track.fleet', 'NP-10', 'NV-10', 'pin', L('Posisi pengemudi selama trip aktif, status, ETA dan tugas.', 'Driver positions during active trips, status, ETA and tasks.'), L('Tidak ada trip aktif. Lokasi hanya tampil selama perjalanan.', 'No active trip. Location shows only during a trip.'), { lvl: 3 }),
+    sc('TRACK-002', L('Detail Pengemudi Langsung', 'Driver Live Detail'), 'T03', 'lg.track.fleet', 'NP-10', 'NV-10', 'user', L('Satu pengemudi: tugas sekarang, berikutnya, ETA, progres, SLA, update terakhir.', 'One driver: current task, next stop, ETA, progress, SLA, last update.'), null, { lvl: 3 }),
+    sc('TRACK-003', L('Lacak Pengemudi', 'Client Tracking'), 'T03', 'lg.track.own', 'NP-10', 'NV-10', 'truck', L('Klien: status trip, ETA dan peta hanya untuk pesanan sendiri.', 'Client: trip status, ETA and map for own order only.'), L('Tidak ada penjemputan atau pengiriman aktif hari ini.', 'No active pickup or delivery today.'), { dom: 'clt' }),
+    sc('CHAT-001', L('Chat Tugas', 'Task Chat'), 'T03', 'lg.chat', 'NP-10', 'NV-10', 'message', L('Satu ruang chat per pesanan: teks, foto, file, pin, lokasi, event sistem.', 'One chat room per order: text, photo, file, pin, location, system events.'), L('Belum ada chat tugas.', 'No task chat yet.')),
+    sc('TIMELINE-001', L('Lini Waktu Rute', 'Route Timeline'), 'T05', 'lg.timeline', 'NP-10', 'NV-10', 'history', L('Shift, trip, berangkat, tiba, penjemputan, pengiriman, masalah, kembali, selesai.', 'Shift, trip, depart, arrive, pickup, delivery, issue, return, complete.'), L('Belum ada perjalanan hari ini.', 'No trip today yet.')),
+    sc('LOG-KPI-001', L('KPI Logistik', 'Logistics KPI'), 'T08', 'lg.kpi', 'NP-10', 'NV-10', 'gauge', L('12 KPI logistik otomatis per pengemudi dan sambungan ke Personal Skor.', '12 automatic logistics KPIs per driver and the link to the Personal Score.'), null, { lvl: 4 })
   ];
   M.screen = function (id) { return by(M.SCREENS, 'id', id); };
   M.PARENTS = {
@@ -1606,25 +1606,25 @@
   function N(k, l, i, s, x) { return Object.assign({ k: k, l: l, i: i, s: s }, x || {}); }
   function G(k, l, i, sub) { return { k: k, l: l, i: i, sub: sub }; }
   var MENU = { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' };
-  var LOG_SPV = [N('dsp', L('Dispatch Board', 'Dispatch Board'), 'columns', 'DISPATCH-001'), N('map', L('Live Map', 'Live Map'), 'pin', 'TRACK-001'), N('ord', L('Order', 'Orders'), 'list', 'ORDER-001'), N('sch', L('Jadwal Rutin', 'Recurring Schedule'), 'calendar', 'SCHEDULE-001'),
-    N('rte', L('Rute', 'Routes'), 'route', 'ROUTE-001'), N('drv', L('Driver', 'Drivers'), 'users', 'DRIVER-001'), N('veh', L('Kendaraan', 'Vehicles'), 'truck', 'VEHICLE-001'), N('iss', L('Masalah Logistik', 'Logistics Issues'), 'alert', 'ISSUE-002'),
-    N('arr', L('Arrival Board', 'Arrival Board'), 'factory', 'ARRIVAL-001'), N('bag', L('Bag & Manifest', 'Bags & Manifests'), 'package', 'BAG-001'), N('chat', L('Chat Tugas', 'Task Chat'), 'message', 'CHAT-001'), N('tl', L('Timeline Rute', 'Route Timeline'), 'history', 'TIMELINE-001'), N('kpi', L('KPI Logistik', 'Logistics KPI'), 'gauge', 'LOG-KPI-001')];
+  var LOG_SPV = [N('dsp', L('Papan Penyerahan', 'Dispatch Board'), 'columns', 'DISPATCH-001'), N('map', L('Peta Langsung', 'Live Map'), 'pin', 'TRACK-001'), N('ord', L('Pesanan', 'Orders'), 'list', 'ORDER-001'), N('sch', L('Jadwal Rutin', 'Recurring Schedule'), 'calendar', 'SCHEDULE-001'),
+    N('rte', L('Rute', 'Routes'), 'route', 'ROUTE-001'), N('drv', L('Pengemudi', 'Drivers'), 'users', 'DRIVER-001'), N('veh', L('Kendaraan', 'Vehicles'), 'truck', 'VEHICLE-001'), N('iss', L('Masalah Logistik', 'Logistics Issues'), 'alert', 'ISSUE-002'),
+    N('arr', L('Kedatangan Papan', 'Arrival Board'), 'factory', 'ARRIVAL-001'), N('bag', L('Kantong & Manifest', 'Bags & Manifests'), 'package', 'BAG-001'), N('chat', L('Chat Tugas', 'Task Chat'), 'message', 'CHAT-001'), N('tl', L('Lini Waktu Rute', 'Route Timeline'), 'history', 'TIMELINE-001'), N('kpi', L('KPI Logistik', 'Logistics KPI'), 'gauge', 'LOG-KPI-001')];
   M.NAV = {
     driver: {
       nav: [N('home', L('Hari Ini', 'Today'), 'calendar', 'DRIVER-MOB-001', { also: ['DRIVER-MOB-002', 'DRIVER-MOB-003', 'EVIDENCE-001', 'POD-001'] }), N('route', L('Rute', 'Route'), 'route', 'TIMELINE-001'), N('chat', L('Chat', 'Chat'), 'message', 'CHAT-001'),
-        N('issue', L('Masalah', 'Issue'), 'alert', 'ISSUE-001'), N('ho', L('Handover', 'Handover'), 'filecheck', 'HANDOVER-001'), N('history', L('Riwayat', 'History'), 'history', 'OPS-HIS-001')],
+        N('issue', L('Masalah', 'Issue'), 'alert', 'ISSUE-001'), N('ho', L('Serah Terima', 'Handover'), 'filecheck', 'HANDOVER-001'), N('history', L('Riwayat', 'History'), 'history', 'OPS-HIS-001')],
       mnav: [N('home', L('Hari Ini', 'Today'), 'calendar', 'DRIVER-MOB-001', { also: ['DRIVER-MOB-002', 'DRIVER-MOB-003', 'EVIDENCE-001', 'POD-001'] }), N('route', L('Rute', 'Route'), 'route', 'TIMELINE-001'), N('chat', L('Chat', 'Chat'), 'message', 'CHAT-001'), N('issue', L('Masalah', 'Issue'), 'alert', 'ISSUE-001'), MENU],
       landing: 'DRIVER-MOB-001'
     },
-    supervisor: { add: [G('g-log', L('Logistik', 'Logistics'), 'truck', LOG_SPV.filter(function (n) { return n.k !== 'kpi'; }).concat([LOG_SPV[12]]))], mnavSwap: ['sla', N('dsp', L('Dispatch', 'Dispatch'), 'columns', 'DISPATCH-001')] },
+    supervisor: { add: [G('g-log', L('Logistik', 'Logistics'), 'truck', LOG_SPV.filter(function (n) { return n.k !== 'kpi'; }).concat([LOG_SPV[12]]))], mnavSwap: ['sla', N('dsp', L('Penyerahan', 'Dispatch'), 'columns', 'DISPATCH-001')] },
     opsmgr: { replace: ['log', G('g-log', L('Logistik', 'Logistics'), 'truck', [LOG_SPV[12]].concat(LOG_SPV.slice(0, 12)))] },
-    owner: { add: [G('g-log', L('Logistik', 'Logistics'), 'truck', [N('kpi', L('KPI Logistik', 'Logistics KPI'), 'gauge', 'LOG-KPI-001'), N('iss', L('Masalah Logistik', 'Logistics Issues'), 'alert', 'ISSUE-002'), N('map', L('Live Map', 'Live Map'), 'pin', 'TRACK-001'), N('ord', L('Order', 'Orders'), 'list', 'ORDER-001'), N('arr', L('Arrival Board', 'Arrival Board'), 'factory', 'ARRIVAL-001'), N('tl', L('Timeline Rute', 'Route Timeline'), 'history', 'TIMELINE-001')])] },
-    operator: { insertAt: [1, N('arr', L('Arrival', 'Arrival'), 'factory', 'ARRIVAL-001', { also: ['HANDOVER-001', 'MANIFEST-001'] })] },
-    sales: { add: [G('g-log', L('Pickup & Delivery', 'Pickup & Delivery'), 'truck', [N('ord', L('Order', 'Orders'), 'list', 'ORDER-001'), N('sch', L('Jadwal Rutin', 'Recurring Schedule'), 'calendar', 'SCHEDULE-001')])] },
+    owner: { add: [G('g-log', L('Logistik', 'Logistics'), 'truck', [N('kpi', L('KPI Logistik', 'Logistics KPI'), 'gauge', 'LOG-KPI-001'), N('iss', L('Masalah Logistik', 'Logistics Issues'), 'alert', 'ISSUE-002'), N('map', L('Peta Langsung', 'Live Map'), 'pin', 'TRACK-001'), N('ord', L('Pesanan', 'Orders'), 'list', 'ORDER-001'), N('arr', L('Kedatangan Papan', 'Arrival Board'), 'factory', 'ARRIVAL-001'), N('tl', L('Lini Waktu Rute', 'Route Timeline'), 'history', 'TIMELINE-001')])] },
+    operator: { insertAt: [1, N('arr', L('Kedatangan', 'Arrival'), 'factory', 'ARRIVAL-001', { also: ['HANDOVER-001', 'MANIFEST-001'] })] },
+    sales: { add: [G('g-log', L('Penjemputan & Pengiriman', 'Pickup & Delivery'), 'truck', [N('ord', L('Pesanan', 'Orders'), 'list', 'ORDER-001'), N('sch', L('Jadwal Rutin', 'Recurring Schedule'), 'calendar', 'SCHEDULE-001')])] },
     client: {
-      swap: { pickup: N('pickup', L('Minta Pickup', 'Request Pickup'), 'truck', 'ORDER-002'), dlv: N('trk', L('Lacak Driver', 'Track Driver'), 'pin', 'TRACK-003') },
-      insertAt: [2, N('lgo', L('Pickup & Delivery', 'Pickup & Delivery'), 'list', 'ORDER-001')],
-      mnav: [N('home', L('Home', 'Home'), 'home', 'HOM-CLT-001'), N('pickup', L('Pickup', 'Pickup'), 'truck', 'ORDER-002'), N('trk', L('Lacak', 'Track'), 'pin', 'TRACK-003'), N('orders', L('Pesanan', 'Orders'), 'list', 'CLT-ORD-001'), MENU]
+      swap: { pickup: N('pickup', L('Minta Penjemputan', 'Request Pickup'), 'truck', 'ORDER-002'), dlv: N('trk', L('Lacak Pengemudi', 'Track Driver'), 'pin', 'TRACK-003') },
+      insertAt: [2, N('lgo', L('Penjemputan & Pengiriman', 'Pickup & Delivery'), 'list', 'ORDER-001')],
+      mnav: [N('home', L('Home', 'Home'), 'home', 'HOM-CLT-001'), N('pickup', L('Penjemputan', 'Pickup'), 'truck', 'ORDER-002'), N('trk', L('Lacak', 'Track'), 'pin', 'TRACK-003'), N('orders', L('Pesanan', 'Orders'), 'list', 'CLT-ORD-001'), MENU]
     }
   };
   /* install(): joins Phase 7 permissions, screens and menus to the shared config and access roles,
@@ -1661,11 +1661,11 @@
      with the CTA pointing at the screen the role uses for it. Read state is kept per user. */
   var NCAT = { critical: 'crit', vehicle: 'crit', bagdiff: 'crit', offline: 'crit', urgent: 'crit', delay: 'warn', routedelay: 'warn', slarisk: 'warn', resched: 'warn', routechange: 'warn' };
   M.notifCta = function (ctx, n) {
-    if (isClient(ctx)) return ['near', 'arrived', 'tripstart', 'delay', 'assigned'].indexOf(n.kind) >= 0 ? { l: L('Lacak Driver', 'Track Driver'), s: 'TRACK-003' } : { l: L('Lihat Pickup & Delivery', 'View Pickups & Deliveries'), s: 'ORDER-001' };
+    if (isClient(ctx)) return ['near', 'arrived', 'tripstart', 'delay', 'assigned'].indexOf(n.kind) >= 0 ? { l: L('Lacak Pengemudi', 'Track Driver'), s: 'TRACK-003' } : { l: L('Lihat Penjemputan & Pengiriman', 'View Pickups & Deliveries'), s: 'ORDER-001' };
     if (can(ctx, 'lg.drv.task')) return { l: L('Buka Tugas Hari Ini', 'Open Today\'s Tasks'), s: 'DRIVER-MOB-001' };
     if (['critical', 'vehicle', 'bagdiff'].indexOf(n.kind) >= 0) return { l: L('Buka Inbox Masalah', 'Open Issue Inbox'), s: 'ISSUE-002' };
-    if (n.kind === 'offline') return { l: L('Buka Live Map', 'Open Live Map'), s: 'TRACK-001' };
-    return { l: L('Buka Dispatch Board', 'Open Dispatch Board'), s: 'DISPATCH-001' };
+    if (n.kind === 'offline') return { l: L('Buka Peta Langsung', 'Open Live Map'), s: 'TRACK-001' };
+    return { l: L('Buka Papan Penyerahan', 'Open Dispatch Board'), s: 'DISPATCH-001' };
   };
   M.joinNotifs = function (X) {
     if (X.__p7n) return; X.__p7n = true;

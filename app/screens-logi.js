@@ -82,7 +82,7 @@
   }
   function trackBanner(trip) {
     if (trip && trip.track && trip.track.on) return '<div class="tb7 tb7-on" role="status">' + ic('pin') + '<b>' + t(L('LOKASI SEDANG DIBAGIKAN UNTUK OPERASIONAL', 'LOCATION IS SHARED FOR OPERATIONS')) + '</b><small>' + t(L('Sejak ', 'Since ')) + esc(String(trip.track.from).slice(11, 16)) + ' · ' + t(L('berhenti otomatis saat rute selesai atau shift berakhir', 'stops automatically when the route ends or the shift ends')) + '</small></div>';
-    return '<div class="tb7" role="status">' + ic('lock') + '<span>' + t(L('Lokasi tidak dibagikan. Pelacakan hanya berjalan setelah MULAI PERJALANAN.', 'Location is not shared. Tracking only runs after MULAI PERJALANAN.')) + '</span></div>';
+    return '<div class="tb7" role="status">' + ic('lock') + '<span>' + t(L('Lokasi tidak dibagikan. Pelacakan hanya berjalan setelah MULAI PERJALANAN.', 'Location is not shared. Tracking only runs after START TRIP.')) + '</span></div>';
   }
 
   /* Schematic map (south Bali). Not GPS: positions come from the engine's last ping. */

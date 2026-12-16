@@ -80,7 +80,7 @@
   }
   function progress(stg) {
     var map = { claim: 0, prep: 0, go: 1, pick: 2, issue: 2, back: 3, plant: 4, diff: 5, wait: 5, done: 6 }, k = map[stg] != null ? map[stg] : 0;
-    return '<ol class="pu-prog" aria-label="' + esc(T(L('Tahap pickup', 'Pickup stage'))) + '">' + STAGES.map(function (s, i) {
+    return '<ol class="pu-prog" aria-label="' + esc(T(L('Tahap penjemputan', 'Pickup stage'))) + '">' + STAGES.map(function (s, i) {
       return '<li class="' + (i < k || (stg === 'done' && i === k) ? 'is-done' : i === k ? 'is-cur' : '') + '"' + (i === k ? ' aria-current="step"' : '') + '><i>' + (i < k || (stg === 'done' && i === k) ? ic('check') : i + 1) + '</i><span>' + t(s[1]) + '</span></li>';
     }).join('') + '</ol>';
   }
@@ -94,7 +94,7 @@
   }
   function clockGuard(c0) {
     if (attOpen(c0)) return '';
-    return '<section class="card pu-guard" role="alert">' + ic('clock') + '<div><h2>' + t(L('Anda belum Clock In', 'You have not clocked in')) + '</h2><p>' + t(L('Lakukan Clock In sebelum mengambil pekerjaan Pickup. Ambil Tugas belum bisa dipakai.', 'Clock in before taking a Pickup task. Claim Task is not available yet.')) + '</p>' +
+    return '<section class="card pu-guard" role="alert">' + ic('clock') + '<div><h2>' + t(L('Anda belum Clock In', 'You have not clocked in')) + '</h2><p>' + t(L('Lakukan Clock In sebelum mengambil pekerjaan Penjemputan. Ambil Tugas belum bisa dipakai.', 'Clock in before taking a Pickup task. Claim Task is not available yet.')) + '</p>' +
       (open('ATT-001') ? A.btn('primary', L('Clock In Sekarang', 'Clock In Now'), 'clock', { go: 'ATT-001', cls: 'pu-btn' }) : '') + '</div></section>';
   }
 
@@ -109,7 +109,7 @@
       : !clk ? A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { cls: 'pu-btn', act: 'noop' }).replace('<button', '<button disabled title="' + esc(T(L('Clock In dulu', 'Clock in first'))) + '"')
       : A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { go: 'DRIVER-MOB-001', rec: o.id, cls: 'pu-btn' });
     else if (!mine) btn = '<p class="pu-hint">' + ic('user') + t(L('Dikerjakan oleh ', 'Handled by ')) + '<b>' + esc(tr ? E.empName(tr.drv) : '—') + '</b></p>' + (g === 'done' && open('EVIDENCE-001') ? A.btn('ghost', L('Lihat Detail', 'View Details'), 'eye', { go: 'EVIDENCE-001', rec: o.id, cls: 'pu-btn2' }) : '');
-    else btn = A.btn(g === 'run' ? 'primary' : 'ghost', g === 'run' ? L('Lanjutkan Pickup', 'Resume Pickup') : g === 'ho' ? L('Lihat Status Serah Terima', 'View Handover Status') : L('Lihat Detail', 'View Details'), g === 'run' ? 'arrow' : 'eye', { go: 'DRIVER-MOB-001', rec: o.id, cls: g === 'run' ? 'pu-btn' : 'pu-btn2' });
+    else btn = A.btn(g === 'run' ? 'primary' : 'ghost', g === 'run' ? L('Lanjutkan Penjemputan', 'Resume Pickup') : g === 'ho' ? L('Lihat Status Serah Terima', 'View Handover Status') : L('Lihat Detail', 'View Details'), g === 'run' ? 'arrow' : 'eye', { go: 'DRIVER-MOB-001', rec: o.id, cls: g === 'run' ? 'pu-btn' : 'pu-btn2' });
     return '<article class="card pu-card' + (mine && g === 'run' ? ' is-mine' : '') + '" data-s="' + esc(s) + '">' +
       '<div class="pu-card-h"><h3>' + esc(E.clientName(o.cl)) + '</h3>' + stC(o) + '</div>' +
       '<p class="pu-ref"><span class="mono6">' + esc(o.id) + '</span>' + (srcTxt(o) ? ' · ' + srcTxt(o) : '') + (o.pri && o.pri !== 'normal' ? ' · <b class="pu-pri">' + t(E.PRI[o.pri][0]) + '</b>' : '') + '</p>' +
@@ -118,7 +118,7 @@
       '<div class="pu-card-a">' + btn + '</div></article>';
   }
   function queue(c, c0) {
-    if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Pickup.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
+    if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Penjemputan.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
     var list = pickups(c0), by = { wait: [], run: [], ho: [], done: [] }, myE = me(c0);
     list.forEach(function (o) { by[groupOf(o)].push(o); });
     // Existing queue order: time window, then priority (JFLOG.claimable). The employee's own running work first.
@@ -128,13 +128,13 @@
     var tabs = '<nav class="pu-tabs" role="tablist">' + TABS.map(function (x) {
       return '<a role="tab" href="' + href('DRIVER-MOB-001', null, { tab: x[0] }) + '" aria-selected="' + (x[0] === tab) + '">' + ic(x[2]) + '<span>' + t(x[1]) + '</span><b class="num">' + by[x[0]].length + '</b></a>';
     }).join('') + '</nav>';
-    var search = '<label class="pu-search">' + ic('search') + '<input type="search" id="pu-q" value="' + esc(c.q.q || '') + '" placeholder="' + esc(T(L('Cari pelanggan atau nomor pickup', 'Search customer or pickup number'))) + '" aria-label="' + esc(T(L('Cari pelanggan atau nomor pickup', 'Search customer or pickup number'))) + '"></label>';
-    var empty = { wait: L('Tidak ada pickup yang menunggu hari ini.', 'No pickup waiting today.'), run: L('Tidak ada pickup yang sedang berjalan.', 'No pickup in progress.'), ho: L('Tidak ada pickup di tahap serah terima.', 'No pickup at handover.'), done: L('Belum ada pickup selesai hari ini.', 'No pickup completed today yet.') };
+    var search = '<label class="pu-search">' + ic('search') + '<input type="search" id="pu-q" value="' + esc(c.q.q || '') + '" placeholder="' + esc(T(L('Cari pelanggan atau nomor penjemputan', 'Search customer or pickup number'))) + '" aria-label="' + esc(T(L('Cari pelanggan atau nomor penjemputan', 'Search customer or pickup number'))) + '"></label>';
+    var empty = { wait: L('Tidak ada penjemputan yang menunggu hari ini.', 'No pickup waiting today.'), run: L('Tidak ada penjemputan yang sedang berjalan.', 'No pickup in progress.'), ho: L('Tidak ada penjemputan di tahap serah terima.', 'No pickup at handover.'), done: L('Belum ada penjemputan selesai hari ini.', 'No pickup completed today yet.') };
     var cards = by[tab].length ? '<div class="pu-grid" id="pu-list">' + by[tab].map(function (o) { return wcard(c0, o, tab); }).join('') + '</div><p class="pu-none" id="pu-none" hidden>' + ic('search') + t(L('Tidak ada hasil untuk pencarian ini.', 'No results for this search.')) + '</p>'
       : '<section class="card pu-empty">' + ic(TABS.filter(function (x) { return x[0] === tab; })[0][2]) + '<h2>' + t(L('Tidak Ada Pekerjaan', 'No Tasks Available')) + '</h2><p>' + t(empty[tab]) + '</p></section>';
     var more = E.driverHome && E.driverHome(c0) ? '<p class="pu-more"><a href="' + href('DRIVER-MOB-001', null, { view: 'today' }) + '">' + ic('route') + t(L('Semua stop & trip hari ini (termasuk pengiriman, selesai shift)', 'All stops & today\'s trip (incl. deliveries, end shift)')) + '</a>' +
       (open('PROD-HIS-001') ? ' · <a href="' + href('PROD-HIS-001') + '">' + ic('history') + t(L('Riwayat pekerjaan', 'Work history')) + '</a>' : '') + '</p>' : (open('PROD-HIS-001') ? '<p class="pu-more"><a href="' + href('PROD-HIS-001') + '">' + ic('history') + t(L('Riwayat pekerjaan', 'Work history')) + '</a></p>' : '');
-    return '<div class="pu">' + A.pageHead(L('Pickup', 'Pickup'), t(L('Pengambilan cucian pelanggan', 'Collecting customer laundry'))) + clockBar(c0) + clockGuard(c0) + tabs + search + cards + more + '</div>';
+    return '<div class="pu">' + A.pageHead(L('Penjemputan', 'Pickup'), t(L('Pengambilan cucian pelanggan', 'Collecting customer laundry'))) + clockBar(c0) + clockGuard(c0) + tabs + search + cards + more + '</div>';
   }
 
   /* ---------- Level 02 · Focus Mode ---------- */
@@ -194,7 +194,7 @@
       '<li>' + ic('clock') + '<span>' + t(L('Jadwal: ', 'Schedule: ')) + '<b class="num">' + esc(o.win.join('–')) + '</b></span></li><li>' + ic('package') + '<span>' + (est != null ? t(L('Estimasi: ', 'Estimate: ')) + '<b class="num">' + est + '</b> bag' : t(E.bagsLabel(o))) + '</span></li></ul>' + instr(o) + '</section>';
   }
   function contactBox(o) {
-    var l = loc(o), ct = contactOf(o), nav = l && (l.addr || l.name || l.maps) ? '<a class="btn btn-ghost pu-btn2" href="' + esc(E.navUrl(o)) + '" target="_blank" rel="noopener">' + ic('route') + '<span>' + t(L('Petunjuk Arah', 'Get Directions')) + '</span></a>' : note(t(L('Alamat pickup belum lengkap. Periksa alamat ke Supervisor atau CS.', 'The pickup address is incomplete. Check it with the supervisor or CS.')), 'alert', 'warn');
+    var l = loc(o), ct = contactOf(o), nav = l && (l.addr || l.name || l.maps) ? '<a class="btn btn-ghost pu-btn2" href="' + esc(E.navUrl(o)) + '" target="_blank" rel="noopener">' + ic('route') + '<span>' + t(L('Petunjuk Arah', 'Get Directions')) + '</span></a>' : note(t(L('Alamat penjemputan belum lengkap. Periksa alamat ke Supervisor atau CS.', 'The pickup address is incomplete. Check it with the supervisor or CS.')), 'alert', 'warn');
     var phone = l && l.phone ? { n: l.pic || '', phone: l.phone } : ct;
     var call = phone && phone.phone ? '<a class="btn btn-ghost pu-btn2" href="tel:' + esc(String(phone.phone).replace(/[^\d+]/g, '')) + '">' + ic('phone') + '<span>' + t(L('Hubungi Pelanggan', 'Contact Customer')) + '</span></a>' + (phone.n ? '<small class="pu-hint">' + esc(phone.n) + (phone.pos ? ' · ' + esc(T(phone.pos)) : '') + '</small>' : '') : '<p class="pu-hint">' + ic('info') + t(L('Kontak pelanggan belum tercatat. Hubungi CS lewat chat.', 'No customer contact recorded. Contact CS through chat.')) + '</p>';
     return '<section class="card pu-box pu-reach"><div class="pu-2">' + nav + call + '</div>' + (ct && ct.wa ? reach({ wa: ct.wa }) : '') + '</section>';
@@ -206,10 +206,10 @@
   function sPick(c0, o) {
     var x = o.exec || {}, est = bagsEst(o), ct = contactOf(o), l = loc(o), saved = E.hasPickPhoto && E.hasPickPhoto(o), v0 = x.bags || est || 1;
     return head(o, 'pick') + '<form id="pu-f" class="pu-form" onsubmit="return false">' +
-      '<section class="card pu-box pu-bag"><h2>' + t(L('Jumlah Bag Aktual', 'Actual Bag Count')) + '</h2>' + (est != null ? '<p class="pu-hint">' + t(L('Estimasi: ', 'Estimate: ')) + '<b class="num">' + est + '</b> bag</p>' : '') +
-      stepper('bags', v0, L('bag', 'bags'), { min: 1, max: 99, big: true, label: L('Jumlah Bag Aktual', 'Actual Bag Count') }) + '<p class="pu-diff" id="pu-diff" aria-live="polite"></p></section>' +
-      '<section class="card pu-box pu-photo"><h2>' + ic('camera') + t(L('Foto Pickup', 'Pickup Photo')) + ' <i class="req">*</i></h2>' +
-      (saved ? note(t(L('Foto pickup sudah tersimpan. Anda boleh menambah foto lain.', 'A pickup photo is already saved. You may add another one.')), 'checkc', 'ok') : '') +
+      '<section class="card pu-box pu-bag"><h2>' + t(L('Jumlah Kantong Aktual', 'Actual Bag Count')) + '</h2>' + (est != null ? '<p class="pu-hint">' + t(L('Estimasi: ', 'Estimate: ')) + '<b class="num">' + est + '</b> bag</p>' : '') +
+      stepper('bags', v0, L('kantong', 'bags'), { min: 1, max: 99, big: true, label: L('Jumlah Kantong Aktual', 'Actual Bag Count') }) + '<p class="pu-diff" id="pu-diff" aria-live="polite"></p></section>' +
+      '<section class="card pu-box pu-photo"><h2>' + ic('camera') + t(L('Foto Penjemputan', 'Pickup Photo')) + ' <i class="req">*</i></h2>' +
+      (saved ? note(t(L('Foto penjemputan sudah tersimpan. Anda boleh menambah foto lain.', 'A pickup photo is already saved. You may add another one.')), 'checkc', 'ok') : '') +
       photoIn('pu', L('Ambil Foto', 'Take Photo'), { big: true, multi: false }) + '<p class="pu-hint" id="pu-ph">' + t(L('Belum ada foto. Kamera perangkat terbuka saat menekan Ambil Foto.', 'No photo yet. The device camera opens when you tap Take Photo.')) + '</p></section>' +
       '<section class="card pu-box"><h2>' + ic('sign') + t(L('Serah terima dari pelanggan', 'Handover from the customer')) + '</h2>' +
       fld(L('Nama PIC klien', 'Client PIC name'), inp('pic', (l && l.pic) || (ct ? ct.n : '')), { req: true, wide: true }) + '<input type="hidden" name="picPos" value="' + esc(ct ? T(ct.pos) || '' : '') + '">' +
@@ -226,10 +226,10 @@
   }
   function manifestBox(o, m) {
     var tr = E.tripOf(o), dep = E.evAt(o, 'ontheway'), arr = E.evAt(o, 'arrived'), pics = E.hasPickPhoto && E.hasPickPhoto(o);
-    return '<section class="card pu-box pu-mf"><p class="pu-k">' + t(L('Pickup Manifest', 'Pickup Manifest')) + '</p><h2 class="mono6">' + esc(m.id) + '</h2>' +
-      kv([[L('Pelanggan', 'Customer'), '<b>' + esc(E.clientName(o.cl)) + '</b>'], [L('Pickup', 'Pickup'), '<span class="mono6">' + esc(o.id) + '</span>'], [L('Jumlah aktual', 'Actual count'), '<b class="num">' + m.bags + '</b> bag' + (m.cont ? ' + ' + m.cont + ' container' : '')],
-        [L('Pelaksana', 'Executor'), esc(E.empName(tr.drv))], [L('Kendaraan', 'Vehicle'), esc(E.vehName(tr.veh))], [L('Berangkat', 'Departed'), '<span class="num">' + hm(dep) + '</span>'], [L('Tiba di lokasi', 'Arrived on site'), '<span class="num">' + hm(arr) + '</span>'], [L('Pickup', 'Pickup'), '<span class="num">' + hm(m.pickAt) + '</span>']]) +
-      '<p class="pu-ok">' + ic(pics ? 'checkc' : 'alert') + t(pics ? L('Bukti foto tersedia', 'Photo evidence available') : L('Bukti foto belum ada (pickup lama)', 'No photo evidence (earlier pickup)')) + '</p>' +
+    return '<section class="card pu-box pu-mf"><p class="pu-k">' + t(L('Manifest Penjemputan', 'Pickup Manifest')) + '</p><h2 class="mono6">' + esc(m.id) + '</h2>' +
+      kv([[L('Pelanggan', 'Customer'), '<b>' + esc(E.clientName(o.cl)) + '</b>'], [L('Penjemputan', 'Pickup'), '<span class="mono6">' + esc(o.id) + '</span>'], [L('Jumlah aktual', 'Actual count'), '<b class="num">' + m.bags + '</b> bag' + (m.cont ? ' + ' + m.cont + ' container' : '')],
+        [L('Pelaksana', 'Executor'), esc(E.empName(tr.drv))], [L('Kendaraan', 'Vehicle'), esc(E.vehName(tr.veh))], [L('Berangkat', 'Departed'), '<span class="num">' + hm(dep) + '</span>'], [L('Tiba di lokasi', 'Arrived on site'), '<span class="num">' + hm(arr) + '</span>'], [L('Penjemputan', 'Pickup'), '<span class="num">' + hm(m.pickAt) + '</span>']]) +
+      '<p class="pu-ok">' + ic(pics ? 'checkc' : 'alert') + t(pics ? L('Bukti foto tersedia', 'Photo evidence available') : L('Bukti foto belum ada (penjemputan lama)', 'No photo evidence (earlier pickup)')) + '</p>' +
       (open('MANIFEST-001') ? A.btn('ghost', L('Detail Manifest', 'Manifest Detail'), 'clipboard', { go: 'MANIFEST-001', rec: m.id, cls: 'btn-sm' }) : '') + '</section>';
   }
   function sBack(c0, o, m) {
@@ -241,22 +241,22 @@
   }
   function sPlant(c0, o, m) {
     var tr = E.tripOf(o);
-    return head(o, 'plant') + '<section class="card pu-box pu-big"><p class="pu-k">' + t(L('Tiba di plant ', 'Arrived at the plant ')) + '<span class="num">' + hm((m.ho && m.ho.arrAt) || tr.atPlant) + '</span></p><b class="pu-n num">' + (m.bags + (m.cont || 0)) + '</b><span>' + t(L('bag menurut manifest ', 'bags on manifest ')) + '<span class="mono6">' + esc(m.id) + '</span></span>' +
-      '<p class="pu-hint">' + ic('user') + t(L('Pelaksana pickup: ', 'Pickup executor: ')) + '<b>' + esc(E.empName(tr.drv)) + '</b> · ' + ic('checkc') + t(L('bukti pickup tersimpan', 'pickup evidence saved')) + '</p></section>' +
-      note(t(L('Serahkan bag ke petugas Receiving, lalu tekan tombol di bawah. Jumlah bag tidak perlu diisi ulang.', 'Hand the bags to the Receiving officer, then tap the button below. No need to re-enter the bag count.')), 'package', 'info') +
+    return head(o, 'plant') + '<section class="card pu-box pu-big"><p class="pu-k">' + t(L('Tiba di plant ', 'Arrived at the plant ')) + '<span class="num">' + hm((m.ho && m.ho.arrAt) || tr.atPlant) + '</span></p><b class="pu-n num">' + (m.bags + (m.cont || 0)) + '</b><span>' + t(L('kantong menurut manifest ', 'bags on manifest ')) + '<span class="mono6">' + esc(m.id) + '</span></span>' +
+      '<p class="pu-hint">' + ic('user') + t(L('Pelaksana penjemputan: ', 'Pickup executor: ')) + '<b>' + esc(E.empName(tr.drv)) + '</b> · ' + ic('checkc') + t(L('bukti penjemputan tersimpan', 'pickup evidence saved')) + '</p></section>' +
+      note(t(L('Serahkan kantong ke petugas Penerimaan, lalu tekan tombol di bawah. Jumlah kantong tidak perlu diisi ulang.', 'Hand the bags to the Receiving officer, then tap the button below. No need to re-enter the bag count.')), 'package', 'info') +
       cta(A.btn('primary', L('Serahkan ke Penerimaan', 'Hand Over to Receiving'), 'filecheck', { act: 'handover', val: m.id, cls: 'pu-btn' })) + issueLink(o);
   }
   function sWait(c0, o, m) {
     var ho = m.ho || {}, tr = E.tripOf(o);
     return head(o, 'wait') + '<section class="card pu-box pu-big pu-wait">' + ic('hourglass') + '<h2>' + t(L('Menunggu Penerimaan', 'Awaiting Receiving')) + '</h2>' +
       kv([[L('Manifest', 'Manifest'), '<span class="mono6">' + esc(m.id) + '</span>'], [L('Jumlah', 'Count'), '<b class="num">' + (m.bags + (m.cont || 0)) + '</b> bag'], [L('Diserahkan oleh', 'Handed over by'), esc(E.empName(tr.drv))], [L('Waktu penyerahan', 'Handover time'), '<span class="num">' + hm(ho.drv) + '</span>'],
-        [L('Receiving', 'Receiving'), ho.count != null ? t(L('Sudah dihitung ', 'Counted ')) + '<b class="num">' + ho.count + '</b> bag · ' + esc(E.empName(ho.rcvBy)) : t(L('Belum dihitung', 'Not counted yet'))]]) +
-      '<p class="pu-hint">' + t(L('Menunggu konfirmasi Receiving. Status diperbarui dari data tersimpan, bukan dari layar ini.', 'Waiting for Receiving to confirm. The status comes from the stored record, not from this screen.')) + '</p></section>' +
+        [L('Penerimaan', 'Receiving'), ho.count != null ? t(L('Sudah dihitung ', 'Counted ')) + '<b class="num">' + ho.count + '</b> bag · ' + esc(E.empName(ho.rcvBy)) : t(L('Belum dihitung', 'Not counted yet'))]]) +
+      '<p class="pu-hint">' + t(L('Menunggu konfirmasi Penerimaan. Status diperbarui dari data tersimpan, bukan dari layar ini.', 'Waiting for Receiving to confirm. The status comes from the stored record, not from this screen.')) + '</p></section>' +
       cta(A.btn('primary', L('Kembali ke Antrean', 'Back to Queue'), 'arrowl', { go: 'DRIVER-MOB-001', cls: 'pu-btn' }));
   }
   function sDiff(c0, o, m) {
     var ho = m.ho || {};
-    return head(o, 'diff') + note(t(L('Selisih serah terima: pickup ', 'Handover difference: picked up ')) + (m.bags + (m.cont || 0)) + ' → ' + t(L('diterima ', 'received ')) + ho.count + '. ' + t(L('Menunggu keputusan Supervisor.', 'Waiting for the supervisor\'s decision.')), 'alert', 'crit') + manifestBox(o, m) + cta(backQ());
+    return head(o, 'diff') + note(t(L('Selisih serah terima: penjemputan ', 'Handover difference: picked up ')) + (m.bags + (m.cont || 0)) + ' → ' + t(L('diterima ', 'received ')) + ho.count + '. ' + t(L('Menunggu keputusan Supervisor.', 'Waiting for the supervisor\'s decision.')), 'alert', 'crit') + manifestBox(o, m) + cta(backQ());
   }
   function sIssue(c0, o) {
     return head(o, 'issue') + note(t(L('Kendala sedang ditinjau Supervisor. Tunggu instruksi lewat chat.', 'The issue is being reviewed by the supervisor. Wait for instructions in chat.')), 'hourglass', 'warn') + facts(o) +
@@ -267,8 +267,8 @@
     var dur = start && end ? Math.max(0, Math.round((new Date(end) - new Date(start)) / 60000)) : null;
     var hist = (o.ev || []).map(function (e) { return '<li><span class="num">' + hm(e[1]) + '</span><span>' + t(E.stLabel(o, e[0])) + '</span></li>'; }).join('');
     return head(o, 'done') + '<section class="card pu-box pu-big pu-ok-box">' + ic('checkc') + '<h2>' + t(L('Pengambilan Selesai', 'Pickup Completed')) + '</h2>' +
-      kv([[L('Pickup', 'Pickup'), '<span class="mono6">' + esc(o.id) + '</span>'], m ? [L('Manifest', 'Manifest'), '<span class="mono6">' + esc(m.id) + '</span>'] : null, m ? [L('Jumlah bag aktual', 'Actual bag count'), '<b class="num">' + (m.bags + (m.cont || 0)) + '</b>'] : null,
-        [L('Pelaksana pickup', 'Pickup executor'), esc(tr ? E.empName(tr.drv) : '—')], ho.rcvBy ? [L('Penerima', 'Received by'), esc(E.empName(ho.rcvBy))] : null, [L('Waktu selesai', 'Completed at'), '<span class="num">' + hm(end) + '</span>'],
+      kv([[L('Penjemputan', 'Pickup'), '<span class="mono6">' + esc(o.id) + '</span>'], m ? [L('Manifest', 'Manifest'), '<span class="mono6">' + esc(m.id) + '</span>'] : null, m ? [L('Jumlah kantong aktual', 'Actual bag count'), '<b class="num">' + (m.bags + (m.cont || 0)) + '</b>'] : null,
+        [L('Pelaksana penjemputan', 'Pickup executor'), esc(tr ? E.empName(tr.drv) : '—')], ho.rcvBy ? [L('Penerima', 'Received by'), esc(E.empName(ho.rcvBy))] : null, [L('Waktu selesai', 'Completed at'), '<span class="num">' + hm(end) + '</span>'],
         dur != null ? [L('Durasi alur kerja', 'Workflow duration'), '<span class="num">' + dur + '</span> ' + t(L('menit', 'min')) + ' <small class="pu-hint">' + t(L('(bukan jam produktif individu)', '(not individual productive time)')) + '</small>'] : null]) + '</section>' +
       (hist ? card(L('Histori aktivitas', 'Activity history'), '<ol class="pu-hist">' + hist + '</ol>', { icon: 'history' }) : '') +
       (open('EVIDENCE-001') ? '<div class="pu-sec">' + A.btn('ghost', L('Lihat Bukti', 'View Evidence'), 'camera', { go: 'EVIDENCE-001', rec: o.id, cls: 'pu-btn2' }) + '</div>' : '') +
@@ -276,14 +276,14 @@
   }
   function focus(c, c0) {
     var o = E.order(c.rec);
-    if (!o || o.kind !== 'pickup') return A.stateCard('empty', L('Pickup tidak ditemukan.', 'Pickup not found.'), backQ());
-    if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Pickup.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
+    if (!o || o.kind !== 'pickup') return A.stateCard('empty', L('Penjemputan tidak ditemukan.', 'Pickup not found.'), backQ());
+    if (!can('lg.drv.task')) return A.stateCard('noperm', L('Anda tidak punya izin modul Penjemputan.', 'You do not have the Pickup module permission.'), A.backBtn('blue'));
     var stg = stageOf(o), m = E.mfOf(o.id);
     if (stg === 'claim') return '<div class="pu pu-f">' + sClaim(c0, o) + '</div>';
     var tr = E.tripOf(o);
     if (!tr || tr.drv !== me(c0)) {
       // Someone else's pickup: read-only. Collaborative Join for Pickup does not exist in the engine yet (reported gap).
-      return '<div class="pu pu-f">' + head(o, stg) + note(t(L('Pickup ini dikerjakan oleh ', 'This pickup is handled by ')) + '<b>' + esc(tr ? E.empName(tr.drv) : '—') + '</b>. ' + t(L('Pemindahan tugas lewat Supervisor.', 'Reassignment goes through the supervisor.')), 'user', 'info') + facts(o) + cta(backQ()) + '</div>';
+      return '<div class="pu pu-f">' + head(o, stg) + note(t(L('Penjemputan ini dikerjakan oleh ', 'This pickup is handled by ')) + '<b>' + esc(tr ? E.empName(tr.drv) : '—') + '</b>. ' + t(L('Pemindahan tugas lewat Supervisor.', 'Reassignment goes through the supervisor.')), 'user', 'info') + facts(o) + cta(backQ()) + '</div>';
     }
     var body = stg === 'prep' ? sPrep(c0, o) : stg === 'go' ? sGo(c0, o) : stg === 'pick' ? sPick(c0, o) : stg === 'issue' ? sIssue(c0, o) : stg === 'back' ? sBack(c0, o, m) : stg === 'plant' ? sPlant(c0, o, m) : stg === 'wait' ? sWait(c0, o, m) : stg === 'diff' ? sDiff(c0, o, m) : sDone(c0, o, m);
     return '<div class="pu pu-f">' + body + '</div>';
@@ -301,7 +301,7 @@
   function err(id, r) { var e = document.getElementById(id || 'pu-e'); if (e) e.textContent = T(r && r.msg ? r.msg : E.MSG.invalid); else fail(r); if (r && r.code === 'clockin') rer(); }
 
   V['DRIVER-MOB-001'] = Object.assign({}, OLD, {
-    title: function (rec) { var c0 = cx(); if (!isProd(c0)) return OLD.title ? OLD.title(rec) : null; return L('Pickup', 'Pickup'); },
+    title: function (rec) { var c0 = cx(); if (!isProd(c0)) return OLD.title ? OLD.title(rec) : null; return L('Penjemputan', 'Pickup'); },
     render: function (c) {
       var c0 = cx();
       if (!isProd(c0) || c.q.view === 'today') return OLD.render.call(this, c);
@@ -362,8 +362,8 @@
           var id = el.getAttribute('data-val'), o = E.order(id), f = document.getElementById('pu-f'), v = vals(f), sg = sigVal('pu-sg'), ph = photos('pu'), ns = photos('pu-ns')[0] || null, e = document.getElementById('pu-e');
           var bags = num(v.bags);
           // Same checks as the engine, shown before anything is stored (no half-saved pickup).
-          if (!(bags >= 1)) { e.textContent = T(L('Isi jumlah bag aktual (minimal 1). Pickup tanpa bag dilaporkan lewat Laporkan Kendala.', 'Enter the actual bag count (at least 1). A pickup without bags is reported through Report Issue.')); return; }
-          if (!ph.length && !(E.hasPickPhoto && E.hasPickPhoto(o))) { e.textContent = T(L('Ambil foto pickup dulu.', 'Take the pickup photo first.')); return; }
+          if (!(bags >= 1)) { e.textContent = T(L('Isi jumlah kantong aktual (minimal 1). Penjemputan tanpa kantong dilaporkan lewat Laporkan Kendala.', 'Enter the actual bag count (at least 1). A pickup without bags is reported through Report Issue.')); return; }
+          if (!ph.length && !(E.hasPickPhoto && E.hasPickPhoto(o))) { e.textContent = T(L('Ambil foto penjemputan dulu.', 'Take the pickup photo first.')); return; }
           if (!String(v.pic || '').trim()) { e.textContent = T(L('Isi nama PIC klien.', 'Enter the client PIC name.')); return; }
           if (!sg && !(String(v.nosignReason || '').trim() && ns)) { e.textContent = T(L('Minta tanda tangan klien, atau isi alasan dan foto bukti.', 'Ask for the client signature, or give a reason and a photo.')); var d = f.querySelector('details.nos7'); if (d) d.open = true; return; }
           var r1 = E.savePickup(cx(), id, { bags: bags, cont: num(v.cont) || 0, kg: v.kg === '' ? '' : num(v.kg), cat: v.cat, cond: v.cond, special: v.special, notes: v.notes, photos: ph });
@@ -374,7 +374,7 @@
           resetPh('pu-ns');
           // No other open stop on the trip: the return leg starts (existing KEMBALI KE PLANT), so Receiving sees the ETA.
           var tr = E.tripOf(E.order(id)); if (tr && tr.track && tr.track.on && !tr.ret && !E.curOrder(tr) && !E.nextOrder(tr)) E.returnToPlant(cx());
-          rer(L('Pengambilan dikonfirmasi. Manifest ' + r.manifest.id + ' · ' + r.manifest.bags + ' bag.', 'Pickup confirmed. Manifest ' + r.manifest.id + ' · ' + r.manifest.bags + ' bags.') , r1.diff ? 'warn' : null);
+          rer(L('Pengambilan dikonfirmasi. Manifest ' + r.manifest.id + ' · ' + r.manifest.bags + ' kantong.', 'Pickup confirmed. Manifest ' + r.manifest.id + ' · ' + r.manifest.bags + ' bags.') , r1.diff ? 'warn' : null);
         });
       },
       puPlant: function (el) {
@@ -385,7 +385,7 @@
           rer(L('Tiba di tempat produksi ' + E.hm(E.now()) + '.', 'Arrived at the plant ' + E.hm(E.now()) + '.'));
         });
       },
-      handover: function (el) { guard(el, function () { var r = E.hoConfirm(cx(), el.getAttribute('data-val')); if (!r.ok) { fail(r); return rer(); } rer(r.complete ? L('Serah terima selesai, dikonfirmasi Receiving.', 'Handover complete, confirmed by Receiving.') : L('Diserahkan. Menunggu konfirmasi Receiving.', 'Handed over. Waiting for Receiving to confirm.')); }); }
+      handover: function (el) { guard(el, function () { var r = E.hoConfirm(cx(), el.getAttribute('data-val')); if (!r.ok) { fail(r); return rer(); } rer(r.complete ? L('Serah terima selesai, dikonfirmasi Penerimaan.', 'Handover complete, confirmed by Receiving.') : L('Diserahkan. Menunggu konfirmasi Penerimaan.', 'Handed over. Waiting for Receiving to confirm.')); }); }
     })
   });
   A.PU = { groupOf: groupOf, stageOf: stageOf, pickups: pickups };

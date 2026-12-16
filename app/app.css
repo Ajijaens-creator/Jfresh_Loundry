@@ -687,3 +687,10 @@ a.at:hover { box-shadow: var(--shadow-lift); border-color: var(--blue-100); }
   .os.sb-o .sb { top: 0; height: 100vh; z-index: 70; }
   .os.sb-o .sb-scrim { z-index: 65; }
 }
+
+/* JF-FIX-ARCH-007 GLS §22: longer Indonesian labels wrap instead of being cut off (sidebar + bottom nav). */
+.sb-a { white-space: normal; }
+.sb-a .nl { overflow: visible; text-overflow: clip; line-height: 1.25; padding: 6px 0; overflow-wrap: anywhere; }
+@media (max-width: 699px) {
+  .bn-a .nl { white-space: normal; line-height: 1.15; font-size: 11.5px; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+}

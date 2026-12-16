@@ -516,7 +516,7 @@
   V['SYS-ROL-001'] = {
     render: function () {
       var groups = {}; Object.keys(C.PERMS).forEach(function (p) { var g = p.split('.')[0]; (groups[g] = groups[g] || []).push(p); });
-      var GN = { home: L('Beranda', 'Home'), ops: L('Operasional', 'Operations'), log: L('Logistik', 'Logistics'), prd: L('Produksi', 'Production'), qlt: L('Quality', 'Quality'), sla: L('SLA', 'SLA'), inv: L('Inventory', 'Inventory'), fin: L('Finance', 'Finance'), com: L('Komersial', 'Commercial'), rpt: L('Laporan', 'Reports'), people: L('People', 'People'), apr: L('Persetujuan', 'Approvals'), sys: L('Sistem', 'System'), clt: L('Portal Klien', 'Client Portal') };
+      var GN = { home: L('Beranda', 'Home'), ops: L('Operasional', 'Operations'), log: L('Logistik', 'Logistics'), prd: L('Produksi', 'Production'), qlt: L('Quality', 'Quality'), sla: L('SLA', 'SLA'), inv: L('Inventory', 'Inventory'), fin: L('Finance', 'Finance'), com: L('Komersial', 'Commercial'), rpt: L('Laporan', 'Reports'), people: L('People', 'People'), apr: L('Persetujuan', 'Approvals'), sys: L('Sistem', 'System'), clt: L('Portal Pelanggan', 'Customer Portal') };
       var head = '<tr><th>' + t(L('Izin', 'Permission')) + '</th>' + C.ROLE_ORDER.map(function (k) { return '<th class="c" title="' + t(C.ROLES[k].n) + '">' + t(C.ROLES[k].n).split(/[ /]/)[0] + '</th>'; }).join('') + '</tr>';
       var body = Object.keys(groups).map(function (g) {
         return '<tr class="grp"><th colspan="' + (C.ROLE_ORDER.length + 1) + '">' + t(GN[g] || [g, g]) + '</th></tr>' + groups[g].map(function (p) {

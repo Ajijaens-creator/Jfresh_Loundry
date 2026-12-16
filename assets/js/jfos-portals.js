@@ -9,16 +9,19 @@
 (function (root) {
   'use strict';
   function L(id, en) { return [id, en === undefined ? id : en]; }
+  // JF-FIX-ARCH-007: portal names come from the shared dictionary (jfos-i18n.js).
+  var I18N = root.JFI18N || (typeof require === 'function' ? require('./jfos-i18n.js') : null);
+  function D(k) { return I18N.pair(k); }
   var M = {};
 
   M.PORTALS = [
-    { k: 'customer', n: L('Customer', 'Customer'), icon: 'users',
-      d: L('Order, tracking, permintaan pickup dan tagihan pelanggan.', 'Customer orders, tracking, pickup requests and bills.') },
-    { k: 'production', n: L('Production', 'Production'), icon: 'washer',
-      d: L('Pickup sampai Dispatch & Delivery, berbasis workflow.', 'Pickup to Dispatch & Delivery, by workflow.') },
-    { k: 'cashier', n: L('Cashier', 'Cashier'), icon: 'coins',
+    { k: 'customer', n: D('portal.customer'), short: D('portal.customer.short'), icon: 'users',
+      d: L('Pesanan, pelacakan, permintaan penjemputan dan tagihan pelanggan.', 'Customer orders, tracking, pickup requests and bills.') },
+    { k: 'production', n: D('portal.production'), short: D('portal.production.short'), icon: 'washer',
+      d: L('Penjemputan sampai Penyerahan & Pengiriman, berbasis alur kerja.', 'Pickup to Dispatch & Delivery, by workflow.') },
+    { k: 'cashier', n: D('portal.cashier'), short: D('portal.cashier.short'), icon: 'coins',
       d: L('Transaksi outlet, pembayaran dan layanan pelanggan.', 'Outlet transactions, payments and customer service.') },
-    { k: 'management', n: L('Management', 'Management'), icon: 'briefcase',
+    { k: 'management', n: D('portal.management'), short: D('portal.management.short'), icon: 'briefcase',
       d: L('Supervisi, keuangan, master data, kinerja dan sistem.', 'Supervision, finance, master data, performance and system.') }
   ];
 

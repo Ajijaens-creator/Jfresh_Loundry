@@ -72,7 +72,7 @@
   // o: { cl, prop, batch, rec, recLabel, nota (record holding ord/ords), chips, link }
   function custHead(o) {
     var b = o.batch ? E.batch(o.batch) : null, mix = b && b.mixed ? mixOf(b) : null;
-    var title = mix ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(o.cl);
+    var title = mix ? t(L('Batch Campuran Pelanggan', 'Mixed Customer Batch')) : cname(o.cl);
     var sub = mix ? '<span class="wc8-mx">' + ic('users') + mix.length + ' ' + t(L('pelanggan', 'customers')) + ': ' + mix.map(function (m) { return cname(m.cl); }).join(', ') + '</span>' : (propLine(o.cl, o.prop) ? '<span class="wc8-p">' + ic('pin') + propLine(o.cl, o.prop) + '</span>' : '');
     var refs = (o.batch ? refC(L('Batch', 'Batch'), o.batch) : refC(o.recLabel || L('Ref', 'Ref'), o.rec)) + notaC(o.nota);
     return '<div class="wc8"><div class="wc8-h"><' + (o.tag || 'b') + ' class="wc8-t">' + title + '</' + (o.tag || 'b') + '>' + (o.chips || '') + '</div>' + (sub ? '<div class="wc8-s">' + sub + '</div>' : '') + '<div class="wc8-ids">' + refs + (o.extra || '') + '</div></div>';
@@ -80,9 +80,9 @@
   // Expandable per-customer detail for a mixed batch (not inside links).
   function mixBox(b) {
     var mix = b && b.mixed ? mixOf(b) : null; if (!mix) return '';
-    return '<details class="mx8"><summary>' + ic('users') + t(L('Detail pelanggan', 'Customer detail')) + ' (' + mix.length + ')</summary><table class="mx8-t"><thead><tr><th>' + t(L('Customer', 'Customer')) + '</th><th>' + t(L('Quantity', 'Quantity')) + '</th><th>' + t(L('Berat', 'Weight')) + '</th></tr></thead><tbody>' +
+    return '<details class="mx8"><summary>' + ic('users') + t(L('Detail pelanggan', 'Customer detail')) + ' (' + mix.length + ')</summary><table class="mx8-t"><thead><tr><th>' + t(L('Pelanggan', 'Customer')) + '</th><th>' + t(L('Quantity', 'Quantity')) + '</th><th>' + t(L('Berat', 'Weight')) + '</th></tr></thead><tbody>' +
       mix.map(function (m) { return '<tr><td><b>' + cname(m.cl) + '</b>' + (m.props.length && propNeeded(m.cl, m.props[0]) ? '<small>' + m.props.map(pname).join(', ') + '</small>' : '') + '</td><td class="num">' + pcs(m.pcs) + '</td><td class="num">' + (m.kgOk ? kg(m.kg) : '—') + '</td></tr>'; }).join('') +
-      '<tr class="mx8-tot"><td>' + t(L('Total batch', 'Batch total')) + '</td><td class="num">' + pcs(b.pcs) + '</td><td class="num">' + kg(b.kg) + '</td></tr></tbody></table><p class="mx8-n">' + t(L('Alokasi per customer dari hasil sorting (lot). Total batch tetap sesuai data batch.', 'Per-customer allocation from sorting (lots). The batch total stays as recorded on the batch.')) + '</p></details>';
+      '<tr class="mx8-tot"><td>' + t(L('Total batch', 'Batch total')) + '</td><td class="num">' + pcs(b.pcs) + '</td><td class="num">' + kg(b.kg) + '</td></tr></tbody></table><p class="mx8-n">' + t(L('Alokasi per customer dari hasil pemilahan (lot). Total batch tetap sesuai data batch.', 'Per-customer allocation from sorting (lots). The batch total stays as recorded on the batch.')) + '</p></details>';
   }
   var PRI_CLS = { normal: 'n', important: 'high', express: 'express', urgent: 'urgent', superexpress: 'superexpress' };
   function priC(p, all) { var x = E.PRI[p] || E.PRI.normal; if (p === 'normal' && !all) return ''; return '<span class="pr7 pr7-' + PRI_CLS[p] + '">' + (E.priRank(p) >= 4 ? ic('zap') : '') + t(x[0]) + '</span>'; }
@@ -98,7 +98,7 @@
     if (['rtd', 'ho3l'].indexOf(b.stage) >= 0 && s === 'ok') txt = L('Batas ' + hm(b.sla), 'Due ' + hm(b.sla));
     return '<span class="sla8 sla8-' + s + (big ? ' sla8-b' : '') + '" title="' + esc(T(L('Sisa Waktu Penyelesaian · batas ', 'Time left to complete · due ')) + b.sla.replace('T', ' ').slice(0, 16)) + '">' + ic(s === 'ok' ? 'clock' : 'alert') + '<span>' + t(s === 'ok' || s === 'late' ? txt : [T(x[0]) + ' · ' + T(txt), x[0][1] + ' · ' + (Array.isArray(txt) ? txt[1] : txt)]) + '</span></span>';
   }
-  function rcvC(r) { var x = E.RCV_ST[r.st] || ['', 'mute']; if (r.st === 'received') { var m = { wgt: L('Menunggu timbang', 'Waiting for weighing'), sort: L('Menunggu sorting', 'Waiting for sorting'), batch: L('Siap batch', 'Ready for batch'), done: L('Masuk batch', 'In a batch') }; return A.chip(r.stage === 'done' ? 'ok' : 'info', m[r.stage] || x[0]); } return A.chip(x[1], x[0]); }
+  function rcvC(r) { var x = E.RCV_ST[r.st] || ['', 'mute']; if (r.st === 'received') { var m = { wgt: L('Menunggu timbang', 'Waiting for weighing'), sort: L('Menunggu pemilahan', 'Waiting for sorting'), batch: L('Siap batch', 'Ready for batch'), done: L('Masuk batch', 'In a batch') }; return A.chip(r.stage === 'done' ? 'ok' : 'info', m[r.stage] || x[0]); } return A.chip(x[1], x[0]); }
   function srcC(k) { var x = E.SRC[k] || E.SRC.manifest; return '<span class="src8">' + ic(x[1]) + '<span>' + t(x[0]) + '</span></span>'; }
   function catC(k) { var c = E.CATS[k]; return c ? '<span class="cat8 cat8-' + k + '">' + ic(c.icon) + '<span>' + t(c.n) + '</span></span>' : ''; }
   function machC(m) {
@@ -111,7 +111,7 @@
   function fnName(k) { return FN_N[k] || [k, k]; }
   function flagsC(list) { return (list || []).map(function (k) { var f = E.FLAGS[k]; return f ? A.chip(f[1], f[0], f[2]) : ''; }).join(' '); }
   // JF-FIX-PROD-007: 'log' is the Dispatch & Delivery workflow of the one Production team, not a separate Logistics team.
-  function teamName(k) { if (k === 'log') return t(L('Dispatch & Delivery', 'Dispatch & Delivery')); var x = E.TEAMS[k]; return x ? t(x.short) : esc(k || '—'); }
+  function teamName(k) { if (k === 'log') return t(L('Penyerahan & Pengiriman', 'Dispatch & Delivery')); var x = E.TEAMS[k]; return x ? t(x.short) : esc(k || '—'); }
   function stIcon(k) { return { t1: 'basket', t2: 'droplet', t3: 'shirt', log: 'truck', spv: 'user', mnt: 'wrench' }[k] || 'dot'; }
   function bLink(id, label) { return lnk('PROD-TRACE-001', id, label || '<span class="mono6">' + esc(id) + '</span>'); }
   function sevC(s) { var x = E.SEV[s] || E.SEV.med; return A.chip(x[1], x[0], s === 'crit' || s === 'high' ? 'alert' : 'bell'); }
@@ -134,9 +134,9 @@
       if (!o.canStart) return '';
       return '<section class="tp8" data-task-step="' + step + '"><div class="tp8-h"><b>' + t(L('Tugas belum dimulai', 'Task not started')) + '</b></div>' +
         (o.checkedIn ? '' : '<p class="tp8-w">' + ic('alert') + t(TK.MSG.checkin) + '</p>') +
-        '<div class="tp8-a">' + tpBtn('primary', L('Start Task', 'Start Task'), 'play', 'data-tact="start" data-step="' + step + '" data-rec="' + esc(rec) + '"') + '</div></section>';
+        '<div class="tp8-a">' + tpBtn('primary', L('Mulai Tugas', 'Start Task'), 'play', 'data-tact="start" data-step="' + step + '" data-rec="' + esc(rec) + '"') + '</div></section>';
     }
-    var facts = [[L('Task ID', 'Task ID'), '<span class="mono6">' + esc(tk.id) + '</span>'], [L('Ditugaskan ke', 'Assigned To'), tk.assignedTo ? emp(tk.assignedTo) : '—'],
+    var facts = [[L('ID Tugas', 'Task ID'), '<span class="mono6">' + esc(tk.id) + '</span>'], [L('Ditugaskan ke', 'Assigned To'), tk.assignedTo ? emp(tk.assignedTo) : '—'],
       [L('Dimulai oleh', 'Started By'), tk.startedBy ? emp(tk.startedBy) + ' · ' + hm(tk.startAt) : '—'], [L('Diselesaikan oleh', 'Completed By'), tk.completedBy ? emp(tk.completedBy) : t(L('Belum', 'Not yet'))]];
     var rows = tk.parts.map(function (p) {
       var x = TP_ST[p.st] || TP_ST.active;
@@ -144,7 +144,7 @@
         '<small>' + t(L('Bergabung ', 'Joined ')) + hm(p.joinAt) + (p.how === 'start' ? ' · ' + t(L('memulai', 'started')) : '') + '</small></span>' + A.chip(x[1], x[0]) +
         (o.canRemove && p.emp !== mine && (p.st === 'active' || p.st === 'paused') ? tpBtn('ghost', L('Keluarkan', 'Remove'), 'x', 'data-tact="remove" data-task="' + esc(tk.id) + '" data-emp="' + esc(p.emp) + '"') : '') + '</li>';
     }).join('');
-    var acts = (o.canJoin ? tpBtn('primary', L('Join Task', 'Join Task'), 'users', 'data-tact="join" data-task="' + esc(tk.id) + '"') : '') +
+    var acts = (o.canJoin ? tpBtn('primary', L('Gabung Tugas', 'Join Task'), 'users', 'data-tact="join" data-task="' + esc(tk.id) + '"') : '') +
       (o.canPause ? tpBtn('ghost', L('Jeda', 'Pause'), 'pause', 'data-tact="pause" data-task="' + esc(tk.id) + '"') : '') +
       (o.canResume ? tpBtn('blue', L('Lanjutkan', 'Resume'), 'play', 'data-tact="resume" data-task="' + esc(tk.id) + '"') : '') +
       (o.canLeave ? tpBtn('ghost', L('Keluar dari tugas', 'Leave task'), 'logout', 'data-tact="leave" data-task="' + esc(tk.id) + '"') : '');
@@ -153,7 +153,7 @@
       '<ul class="tp8-l">' + rows + '</ul>' +
       (o.canJoin && !o.checkedIn ? '<p class="tp8-w">' + ic('alert') + t(TK.MSG.checkin) + '</p>' : '') +
       (acts ? '<div class="tp8-a">' + acts + '</div>' : '') +
-      '<p class="tp8-n">' + t(L('Satu Task ID untuk semua peserta. Jam produktif dicatat per orang; quantity output dihitung sekali per tugas. Assignment bukan kontribusi.', 'One Task ID for every participant. Productive time is recorded per person; output quantity is counted once per task. An assignment is not a contribution.')) + '</p></section>';
+      '<p class="tp8-n">' + t(L('Satu ID Tugas untuk semua peserta. Jam produktif dicatat per orang; jumlah output dihitung sekali per tugas. Assignment bukan kontribusi.', 'One Task ID for every participant. Productive time is recorded per person; output quantity is counted once per task. An assignment is not a contribution.')) + '</p></section>';
   }
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-tact]'), TK = window.JFTASK; if (!el || !TK) return;
@@ -179,7 +179,7 @@
     var tag = link ? 'a' : 'div';
     return '<' + tag + ' class="q8' + (o.cur ? ' is-cur' : '') + (E.slaState(b) !== 'ok' && b.sla && ['handed', 'merged'].indexOf(b.stage) < 0 ? ' q8-' + E.slaState(b) : '') + '"' + (link ? ' href="' + link + '"' : '') + '>' +
       '<span class="q8-i">' + ic(o.icon || (E.CATS[b.cat] || {}).icon || 'package') + '</span>' +
-      '<span class="q8-b">' + custHead({ cl: b.cl, prop: b.prop, batch: b.id, nota: b, chips: priC(b.pri) + (b.parent ? A.chip('appr', L('Rework', 'Rework'), 'refresh') : '') + (o.chip || '') }) +
+      '<span class="q8-b">' + custHead({ cl: b.cl, prop: b.prop, batch: b.id, nota: b, chips: priC(b.pri) + (b.parent ? A.chip('appr', L('Pengerjaan Ulang', 'Rework'), 'refresh') : '') + (o.chip || '') }) +
       '<span class="q8-m"><span>' + ic('scale') + '<b class="num">' + kg(b.kg) + '</b></span><span>' + ic('layers') + '<b class="num">' + pcs(b.finQty != null && b.stage !== 'finishing' ? b.finQty : b.pcs) + '</b></span>' + (o.meta || '') + '</span></span>' +
       '<span class="q8-r">' + slaC(b) + (o.right || '') + (link ? ic('chevr', 'q8-go') : '') + '</span></' + tag + '>';
   }
@@ -210,7 +210,7 @@
   function chkMini(tab) {
     var r = E.chkToday(cx(), tab); if (!r || !r.list.length) return '';
     var s = r.sum;
-    return '<a class="ck8" href="' + href('CHK-001', null, { tab: tab }) + '"><span class="ck8-ic">' + ic('clipboard') + '</span><span class="ck8-b"><b>' + t(L('Checklist shift', 'Shift checklist')) + '</b><small>' + s.done + '/' + s.total + ' ' + t(L('selesai', 'done')) + (s.issue ? ' · ' + s.issue + ' ' + t(L('masalah', 'issue')) : '') + (s.overdue ? ' · ' + s.overdue + ' ' + t(L('terlambat', 'overdue')) : '') + '</small></span><span class="ck8-p"><i style="width:' + s.pct + '%"></i></span>' + ic('chevr') + '</a>';
+    return '<a class="ck8" href="' + href('CHK-001', null, { tab: tab }) + '"><span class="ck8-ic">' + ic('clipboard') + '</span><span class="ck8-b"><b>' + t(L('Daftar Periksa shift', 'Shift checklist')) + '</b><small>' + s.done + '/' + s.total + ' ' + t(L('selesai', 'done')) + (s.issue ? ' · ' + s.issue + ' ' + t(L('masalah', 'issue')) : '') + (s.overdue ? ' · ' + s.overdue + ' ' + t(L('terlambat', 'overdue')) : '') + '</small></span><span class="ck8-p"><i style="width:' + s.pct + '%"></i></span>' + ic('chevr') + '</a>';
   }
 
   /* ADA MASALAH (§81): type → severity → evidence → notes → action. One dialog for every team. */
@@ -222,7 +222,7 @@
     resetPh('iss8');
     dlg({ title: L('Laporkan Masalah', 'Report an Issue'), icon: 'alert', ok: L('KIRIM LAPORAN', 'SEND REPORT'),
       sub: o.batch ? '<b class="mono6">' + esc(o.batch) + '</b> · ' + cname(E.batch(o.batch).cl) : o.mach ? '<b>' + esc(o.mach) + '</b>' : t(L('Supervisor langsung menerima laporan ini.', 'The supervisor receives this report right away.')),
-      body: (o.stages ? fld(L('Tahap', 'Stage'), choice('stage', o.stages.map(function (k) { return [k, { wash: L('Washing', 'Washing'), dry: L('Drying', 'Drying'), fin: L('Finishing', 'Finishing'), master: L('Umum', 'General') }[k]]; }), stage), { wide: true }) : '') +
+      body: (o.stages ? fld(L('Tahap', 'Stage'), choice('stage', o.stages.map(function (k) { return [k, { wash: L('Pencucian', 'Washing'), dry: L('Pengeringan', 'Drying'), fin: L('Penyelesaian', 'Finishing'), master: L('Umum', 'General') }[k]]; }), stage), { wide: true }) : '') +
         fld(L('Jenis masalah', 'Issue type'), '<div id="iss8-t">' + choice('type', Object.keys(reasons).map(function (k) { return [k, reasons[k]]; }), o.type || '', { cls: 'ch8-grid' }) + '</div>', { req: true, wide: true }) +
         fld(L('Tingkat keparahan', 'Severity'), choice('sev', Object.keys(E.SEV).map(function (k) { return [k, E.SEV[k][0], null, k === 'crit' || k === 'high' ? 'crit' : k === 'med' ? 'warn' : null]; }), o.sev || 'med'), { req: true, wide: true }) +
         (!o.batch && !o.mach && machs.length ? fld(L('Mesin (jika ada)', 'Machine (if any)'), sel('mach', [['', L('Tidak terkait mesin', 'Not machine related')]].concat(machs.map(function (m) { return [m.id, m.id + ' · ' + T(E.MACH_TYPES[m.type][0])]; })), ''), { wide: true }) : '') +
@@ -237,7 +237,7 @@
         v = vals(el);
         var r = E.reportIssue(cx(), { stage: v.stage || stage, type: v.type, sev: v.sev, action: v.action, note: v.note, photo: photos('iss8')[0] || null, batch: o.batch || null, mach: o.mach || v.mach || null });
         if (!r.ok) return r.msg;
-        after(r.wo ? L('Masalah terkirim. Work order ' + r.wo.id + ' dibuat untuk maintenance.', 'Issue sent. Work order ' + r.wo.id + ' created for maintenance.') : L('Masalah terkirim ke supervisor.', 'Issue sent to the supervisor.'), r.wo ? 'warn' : 'ok');
+        after(r.wo ? L('Masalah terkirim. Work pesanan ' + r.wo.id + ' dibuat untuk maintenance.', 'Issue sent. Work order ' + r.wo.id + ' created for maintenance.') : L('Masalah terkirim ke supervisor.', 'Issue sent to the supervisor.'), r.wo ? 'warn' : 'ok');
         if (o.then) o.then(r);
         return true;
       } });
@@ -262,7 +262,7 @@
       '<div class="rn8-r rn8-big"><span>' + t(left >= 0 ? L('Sisa waktu', 'Time left') : L('Lewat', 'Over')) + '</span><b class="num">' + esc(minT(Math.abs(left))) + '</b></div><div class="rn8-p"><i style="width:' + p + '%"></i></div></div>';
   }
   function utilBar(p, o) { o = o || {}; var tone = p > 100 ? 'crit' : p >= (o.warn || 85) ? 'warn' : p < (o.low || 0) ? 'low' : 'ok'; return '<span class="ub8 ub8-' + tone + '"><i style="width:' + Math.min(100, p) + '%"></i><b class="num">' + p + '%</b></span>'; }
-  function freshTag(at) { var f = E.fresh(at); return '<span class="fr7 ' + (f.live ? 'fr7-live' : 'fr7-weak') + '">' + (f.live ? '<i></i>' + t(L('Live · diperbarui ', 'Live · updated ')) + esc(G.agoS(f.age)) : ic('wifioff') + t(L('Data terakhir ', 'Last data ')) + esc(G.agoS(f.age))) + '</span>'; }
+  function freshTag(at) { var f = E.fresh(at); return '<span class="fr7 ' + (f.live ? 'fr7-live' : 'fr7-weak') + '">' + (f.live ? '<i></i>' + t(L('Langsung · diperbarui ', 'Live · updated ')) + esc(G.agoS(f.age)) : ic('wifioff') + t(L('Data terakhir ', 'Last data ')) + esc(G.agoS(f.age))) + '</span>'; }
 
   // §88: no offline queue in this build, so production actions pause while the device is offline.
   function net() {
@@ -284,30 +284,30 @@
   function t1Next() {
     var R = E.rcvList(cx()), h;
     var rcving = R.filter(function (r) { return ['receiving', 'verified'].indexOf(r.st) >= 0; })[0];
-    if (rcving) return { icon: 'inbox', title: cname(rcving.cl) + ' · ' + pname(rcving.prop), sub: esc(rcving.id) + ' · ' + rcving.bags + ' bag · ' + t(E.RCV_ST[rcving.st][0]), l: L('LANJUTKAN RECEIVING', 'CONTINUE RECEIVING'), go: 'PROD-RCV-002', rec: rcving.id };
+    if (rcving) return { icon: 'inbox', title: cname(rcving.cl) + ' · ' + pname(rcving.prop), sub: esc(rcving.id) + ' · ' + rcving.bags + ' bag · ' + t(E.RCV_ST[rcving.st][0]), l: L('LANJUTKAN PENERIMAAN', 'CONTINUE RECEIVING'), go: 'PROD-RCV-002', rec: rcving.id };
     var wait = R.filter(function (r) { return r.st === 'waiting'; })[0];
-    if (wait) return { icon: 'inbox', title: cname(wait.cl) + ' · ' + pname(wait.prop), sub: esc(wait.id) + ' · ' + wait.bags + ' bag · ' + t(L('tiba ', 'arrived ')) + hm(wait.arrAt), l: L('MULAI RECEIVING', 'START RECEIVING'), go: 'PROD-RCV-002', rec: wait.id };
+    if (wait) return { icon: 'inbox', title: cname(wait.cl) + ' · ' + pname(wait.prop), sub: esc(wait.id) + ' · ' + wait.bags + ' bag · ' + t(L('tiba ', 'arrived ')) + hm(wait.arrAt), l: L('MULAI PENERIMAAN', 'START RECEIVING'), go: 'PROD-RCV-002', rec: wait.id };
     var w = R.filter(function (r) { return r.stage === 'wgt'; })[0];
     if (w) return { icon: 'scale', title: cname(w.cl) + ' · ' + pname(w.prop), sub: esc(w.id) + ' · ' + t(L('estimasi ', 'estimate ')) + kg(w.estKg), l: L('TIMBANG SEKARANG', 'WEIGH NOW'), go: 'PROD-WGT-001', rec: w.id };
     var s = R.filter(function (r) { return r.stage === 'sort' && !(r.wdis && r.wdis.review === 'pending'); })[0];
     if (s) return { icon: 'layers', title: cname(s.cl) + ' · ' + pname(s.prop), sub: esc(s.id) + ' · ' + kg(s.weigh && s.weigh.net), l: L('SORTIR SEKARANG', 'SORT NOW'), go: 'PROD-SORT-002', rec: s.id };
     if (E.lotsOpen().length) return { icon: 'grid', title: t(L(E.lotsOpen().length + ' lot siap dibatch', E.lotsOpen().length + ' lots ready for a batch')), sub: t(L('Rekomendasi batch sudah dihitung.', 'Batch recommendations are ready.')), l: L('BUAT BATCH', 'BUILD BATCH'), go: 'PROD-BATCH-001' };
     h = E.batches(['ready'])[0];
-    if (h) return { icon: 'swap', title: esc(h.id) + ' · ' + cname(h.cl), sub: kg(h.kg) + ' · ' + esc(h.mach) + ' · ' + t((E.WASH_PROGS[h.prog] || {}).n), l: L('KIRIM KE WASHING', 'SEND TO WASHING'), go: 'PROD-HO-001' };
+    if (h) return { icon: 'swap', title: esc(h.id) + ' · ' + cname(h.cl), sub: kg(h.kg) + ' · ' + esc(h.mach) + ' · ' + t((E.WASH_PROGS[h.prog] || {}).n), l: L('KIRIM KE PENCUCIAN', 'SEND TO WASHING'), go: 'PROD-HO-001' };
     return null;
   }
   V['HOM-T1-001'] = {
-    title: function () { return L('Beranda Receiving & Sorting', 'Receiving & Sorting Home'); },
+    title: function () { return L('Beranda Penerimaan & Pemilahan', 'Receiving & Sorting Home'); },
     render: function () {
       var h = E.home('t1'), inc = E.incoming();
       var counts = bigCount([
-        { k: L('Manifest menunggu', 'Waiting manifests'), v: h.mfWait, icon: 'truck', go: 'PROD-RCV-001' }, { k: L('Sedang receiving', 'Receiving'), v: h.rcving, icon: 'inbox', go: 'PROD-RCV-001' },
+        { k: L('Manifest menunggu', 'Waiting manifests'), v: h.mfWait, icon: 'truck', go: 'PROD-RCV-001' }, { k: L('Sedang penerimaan', 'Receiving'), v: h.rcving, icon: 'inbox', go: 'PROD-RCV-001' },
         { k: L('Selisih', 'Differences'), v: h.diff, icon: 'alert', tone: h.diff ? 'crit' : '', go: 'PROD-RCV-001', qs: 'tab=diff' }, { k: L('Menunggu timbang', 'Waiting for weighing'), v: h.wgt, icon: 'scale', go: 'PROD-WGT-001' },
-        { k: L('Menunggu sorting', 'Waiting for sorting'), v: h.sort, icon: 'layers', go: 'PROD-SORT-001' }, { k: L('Siap batch / kirim', 'Ready to batch / send'), v: h.ready, icon: 'grid', go: 'PROD-BATCH-001' }
+        { k: L('Menunggu pemilahan', 'Waiting for sorting'), v: h.sort, icon: 'layers', go: 'PROD-SORT-001' }, { k: L('Siap batch / kirim', 'Ready to batch / send'), v: h.ready, icon: 'grid', go: 'PROD-BATCH-001' }
       ]);
       var incList = inc.length ? card(L('Dalam perjalanan ke plant', 'On the way to the plant'), '<ul class="in8">' + inc.map(function (m) { return '<li>' + ic('truck') + '<span><b>' + pname(m.prop) + '</b><small>' + esc(m.mf) + ' · ' + m.bags + ' bag · ' + kg(m.kg) + (m.drv ? ' · ' + first(m.drv) : '') + '</small></span>' + A.chip(m.st === 'arrived' ? 'ok' : 'info', m.st === 'arrived' ? L('Tiba', 'Arrived') : L('Dalam perjalanan', 'In transit')) + '</li>'; }).join('') + '</ul>', { icon: 'route', count: inc.length }) : '';
-      return hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Inbound & Persiapan', 'Inbound & Preparation')), shiftLine('t1')) + nextCard(t1Next()) + counts + chkMini('t1') + incList +
-        (h.hoOut ? note(t(L(h.hoOut + ' batch menunggu diterima Washing & Drying.', h.hoOut + ' batch(es) waiting for Washing & Drying to accept.')) + ' ' + lnk('PROD-HO-001', null, t(L('Lihat handover', 'View handover'))), 'swap', 'info') : '');
+      return hello(esc(G.day(E.TODAY)) + ' · ' + t(L('Masuk & Persiapan', 'Inbound & Preparation')), shiftLine('t1')) + nextCard(t1Next()) + counts + chkMini('t1') + incList +
+        (h.hoOut ? note(t(L(h.hoOut + ' batch menunggu diterima Pencucian & Pengeringan.', h.hoOut + ' batch(es) waiting for Washing & Drying to accept.')) + ' ' + lnk('PROD-HO-001', null, t(L('Lihat serah terima', 'View handover'))), 'swap', 'info') : '');
     }
   };
 
@@ -318,12 +318,12 @@
       var act = all.filter(function (r) { return r.stage === 'rcv'; }), diff = all.filter(function (r) { return r.st === 'difference'; }), done = all.filter(function (r) { return r.st === 'received'; });
       var list = tab === 'diff' ? diff : tab === 'done' ? done : act;
       var rows = list.map(function (r) {
-        return '<a class="q8' + (r.st === 'difference' ? ' q8-late' : '') + '" href="' + href('PROD-RCV-002', r.id) + '"><span class="q8-i">' + ic(E.SRC[r.src][1]) + '</span><span class="q8-b">' + custHead({ cl: r.cl, prop: r.prop, rec: r.id, recLabel: L('Receiving', 'Receiving'), nota: r, chips: priC(r.pri) + srcC(r.src), extra: (r.mf ? refC(L('Manifest', 'Manifest'), r.mf) : '') + (r.drv || r.dropBy ? '<span class="wc8-r"><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span> <b>' + (r.drv ? first(r.drv) : t(r.dropBy)) + '</b></span>' : '') }) +
+        return '<a class="q8' + (r.st === 'difference' ? ' q8-late' : '') + '" href="' + href('PROD-RCV-002', r.id) + '"><span class="q8-i">' + ic(E.SRC[r.src][1]) + '</span><span class="q8-b">' + custHead({ cl: r.cl, prop: r.prop, rec: r.id, recLabel: L('Penerimaan', 'Receiving'), nota: r, chips: priC(r.pri) + srcC(r.src), extra: (r.mf ? refC(L('Manifest', 'Manifest'), r.mf) : '') + (r.drv || r.dropBy ? '<span class="wc8-r"><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span> <b>' + (r.drv ? first(r.drv) : t(r.dropBy)) + '</b></span>' : '') }) +
           '<span class="q8-m"><span>' + ic('package') + '<b class="num">' + r.bags + ' bag</b></span><span>' + ic('scale') + '<b class="num">± ' + kg(r.estKg) + '</b></span><span>' + ic('clock') + t(L('Tiba ', 'Arrived ')) + '<b class="num">' + hm(r.arrAt) + '</b></span></span></span>' +
-          '<span class="q8-r">' + rcvC(r) + (r.dis && r.dis.review === 'pending' ? A.chip('appr', L('Review supervisor', 'Supervisor review'), 'user') : '') + ic('chevr', 'q8-go') + '</span></a>';
+          '<span class="q8-r">' + rcvC(r) + (r.dis && r.dis.review === 'pending' ? A.chip('appr', L('Tinjauan supervisor', 'Supervisor review'), 'user') : '') + ic('chevr', 'q8-go') + '</span></a>';
       });
       var inc = E.incoming();
-      return A.pageHead(null, t(L('Cucian yang datang ke plant: manifest pickup, antar klien dan transfer.', 'Laundry arriving at the plant: pickup manifests, client drops and transfers.'))) +
+      return A.pageHead(null, t(L('Cucian yang datang ke plant: manifest penjemputan, antar klien dan transfer.', 'Laundry arriving at the plant: pickup manifests, client drops and transfers.'))) +
         tabs([['', L('Datang', 'Arriving'), 'inbox', act.length], ['diff', L('Selisih', 'Differences'), 'alert', diff.length], ['done', L('Diterima hari ini', 'Received today'), 'checkc', done.length]], tab, 'tab', { def: '' }) +
         qlist(rows, tab === 'diff' ? L('Tidak ada selisih.', 'No differences.') : L('Belum ada cucian datang.', 'No laundry arriving yet.')) +
         (!tab && inc.length ? card(L('Masih dalam perjalanan (Fase 7)', 'Still on the way (Phase 7)'), '<ul class="in8">' + inc.map(function (m) { return '<li>' + ic('truck') + '<span><b>' + pname(m.prop) + '</b><small>' + esc(m.mf) + ' · ' + m.bags + ' bag · ' + kg(m.kg) + (m.drv ? ' · ' + first(m.drv) : '') + '</small></span>' + A.chip(m.st === 'arrived' ? 'ok' : 'info', m.st === 'arrived' ? L('Tiba, menunggu serah', 'Arrived, waiting for handover') : L('Dalam perjalanan', 'In transit')) + '</li>'; }).join('') + '</ul>', { icon: 'route' }) : '');
@@ -333,10 +333,10 @@
   /* ================= NP-01 · PROD-RCV-002 Receiving Detail ================= */
   function rcvHero(r) {
     var o = E.order(r.ord);
-    return hero({ id: r.id, ids: refC(L('Receiving', 'Receiving'), r.id) + notaC(r), icon: E.SRC[r.src][1], title: cname(r.cl), sub: [propLine(r.cl, r.prop), r.from ? t(r.from) : ''].filter(Boolean).join(' · '), chips: rcvC(r) + priC(r.pri) + srcC(r.src),
-      facts: [[L('Bag dijadwalkan', 'Expected bags'), r.bags + (r.cont ? ' + ' + r.cont + ' ' + T(L('kontainer', 'containers')) : ''), 'num'], [L('Estimasi berat', 'Estimated weight'), kg(r.estKg), 'num'], [L('Tiba', 'Arrived'), hm(r.arrAt), 'num'],
-        r.drv ? [L('Driver · kendaraan', 'Driver · vehicle'), first(r.drv) + (r.veh ? ' · ' + esc(r.veh) : '')] : r.dropBy ? [L('Diantar oleh', 'Dropped by'), t(r.dropBy)] : null,
-        r.mf ? [L('Manifest · order', 'Manifest · order'), '<span class="mono6">' + esc(r.mf) + (r.ord ? ' · ' + esc(r.ord) : '') + '</span>'] : null, r.cat ? [L('Kategori', 'Category'), esc(r.cat)] : null, o ? [L('Layanan', 'Service'), esc(o.svc || r.svc || '—')] : null],
+    return hero({ id: r.id, ids: refC(L('Penerimaan', 'Receiving'), r.id) + notaC(r), icon: E.SRC[r.src][1], title: cname(r.cl), sub: [propLine(r.cl, r.prop), r.from ? t(r.from) : ''].filter(Boolean).join(' · '), chips: rcvC(r) + priC(r.pri) + srcC(r.src),
+      facts: [[L('Kantong dijadwalkan', 'Expected bags'), r.bags + (r.cont ? ' + ' + r.cont + ' ' + T(L('kontainer', 'containers')) : ''), 'num'], [L('Estimasi berat', 'Estimated weight'), kg(r.estKg), 'num'], [L('Tiba', 'Arrived'), hm(r.arrAt), 'num'],
+        r.drv ? [L('Pengemudi · kendaraan', 'Driver · vehicle'), first(r.drv) + (r.veh ? ' · ' + esc(r.veh) : '')] : r.dropBy ? [L('Diantar oleh', 'Dropped by'), t(r.dropBy)] : null,
+        r.mf ? [L('Manifest · pesanan', 'Manifest · order'), '<span class="mono6">' + esc(r.mf) + (r.ord ? ' · ' + esc(r.ord) : '') + '</span>'] : null, r.cat ? [L('Kategori', 'Category'), esc(r.cat)] : null, o ? [L('Layanan', 'Service'), esc(o.svc || r.svc || '—')] : null],
       extra: T(r.special) ? note(t(r.special), 'info', 'warn') : '' });
   }
   function rcvDecision(r) {
@@ -346,42 +346,42 @@
   function disBox(r) {
     if (!r.dis) return '';
     var d = r.dis;
-    return card(L('Selisih tercatat', 'Recorded difference'), kv([[L('Alasan', 'Reason'), d.reasons.map(function (k) { return t(E.DIS_REASONS[k]); }).join(', ')], [L('Bag dihitung', 'Bags counted'), '<b class="num">' + r.act.bags + '</b> / ' + r.bags + ' (' + (d.gap > 0 ? '+' : '') + d.gap + ')'], [L('Catatan', 'Notes'), esc(d.note)], [L('Oleh', 'By'), emp(d.by) + ' · ' + hm(d.at)],
-      [L('Review', 'Review'), d.review === 'pending' ? A.chip('appr', L('Menunggu supervisor', 'Waiting for supervisor'), 'hourglass') : d.review === 'approved' ? A.chip('ok', L('Disetujui ', 'Approved ') + E.first(d.revBy)) : d.review === 'rejected' ? A.chip('crit', L('Hitung ulang', 'Recount')) : A.chip('mute', L('Tidak perlu', 'Not needed'))], d.revNote ? [L('Catatan supervisor', 'Supervisor note'), esc(d.revNote)] : null]) + (d.photo ? '<div class="ev8">' + img(d.photo, 'bukti') + '</div>' : ''), { icon: 'alert' });
+    return card(L('Selisih tercatat', 'Recorded difference'), kv([[L('Alasan', 'Reason'), d.reasons.map(function (k) { return t(E.DIS_REASONS[k]); }).join(', ')], [L('Kantong dihitung', 'Bags counted'), '<b class="num">' + r.act.bags + '</b> / ' + r.bags + ' (' + (d.gap > 0 ? '+' : '') + d.gap + ')'], [L('Catatan', 'Notes'), esc(d.note)], [L('Oleh', 'By'), emp(d.by) + ' · ' + hm(d.at)],
+      [L('Tinjauan', 'Review'), d.review === 'pending' ? A.chip('appr', L('Menunggu supervisor', 'Waiting for supervisor'), 'hourglass') : d.review === 'approved' ? A.chip('ok', L('Disetujui ', 'Approved ') + E.first(d.revBy)) : d.review === 'rejected' ? A.chip('crit', L('Hitung ulang', 'Recount')) : A.chip('mute', L('Tidak perlu', 'Not needed'))], d.revNote ? [L('Catatan supervisor', 'Supervisor note'), esc(d.revNote)] : null]) + (d.photo ? '<div class="ev8">' + img(d.photo, 'bukti') + '</div>' : ''), { icon: 'alert' });
   }
   V['PROD-RCV-002'] = {
-    title: function (rec) { return rec ? L('Receiving ' + rec, 'Receiving ' + rec) : null; },
+    title: function (rec) { return rec ? L('Penerimaan ' + rec, 'Receiving ' + rec) : null; },
     render: function (c) {
-      var r = E.rcv(c.rec); if (!r) return A.stateCard('empty', L('Data receiving tidak ditemukan.', 'Receiving record not found.'), A.backBtn('blue'));
+      var r = E.rcv(c.rec); if (!r) return A.stateCard('empty', L('Data penerimaan tidak ditemukan.', 'Receiving record not found.'), A.backBtn('blue'));
       var steps = step8([L('Mulai', 'Start'), L('Cek', 'Check'), L('Terima', 'Accept'), L('Timbang', 'Weigh')], r.st === 'waiting' ? 0 : ['receiving'].indexOf(r.st) >= 0 ? 1 : r.st !== 'received' ? 2 : 3);
       var body = '', bar = '';
-      if (r.st === 'waiting') { body = whoPick('t1'); bar = abar(xl('primary', L('MULAI RECEIVING', 'START RECEIVING'), 'play', { act: 'start' })); }
+      if (r.st === 'waiting') { body = whoPick('t1'); bar = abar(xl('primary', L('MULAI PENERIMAAN', 'START RECEIVING'), 'play', { act: 'start' })); }
       else if (r.st === 'receiving') {
         var a = r.act || { bags: r.bags, cont: r.cont || 0, cond: 'good' };
         resetPh('rcv8');
         body = card(L('Cek cucian', 'Check the laundry'),
           '<div class="cv8">' + '<label class="tg8"><input type="checkbox" name="client"' + (r.chk && r.chk.client ? ' checked' : '') + '><span>' + ic('check') + '<b>' + t(L('Klien sesuai', 'Client matches')) + '</b><small>' + cname(r.cl) + '</small></span></label>' +
-          '<label class="tg8"><input type="checkbox" name="prop"' + (r.chk && r.chk.prop ? ' checked' : '') + '><span>' + ic('check') + '<b>' + t(L('Property sesuai', 'Property matches')) + '</b><small>' + pname(r.prop) + '</small></span></label></div>' +
-          '<div class="g8-2">' + fld(L('Jumlah bag diterima', 'Bags received'), stepper('bags', a.bags, L('bag', 'bags'), { big: true, max: 99, label: L('Jumlah bag', 'Bag count') }), { hint: t(L('Dijadwalkan: ', 'Expected: ')) + r.bags }) +
+          '<label class="tg8"><input type="checkbox" name="prop"' + (r.chk && r.chk.prop ? ' checked' : '') + '><span>' + ic('check') + '<b>' + t(L('Properti sesuai', 'Property matches')) + '</b><small>' + pname(r.prop) + '</small></span></label></div>' +
+          '<div class="g8-2">' + fld(L('Jumlah kantong diterima', 'Bags received'), stepper('bags', a.bags, L('kantong', 'bags'), { big: true, max: 99, label: L('Jumlah kantong', 'Bag count') }), { hint: t(L('Dijadwalkan: ', 'Expected: ')) + r.bags }) +
           fld(L('Kontainer / troli', 'Containers / trolleys'), stepper('cont', a.cont || 0, null, { big: true, max: 20, label: L('Kontainer', 'Containers') })) + '</div>' +
           fld(L('Kondisi kemasan', 'Package condition'), choice('cond', Object.keys(E.COND).map(function (k) { return [k, E.COND[k][0], null, E.COND[k][1] === 'ok' ? null : E.COND[k][1]]; }), a.cond || 'good', { cls: 'ch8-grid' }), { wide: true }) +
           fld(L('Foto (opsional)', 'Photo (optional)'), photoIn('rcv8', L('Foto Cucian', 'Photo of Laundry')), { wide: true }) + fld(L('Catatan', 'Notes'), inp('notes', r.notes || ''), { wide: true }) + whoPick('t1'), { icon: 'clipboard' });
         bar = abar(xl('primary', L('SESUAI', 'MATCHES'), 'checkc', { act: 'verify' }), xl('danger', L('ADA SELISIH', 'DIFFERENCE'), 'alert', { go: 'PROD-DIS-001', rec: r.id }));
       } else if (r.st === 'verified' || (r.st === 'difference' && r.dis && r.dis.review !== 'pending' && r.dis.review !== 'rejected')) {
-        body = (r.st === 'verified' ? A.stateCard('success', L('Jumlah bag dan kondisi sesuai. Terima cucian untuk mulai produksi.', 'Bag count and condition match. Accept the laundry to start production.'), null, L('Sesuai', 'Matches')) : disBox(r) + note(t(L('Selisih sudah tercatat. Cucian bisa diterima; selisih tetap tersimpan di handover.', 'The difference is recorded. The laundry can be accepted; the difference stays on the handover.')), 'info', 'info')) + whoPick('t1', L('Diterima oleh', 'Received by'));
+        body = (r.st === 'verified' ? A.stateCard('success', L('Jumlah kantong dan kondisi sesuai. Terima cucian untuk mulai produksi.', 'Bag count and condition match. Accept the laundry to start production.'), null, L('Sesuai', 'Matches')) : disBox(r) + note(t(L('Selisih sudah tercatat. Cucian bisa diterima; selisih tetap tersimpan di serah terima.', 'The difference is recorded. The laundry can be accepted; the difference stays on the handover.')), 'info', 'info')) + whoPick('t1', L('Diterima oleh', 'Received by'));
         bar = abar(xl('primary', L('TERIMA CUCIAN', 'ACCEPT LAUNDRY'), 'inbox', { act: 'accept' }));
       } else if (r.st === 'difference') {
         body = disBox(r) + rcvDecision(r) + (r.dis.review === 'pending' ? note(t(E.MSG.review), 'hourglass', 'warn') : note(t(L('Supervisor meminta hitung ulang.', 'The supervisor asked for a recount.')), 'refresh', 'warn'));
       } else {
         var h0 = E.state().ho.filter(function (h) { return h.kind === 'log1' && h.rcv === r.id; })[0];
-        body = A.stateCard('success', L('Cucian diterima ' + hm(r.rcvAt) + ' oleh ' + E.first(r.rcvBy) + '. Handover Logistics → Receiving & Sorting tercatat.', 'Laundry accepted at ' + hm(r.rcvAt) + ' by ' + E.first(r.rcvBy) + '. The Logistics → Receiving & Sorting handover is recorded.'),
-          r.stage === 'wgt' ? A.btn('primary', L('Lanjut ke Timbang', 'Go to Weighing'), 'scale', { go: 'PROD-WGT-001', rec: r.id }) : r.stage === 'sort' ? A.btn('primary', L('Lanjut ke Sorting', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-002', rec: r.id }) : '', L('Diterima', 'Received')) +
-          (h0 ? card(L('Handover 1 · Logistics → Receiving & Sorting', 'Handover 1 · Logistics → Receiving & Sorting'), kv([[L('Pengirim', 'Sender'), h0.sender === 'client' ? t(L('Klien', 'Client')) : emp(h0.sender)], [L('Penerima', 'Receiver'), emp(h0.receiver)], [L('Bag', 'Bags'), h0.bags], [L('Status', 'Status'), A.chip(E.HO_ST[h0.st][1], E.HO_ST[h0.st][0])]]), { icon: 'swap' }) : '') + disBox(r);
+        body = A.stateCard('success', L('Cucian diterima ' + hm(r.rcvAt) + ' oleh ' + E.first(r.rcvBy) + '. Serah Terima Logistik → Penerimaan & Pemilahan tercatat.', 'Laundry accepted at ' + hm(r.rcvAt) + ' by ' + E.first(r.rcvBy) + '. The Logistics → Receiving & Sorting handover is recorded.'),
+          r.stage === 'wgt' ? A.btn('primary', L('Lanjut ke Timbang', 'Go to Weighing'), 'scale', { go: 'PROD-WGT-001', rec: r.id }) : r.stage === 'sort' ? A.btn('primary', L('Lanjut ke Pemilahan', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-002', rec: r.id }) : '', L('Diterima', 'Received')) +
+          (h0 ? card(L('Serah Terima 1 · Logistik → Penerimaan & Pemilahan', 'Handover 1 · Logistics → Receiving & Sorting'), kv([[L('Pengirim', 'Sender'), h0.sender === 'client' ? t(L('Klien', 'Client')) : emp(h0.sender)], [L('Penerima', 'Receiver'), emp(h0.receiver)], [L('Kantong', 'Bags'), h0.bags], [L('Status', 'Status'), A.chip(E.HO_ST[h0.st][1], E.HO_ST[h0.st][0])]]), { icon: 'swap' }) : '') + disBox(r);
       }
       return rcvHero(r) + steps + body + bar;
     },
     act: {
-      start: function () { var v = vals(document.getElementById('view')), r = E.rcvStart(cx(), A.S.rec, {}); if (!r.ok) return fail(r); after(L('Receiving dimulai.', 'Receiving started.')); },
+      start: function () { var v = vals(document.getElementById('view')), r = E.rcvStart(cx(), A.S.rec, {}); if (!r.ok) return fail(r); after(L('Penerimaan dimulai.', 'Receiving started.')); },
       verify: function () {
         var v = vals(document.getElementById('view')), r = E.rcvVerify(cx(), A.S.rec, { client: v.client, prop: v.prop, bags: v.bags, cont: v.cont, cond: v.cond, notes: v.notes, photo: photos('rcv8')[0] || null });
         if (!r.ok && r.code === 'mismatch') { A.toast(r.msg, 'warn'); setTimeout(function () { go('PROD-DIS-001', A.S.rec); }, 600); return; }
@@ -405,18 +405,18 @@
       var r = E.rcv(c.rec);
       if (!r) {
         var list = E.rcvList(cx()).filter(function (x) { return x.st === 'difference' || (x.wdis && x.wdis.review === 'pending'); });
-        return A.pageHead(null, t(L('Semua selisih receiving dan timbang yang belum selesai.', 'All open receiving and weighing differences.'))) + qlist(list.map(function (x) { return '<a class="q8 q8-late" href="' + href(x.st === 'difference' ? 'PROD-RCV-002' : 'PROD-SORT-002', x.id) + '"><span class="q8-i">' + ic('alert') + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.id) + '</b></span><b class="q8-t">' + cname(x.cl) + '</b><span class="q8-s">' + pname(x.prop) + '</span></span><span class="q8-r">' + rcvC(x) + ic('chevr', 'q8-go') + '</span></a>'; }), L('Tidak ada selisih.', 'No differences.'));
+        return A.pageHead(null, t(L('Semua selisih penerimaan dan timbang yang belum selesai.', 'All open receiving and weighing differences.'))) + qlist(list.map(function (x) { return '<a class="q8 q8-late" href="' + href(x.st === 'difference' ? 'PROD-RCV-002' : 'PROD-SORT-002', x.id) + '"><span class="q8-i">' + ic('alert') + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.id) + '</b></span><b class="q8-t">' + cname(x.cl) + '</b><span class="q8-s">' + pname(x.prop) + '</span></span><span class="q8-r">' + rcvC(x) + ic('chevr', 'q8-go') + '</span></a>'; }), L('Tidak ada selisih.', 'No differences.'));
       }
       var cfg = E.cfg(), a = r.act || { bags: r.bags, cond: 'good' };
       resetPh('dis8');
       return rcvHero(r) +
         card(L('Catat selisih', 'Record the difference'),
           fld(L('Alasan selisih', 'Reason for the difference'), '<div class="ch7 ch8-grid">' + Object.keys(E.DIS_REASONS).map(function (k) { return '<label class="ch7-i"><input type="checkbox" data-multi="1" name="reasons" value="' + k + '"' + (k === 'missing' && a.bags < r.bags || k === 'extra' && a.bags > r.bags ? ' checked' : '') + '><span>' + t(E.DIS_REASONS[k]) + '</span></label>'; }).join('') + '</div>', { req: true, wide: true }) +
-          '<div class="g8-2">' + fld(L('Bag dihitung', 'Bags counted'), stepper('bags', a.bags, L('bag', 'bags'), { big: true, max: 99, label: L('Bag dihitung', 'Bags counted') }), { hint: t(L('Dijadwalkan: ', 'Expected: ')) + r.bags }) +
+          '<div class="g8-2">' + fld(L('Kantong dihitung', 'Bags counted'), stepper('bags', a.bags, L('kantong', 'bags'), { big: true, max: 99, label: L('Kantong dihitung', 'Bags counted') }), { hint: t(L('Dijadwalkan: ', 'Expected: ')) + r.bags }) +
           fld(L('Kondisi', 'Condition'), sel('cond', opts(E.COND), a.cond || 'good')) + '</div>' +
           fld(L('Foto bukti', 'Photo evidence'), photoIn('dis8', L('Foto Bukti', 'Photo Evidence'), { big: true }), { req: cfg.disPhoto, wide: true }) +
-          fld(L('Catatan', 'Notes'), area('note', '', L('Contoh: bag ke-6 tidak ada di truk', 'Example: bag 6 is not on the truck')), { req: cfg.disNote, wide: true }) + whoPick('t1') +
-          note(t(L('Selisih ' + cfg.bagReview + ' bag atau lebih, bag kurang, atau kemasan rusak menunggu keputusan supervisor.', 'A difference of ' + cfg.bagReview + ' bags or more, missing bags or damaged packages wait for the supervisor.')), 'info', 'info'), { icon: 'alert' }) +
+          fld(L('Catatan', 'Notes'), area('note', '', L('Contoh: kantong ke-6 tidak ada di truk', 'Example: bag 6 is not on the truck')), { req: cfg.disNote, wide: true }) + whoPick('t1') +
+          note(t(L('Selisih ' + cfg.bagReview + ' kantong atau lebih, kantong kurang, atau kemasan rusak menunggu keputusan supervisor.', 'A difference of ' + cfg.bagReview + ' bags or more, missing bags or damaged packages wait for the supervisor.')), 'info', 'info'), { icon: 'alert' }) +
         abar(xl('primary', L('SIMPAN SELISIH', 'SAVE DIFFERENCE'), 'check', { act: 'save' }), A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: 'PROD-RCV-002', rec: r.id, cls: 'btn-xl' }));
     },
     act: {
@@ -437,7 +437,7 @@
   function cmpBox(r, net) {
     var c = E.cfg(), gap = r.estKg ? Math.round((net - r.estKg) / r.estKg * 1000) / 10 : 0, st = Math.abs(gap) >= c.kgReview ? 'crit' : Math.abs(gap) >= c.kgWarn ? 'warn' : 'ok';
     return '<div class="cp8 cp8-' + st + '"><div><span>' + t(L('Estimasi', 'Estimate')) + '</span><b class="num">' + kg(r.estKg) + '</b></div><div><span>' + t(L('Aktual', 'Actual')) + '</span><b class="num">' + (net > 0 ? kg(net) : '—') + '</b></div><div><span>' + t(L('Selisih', 'Difference')) + '</span><b class="num">' + (net > 0 ? (gap > 0 ? '+' : '') + gap + '%' : '—') + '</b></div>' +
-      (net > 0 && st !== 'ok' ? '<p>' + ic('alert') + t(st === 'crit' ? L('Selisih besar: isi alasan, supervisor akan mereview sebelum sorting.', 'Large difference: enter a reason, the supervisor reviews it before sorting.') : L('Selisih di atas ' + c.kgWarn + '%: isi alasan selisih.', 'Difference above ' + c.kgWarn + '%: enter the reason.')) + '</p>' : '') + '</div>';
+      (net > 0 && st !== 'ok' ? '<p>' + ic('alert') + t(st === 'crit' ? L('Selisih besar: isi alasan, supervisor akan mereview sebelum pemilahan.', 'Large difference: enter a reason, the supervisor reviews it before sorting.') : L('Selisih di atas ' + c.kgWarn + '%: isi alasan selisih.', 'Difference above ' + c.kgWarn + '%: enter the reason.')) + '</p>' : '') + '</div>';
   }
   V['PROD-WGT-001'] = {
     title: function (rec) { return rec ? L('Timbang ' + rec, 'Weigh ' + rec) : null; },
@@ -448,7 +448,7 @@
         return A.pageHead(null, t(L('Cucian yang sudah diterima dan menunggu ditimbang.', 'Accepted laundry waiting to be weighed.'))) +
           qlist(list.map(function (x) { return '<a class="q8" href="' + href('PROD-WGT-001', x.id) + '"><span class="q8-i">' + ic('scale') + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.id) + '</b>' + priC(x.pri) + '</span><b class="q8-t">' + cname(x.cl) + '</b><span class="q8-s">' + pname(x.prop) + '</span><span class="q8-m"><span>' + ic('package') + '<b class="num">' + x.act.bags + ' bag</b></span><span>' + ic('scale') + '<b class="num">± ' + kg(x.estKg) + '</b></span><span>' + ic('clock') + t(L('Diterima ', 'Accepted ')) + '<b class="num">' + hm(x.rcvAt) + '</b></span></span></span><span class="q8-r">' + ic('chevr', 'q8-go') + '</span></a>'; }), L('Tidak ada cucian menunggu timbang.', 'No laundry waiting for weighing.'));
       }
-      if (r.stage !== 'wgt' && !(r.stage === 'sort' && can('prod.weight.override'))) return rcvHero(r) + A.stateCard('success', L('Cucian ini sudah ditimbang: ' + kg(r.weigh && r.weigh.net) + ' bersih.', 'This laundry is weighed already: ' + kg(r.weigh && r.weigh.net) + ' net.'), A.btn('primary', L('Lanjut ke Sorting', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-002', rec: r.id }));
+      if (r.stage !== 'wgt' && !(r.stage === 'sort' && can('prod.weight.override'))) return rcvHero(r) + A.stateCard('success', L('Cucian ini sudah ditimbang: ' + kg(r.weigh && r.weigh.net) + ' bersih.', 'This laundry is weighed already: ' + kg(r.weigh && r.weigh.net) + ' net.'), A.btn('primary', L('Lanjut ke Pemilahan', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-002', rec: r.id }));
       var w = r.weigh || {}, re = r.stage === 'sort', canOvr = can('prod.weight.override');
       return rcvHero(r) + step8([L('Terima', 'Accept'), L('Timbang', 'Weigh'), L('Sortir', 'Sort'), L('Batch', 'Batch')], 1) +
         card(L('Berat', 'Weight'),
@@ -491,7 +491,7 @@
         var r = E.weigh(cx(), A.S.rec, { gross: num(v.gross), tare: num(v.tare) || 0, auto: v.auto === '1', scale: v.scale, unit: v.unit, items: items, disNote: v.disNote, reason: v.reason });
         if (!r.ok) return fail(r);
         var pend = r.rcv.wdis && r.rcv.wdis.review === 'pending';
-        go('PROD-SORT-002', A.S.rec); setTimeout(function () { A.toast(pend ? L('Berat tersimpan. Selisih besar menunggu supervisor sebelum sorting.', 'Weight saved. The large difference waits for the supervisor before sorting.') : L('Berat tersimpan: ' + r.rcv.weigh.net + ' kg. Lanjut sortir.', 'Weight saved: ' + r.rcv.weigh.net + ' kg. Sort next.'), pend ? 'warn' : 'ok'); }, 300);
+        go('PROD-SORT-002', A.S.rec); setTimeout(function () { A.toast(pend ? L('Berat tersimpan. Selisih besar menunggu supervisor sebelum pemilahan.', 'Weight saved. The large difference waits for the supervisor before sorting.') : L('Berat tersimpan: ' + r.rcv.weigh.net + ' kg. Lanjut sortir.', 'Weight saved: ' + r.rcv.weigh.net + ' kg. Sort next.'), pend ? 'warn' : 'ok'); }, 300);
       }
     }
   };
@@ -501,7 +501,7 @@
     render: function () {
       var list = E.rcvList(cx(), 'sort');
       return A.pageHead(null, t(L('Cucian yang sudah ditimbang dan siap dipilah per kategori.', 'Weighed laundry ready to be sorted by category.'))) +
-        qlist(list.map(function (x) { var p = x.wdis && x.wdis.review === 'pending'; return '<a class="q8' + (p ? ' q8-risk' : '') + '" href="' + href('PROD-SORT-002', x.id) + '"><span class="q8-i">' + ic('layers') + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.id) + '</b>' + priC(x.pri) + '</span><b class="q8-t">' + cname(x.cl) + '</b><span class="q8-s">' + pname(x.prop) + '</span><span class="q8-m"><span>' + ic('scale') + '<b class="num">' + kg(x.weigh.net) + '</b></span><span>' + ic('layers') + '<b class="num">' + pcs(x.pcs) + '</b></span></span></span><span class="q8-r">' + (p ? A.chip('appr', L('Review berat', 'Weight review'), 'hourglass') : '') + ic('chevr', 'q8-go') + '</span></a>'; }), L('Tidak ada cucian menunggu sorting.', 'No laundry waiting for sorting.'));
+        qlist(list.map(function (x) { var p = x.wdis && x.wdis.review === 'pending'; return '<a class="q8' + (p ? ' q8-risk' : '') + '" href="' + href('PROD-SORT-002', x.id) + '"><span class="q8-i">' + ic('layers') + '</span><span class="q8-b"><span class="q8-h"><b class="mono6">' + esc(x.id) + '</b>' + priC(x.pri) + '</span><b class="q8-t">' + cname(x.cl) + '</b><span class="q8-s">' + pname(x.prop) + '</span><span class="q8-m"><span>' + ic('scale') + '<b class="num">' + kg(x.weigh.net) + '</b></span><span>' + ic('layers') + '<b class="num">' + pcs(x.pcs) + '</b></span></span></span><span class="q8-r">' + (p ? A.chip('appr', L('Tinjauan berat', 'Weight review'), 'hourglass') : '') + ic('chevr', 'q8-go') + '</span></a>'; }), L('Tidak ada cucian menunggu pemilahan.', 'No laundry waiting for sorting.'));
     }
   };
   V['PROD-SORT-002'] = {
@@ -511,11 +511,11 @@
       if (r.stage === 'wgt') return rcvHero(r) + A.stateCard('warning', L('Timbang dulu sebelum sortir.', 'Weigh before sorting.'), A.btn('primary', L('Ke Timbang', 'Go to Weighing'), 'scale', { go: 'PROD-WGT-001', rec: r.id }));
       if (r.stage !== 'sort') {
         var lots = E.state().lots.filter(function (l) { return l.rcv === r.id; });
-        return rcvHero(r) + A.stateCard('success', L('Sorting selesai: ' + lots.length + ' lot.', 'Sorting done: ' + lots.length + ' lots.'), A.btn('primary', L('Ke Batch Builder', 'Go to Batch Builder'), 'grid', { go: 'PROD-BATCH-001' })) +
+        return rcvHero(r) + A.stateCard('success', L('Pemilahan selesai: ' + lots.length + ' lot.', 'Sorting done: ' + lots.length + ' lots.'), A.btn('primary', L('Ke Batch Builder', 'Go to Batch Builder'), 'grid', { go: 'PROD-BATCH-001' })) +
           card(L('Lot', 'Lots'), '<ul class="lt8">' + lots.map(function (l) { return '<li>' + catC(l.cat) + '<b class="num">' + kg(l.kg) + '</b><span class="num">' + pcs(l.pcs) + '</span>' + (l.batch ? bLink(l.batch) : A.chip('info', L('Belum dibatch', 'Not batched'))) + '</li>'; }).join('') + '</ul>', { icon: 'layers' });
       }
       var sg = E.suggestSort(r), net = r.weigh.net, pend = r.wdis && r.wdis.review === 'pending';
-      var wd = r.wdis ? card(L('Selisih berat', 'Weight difference'), kv([[L('Selisih', 'Difference'), '<b class="num">' + r.wdis.pct + '%</b>'], [L('Alasan', 'Reason'), esc(r.wdis.note)], [L('Review', 'Review'), r.wdis.review === 'pending' ? A.chip('appr', L('Menunggu supervisor', 'Waiting for supervisor'), 'hourglass') : A.chip('ok', E.RCV_ST.verified[0])]]) +
+      var wd = r.wdis ? card(L('Selisih berat', 'Weight difference'), kv([[L('Selisih', 'Difference'), '<b class="num">' + r.wdis.pct + '%</b>'], [L('Alasan', 'Reason'), esc(r.wdis.note)], [L('Tinjauan', 'Review'), r.wdis.review === 'pending' ? A.chip('appr', L('Menunggu supervisor', 'Waiting for supervisor'), 'hourglass') : A.chip('ok', E.RCV_ST.verified[0])]]) +
         (pend && can('prod.spv') ? '<div class="bt8">' + A.btn('blue', L('Setujui Berat', 'Approve Weight'), 'checkc', { act: 'wrev', val: 'approve' }) + A.btn('danger', L('Timbang Ulang', 'Re-weigh'), 'refresh', { act: 'wrev', val: 'reject' }) + '</div>' : ''), { icon: 'scale', cls: pend ? 'card-crit7' : '' }) : '';
       if (pend && !can('prod.spv')) return rcvHero(r) + wd + note(t(E.MSG.review), 'hourglass', 'warn');
       var cats = Object.keys(E.CATS).sort(function (a, b) { return (sg.cats[b] ? 1 : 0) - (sg.cats[a] ? 1 : 0); });
@@ -541,7 +541,7 @@
       done: function () {
         var v = vals(document.getElementById('view')), cats = {}; Object.keys(E.CATS).forEach(function (k) { var n = num(v['cat_' + k]); if (n > 0) cats[k] = n; });
         var r = E.sortDone(cx(), A.S.rec, { cats: cats, flags: v.flags || [] }); if (!r.ok) return fail(r);
-        go('PROD-BATCH-001'); setTimeout(function () { A.toast(L('Sorting selesai: ' + r.lots.length + ' lot siap dibatch.', 'Sorting done: ' + r.lots.length + ' lots ready for a batch.')); }, 300);
+        go('PROD-BATCH-001'); setTimeout(function () { A.toast(L('Pemilahan selesai: ' + r.lots.length + ' lot siap dibatch.', 'Sorting done: ' + r.lots.length + ' lots ready for a batch.')); }, 300);
       },
       wrev: function (el) { var dec = el.getAttribute('data-val'), id = A.S.rec; reasonDlg({ title: dec === 'approve' ? L('Setujui berat', 'Approve the weight') : L('Minta timbang ulang', 'Ask for a re-weigh'), label: L('Catatan keputusan', 'Decision note'), fn: function (n0) { return E.wdisReview(cx(), id, dec, n0); }, then: function () { if (dec !== 'approve') go('PROD-WGT-001', id); } }); }
     }
@@ -569,7 +569,7 @@
         fld(L('Program', 'Program'), sel('prog', Object.keys(E.WASH_PROGS).map(function (k) { return [k, T(E.WASH_PROGS[k].n) + ' · ' + E.WASH_PROGS[k].min + ' mnt']; }), pre.prog || ''), { req: true }) + '</div>' +
         '<div id="bt8-v" aria-live="polite"></div><div id="bt8-r" hidden>' + fld(can('prod.spv') ? L('Alasan / override supervisor', 'Reason / supervisor override') : L('Alasan (wajib bila ada peringatan)', 'Reason (required with warnings)'), inp('reason', ''), { req: true, wide: true }) + '</div>',
       after: function (el) { check(el); el.addEventListener('change', function () { check(el); }); },
-      onOk: function (v, el) { v = vals(el); var r = E.createBatch(cx(), { lots: v.lots || [], mach: v.mach, prog: v.prog, reason: v.reason }); if (!r.ok) return r.msg; after(L('Batch ' + r.batch.id + ' dibuat. Kirim ke Washing & Drying saat siap.', 'Batch ' + r.batch.id + ' created. Send it to Washing & Drying when ready.')); return true; } });
+      onOk: function (v, el) { v = vals(el); var r = E.createBatch(cx(), { lots: v.lots || [], mach: v.mach, prog: v.prog, reason: v.reason }); if (!r.ok) return r.msg; after(L('Batch ' + r.batch.id + ' dibuat. Kirim ke Pencucian & Pengeringan saat siap.', 'Batch ' + r.batch.id + ' created. Send it to Washing & Drying when ready.')); return true; } });
   }
   V['PROD-BATCH-001'] = {
     render: function () {
@@ -577,8 +577,8 @@
       var head = A.pageHead(null, t(L('Rekomendasi batch dari lot yang sudah disortir: kategori cocok, mesin pas, SLA paling dekat dulu.', 'Batch recommendations from sorted lots: compatible categories, the best machine fit, nearest SLA first.')), lots.length ? A.btn('ghost', L('Atur Manual', 'Set Up Manually'), 'edit', { act: 'manual' }) : '');
       var machs = '<div class="mc8">' + E.washers().map(function (m) { var b = m.batch ? E.batch(m.batch) : null; return '<div class="mc8-i mc8-' + m.st + '"><b>' + esc(m.id) + '</b><span class="num">' + m.cap + ' kg</span>' + machC(m) + (b && b.run ? '<small>' + t(L('selesai ', 'done ')) + E.hm(E.runEnd(b)) + '</small>' : '') + '</div>'; }).join('') + '</div>';
       return head + card(L('Mesin cuci', 'Washers'), machs, { icon: 'washer' }) +
-        (rec.length ? '<h2 class="h8">' + ic('bulb') + t(L('Rekomendasi', 'Recommendations')) + ' <span class="cnt num">' + rec.length + '</span></h2><div class="rc8l">' + rec.map(recCard).join('') + '</div>' : A.stateCard('empty', L('Belum ada lot siap dibatch. Selesaikan sorting dulu.', 'No lots ready for a batch. Finish sorting first.'), A.btn('ghost', L('Ke Sorting', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-001' }))) +
-        card(L('Batch siap · kirim ke Washing & Drying', 'Ready batches · send to Washing & Drying'), qlist(ready.map(function (b) { return qrow(b, null, { meta: '<span>' + ic('washer') + '<b>' + esc(b.mach) + '</b> · ' + t((E.WASH_PROGS[b.prog] || {}).n) + '</span>', right: A.pbtn('prod.ho12', 'primary', L('KIRIM KE WASHING', 'SEND TO WASHING'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), L('Belum ada batch siap.', 'No ready batch yet.')), { icon: 'swap', count: ready.length, link: ['PROD-HO-001', L('Handover', 'Handover')] });
+        (rec.length ? '<h2 class="h8">' + ic('bulb') + t(L('Rekomendasi', 'Recommendations')) + ' <span class="cnt num">' + rec.length + '</span></h2><div class="rc8l">' + rec.map(recCard).join('') + '</div>' : A.stateCard('empty', L('Belum ada lot siap dibatch. Selesaikan pemilahan dulu.', 'No lots ready for a batch. Finish sorting first.'), A.btn('ghost', L('Ke Pemilahan', 'Go to Sorting'), 'layers', { go: 'PROD-SORT-001' }))) +
+        card(L('Batch siap · kirim ke Pencucian & Pengeringan', 'Ready batches · send to Washing & Drying'), qlist(ready.map(function (b) { return qrow(b, null, { meta: '<span>' + ic('washer') + '<b>' + esc(b.mach) + '</b> · ' + t((E.WASH_PROGS[b.prog] || {}).n) + '</span>', right: A.pbtn('prod.ho12', 'primary', L('KIRIM KE PENCUCIAN', 'SEND TO WASHING'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }) }); }), L('Belum ada batch siap.', 'No ready batch yet.')), { icon: 'swap', count: ready.length, link: ['PROD-HO-001', L('Serah Terima', 'Handover')] });
     },
     act: {
       create: function (el) {
@@ -588,17 +588,17 @@
         after(L('Batch ' + r.batch.id + ' dibuat di ' + r.batch.mach + '.', 'Batch ' + r.batch.id + ' created on ' + r.batch.mach + '.'));
       },
       manual: function (el) { var i = el.getAttribute('data-val'), g = i != null ? E.recommend()[+i] : null; batchDlg(g ? { lots: g.lots, mach: g.mach, prog: g.prog } : {}); },
-      send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Washing & Drying. Menunggu TERIMA HANDOVER.', 'Sent to Washing & Drying. Waiting for TERIMA HANDOVER.')); }
+      send: function (el) { var r = E.send(cx(), el.getAttribute('data-val')); if (!r.ok) return fail(r); after(L('Dikirim ke Pencucian & Pengeringan. Menunggu TERIMA SERAH TERIMA.', 'Sent to Washing & Drying. Waiting for ACCEPT HANDOVER.')); }
     }
   };
 
   /* ================= Handover screens (§43): one pattern, three plant handovers ================= */
   function hoRow(h, o) {
     var b = E.batch(h.batch), k = E.HO_KIND[h.kind], x = E.HO_ST[h.st];
-    return '<section class="card ho8 ho8-' + h.st + '"><div class="ho8-h"><span class="ho8-n">' + k.no + '</span>' + custHead({ cl: h.cl, prop: h.prop, batch: h.batch, rec: h.rcv, recLabel: L('Receiving', 'Receiving'), nota: h, chips: priC(h.pri), tag: 'h3' }) + A.chip(x[1], x[0]) + '</div>' + mixBox(b) +
-      '<div class="ho8-f"><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(h.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(h.qty) + '</b></div>' + (h.bags ? '<div><span>' + t(L('Paket / bag', 'Packages / bags')) + '</span><b class="num">' + h.bags + '</b></div>' : '') +
-      '<div><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span><b>' + emp(h.sender) + '</b><small class="num">' + t(L('Waktu handover ', 'Handover time ')) + hm(h.at) + '</small></div>' + (h.recAt ? '<div><span>' + t(L('Diterima Oleh', 'Received By')) + '</span><b>' + emp(h.receiver) + '</b><small class="num">' + hm(h.recAt) + '</small></div>' : '') + (b && slaC(b) ? '<div><span>' + t(L('Sisa Waktu Penyelesaian', 'Time Left to Complete')) + '</span>' + slaC(b) + '</div>' : '') + '</div>' +
-      (h.note ? note(esc(h.note), 'message', 'info') : '') + ((h.issues || []).length ? note(t(L('Masalah terbuka: ', 'Open issues: ')) + h.issues.map(esc).join(', '), 'alert', 'warn') : '') +
+    return '<section class="card ho8 ho8-' + h.st + '"><div class="ho8-h"><span class="ho8-n">' + k.no + '</span>' + custHead({ cl: h.cl, prop: h.prop, batch: h.batch, rec: h.rcv, recLabel: L('Penerimaan', 'Receiving'), nota: h, chips: priC(h.pri), tag: 'h3' }) + A.chip(x[1], x[0]) + '</div>' + mixBox(b) +
+      '<div class="ho8-f"><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(h.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(h.qty) + '</b></div>' + (h.bags ? '<div><span>' + t(L('Paket / kantong', 'Packages / bags')) + '</span><b class="num">' + h.bags + '</b></div>' : '') +
+      '<div><span>' + t(L('Diserahkan Oleh', 'Handed Over By')) + '</span><b>' + emp(h.sender) + '</b><small class="num">' + t(L('Waktu serah terima ', 'Handover time ')) + hm(h.at) + '</small></div>' + (h.recAt ? '<div><span>' + t(L('Diterima Oleh', 'Received By')) + '</span><b>' + emp(h.receiver) + '</b><small class="num">' + hm(h.recAt) + '</small></div>' : '') + (b && slaC(b) ? '<div><span>' + t(L('Sisa Waktu Penyelesaian', 'Time Left to Complete')) + '</span>' + slaC(b) + '</div>' : '') + '</div>' +
+      (h.note ? note(Array.isArray(h.note) ? t(h.note) : esc(h.note), 'message', 'info') : '') + ((h.issues || []).length ? note(t(L('Masalah terbuka: ', 'Open issues: ')) + h.issues.map(esc).join(', '), 'alert', 'warn') : '') +
       (h.diff ? note(t(L('Selisih: ', 'Difference: ')) + [h.diff.qty ? (h.diff.qty > 0 ? '+' : '') + h.diff.qty + ' pcs' : '', h.diff.kg ? (h.diff.kg > 0 ? '+' : '') + h.diff.kg + ' kg' : '', h.diff.bags ? (h.diff.bags > 0 ? '+' : '') + h.diff.bags + ' bag' : ''].filter(Boolean).join(' · ') + ' · ' + esc(h.diff.note), 'alert', 'crit') : '') +
       (o && o.actions ? '<div class="ho8-a">' + o.actions + '</div>' : '') + '</section>';
   }
@@ -611,10 +611,10 @@
         var done = E.hoList(c0, kind).filter(function (h) { return ['accepted', 'resolved', 'returned'].indexOf(h.st) >= 0 && h.recAt && h.recAt.slice(0, 10) === E.TODAY; }).slice(0, 8);
         var recv = wait.filter(function (h) { return E.canReceive(c0, h); });
         var flow = '<div class="hf8">' + [k.from, k.to].map(function (x, i) { return '<span class="hf8-t' + (E.teamOf(c0) === x ? ' is-me' : '') + '">' + ic(stIcon(x)) + '<b>' + teamName(x) + '</b></span>' + (i === 0 ? ic('arrow', 'hf8-a') : ''); }).join('') + '</div>';
-        var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Dispatch & Delivery', 'Ready to hand over to Dispatch & Delivery') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE WASHING', 'SEND TO WASHING') : kind === 't2t3' ? L('KIRIM KE FINISHING', 'SEND TO FINISHING') : L('SERAHKAN KE PENGIRIMAN', 'HAND OVER FOR DELIVERY'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
-        var inc = card(L('Menunggu diterima', 'Waiting to be accepted'), wait.length ? wait.map(function (h) { var mine = E.canReceive(c0, h); return hoRow(h, { actions: mine ? A.btn('danger', L('ADA SELISIH', 'DIFFERENCE'), 'alert', { act: 'diff', val: h.id }) + A.btn('primary', kind === 't3log' ? L('TERIMA PAKET', 'ACCEPT PACKAGES') : L('TERIMA HANDOVER', 'ACCEPT HANDOVER'), 'checkc', { act: 'accept', val: h.id, cls: 'btn-xl' }) : '<span class="sub5">' + ic('hourglass') + (k.to === 'log' ? t(L('Menunggu pelaksana pengiriman', 'Waiting for a delivery employee')) : t(L('Menunggu ', 'Waiting for ')) + teamName(k.to)) + '</span>' }); }).join('') : A.empty(L('Tidak ada handover menunggu.', 'No handover waiting.')), { icon: 'inbox', count: wait.length });
+        var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Penyerahan & Pengiriman', 'Ready to hand over to Dispatch & Delivery') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE PENCUCIAN', 'SEND TO WASHING') : kind === 't2t3' ? L('KIRIM KE PENYELESAIAN', 'SEND TO FINISHING') : L('SERAHKAN KE PENGIRIMAN', 'HAND OVER FOR DELIVERY'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
+        var inc = card(L('Menunggu diterima', 'Waiting to be accepted'), wait.length ? wait.map(function (h) { var mine = E.canReceive(c0, h); return hoRow(h, { actions: mine ? A.btn('danger', L('ADA SELISIH', 'DIFFERENCE'), 'alert', { act: 'diff', val: h.id }) + A.btn('primary', kind === 't3log' ? L('TERIMA PAKET', 'ACCEPT PACKAGES') : L('TERIMA SERAH TERIMA', 'ACCEPT HANDOVER'), 'checkc', { act: 'accept', val: h.id, cls: 'btn-xl' }) : '<span class="sub5">' + ic('hourglass') + (k.to === 'log' ? t(L('Menunggu pelaksana pengiriman', 'Waiting for a delivery employee')) : t(L('Menunggu ', 'Waiting for ')) + teamName(k.to)) + '</span>' }); }).join('') : A.empty(L('Tidak ada serah terima menunggu.', 'No handover waiting.')), { icon: 'inbox', count: wait.length });
         var dif = diff.length ? card(L('Selisih · keputusan supervisor', 'Differences · supervisor decision'), diff.map(function (h) { return hoRow(h, { actions: can('prod.spv') ? A.btn('danger', L('Kembalikan', 'Return'), 'arrowl', { act: 'resolve', val: h.id + '|return' }) + A.btn('blue', L('Terima Selisih', 'Accept Difference'), 'checkc', { act: 'resolve', val: h.id + '|accept' }) : note(t(E.MSG.review), 'hourglass', 'warn') }); }).join(''), { icon: 'alert', cls: 'card-crit7' }) : '';
-        var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b>' + (h.batch && (E.batch(h.batch) || {}).mixed ? t(L('Mixed Customer Batch', 'Mixed Customer Batch')) : cname(h.cl)) + '</b><span class="mono6 hh8-id">' + esc(h.batch) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
+        var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b>' + (h.batch && (E.batch(h.batch) || {}).mixed ? t(L('Batch Campuran Pelanggan', 'Mixed Customer Batch')) : cname(h.cl)) + '</b><span class="mono6 hh8-id">' + esc(h.batch) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
         var order = recv.length ? inc + out : out + inc;
         return A.pageHead(null, flow) + order + dif + hist;
       },
@@ -622,20 +622,20 @@
         send: function (el) {
           var id = el.getAttribute('data-val'), b = E.batch(id);
           resetPh('ho8');
-          dlg({ title: kind === 't3log' ? L('Serahkan ke Dispatch & Delivery', 'Hand over to Dispatch & Delivery') : L('Kirim ke ' + T(E.TEAMS[k.to].short), 'Send to ' + E.TEAMS[k.to].short[1]), icon: 'swap', ok: kind === 't3log' ? L('SERAHKAN', 'HAND OVER') : L('KIRIM', 'SEND'),
+          dlg({ title: kind === 't3log' ? L('Serahkan ke Penyerahan & Pengiriman', 'Hand over to Dispatch & Delivery') : L('Kirim ke ' + T(E.TEAMS[k.to].short), 'Send to ' + E.TEAMS[k.to].short[1]), icon: 'swap', ok: kind === 't3log' ? L('SERAHKAN', 'HAND OVER') : L('KIRIM', 'SEND'),
             sub: '<b class="mono6">' + esc(id) + '</b> · ' + cname(b.cl) + ' · ' + kg(b.kg) + ' · ' + pcs(kind === 't3log' ? E.packedQty(b) : (b.finQty || b.pcs)),
             body: fld(L('Kondisi', 'Condition'), choice('cond', [['good', E.COND.good[0]], ['wet', E.COND.wet[0]], ['damaged', E.COND.damaged[0]]], 'good'), { wide: true }) + fld(L('Catatan (opsional)', 'Notes (optional)'), inp('note', ''), { wide: true }) + fld(L('Foto (opsional)', 'Photo (optional)'), photoIn('ho8'), { wide: true }),
             onOk: function (v, el2) { v = vals(el2); var r = E.send(cx(), id, { cond: v.cond, note: v.note, photo: photos('ho8')[0] || null }); if (!r.ok) return r.msg; after(k.to === 'log' ? L('Dikirim. Menunggu pelaksana pengiriman menerima paket.', 'Sent. Waiting for a delivery employee to accept the packages.') : L('Dikirim. Menunggu ' + T(E.TEAMS[k.to].short) + ' menerima.', 'Sent. Waiting for ' + E.TEAMS[k.to].short[1] + ' to accept.')); return true; } });
         },
         accept: function (el) {
           var r = E.accept(cx(), el.getAttribute('data-val'), {}); if (!r.ok) return fail(r);
-          after(kind === 't3log' ? (r.delivery ? L('Paket diterima atas nama Anda. Delivery ' + r.delivery.order.id + ' lanjut di Dispatch & Delivery.', 'Packages accepted under your name. Delivery ' + r.delivery.order.id + ' continues in Dispatch & Delivery.') : L('Paket diterima atas nama Anda.', 'Packages accepted under your name.')) : L('Handover diterima. Batch masuk antrian tim Anda.', 'Handover accepted. The batch joins your team queue.'));
+          after(kind === 't3log' ? (r.delivery ? L('Paket diterima atas nama Anda. Pengiriman ' + r.delivery.order.id + ' lanjut di Penyerahan & Pengiriman.', 'Packages accepted under your name. Delivery ' + r.delivery.order.id + ' continues in Dispatch & Delivery.') : L('Paket diterima atas nama Anda.', 'Packages accepted under your name.')) : L('Serah Terima diterima. Batch masuk antrean tim Anda.', 'Handover accepted. The batch joins your team queue.'));
         },
         diff: function (el) {
           var h = E.ho(el.getAttribute('data-val'));
           resetPh('hod8');
-          dlg({ title: L('Ada selisih di handover', 'Difference on the handover'), icon: 'alert', ok: L('KIRIM KE SUPERVISOR', 'SEND TO SUPERVISOR'), sub: '<b class="mono6">' + esc(h.batch) + '</b> · ' + kg(h.kg) + ' · ' + pcs(h.qty),
-            body: '<div class="f6-g">' + fld(L('Jumlah dihitung (pcs)', 'Counted quantity (pcs)'), inp('qty', h.qty, { num: true })) + fld(L('Berat (kg)', 'Weight (kg)'), inp('kg', h.kg, { num: true })) + (h.bags ? fld(L('Paket / bag', 'Packages / bags'), inp('bags', h.bags, { num: true })) : '') + '</div>' +
+          dlg({ title: L('Ada selisih di serah terima', 'Difference on the handover'), icon: 'alert', ok: L('KIRIM KE SUPERVISOR', 'SEND TO SUPERVISOR'), sub: '<b class="mono6">' + esc(h.batch) + '</b> · ' + kg(h.kg) + ' · ' + pcs(h.qty),
+            body: '<div class="f6-g">' + fld(L('Jumlah dihitung (pcs)', 'Counted quantity (pcs)'), inp('qty', h.qty, { num: true })) + fld(L('Berat (kg)', 'Weight (kg)'), inp('kg', h.kg, { num: true })) + (h.bags ? fld(L('Paket / kantong', 'Packages / bags'), inp('bags', h.bags, { num: true })) : '') + '</div>' +
               fld(L('Alasan', 'Reason'), choice('reason', [['count', L('Jumlah beda', 'Count differs')], ['weight', L('Berat beda', 'Weight differs')], ['cond', L('Kondisi', 'Condition')], ['wrong', L('Batch salah', 'Wrong batch')], ['other', L('Lainnya', 'Other')]], '', { cls: 'ch8-grid' }), { req: true, wide: true }) +
               fld(L('Catatan', 'Notes'), area('note', ''), { req: true, wide: true }) + fld(L('Foto', 'Photo'), photoIn('hod8'), { wide: true }),
             onOk: function (v, el2) { v = vals(el2); var r = E.hoDiff(cx(), h.id, { qty: v.qty, kg: v.kg, bags: v.bags, reason: v.reason, note: v.note, photo: photos('hod8')[0] || null }); if (!r.ok) return r.msg; after(L('Selisih dikirim ke supervisor.', 'Difference sent to the supervisor.'), 'warn'); return true; } });
@@ -658,7 +658,7 @@
   function issueCard(i, o) {
     var x = E.ISSUE_ST[i.st] || E.ISSUE_ST.open, rs = (E.REASONS[i.stage] || {})[i.type] || E.REASONS.master[i.type] || L(i.type, i.type);
     return '<section class="card is8 is8-' + i.sev + (i.st === 'resolved' ? ' is-done' : '') + '"><div class="is8-h">' + sevC(i.sev) + '<b>' + t(rs) + '</b>' + A.chip(x[1], x[0]) + '<span class="sub5 num">' + esc(i.id) + ' · ' + G.when(i.at) + '</span></div>' +
-      '<p>' + esc(i.note || '') + '</p><div class="is8-m">' + (i.batch ? '<span>' + ic('package') + bLink(i.batch) + '</span>' : '') + (i.rcv ? '<span>' + ic('inbox') + lnk('PROD-RCV-002', i.rcv, esc(i.rcv)) + '</span>' : '') + (i.mach ? '<span>' + ic('washer') + lnk('MNT-003', i.mach, esc(i.mach)) + '</span>' : '') + (i.wo ? '<span>' + ic('wrench') + lnk('MNT-006', i.wo, esc(i.wo)) + '</span>' : '') +
+      '<p>' + (Array.isArray(i.note) ? t(i.note) : esc(i.note || '')) + '</p><div class="is8-m">' + (i.batch ? '<span>' + ic('package') + bLink(i.batch) + '</span>' : '') + (i.rcv ? '<span>' + ic('inbox') + lnk('PROD-RCV-002', i.rcv, esc(i.rcv)) + '</span>' : '') + (i.mach ? '<span>' + ic('washer') + lnk('MNT-003', i.mach, esc(i.mach)) + '</span>' : '') + (i.wo ? '<span>' + ic('wrench') + lnk('MNT-006', i.wo, esc(i.wo)) + '</span>' : '') +
       '<span>' + ic('user') + first(i.by) + '</span>' + (i.team ? '<span>' + ic(stIcon(i.team)) + teamName(i.team) + '</span>' : '') + (i.action ? '<span>' + ic(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][1] : 'flag') + t(E.ISSUE_ACT[i.action] ? E.ISSUE_ACT[i.action][0] : i.action) + '</span>' : '') + '</div>' +
       (i.ev ? '<div class="ev8">' + img(i.ev, 'bukti') + '</div>' : '') + (i.res ? note(t(L('Selesai: ', 'Resolved: ')) + esc(i.res) + ' · ' + first(i.resBy), 'checkc', 'ok') : '') +
       (o && o.manage && i.st !== 'resolved' ? '<div class="ho8-a">' + A.btn('blue', L('Tandai Selesai', 'Mark Resolved'), 'checkc', { act: 'resolve', val: i.id, cls: 'btn-sm' }) + '</div>' : '') + '</section>';
@@ -679,13 +679,13 @@
   P.issueCard = issueCard; P.STAGES_OF = STAGES_OF;
 
   /* ================= PROD-HIS-001 Team History ================= */
-  var EVN = { rcv: [L('Diterima', 'Received'), 'inbox'], wgt: [L('Ditimbang', 'Weighed'), 'scale'], sort: [L('Disortir', 'Sorted'), 'layers'], 'ho.t1t2': [L('Handover T1 → T2', 'Handover T1 → T2'), 'swap'], 'wash.end': [L('Cuci selesai', 'Wash done'), 'droplet'], 'dry.end': [L('Kering selesai', 'Dry done'), 'wind'],
-    'ho.t2t3.sent': [L('Dikirim ke Finishing', 'Sent to Finishing'), 'swap'], 'fin.end': [L('Finishing selesai', 'Finishing done'), 'iron'], qc: [L('QC lulus', 'QC passed'), 'checkc'], 'qc.fail': [L('QC ada masalah', 'QC issue'), 'alert'], packed: [L('Packing selesai', 'Packed'), 'package'], rtd: [L('Siap kirim', 'Ready to deliver'), 'truck'], 'ho.t2t3': [L('Diterima dari Washing & Drying', 'Accepted from Washing & Drying'), 'swap'], 'ho.t3log.sent': [L('Diserahkan ke Logistics', 'Handed to Logistics'), 'truck'], batch: [L('Batch dibuat', 'Batch created'), 'grid'] };
+  var EVN = { rcv: [L('Diterima', 'Received'), 'inbox'], wgt: [L('Ditimbang', 'Weighed'), 'scale'], sort: [L('Disortir', 'Sorted'), 'layers'], 'ho.t1t2': [L('Serah Terima T1 → T2', 'Handover T1 → T2'), 'swap'], 'wash.end': [L('Cuci selesai', 'Wash done'), 'droplet'], 'dry.end': [L('Kering selesai', 'Dry done'), 'wind'],
+    'ho.t2t3.sent': [L('Dikirim ke Penyelesaian', 'Sent to Finishing'), 'swap'], 'fin.end': [L('Penyelesaian selesai', 'Finishing done'), 'iron'], qc: [L('QC lulus', 'QC passed'), 'checkc'], 'qc.fail': [L('QC ada masalah', 'QC issue'), 'alert'], packed: [L('Pengemasan selesai', 'Packed'), 'package'], rtd: [L('Siap kirim', 'Ready to deliver'), 'truck'], 'ho.t2t3': [L('Diterima dari Pencucian & Pengeringan', 'Accepted from Washing & Drying'), 'swap'], 'ho.t3log.sent': [L('Diserahkan ke Logistik', 'Handed to Logistics'), 'truck'], batch: [L('Batch dibuat', 'Batch created'), 'grid'] };
   V['PROD-HIS-001'] = {
     render: function (c) {
       var tm = team(), sel0 = tm === 'all' ? (c.q.t || 't2') : tm, rows = E.teamHistory(sel0);
       return A.pageHead(null, t(L('Pekerjaan tim yang selesai hari ini, terbaru di atas.', 'The team\'s finished work today, newest first.'))) +
-        (tm === 'all' ? tabs([['t1', L('Receiving & Sorting', 'Receiving & Sorting'), 'basket'], ['t2', L('Washing & Drying', 'Washing & Drying'), 'droplet'], ['t3', L('Finishing, QC & Packing', 'Finishing, QC & Packing'), 'shirt']], sel0, 't', { def: 't2' }) : '') +
+        (tm === 'all' ? tabs([['t1', L('Penerimaan & Pemilahan', 'Receiving & Sorting'), 'basket'], ['t2', L('Pencucian & Pengeringan', 'Washing & Drying'), 'droplet'], ['t3', L('Penyelesaian, QC & Pengemasan', 'Finishing, QC & Packing'), 'shirt']], sel0, 't', { def: 't2' }) : '') +
         (rows.length ? card(L('Hari ini', 'Today'), '<ol class="tl8">' + rows.map(function (x) { var e = EVN[x.k] || [L(x.k, x.k), 'check'], ref = x.batch || x.rcv, o = x.b || x.r; return '<li><span class="tl8-t num">' + hm(x.at) + '</span><span class="tl8-ic">' + ic(e[1]) + '</span><span class="tl8-b"><b>' + t(e[0]) + '</b> · ' + (x.batch ? bLink(x.batch) : lnk('PROD-RCV-002', x.rcv, '<span class="mono6">' + esc(x.rcv) + '</span>')) + '<small>' + (o ? cname(o.cl) + ' · ' : '') + first(x.by) + '</small></span></li>'; }).join('') + '</ol>', { icon: 'history', count: rows.length }) : A.empty(L('Belum ada pekerjaan selesai hari ini.', 'No finished work today yet.')));
     }
   };

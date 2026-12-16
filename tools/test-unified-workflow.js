@@ -105,7 +105,7 @@ add('U04', 'UPW-AC-04/08/09/10: one employee packs, sends to Storage & Staging, 
   eq(STG.ELIGIBLE.join(), 'packed,stg', 'Storage eligibility unchanged');
 });
 add('U05', 'UPW-AC-05/06: no mandatory Driver / Logistics Team wording in Production statuses, handover, screens', () => {
-  eq(PR.STAGE.ho3l[0][0], 'Direct Handover · Menunggu Pelaksana', 'ho3l');
+  eq(PR.STAGE.ho3l[0][0], 'Serah Terima Langsung · Menunggu Pelaksana', 'ho3l');
   eq(PR.STAGE.handed[0][0], 'Diterima Pelaksana Pengiriman', 'handed');
   ok(!/Driver|Logistics/.test(PR.HO_KIND.t3log.n[0]), 't3log name: ' + PR.HO_KIND.t3log.n[0]);
   ok(!/Logistics/.test(PR.PERMS['prod.ho3l'][0]), 'prod.ho3l label');
