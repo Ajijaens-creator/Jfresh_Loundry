@@ -94,7 +94,8 @@
       if (b.stage === 'washing') {
         return bHero(b, { facts: [[L('Kimia', 'Chemicals'), esc(b.run.chem || T((E.WASH_PROGS[b.run.prog] || {}).chem))], [L('Operator', 'Operator'), first(b.run.op)]] }) + steps +
           card(L('Sedang dicuci di ' + b.run.mach, 'Washing on ' + b.run.mach), '<div id="rn8">' + runBox(b) + '</div>', { icon: 'washer' }) + whoPick('t2', L('Diselesaikan oleh', 'Finished by')) +
-          abar(xl('primary', L('SELESAI CUCI', 'WASH DONE'), 'checkc', { act: 'finish' }), xl('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { act: 'issue' }));
+          // NP-JFRESH-PROD-WASHING-001: Spinning is a recorded step on the same washer before the wash is completed.
+          abar(b.run.spin || !E.SPIN_REQ ? xl('primary', L('SELESAI SPINNING', 'COMPLETE SPINNING'), 'checkc', { act: 'finish' }) : xl('primary', L('MULAI SPINNING', 'START SPINNING'), 'refresh', { act: 'spin' }), xl('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { act: 'issue' }));
       }
       return bHero(b) + steps + A.stateCard('success', L('Cuci selesai. Status sekarang: ' + T(E.STAGE[b.stage][0]) + '.', 'Wash done. Current status: ' + E.STAGE[b.stage][0][1] + '.'), b.stage === 'dry_q' ? A.btn('primary', L('Ke Pengeringan', 'Go to Drying'), 'wind', { go: 'PROD-DRY-002', rec: b.id }) : A.backBtn('ghost'), L('Selesai dicuci', 'Washed'));
     },
@@ -105,6 +106,7 @@
     },
     act: {
       start: function () { var v = vals(document.getElementById('view')), r = E.startWash(cx(), A.S.rec, { mach: v.mach, prog: v.prog }); if (!r.ok) return fail(r); after(L('Cuci dimulai. Perkiraan selesai ' + r.end.slice(11) + '.', 'Wash started. Expected finish ' + r.end.slice(11) + '.')); },
+      spin: function () { var r = E.startSpin(cx(), A.S.rec, {}); if (!r.ok) return fail(r); after(L('Spinning dimulai.', 'Spinning started.')); },
       finish: function () { var v = vals(document.getElementById('view')), id = A.S.rec, r = E.finishWash(cx(), id, {}); if (!r.ok) return fail(r); go('PROD-DRY-002', id); setTimeout(function () { A.toast(L('Cuci selesai. Pilih dryer.', 'Wash done. Choose a dryer.')); }, 300); },
       issue: function () { var b = E.batch(A.S.rec); issueDlg({ stage: 'wash', batch: b.id, run: !!b.run, mach: b.run ? b.run.mach : null }); },
       resume: RESUME

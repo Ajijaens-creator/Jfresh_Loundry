@@ -133,7 +133,7 @@ add('E01', 'ABR-09 / ATT-AC-27/28: Clock Out is blocked while a task is active, 
   reset(); const c = as('santi'), { b, mach } = washable();
   ok(A.clockIn(c, inside()).ok); ok(PR.startWash(c, b.id, { mach }).ok, 'wash');
   const r = A.clockOut(c, inside()); eq(r.code, 'tasks', 'blocked'); eq(r.tasks[0].rec, b.id, 'task listed'); eq(A.status(c).state, 'working', 'still open');
-  ok(PR.finishWash(c, b.id, {}).ok, 'finish'); adv(30); ok(A.clockOut(c, inside()).ok, 'clock out after finish');
+  ok(PR.startSpin(c, b.id, {}).ok && PR.finishWash(c, b.id, {}).ok, 'finish'); adv(30); ok(A.clockOut(c, inside()).ok, 'clock out after finish');
 });
 add('E02', 'No automatic Clock Out and no Clock Out without an open session', () => {
   reset(); const c = as('yoga'); eq(A.clockOut(c, inside()).code, 'notopen', 'nothing open');

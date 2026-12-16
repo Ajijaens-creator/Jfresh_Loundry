@@ -107,13 +107,13 @@ add('TSK-AC-08/09/12', 'Assignment supervisor tetap jalan, bukan kontribusi; rea
 add('TSK-AC-11', 'Output fisik tidak dihitung ganda (3 peserta, qty sekali)', () => {
   reset(); at('2026-10-06 10:30'); const s = cin('santi'); const { b, mach } = washable(); ok(PR.startWash(s, b.id, { mach }).ok);
   const t = TK.current('wash', b.id); ok(TK.join(cin('yoga'), t.id).ok); ok(TK.join(cin('arta'), t.id).ok); adv(30);
-  const kg = PR.batch(b.id).kg; ok(PR.finishWash(s, b.id, {}).ok, 'finish'); const x = TK.task(t.id);
+  const kg = PR.batch(b.id).kg; ok(PR.startSpin(s, b.id, {}).ok, 'spin'); ok(PR.finishWash(s, b.id, {}).ok, 'finish'); const x = TK.task(t.id);
   eq(x.st, 'done'); eq(x.completedBy, 'EMP-150'); eq(x.qty, kg, 'qty once'); eq(TK.output('wash', '2026-10-06', '2026-10-06'), kg, 'workflow output = ' + kg + ' kg, not ' + kg * 3);
   ok(x.parts.every(p => p.st === 'done' && p.iv[0][1] != null), 'all closed'); eq(TK.productiveMinutes('EMP-071', '2026-10-06', '2026-10-06'), 30, 'arta own 30 min');
 });
 add('D-22', 'Non-peserta tidak bisa menyelesaikan; Supervisor bisa tanpa jadi peserta', () => {
   reset(); at('2026-10-06 10:30'); const s = cin('santi'); const { b, mach } = washable(); ok(PR.startWash(s, b.id, { mach }).ok); adv(20);
-  eq(PR.finishWash(cin('arta'), b.id, {}).code, 'join', 'arta not joined'); ok(PR.finishWash(as('saras'), b.id, {}).ok, 'supervisor completes');
+  const ar = cin('arta'); eq(PR.startSpin(ar, b.id, {}).code, 'join', 'arta cannot spin'); eq(PR.finishWash(ar, b.id, {}).code, 'join', 'arta not joined'); ok(PR.startSpin(as('saras'), b.id, {}).ok, 'supervisor spins'); ok(PR.finishWash(as('saras'), b.id, {}).ok, 'supervisor completes');
   const x = TK.tasks({ rec: b.id })[0]; eq(x.completedBy, 'EMP-021'); eq(TK.workedBy(x).join(), 'EMP-150', 'worked by stays santi');
 });
 add('D-22b', 'Keluarkan peserta hanya Supervisor + alasan, riwayat tetap', () => {
@@ -141,12 +141,12 @@ add('TSK-AC-13', 'QC & Packing: Start Task + Join, satu Task ID; tanpa Start tet
 });
 add('TSK-AC-12b', 'Pekerjaan seed yang sudah berjalan diadopsi dengan pelaksana tercatat', () => {
   reset(); at('2026-10-06 10:30'); const run = PR.batches(['washing'])[0]; ok(run, 'seed run'); const op0 = run.run.op; const t = TK.current('wash', run.id); eq(t.startedBy, op0); ok(t.seeded);
-  const s = cin('santi'); eq(PR.finishWash(s, run.id, {}).code, 'join'); ok(TK.join(s, t.id).ok); ok(PR.finishWash(s, run.id, {}).ok);
+  const s = cin('santi'); eq(PR.finishWash(s, run.id, {}).code, 'join'); ok(TK.join(s, t.id).ok); ok(PR.startSpin(s, run.id, {}).ok); ok(PR.finishWash(s, run.id, {}).ok);
   const x = TK.task(t.id); eq(x.completedBy, 'EMP-150'); eq(TK.workedBy(x).join(), op0 + ',EMP-150', 'worked by: seed starter + santi');
 });
 add('TSK-AC-15', 'My Performance memakai participation records (kolaboratif, jam produktif, ikut serta)', () => {
   reset(); at('2026-10-06 10:30'); const s = cin('santi'); const { b, mach } = washable(); ok(PR.startWash(s, b.id, { mach }).ok);
-  const t = TK.current('wash', b.id); ok(TK.join(cin('yoga'), t.id).ok); adv(45); ok(PR.finishWash(s, b.id, {}).ok);
+  const t = TK.current('wash', b.id); ok(TK.join(cin('yoga'), t.id).ok); adv(45); ok(PR.startSpin(s, b.id, {}).ok); ok(PR.finishWash(s, b.id, {}).ok);
   const pf = W.performance(s, { p: 'today' }); eq(pf.overview.collaborativeTasks, 1); eq(pf.overview.productiveHours, 0.8, '45 min'); eq(pf.overview.participations, 1);
   eq(pf.workflows.filter(w => w.k === 'wash')[0].myJoined, 1); ok(!('productiveHours' in pf.pending) && !('collaborativeTasks' in pf.pending), 'no longer N/A');
   const py = W.performance(as('yoga'), { p: 'today' }); eq(py.overview.completedTasks, 0, 'yoga did not complete'); eq(py.overview.collaborativeTasks, 1, 'yoga collaborated'); eq(py.overview.productiveHours, 0.8);
