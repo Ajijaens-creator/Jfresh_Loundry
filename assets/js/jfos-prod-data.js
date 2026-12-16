@@ -81,7 +81,7 @@
     'P-DL': { n: L('Delicate 30°', 'Delicate 30°'), min: 30, temp: 30, chem: L('Deterjen Lembut', 'Mild Detergent'), cats: ['delicate'] },
     'P-HS': { n: L('Kotor Berat 75°', 'Heavy Soil 75°'), min: 65, temp: 75, chem: L('Pre-wash + Alkali Kuat + Bleach', 'Pre-wash + Strong Alkali + Bleach'), cats: ['heavy'] },
     'P-ST': { n: L('Perlakuan Khusus', 'Special Treatment'), min: 55, temp: 40, chem: L('Sesuai instruksi supervisor', 'Per supervisor instruction'), cats: ['special'] },
-    'P-RW': { n: L('Cuci Ulang Noda', 'Stain Rewash'), min: 35, temp: 60, chem: L('Stain Remover + Oxy', 'Stain Remover + Oxy'), cats: ['white', 'color', 'towel', 'spa', 'heavy'] }
+    'P-RW': { n: L('Cuci Ulang Noda', 'Stain Rewash'), min: 35, temp: 60, chem: L('Noda Remover + Oxy', 'Stain Remover + Oxy'), cats: ['white', 'color', 'towel', 'spa', 'heavy'] }
   };
   D.DRY_PROGS = {
     'P-DHI': { n: L('Panas Tinggi 75°', 'High Heat 75°'), min: 40, temp: 75 },

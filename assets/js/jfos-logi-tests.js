@@ -17,10 +17,11 @@
   var spv = ctx('supervisor', 'EMP-021'), own = ctx('owner', 'EMP-050'), opr = ctx('operator', 'EMP-001'), sal = ctx('sales', 'EMP-040');
   var ketut = ctx('driver', 'EMP-002'), wayan = ctx('driver', 'EMP-082'), komang = ctx('driver', 'EMP-083'), gede = ctx('driver', 'EMP-063');
   var gv = cli('CL-01'), jaens = cli('CL-07'), abc = cli('CL-05');
+  var PHOTO = 'data:image/jpeg;base64,x';
   function T0(x) { return Array.isArray(x) ? x[0] : x; }
   function adv(min) { NOW += min * 60000; }
   // Ketut finishes ORD-103 (on the way → arrived → pickup → confirmed).
-  function pick103(M, bags) { var d = ketut(M); M.arrive(d, 'ORD-2610-103'); M.savePickup(d, 'ORD-2610-103', { bags: bags || 10, cont: 0, kg: 80, cat: 'linen', cond: 'good' }); return M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus Pratama', sign: 'data:image/png;base64,x' }); }
+  function pick103(M, bags) { var d = ketut(M); M.arrive(d, 'ORD-2610-103'); M.savePickup(d, 'ORD-2610-103', { bags: bags || 10, cont: 0, kg: 80, cat: 'linen', cond: 'good', photos: [PHOTO] }); return M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus Pratama', sign: 'data:image/png;base64,x' }); }
 
   /* ----- NP-01 Order ----- */
   add('np01', 'LG-01', L('Order punya sumber, prioritas, SLA dan status sesuai alur (§6, §10)', 'Orders carry source, priority, SLA and a valid status flow (§6, §10)'), function (M) {
@@ -139,13 +140,15 @@
   /* ----- NP-07 Evidence & POD ----- */
   add('np07', 'LG-20', L('Pickup butuh PIC + tanda tangan, atau alasan + foto (§38)', 'Pickup needs PIC + signature, or reason + photo (§38)'), function (M) {
     var d = ketut(M); M.arrive(d, 'ORD-2610-103'); M.savePickup(d, 'ORD-2610-103', { bags: 10 });
+    no(M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus', sign: 'x' }), 'photo', 'no pickup photo (NP-JFRESH-PROD-PICKUP-001)');
+    M.savePickup(d, 'ORD-2610-103', { bags: 10, photos: [PHOTO] }); ok(M.hasPickPhoto(M.order('ORD-2610-103')), 'pickup photo stored');
     no(M.confirmPickup(d, 'ORD-2610-103', { pic: '' , sign: 'x' }), 'pic', 'no PIC'); no(M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus' }), 'sign', 'no signature');
     no(M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus', nosignReason: 'PIC rapat' }), 'sign', 'reason without photo');
     ok(M.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus', nosignReason: 'PIC rapat', photo: 'data:image/jpeg;base64,x' }).ok, 'reason + photo');
     ok(M.evidenceComplete(M.order('ORD-2610-103')).ok, 'evidence complete');
   });
   add('np07', 'LG-21', L('POD butuh penerima, tanda tangan, foto; selisih bag butuh alasan dan masuk ke supervisor (§39)', 'POD needs recipient, signature, photo; a bag difference needs a reason and reaches the supervisor (§39)'), function (M) {
-    var d = ketut(M); pick103(M); M.startTrip(d, 'ORD-2610-104'); M.arrive(d, 'ORD-2610-104'); M.savePickup(d, 'ORD-2610-104', { bags: 4 }); M.confirmPickup(d, 'ORD-2610-104', { pic: 'X', sign: 'x' });
+    var d = ketut(M); pick103(M); M.startTrip(d, 'ORD-2610-104'); M.arrive(d, 'ORD-2610-104'); M.savePickup(d, 'ORD-2610-104', { bags: 4, photos: [PHOTO] }); M.confirmPickup(d, 'ORD-2610-104', { pic: 'X', sign: 'x' });
     M.startTrip(d, 'ORD-2610-105'); M.arrive(d, 'ORD-2610-105');
     var f = { recv: 'Dewi', bags: 6, sign: 'x', photo: 'x', cond: 'good' };
     no(M.confirmDelivery(d, 'ORD-2610-105', Object.assign({}, f, { sign: null })), 'sign', 'no signature'); no(M.confirmDelivery(d, 'ORD-2610-105', Object.assign({}, f, { photo: null })), 'photo', 'no photo');

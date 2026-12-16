@@ -1213,9 +1213,15 @@
     return { ok: true, order: o, diff: bags - o.bags };
   };
   /* KONFIRMASI PENYERAHAN (§38): client PIC + signature → pickup complete, manifest and bags created. */
+  M.PICK_PHOTO_REQ = true;
+  // A pickup photo = evidence 'photo' saved with the pickup data (savePickup), never the no-signature photo.
+  M.hasPickPhoto = function (o) { return !!o && S().evidence.some(function (e) { return e.ord === o.id && e.kind === 'photo' && e.img && !e.superseded && e.data !== 'nosign'; }); };
   M.confirmPickup = function (ctx, ordId, f) {
     var o = M.order(ordId), e = own(ctx, o); if (e) return e;
     if (o.kind !== 'pickup' || o.st !== 'inprogress' || !o.exec) return bad(M.MSG.manifest, 'manifest');
+    // NP-JFRESH-PROD-PICKUP-001 (Aji, 2026-12-16): a pickup photo is required before the pickup is confirmed.
+    // The client PIC name and signature stay required as before.
+    if (M.PICK_PHOTO_REQ && !M.hasPickPhoto(o)) return bad(L('Ambil foto penjemputan dulu.', 'Take the pickup photo first.'), 'photo');
     var pic = String(f.pic || '').trim(); if (!pic) return bad(L('Isi nama PIC klien.', 'Enter the client PIC name.'), 'pic');
     var nosign = !f.sign;
     if (nosign && !(String(f.nosignReason || '').trim() && f.photo)) return bad(L('Minta tanda tangan klien, atau isi alasan dan foto bukti.', 'Ask for the client signature, or give a reason and a photo.'), 'sign');

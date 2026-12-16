@@ -27,7 +27,7 @@
   // Ketut finishes the running pickup ORD-103 so the next stop can start.
   function pick103(M) {
     var d = ketut(M), LG = M.LG;
-    LG.arrive(d, 'ORD-2610-103'); LG.savePickup(d, 'ORD-2610-103', { bags: 10, cont: 0, kg: 80, cat: 'linen', cond: 'good' });
+    LG.arrive(d, 'ORD-2610-103'); LG.savePickup(d, 'ORD-2610-103', { bags: 10, cont: 0, kg: 80, cat: 'linen', cond: 'good', photos: [PH] });
     return yes(LG.confirmPickup(d, 'ORD-2610-103', { pic: 'Agus Pratama', sign: PH }), 'pickup 103');
   }
   // Release B-2610-001 and drive ORD-2610-105 to the handover: on the way → arrived → handover started.

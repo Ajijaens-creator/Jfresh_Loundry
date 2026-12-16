@@ -21,7 +21,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 // Indonesian (first) argument of every L('id', 'en') pair with literal strings, tags removed.
 function idArgs(src) { const out = [], re = /(?<![A-Za-z0-9_$.])L\(\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'/g; let m; while ((m = re.exec(src))) out.push([m[1].replace(/<[^>]*>/g, ''), m[2].replace(/<[^>]*>/g, '')]); return out; }
 // Phase B files: every screen reachable from the 14 Production menus and the engines behind them.
-const PHASE_B = ['app/screens-prodws.js', 'app/screens-prod.js', 'app/screens-prod2.js', 'app/screens-prod3.js', 'app/screens-storage.js', 'app/screens-logi2.js', 'app/screens-logi3.js', 'app/screens-dlv.js', 'app/screens-dlv2.js',
+const PHASE_B = ['app/screens-prodws.js', 'app/screens-pickup.js', 'app/screens-prod.js', 'app/screens-prod2.js', 'app/screens-prod3.js', 'app/screens-storage.js', 'app/screens-logi2.js', 'app/screens-logi3.js', 'app/screens-dlv.js', 'app/screens-dlv2.js',
   'assets/js/jfos-prodws.js', 'assets/js/jfos-prod.js', 'assets/js/jfos-prod-data.js', 'assets/js/jfos-storage.js', 'assets/js/jfos-logi.js', 'assets/js/jfos-dlv.js', 'assets/js/jfos-task.js', 'assets/js/jfos-prod-access.js'];
 
 add('GLS-01', 'Shared dictionary: every key has an Indonesian and an English label, never empty, never the raw key', () => {
