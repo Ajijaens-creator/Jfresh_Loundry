@@ -118,7 +118,7 @@
   /* JF-FIX-PROD-003 (TSK-01/02, NP v2.7 §04): "Dikerjakan Oleh" is the signed-in account, read-only.
      The old shared-iPad name picker is gone; the engine ignores and JFTASK refuses another executor id.
      Name comes from the Employee Master; the Employee ID itself is never removed from the records. */
-  var TSK_STEP = { 'PROD-RCV-002': 'rcv', 'PROD-DIS-001': 'rcv', 'PROD-WGT-001': 'rcv', 'PROD-SORT-002': 'rcv', 'PROD-WASH-002': 'wash', 'PROD-DRY-002': 'dry', 'PROD-FIN-002': 'fin', 'PROD-QC-002': 'qc', 'PROD-PACK-002': 'pack' };
+  var TSK_STEP = { 'HOM-T1-001': 'rcv', 'PROD-RCV-002': 'rcv', 'PROD-DIS-001': 'rcv', 'PROD-WGT-001': 'rcv', 'PROD-SORT-002': 'rcv', 'PROD-WASH-002': 'wash', 'PROD-DRY-002': 'dry', 'PROD-FIN-002': 'fin', 'PROD-QC-002': 'qc', 'PROD-PACK-002': 'pack' };
   function whoPick(tm, label, noPanel) {
     var id = me();
     return '<div class="who8 who8-ro" data-emp="' + esc(id) + '"><span class="who8-k">' + t(label || L('Dikerjakan oleh', 'Done by')) + '</span><span class="who8-me">' + ic('user') + '<b>' + emp(id) + '</b></span>' +
