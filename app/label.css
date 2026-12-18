@@ -1,0 +1,111 @@
+/* JFRESH OS — Cetak Label Paket dialog (NP-JFRESH-PROD-LABEL-001 v1.0). Everything is scoped to .lp9 so no
+   global button, sidebar, header or print styling changes. The label itself (.pl) is styled by
+   assets/js/jfos-label.js (one stylesheet for preview and print). */
+html.lp9-lock, html.lp9-lock body { overflow: hidden; }
+.lp9 { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 16px; }
+.lp9-bg { position: absolute; inset: 0; background: rgba(11, 30, 55, .5); }
+.lp9-p { position: relative; width: min(1040px, 100%); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border-radius: 16px; background: var(--white); box-shadow: 0 24px 60px rgba(11, 30, 55, .3); overflow: hidden; }
+.lp9-h { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 12px 20px; border-bottom: 1px solid var(--line); }
+.lp9-h > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lp9-h h2 { font-size: 19px; line-height: 1.25; color: var(--blue-ink); margin: 0; }
+.lp9-x { flex: none; width: 48px; height: 48px; margin: -4px -4px -4px 0; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.lp9-x svg { width: 20px; height: 20px; }
+.lp9-x:hover { background: var(--blue-50); }
+.lp9-st { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.lp9-st svg { width: 16px; height: 16px; }
+.lp9-st-load { background: var(--blue-50); color: var(--blue); }
+.lp9-st-ok { background: var(--ok-50, #E8F6EE); color: var(--ok, #157347); }
+.lp9-st-err { background: var(--crit-50); color: var(--crit); }
+.lp9-spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: lp9r .8s linear infinite; }
+@keyframes lp9r { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lp9-spin { animation: none; } }
+
+.lp9-b { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px 20px; }
+.lp9-sp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 20px; align-items: start; }
+.lp9-l, .lp9-r { min-width: 0; display: grid; gap: 14px; }
+.lp9-cu { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--blue-50); }
+.lp9-cu > div:first-child { min-width: 0; display: grid; gap: 2px; }
+.lp9-cn { font-size: 17px; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.lp9-cu span { font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.lp9-ct { flex: none; display: grid; justify-items: center; min-width: 64px; }
+.lp9-ct b { font-size: 24px; line-height: 1; color: var(--blue-ink); }
+.lp9-ct span { font-size: 12.5px; color: var(--muted); }
+.lp9-nt, .lp9-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.lp9-nt { padding: 10px 12px; border-radius: 10px; background: var(--warn-50, #FFF6E5); color: var(--ink); }
+.lp9-nt svg, .lp9-hint svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.lp9-f { display: grid; gap: 6px; }
+.lp9-f > span { font-size: 14px; font-weight: 700; color: var(--ink); }
+.lp9-f select { min-height: 48px; width: 100%; padding: 0 12px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--white); font: inherit; font-size: 15px; color: var(--ink); }
+.lp9-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lp9-ph > span { font-size: 14px; font-weight: 700; color: var(--ink); }
+.lp9-ga { display: flex; gap: 8px; }
+
+/* Buttons: one token set inside the dialog (§19). Visual heights 52 / 48 / 44 px, touch target ≥ 48 px. */
+.lp9 .btn { gap: 8px; border-radius: 10px; font-size: 15px; font-weight: 700; line-height: 1.2; width: auto; }
+.lp9 .btn svg { width: 18px; height: 18px; flex: none; }
+.lp9 .lp9-b1 { min-height: 52px; padding: 0 20px; }
+.lp9 .lp9-b2 { min-height: 48px; padding: 0 16px; }
+.lp9 .lp9-b3 { position: relative; min-height: 44px; padding: 0 12px; font-size: 14px; }
+.lp9 .lp9-b3::after { content: ""; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
+.lp9 .btn:disabled { opacity: 1; background: var(--line); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+/* Package selection cards: fixed size, the selected state changes colour only (no layout shift). */
+.lp9-pk { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
+.lp9-pc { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; border: 1.5px solid var(--line-2); border-radius: 10px; background: var(--white); cursor: pointer; }
+.lp9-pc input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.lp9-pb { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid var(--line-2); border-radius: 6px; background: var(--white); color: transparent; }
+.lp9-pb svg { width: 14px; height: 14px; }
+.lp9-pt { min-width: 0; display: grid; gap: 1px; }
+.lp9-pt b { font-size: 14.5px; color: var(--ink); }
+.lp9-pt small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp9-pc.on { border-color: var(--blue); background: var(--blue-50); }
+.lp9-pc.on .lp9-pb { border-color: var(--blue); background: var(--blue); color: var(--white); }
+.lp9-pc:focus-within { outline: 3px solid var(--blue-100); outline-offset: 1px; }
+
+/* Preview: the same label markup as the print, real mm size, scaled down on small screens only. */
+.lp9-pv { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #F3F5F8; }
+.lp9-pvh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lp9-pvh span { font-size: 14px; font-weight: 700; color: var(--ink); }
+.lp9-pvh small { font-size: 13px; color: var(--muted); }
+.lp9-pvl { display: grid; gap: 10px; justify-items: center; max-height: 46vh; overflow-y: auto; overflow-x: hidden; padding: 2px; }
+.lp9-pvw { position: relative; overflow: hidden; box-shadow: 0 1px 3px rgba(11, 30, 55, .25); background: #fff; }
+.lp9-pvw .pl { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.lp9-empty { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 120px; margin: 0; color: var(--muted); font-size: 14px; }
+.lp9-empty svg { width: 18px; height: 18px; }
+
+.lp9-ld { display: grid; gap: 12px; padding: 8px 0; }
+.lp9-sk { height: 64px; border-radius: 12px; background: linear-gradient(90deg, #EEF2F7, #F7F9FC, #EEF2F7); }
+.lp9-sk-s { height: 140px; }
+.lp9-ld p { margin: 0; color: var(--muted); font-size: 14px; }
+.lp9-err { display: grid; justify-items: start; gap: 12px; padding: 16px; border: 1px solid var(--crit-line); border-radius: 12px; background: var(--crit-50); color: var(--crit); }
+.lp9-err > svg { width: 22px; height: 22px; }
+.lp9-err p { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.45; }
+
+.lp9-f0 { border-top: 1px solid var(--line); padding: 12px 20px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: var(--white); }
+.lp9-msg { margin: 0 0 10px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.lp9-fa { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+
+/* Tablet portrait / narrow: single column. */
+@media (max-width: 899px) {
+  .lp9-sp { grid-template-columns: minmax(0, 1fr); }
+  .lp9-pvl { max-height: none; }
+}
+/* Smartphone: full-screen focus mode, sticky action bar at the bottom (never over the content). */
+@media (max-width: 699px) {
+  .lp9 { padding: 0; place-items: stretch; }
+  .lp9-p { width: 100%; max-height: none; height: 100vh; height: 100dvh; border-radius: 0; }
+  .lp9-h { padding: 10px 8px 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
+  .lp9-h h2 { font-size: 18px; }
+  .lp9-b { padding: 14px 16px; }
+  .lp9-pk { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp9-f0 { padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .lp9-fa .lp9-b2 { flex: 0 0 auto; }
+  .lp9-fa .lp9-b1 { flex: 1 1 auto; }
+  .lp9-ga .lp9-b3 { flex: 1 1 auto; }
+}
+@media (max-width: 359px) {
+  .lp9-ph { display: grid; }
+  .lp9-ga { display: grid; grid-template-columns: 1fr 1fr; }
+  .lp9 .lp9-b3 { padding: 0 8px; font-size: 13.5px; }
+}
+@media print { .lp9 { display: none !important; } }
