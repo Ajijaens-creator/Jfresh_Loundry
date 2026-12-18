@@ -328,16 +328,11 @@
         card(L('Pengemasan Selesai · menunggu tujuan paket', 'Packing Completed · waiting for package destination'), qlist(pd.map(function (b) { var rc = E.reconcile(b); return qrow(b, href('PROD-PACK-002', b.id), { chip: rc.ok ? A.chip('ok', L('Rekonsiliasi sesuai', 'Reconciled'), 'checkc') : A.chip('crit', L('Ada selisih', 'Gap'), 'alert'), meta: '<span>' + ic('package') + '<b class="num">' + E.pendingPkgs(b).length + '/' + b.pack.pkgs.length + '</b> ' + t(L('paket belum diserahkan', 'packages not handed over')) + '</span>' + dlvLine(b) }); }), L('Belum ada.', 'None yet.')), { icon: 'checkc', count: pd.length });
     }
   };
-  // A drawn QR-style code for the prototype label (deterministic from the payload).
+  /* NP-JFRESH-PROD-LABEL-001: a real, scannable QR Code of the same payload (was a drawn illustration).
+     Same signature and class, so every caller (Packing labels, POD evidence) keeps its layout. */
   function qr(s) {
-    var n = 21, h = 2166136261, cells = '', i, x, y;
-    for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    function fin(px, py) { return '<rect x="' + px + '" y="' + py + '" width="7" height="7" fill="none" stroke="#0B3D78" stroke-width="1"/><rect x="' + (px + 2) + '" y="' + (py + 2) + '" width="3" height="3" fill="#0B3D78"/>'; }
-    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
-      if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
-      h ^= (x * 31 + y * 17); h = Math.imul(h, 16777619) >>> 0; if (h & 1) cells += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
-    }
-    return '<svg class="qr8" viewBox="-1 -1 23 23" role="img" aria-label="QR ' + esc(s) + '"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/>' + fin(0.5, 0.5) + fin(n - 7.5, 0.5) + fin(0.5, n - 7.5) + '<g fill="#0B3D78">' + cells + '</g></svg>';
+    var LB = window.JFLABEL, svg = LB && LB.qrSvg(s, { cls: 'qr8' });
+    return svg || '<span class="qr8 qr8-x" role="img" aria-label="QR ' + esc(s) + '">' + esc(t(L('QR tidak tersedia', 'QR unavailable'))) + '</span>';
   }
   function labelBox(b, pkg) {
     var l = E.label(b, pkg);
@@ -417,7 +412,7 @@
     act: {
       pack: function () { var v = vals(document.getElementById('view')), r = E.pack(cx(), A.S.rec, { pkgs: v.pkgs, label: v.label, note: v.note, photo: photos('pk8')[0] || null, reason: v.reason }); if (!r.ok) return fail(r); after(L('Pengemasan Selesai: ' + r.batch.pack.pkgs.length + ' paket. Pilih tujuan: Penyimpanan & Persiapan atau Serah Terima Langsung.', 'Packing Completed: ' + r.batch.pack.pkgs.length + ' packages. Choose the destination: Storage & Staging or Direct Handover.')); },
       more: function () { var b = E.batch(A.S.rec); b.stage = 'pack_q'; A.rerender(); },
-      print: function () { window.print(); },
+      print: function () { if (window.JFLABELUI) window.JFLABELUI.open(A.S.rec); },   // NP-JFRESH-PROD-LABEL-001: dedicated label dialog, never the whole app
       stg: function () {
         var v = vals(document.getElementById('view')), ids = [].concat(v.pk || []);
         if (!ids.length) { A.toast(L('Pilih minimal satu paket.', 'Pick at least one package.'), 'warn'); return; }
