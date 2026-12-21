@@ -169,7 +169,7 @@
   try { ls = root.localStorage || null; if (ls) { ls.setItem('__jfp', '1'); ls.removeItem('__jfp'); } } catch (e) { ls = null; }
   function S() {
     if (st) return st;
-    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machDemoRelease(st); if (c1 || c2) save(); return st; } } } catch (e) {}
+    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machDemoRelease(st), c3 = svcCountDemo(st); if (c1 || c2 || c3) save(); return st; } } } catch (e) {}
     st = seed(); save(); return st;
   }
   function save() { if (!st) return; st.simAt = clock(); st.upd = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
@@ -267,7 +267,7 @@
       s.plans.push(p); mkTask(s, p);
     });
     s.mhist.sort(function (a, b) { return ms(b.at) - ms(a.at); });
-    machMasterV2(s); machDemoRelease(s);
+    machMasterV2(s); machDemoRelease(s); svcCountDemo(s);
     return s;
   }
   /* Machine Master v2 (JF-FIX-PROD-004): additive, runs once per stored state. Retires the Phase 8 demo machines
@@ -295,6 +295,35 @@
       s.audit.unshift({ at: at, ev: 'MACHINE.STATUS', by: 'SYSTEM', role: 'system', rec: m.id, batch: null, from: 'unverified', to: 'normal', reason: why, note: null });
     });
     s.mwrV = D.MACH_DEMO_RELEASE; return true;
+  }
+  /* Beta demo data for NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001: runs once per stored state. Adds three Direct
+     Drop-off receivings that carry an order estimate per service line (Price List 2026 items), so the service-based
+     item counting can be tested on Beta without first making a Customer Portal pickup. Demo data only; existing
+     records are never changed. Customer Portal pickups bring the same structure from their own order. */
+  D.SVC_COUNT_DEMO = 'RCV-IMP-001-demo';
+  function svcCountDemo(s) {
+    if (s.scdV === D.SVC_COUNT_DEMO) return false;
+    var day = D.today + ' ';
+    function mk(prop, cl, arr, bags, estKg, st, stage, menus, x) {
+      var r = Object.assign({ id: 'RCV-2610-' + String(s.seq.rcv++).padStart(3, '0'), src: 'drop', prop: prop, cl: cl, arrAt: day + arr, bags: bags, estKg: estKg, estPcs: null, cont: 0, cat: 'linen', st: st, stage: stage,
+        mf: null, ord: null, drv: null, veh: null, svc: null, pri: menus.some(function (m) { return m.speed === 'express'; }) ? 'express' : 'normal', special: '', menus: menus, menuSrc: 'drop', demo: D.SVC_COUNT_DEMO }, x || {});
+      r.estPcs = menus.reduce(function (a, m) { return a + (m.menu === 'kiloan' ? m.soil : m.lines).reduce(function (b, l) { return b + l.qty; }, 0); }, 0);
+      s.rcv.push(r); return r;
+    }
+    function ln(item, n, qty) { return { item: item, n: n, qty: qty, unit: 'pcs' }; }
+    mk('PR-16A', 'CL-16', '10:20', 3, 14, 'received', 'wgt', [
+      { menu: 'linen', speed: 'reg', unit: 'pcs', lines: [ln('HLC-04', 'Bath Towel / Handuk Mandi', 12), ln('HLC-08', 'Single Bed Sheet / Sprei Single', 8), ln('HLC-07', 'Pillow Case / Sarung Bantal', 4)] },
+      { menu: 'linen', speed: 'express', unit: 'pcs', lines: [ln('HLC-04', 'Bath Towel / Handuk Mandi', 5), ln('HLC-08', 'Single Bed Sheet / Sprei Single', 2)] },
+      { menu: 'garment', speed: 'reg', unit: 'pcs', lines: [ln('GGC-14', 'Casual Shirt / Kemeja Casual', 6), ln('GGC-20', 'T-Shirt / Kaos', 5)] }
+    ], { startAt: day + '10:22', startBy: 'EMP-061', chk: { client: true, prop: true }, verAt: day + '10:27', verBy: 'EMP-061', rcvAt: day + '10:28', rcvBy: 'EMP-061', act: { bags: 3, cont: 0, cond: 'good' }, dropBy: L('PIC Villa Sari Ubud (Ibu Sari)', 'Villa Sari Ubud PIC (Ibu Sari)') });
+    mk('PR-14A', 'CL-14', '10:35', 2, 6, 'waiting', 'rcv', [
+      { menu: 'garment', speed: 'oneday', unit: 'pcs', lines: [ln('GGC-04', 'Casual Dress / Dress Casual', 2), ln('GGC-01', 'Blouse / Blus', 3)] },
+      { menu: 'kiloan', speed: 'express', unit: 'kg', item: 'SKS-01', svcName: 'Signature Express Care', kg: 5, soil: [ln('HLC-04', 'Bath Towel / Handuk Mandi', 4), ln('GGC-02', 'Bra / Kutang / Bra', 3)] }
+    ], { dropBy: L('Pelanggan antar langsung', 'Customer drop-off') });
+    mk('PR-13A', 'CL-13', '10:40', 1, 4.5, 'waiting', 'rcv', [
+      { menu: 'kiloan', speed: 'reg', unit: 'kg', item: 'SKS-01', svcName: 'Signature Regular Care', kg: 4.5, soil: [ln('GGC-20', 'T-Shirt / Kaos', 6), ln('GGC-16', 'Short Pants / Celana Pendek', 4), ln('GGC-22', 'Underpants / Celana Dalam', 5)] }
+    ], { dropBy: L('Pelanggan antar langsung', 'Customer drop-off') });
+    s.scdV = D.SVC_COUNT_DEMO; return true;
   }
   function slaOf(b, r0, s) {
     var o = b.dlv && LG && LG.order ? LG.order(b.dlv) : null;
@@ -476,7 +505,11 @@
 
   /* ---------- NP-02 Weighing, Counting & Discrepancy ---------- */
   // Simulated digital scale (§8): a steady reading for the prototype.
-  M.readScale = function (id) { var r = M.rcv(id); if (!r) return null; var tare = r1((r.act ? r.act.bags : r.bags) * 0.22 + 0.4); return { gross: r1(r.estKg * 0.985 + tare), tare: tare, scale: r.estKg > 60 ? 'SC-02' : 'SC-01', at: nowS() }; };
+  /* Scales known to the plant (the same two the PROD-WGT-001 screen lists). No scale master or device driver exists in
+     this demo: readScale below is a SIMULATION, so screens must show it as such and never as "Connected" (NP §9.3). */
+  M.SCALES = { 'SC-01': { id: 'SC-01', cap: 60, n: L('Timbangan lantai kecil', 'Small floor scale') }, 'SC-02': { id: 'SC-02', cap: 300, n: L('Timbangan lantai besar', 'Large floor scale') } };
+  M.SCALE_LINK = 'sim';
+  M.readScale = function (id) { var r = M.rcv(id); if (!r) return null; var tare = r1((r.act ? r.act.bags : r.bags) * 0.22 + 0.4), gross = r1(r.estKg * 0.985 + tare); return { gross: gross, tare: tare, scale: r.estKg > 60 || gross > M.SCALES['SC-01'].cap ? 'SC-02' : 'SC-01', at: nowS(), sim: true }; };
   M.compare = function (r) {
     var c = S().cfg, w = r.weigh, rows = [];
     function row(k, est, act, warnPct, critPct) { if (est == null || act == null) { rows.push({ k: k, est: est, act: act, gap: null, pct: null, st: 'na' }); return; } var gap = r1(act - est), p = est ? r1(gap / est * 100) : 0; rows.push({ k: k, est: est, act: act, gap: gap, pct: p, st: Math.abs(p) >= critPct ? 'crit' : Math.abs(p) >= warnPct ? 'warn' : 'ok' }); }
@@ -498,6 +531,8 @@
     if ((manual && c.scale) || re) { if (!can(ctx, 'prod.weight.override') && c.staffWeigh === false) return bad(L('Ubah berat manual perlu izin supervisor.', 'A manual weight change needs supervisor permission.'), 'noperm'); }
     // Another account changed the weight after this screen was opened: never overwrite it silently (§13.10).
     if (f.base !== undefined && (r.weigh ? r.weigh.net : null) !== (f.base === null || f.base === '' ? null : +f.base)) return bad(L('Berat sudah diubah akun lain. Muat ulang untuk melihat berat terbaru.', 'Another account changed the weight. Reload to see the latest weight.'), 'conflict');
+    // NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §9.4: a reading above the chosen scale's capacity is not a valid weight.
+    if (f.scale && M.SCALES[f.scale] && gross > M.SCALES[f.scale].cap) return bad(L('Berat melebihi kapasitas timbangan ' + f.scale + ' (' + M.SCALES[f.scale].cap + ' kg). Pakai timbangan yang lebih besar.', 'The weight is above the capacity of scale ' + f.scale + ' (' + M.SCALES[f.scale].cap + ' kg). Use a larger scale.'), 'cap');
     var net = r1(gross - tare), items = {}, pcs = 0;
     Object.keys(f.items || {}).forEach(function (k) { var q = Math.max(0, Math.round(+f.items[k] || 0)); if (q && by(D.ITEMS, 'k', k)) { items[k] = q; pcs += q; } });
     var est = r.estKg ? r1((net - r.estKg) / r.estKg * 100) : 0;
@@ -522,6 +557,122 @@
     if (dec !== 'approve') { r.stage = 'wgt'; r.weigh = null; }
     S().issues.filter(function (i) { return i.rcv === r.id && i.st !== 'resolved'; }).forEach(function (i) { i.st = 'resolved'; i.res = str(note); i.resAt = nowS(); i.resBy = empId(ctx); });
     M.audit('SUPERVISOR.OVERRIDE', ctx, { rec: id, to: r.wdis.review, reason: str(note) }); save(); return { ok: true, rcv: r };
+  };
+
+  /* ---------- NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 · Service-based item counting ----------
+     Estimate source (§15): the customer order (Customer Portal pickup request → LG order.menus), or the menus
+     snapshot a Direct Drop-off / Cashier order brought with the receiving record (r.menus). Never typed again.
+     Groups = order service line: menu (linen / garment / kiloan) × service type (reg / oneday / express) (§11, §14).
+     Items come from the one canonical master (JFPOS = Price List 2026); Production keeps no item list of its own
+     for these orders (§12). Actual counts live on the receiving record (r.count), apart from the estimate:
+     a line without an entry is "Belum diverifikasi", never zero (§17). Saving a count changes no price, nota,
+     invoice or CFA value (§21): an added item is marked for the existing order correction by the Cashier. */
+  function POSX() { return root.JFPOS || req('./jfos-pos.js'); }
+  M.SVC_MENU = { linen: { n: L('Hospitality Linen Care', 'Hospitality Linen Care'), d: L('Linen hotel & villa · per satuan', 'Hotel & villa linen · per piece'), unit: 'pcs', icon: 'bed' },
+    garment: { n: L('Guest Garment Care', 'Guest Garment Care'), d: L('Pakaian tamu & pribadi · per satuan', 'Guest & personal garments · per piece'), unit: 'pcs', icon: 'shirt' },
+    kiloan: { n: L('Signature Kiloan Service', 'Signature Kiloan Service'), d: L('Laundry Kiloan · per kg', 'Laundry by Weight · per kg'), unit: 'kg', icon: 'scale' } };
+  M.SVC_SPEED = { reg: [L('Reguler', 'Regular'), 'reg'], oneday: [L('One Day', 'One Day'), 'oneday'], express: [L('Express', 'Express'), 'express'] };
+  M.SVC_ORDER = ['linen', 'garment', 'kiloan']; M.SPEED_ORDER = ['reg', 'oneday', 'express'];
+  M.menusOf = function (r) {
+    if (!r) return null;
+    var o = r.ord && LG && LG.order ? LG.order(r.ord) : null;
+    if (o && o.menus && o.menus.length) return { menus: o.menus, src: 'order', ord: o.id };
+    if (r.menus && r.menus.length) return { menus: r.menus, src: r.menuSrc || 'drop', ord: r.ord || null };
+    return null;
+  };
+  M.itemName = function (code, n) {
+    var C = root.JFCPR || req('./jfos-cpr.js'); if (C && C.itemLabel) { try { var x = C.itemLabel(code, n); if (x) return x; } catch (e) {} }
+    var P = POSX(), IN = P && P.D && P.D.ITEM_NAMES; if (IN && IN[code]) return L(IN[code][0], IN[code][1]);
+    return L(n || code, n || code);
+  };
+  // countPlan(r): active groups only (§11 "jangan tampilkan sembilan kelompok kosong"), each line keyed by
+  // menu|speed|item so one Item ID in two service lines or two service types is never merged (§14).
+  M.countPlan = function (r) {
+    var src = M.menusOf(r); if (!src) return null;
+    var cnt = r.count || { lines: {}, extra: [] }, groups = [], at = {};
+    function grp(menu, speed) {
+      var k = menu + '|' + (speed || '_'); if (at[k] != null) return groups[at[k]];
+      var m = M.SVC_MENU[menu] || { n: L(menu, menu), unit: 'pcs' };
+      at[k] = groups.length; groups.push({ key: k, menu: menu, speed: speed || null, n: m.n, d: m.d, unit: m.unit, icon: m.icon, svcName: null, estKg: null, lines: [] });
+      return groups[at[k]];
+    }
+    function line(g, item, n, est, extra) {
+      var key = g.key + '|' + item, ex = by(g.lines, 'key', key); if (ex) { if (est != null) ex.est = (ex.est || 0) + est; return; }
+      var c = cnt.lines[key], act = c ? c.qty : null;
+      g.lines.push({ key: key, item: item, n: M.itemName(item, n), est: est, act: act, by: c ? c.by : null, at: c ? c.at : null, extra: !!extra,
+        st: act == null ? 'none' : est != null && act === est ? 'ok' : 'var', gap: act != null && est != null ? act - est : null });
+    }
+    src.menus.forEach(function (m) {
+      var g = grp(m.menu, m.speed);
+      if (m.svcName) g.svcName = m.svcName;
+      if (m.menu === 'kiloan') { g.estKg = m.kg != null ? +m.kg : null; g.item = m.item; (m.soil || []).forEach(function (l) { line(g, l.item, l.n, +l.qty); }); }
+      else (m.lines || []).forEach(function (l) { line(g, l.item, l.n, +l.qty); });
+    });
+    (cnt.extra || []).forEach(function (x) { var g = grp(x.menu, x.speed); line(g, x.item, null, null, true); });
+    groups.sort(function (a, b) { return M.SVC_ORDER.indexOf(a.menu) - M.SVC_ORDER.indexOf(b.menu) || M.SPEED_ORDER.indexOf(a.speed) - M.SPEED_ORDER.indexOf(b.speed); });
+    var tot = { est: 0, act: 0, estAll: true, none: 0, vars: 0, lines: 0 };
+    groups.forEach(function (g) {
+      var s = { est: 0, act: 0, estAll: true, none: 0, vars: 0 };
+      g.lines.forEach(function (l) { if (l.est == null) s.estAll = false; else s.est += l.est; if (l.act != null) s.act += l.act; if (l.st === 'none') s.none++; if (l.st === 'var') s.vars++; });
+      // A group is "Sesuai" only when every line is counted and every line matches; equal totals never hide a line variance (§17, §21).
+      g.sum = s; g.st = !g.lines.length ? 'empty' : s.none === g.lines.length ? 'none' : s.none ? 'part' : s.vars ? 'var' : 'ok';
+      tot.est += s.est; tot.act += s.act; tot.none += s.none; tot.vars += s.vars; tot.lines += g.lines.length; if (!s.estAll) tot.estAll = false;
+    });
+    tot.st = !tot.lines ? 'empty' : tot.none === tot.lines ? 'none' : tot.none ? 'part' : tot.vars ? 'var' : 'ok';
+    // Signature Kiloan weight (§19): the receiving net weight is the kiloan weight only when kiloan is the only service on the order;
+    // otherwise no per-service weight exists and none is assumed.
+    var only = groups.length && groups.every(function (g) { return g.menu === 'kiloan'; }) && groups.length === 1;
+    groups.forEach(function (g) { if (g.menu === 'kiloan') g.actKg = only && r.weigh ? r.weigh.net : null; });
+    return { src: src.src, ord: src.ord, groups: groups, tot: tot, ver: cnt.ver || 0, savedBy: cnt.savedBy || null, savedAt: cnt.savedAt || null, editable: ['wgt', 'sort', 'batch'].indexOf(r.stage) >= 0 };
+  };
+  // Items that may be added to a group (§20): canonical master, same menu category, active, not hidden / without
+  // price for a Partner Khusus (PSP-21). Kiloan soil listing takes linen & garment items (existing soil rule).
+  M.countAddable = function (r, menu, speed) {
+    var P = POSX(); if (!P || !P.items) return [];
+    var c = CM && CM.client ? CM.client(r.cl) : null, pc = c && c.pos && P.customer ? P.customer(c.pos) : null;
+    var el = P.D && P.D.SOIL_ELIGIBLE;
+    return P.items({}).filter(function (it) {
+      if (it.legacy || !it.active) return false;
+      if (menu === 'kiloan') { if (['linen', 'garment'].indexOf(it.cat) < 0 || (el && el.indexOf(it.code) < 0)) return false; }
+      else if (it.cat !== menu) return false;
+      if (menu !== 'kiloan' && pc && P.priceFor) { var pr = P.priceFor(pc, it.code, speed); if (!pr || !pr.ok) return false; }
+      return true;
+    }).map(function (it) { return { code: it.code, n: M.itemName(it.code, it.n), cat: it.cat }; });
+  };
+  // saveCount(ctx, id, { lines: { key: qty }, add: [{ menu, speed, item, qty }], base: ver }) — one save per tap.
+  M.saveCount = function (ctx, id, f) {
+    var r = M.rcv(id); if (!r) return bad(M.MSG.notfound); if (!t1(ctx)) return deny(ctx, id);
+    if (['wgt', 'sort', 'batch'].indexOf(r.stage) < 0) return bad(L('Penghitungan hanya bisa disimpan setelah penerimaan dikonfirmasi dan sebelum cucian masuk batch.', 'Counts can be saved only after receiving is confirmed and before the laundry is in a batch.'), 'jump');
+    var plan = M.countPlan(r); if (!plan) return bad(L('Pesanan ini belum punya rincian layanan dan barang.', 'This order has no service and item details yet.'), 'noplan');
+    f = f || {};
+    if (f.base !== undefined && +f.base !== plan.ver) return bad(L('Penghitungan sudah diubah akun lain. Muat ulang untuk melihat angka terbaru.', 'Another account changed the count. Reload to see the latest numbers.'), 'conflict');
+    var keys = {}; plan.groups.forEach(function (g) { g.lines.forEach(function (l) { keys[l.key] = l; }); });
+    var adds = [], errs = [];
+    (f.add || []).forEach(function (a) {
+      var g = by(plan.groups, 'key', a.menu + '|' + (a.speed || '_')); if (!g) { errs.push('group'); return; }
+      if (!M.countAddable(r, a.menu, a.speed).some(function (x) { return x.code === a.item; })) { errs.push('item'); return; }
+      var key = g.key + '|' + a.item; if (keys[key]) { errs.push('dup'); return; }
+      adds.push({ menu: a.menu, speed: a.speed || null, item: a.item, key: key }); keys[key] = { key: key, extra: true };
+    });
+    if (errs.length) return bad(L('Barang tambahan tidak valid untuk kelompok ini.', 'The added item is not valid for this group.'), 'add');
+    var set = {};
+    Object.keys(f.lines || {}).forEach(function (k) {
+      var v = f.lines[k]; if (v === '' || v == null) return;
+      if (!keys[k]) { errs.push(k); return; }
+      var q = Number(v); if (!(q >= 0 && q % 1 === 0 && q <= 9999)) { errs.push(k); return; }
+      set[k] = q;
+    });
+    if (errs.length) return bad(L('Jumlah harus bilangan bulat 0 atau lebih.', 'Quantities must be whole numbers, 0 or more.'), 'qty');
+    if (!Object.keys(set).length && !adds.length) return bad(L('Belum ada jumlah yang diisi.', 'No quantity entered yet.'), 'empty');
+    var cnt = r.count = r.count || { lines: {}, extra: [], ver: 0 }, who = opOf(ctx, f, 't1'), at = nowS(), changed = [];
+    adds.forEach(function (a) { cnt.extra.push({ menu: a.menu, speed: a.speed, item: a.item, by: who, at: at, billing: 'correction' }); M.audit('COUNT.ITEM_ADDED', ctx, { rec: id, to: a.key, note: T(L('Barang tambahan · koreksi nota lewat Kasir', 'Added item · nota correction through the Cashier')) }); });
+    Object.keys(set).forEach(function (k) {
+      var prev = cnt.lines[k] ? cnt.lines[k].qty : null; if (prev === set[k]) return;
+      cnt.lines[k] = { qty: set[k], by: who, at: at };
+      changed.push(k); M.audit('COUNT.SAVED', ctx, { rec: id, from: prev, to: set[k], reason: k });
+    });
+    cnt.ver = (cnt.ver || 0) + 1; cnt.savedBy = who; cnt.savedAt = at; save();
+    return { ok: true, rcv: r, plan: M.countPlan(r), changed: changed.length, added: adds.length };
   };
 
   /* ---------- NP-03 Sorting & Classification ---------- */
