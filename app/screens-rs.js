@@ -71,8 +71,10 @@
     if (r.stage === 'batch') return 'batch';
     return 'done';
   }
-  var STEP_OF = { receive: 0, review: 0, accept: 0, weigh: 1, wreview: 1, sort: 2, batch: 3, handover: 4, done: 5 };
-  var STEPS = [L('Penerimaan', 'Receiving'), L('Penimbangan', 'Weighing'), L('Sorting', 'Sorting'), L('Batch', 'Batch'), L('Handover 1', 'Handover 1'), L('Selesai', 'Done')];
+  // NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §8: Hitung Barang is shown as its own step between weighing and sorting.
+  // It is a view of the existing stages (wgt / sort / batch), not a new workflow state.
+  var STEP_OF = { receive: 0, review: 0, accept: 0, weigh: 1, wreview: 1, count: 2, sort: 3, batch: 4, handover: 5, done: 6 };
+  var STEPS = [L('Penerimaan', 'Receiving'), L('Penimbangan', 'Weighing'), L('Hitung Barang', 'Item Counting'), L('Pemilahan', 'Sorting'), L('Batch', 'Batch'), L('Handover 1', 'Handover 1'), L('Selesai', 'Done')];
   var reOpen = {}, bMode = {}, dirty = false, busy = false, lastKey = null;
 
   /* ================= LEVEL 01 · Work Queue ================= */
@@ -136,17 +138,38 @@
   }
 
   /* ================= LEVEL 02 · Focus Mode ================= */
-  function progress(st) {
-    var cur = STEP_OF[st];
-    return '<ol class="sp8 rs-sp">' + STEPS.map(function (x, i) { var c = i < cur ? 'done' : i === cur ? 'now' : ''; return '<li class="' + c + '"><span>' + (i < cur ? ic('check') : i + 1) + '</span><b>' + t(x) + '</b></li>'; }).join('') + '</ol>';
+  // Steps already reached can be opened for review: Hitung Barang (while the order has an item plan) and the current stage.
+  function progress(st, o) {
+    var cur = STEP_OF[st], links = (o && o.links) || {};
+    return '<ol class="sp8 rs-sp">' + STEPS.map(function (x, i) {
+      var c = i < cur ? 'done' : i === cur ? 'now' : '', inner = '<span>' + (i < cur && !(o && o.countDone === false && i === 2) ? ic('check') : i + 1) + '</span><b>' + t(x) + '</b>';
+      if (o && o.countDone === false && i === 2 && c === 'done') c = 'skip';
+      return '<li class="' + c + '">' + (links[i] ? '<a data-rs-nav href="' + links[i] + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + inner + '</a>' : inner) + '</li>';
+    }).join('') + '</ol>';
   }
   function fHead(o, st, tab, q) {
     return '<div class="rs-fh"><a data-rs-nav class="rs-back" href="' + qHref(tab, null, q) + '">' + ic('arrowl') + '<span>' + t(L('Kembali ke Antrean', 'Back to Queue')) + '</span></a>' +
-      '<div class="rs-fh-t"><h2>' + o.title + '</h2>' + (o.sub ? '<p>' + o.sub + '</p>' : '') + '<div class="wc8-ids">' + o.ids + '</div></div>' + progress(st) + '</div>';
+      '<div class="rs-fh-t"><h2>' + o.title + '</h2>' + (o.sub ? '<p>' + o.sub + '</p>' : '') + '<div class="wc8-ids">' + o.ids + '</div></div>' + progress(st, o.prog) + '</div>';
   }
   function bar(main, side) { return '<div class="rs-ab">' + (side || '') + main + '</div>'; }
   function xl(kind, label, icon, o) { o = o || {}; o.cls = 'btn-xl' + (o.cls ? ' ' + o.cls : ''); return A.btn(kind, label, icon, o); }
 
+  /* §23–§24 · Compact Participant Panel replaces the large "Dikerjakan Oleh" block. The executor is still the
+     signed-in account (the engine records it); Join / Pause / Leave keep the existing Collaborative Task panel,
+     shown inside the expandable list. */
+  function crew() {
+    var TK = window.JFTASK, me = P.me(), rec = A.S.rec, o = TK && rec ? TK.options(cx(), 'rcv', rec) : null, tk = o && o.task;
+    var act = tk ? tk.parts.filter(function (p) { return p.st === 'active'; }) : [];
+    var names = act.length ? act.slice(0, 3).map(function (p) { return '<span class="rs-pp-n">' + '<i>' + esc(P.first(p.emp).charAt(0)) + '</i>' + P.emp(p.emp) + '</span>'; }).join('') + (act.length > 3 ? '<span class="rs-pp-n">+' + (act.length - 3) + '</span>' : '')
+      : '<span class="rs-pp-n"><i>' + esc(P.first(me).charAt(0)) + '</i>' + P.emp(me) + '</span>';
+    var head = tk ? t(L('Peserta Pekerjaan', 'Task Participants')) + ' · <b class="num">' + act.length + '</b> ' + t(L('aktif', 'active')) : t(L('Pelaksana tercatat otomatis', 'Executor recorded automatically'));
+    var body = P.taskPanel ? P.taskPanel() : '';
+    var startHint = !tk && o && o.canStart ? ' ' + A.chip('info', L('Tugas belum dimulai', 'Task not started')) : '';
+    var needMe = o && ((!tk && o.canStart) || (tk && o.canJoin));   // not a participant yet: show Start / Join right away
+    if (tk && o.canJoin) startHint = ' ' + A.chip('warn', L('Anda belum bergabung', 'You have not joined'));
+    return '<details class="rs-pp"' + (needMe ? ' open' : '') + ' data-emp="' + esc(me) + '"><summary>' + ic('users') + '<span class="rs-pp-h">' + head + startHint + '</span><span class="rs-pp-ns">' + names + '</span>' + ic('chevd', 'rs-sv-x') + '</summary>' +
+      (body ? '<div class="rs-pp-b">' + body + '</div>' : '<p class="rs-pp-b sub5">' + ic('lock') + t(L('Identitas tercatat otomatis berdasarkan akun login.', 'Identity is recorded automatically from the signed-in account.')) + '</p>') + '</details>';
+  }
   // NV-RS-02 · automatic manifest data, never typed again.
   function pickupPhotos(r) {
     var X = window.JFLOG; if (!r.ord || !X || !X.evidence) return [];
@@ -176,7 +199,7 @@
         '<div id="rs-iss" hidden>' + fld(L('Jenis masalah', 'Problem type'), choice('cond', condOpts, a.cond && a.cond !== 'good' ? a.cond : '', { cls: 'ch8-grid' }), { wide: true }) +
         fld(L('Foto bukti', 'Photo evidence'), photoIn('rs-rcv', L('Foto Bukti', 'Photo Evidence'), { big: true }), { req: E.cfg().disPhoto, wide: true }) +
         fld(L('Keterangan', 'Description'), area('note', '', L('Contoh: bag ke-3 sobek', 'Example: bag 3 is torn')), { req: E.cfg().disNote, wide: true }) + '</div>' +
-        P.whoPick('t1'), { icon: 'clipboard' });
+        crew(), { icon: 'clipboard' });
     return body + bar(xl('primary', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'), 'checkc', { act: 'rconfirm', id: 'rs-rbtn' }));
   }
   function bindReceive(view, r) {
@@ -208,11 +231,14 @@
   function acceptStage(r) {
     var d = r.dis;
     return manifest(r) + (d ? card(L('Selisih tercatat', 'Recorded difference'), kv([[L('Bag dihitung', 'Bags counted'), '<b class="num">' + r.act.bags + '</b> / ' + r.bags], [L('Review', 'Review'), d.review === 'approved' ? A.chip('ok', L('Disetujui supervisor', 'Approved by the supervisor')) : A.chip('mute', L('Tidak perlu review', 'No review needed'))], d.revNote ? [L('Catatan supervisor', 'Supervisor note'), esc(d.revNote)] : null]), { icon: 'alert' }) : A.stateCard('success', L('Jumlah bag dan kondisi sesuai.', 'Bag count and condition match.'), null, L('Sesuai', 'Matches'))) +
-      P.whoPick('t1', L('Diterima oleh', 'Received by')) + bar(xl('primary', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'), 'checkc', { act: 'raccept' }));
+      crew() + bar(xl('primary', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'), 'checkc', { act: 'raccept' }));
   }
 
-  /* NV-RS-05 · Weighing & re-weighing (NB Weight v1.0). Previous weight shown, latest weight editable within the
-     existing permission, difference computed, reason optional, history from the existing audit trail. */
+  /* NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §9–§10 · Digital Scale Interface. Net weight is the main number;
+     gross and tare are the two inputs (net = gross − tare, the existing formula in JFPROD.weigh). The scale read is
+     the existing simulated reading of this demo and is labelled as a simulation, never as a connected device.
+     Manual input stays behind prod.weight.override (Aji 2026-12-16). Estimate / actual / variance in kg and %,
+     with the percentage only when the estimate is above zero; the reason panel follows the existing kgWarn rule. */
   function canManual() { return can('prod.weight.override') || E.cfg().staffWeigh !== false; }
   function wHist(r) {
     var list = E.auditLog({ rec: r.id, ev: 'WEIGHT' }), unit = r.weigh && r.weigh.unit || 'kg';
@@ -230,46 +256,191 @@
       return '<button type="button" class="rs-k" data-kp="' + k + '"' + (on ? '' : ' disabled') + ' aria-label="' + (k === 'del' ? t(L('Hapus', 'Delete')) : k === '.' ? t(L('Desimal', 'Decimal')) : k) + '">' + lab + '</button>';
     }).join('') + '<button type="button" class="rs-k rs-k-c" data-kp="clr"' + (on ? '' : ' disabled') + '>' + t(L('Kosongkan', 'Clear')) + '</button></div>';
   }
-  function weighPanel(r, re) {
-    var w = r.weigh, prev = w ? w.net : null, unit = w && w.unit || 'kg', man = canManual();
-    var itemsBox = '<details class="rs-it"><summary>' + ic('layers') + t(L('Hitung item (opsional)', 'Count items (optional)')) + '</summary><div class="it8">' + E.ITEMS.map(function (x) { return '<div class="it8-i"><span class="it8-n">' + ic(x.icon) + '<b>' + t(x.n) + '</b></span>' + stepper('it_' + x.k, (r.items || {})[x.k] || 0, null, { max: 999, label: x.n }) + '</div>'; }).join('') + '</div></details>';
-    return card(re ? L('Penimbangan Ulang', 'Reweigh') : L('Penimbangan', 'Weighing'),
-      (prev != null ? '<div class="rs-prev"><span>' + t(L('Berat Sebelumnya', 'Previous Weight')) + '</span><b class="num">' + dec(prev) + ' ' + esc(unit) + '</b><small>' + P.emp(w.by) + ' · <span class="num">' + hm(w.at) + '</span></small></div>' : '') +
-      '<div class="rs-wd"><span>' + t(prev != null ? L('Berat Aktual Terbaru', 'Latest Actual Weight') : L('Berat Aktual', 'Actual Weight')) + '</span><output id="rs-wv" class="num">' + (prev != null ? dec(prev) : '0') + '</output><em>' + esc(unit) + '</em></div>' +
-      '<div class="rs-diff" id="rs-diff" aria-live="polite"></div>' +
-      '<input type="hidden" name="wv" value="' + (prev != null ? prev : '') + '"><input type="hidden" name="wauto" value="">' +
-      '<div class="rs-wb">' + A.btn('blue', L('BACA TIMBANGAN', 'READ SCALE'), 'scale', { act: 'wread', cls: 'btn-xl' }) + '</div>' +
-      keypad(man) + (man ? '' : note(t(L('Isi berat dengan BACA TIMBANGAN. Ketik manual dan timbang ulang perlu izin supervisor.', 'Fill the weight with READ SCALE. Typing it manually and re-weighing need supervisor permission.')), 'lock', 'info')) +
-      '<div id="rs-dis" hidden>' + fld(L('Alasan selisih dari estimasi', 'Reason for the difference from the estimate'), inp('disNote', '', { ph: L('Contoh: linen basah', 'Example: wet linen') }), { req: true, wide: true, hint: t(L('Berat beda ' + E.cfg().kgWarn + '% atau lebih dari estimasi ', 'Weight differs ' + E.cfg().kgWarn + '% or more from the estimate ')) + kg(r.estKg) }) + '</div>' +
-      '<details class="rs-rs"><summary>' + ic('plus') + t(L('Tambahkan alasan (opsional)', 'Add a reason (optional)')) + '</summary>' + fld(L('Alasan Perubahan (Opsional)', 'Reason for Change (Optional)'), inp('reason', ''), { wide: true }) + '</details>' +
-      (re ? '' : itemsBox) + wHist(r), { icon: 'scale' }) +
-      P.whoPick('t1') + bar(xl('primary', prev != null ? L('KONFIRMASI BERAT', 'CONFIRM WEIGHT') : L('SIMPAN BERAT', 'SAVE WEIGHT'), 'check', { act: 'wsave', id: 'rs-wbtn' }), re ? A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'wcancel', cls: 'btn-xl' }) : '');
+  function wfmt(s) { s = String(s == null ? '' : s); if (s === '') return '0'; return s.indexOf('.') >= 0 ? A.fmt.num(+s.split('.')[0] || 0, 0) + T(L(',', '.')) + s.split('.')[1] : A.fmt.num(+s, 0); }
+  function wvar(est, act) {
+    if (act == null) return { kg: null, pct: null };
+    var d = Math.round((act - est) * 10) / 10;
+    return { kg: est != null ? d : null, pct: est > 0 ? Math.round(d / est * 1000) / 10 : null };
   }
-  function parseW(s) { s = String(s || ''); return s === '' || s === '.' ? null : +s; }
+  function pctTxt(p) { return p == null ? '' : (p > 0 ? '+' : p < 0 ? '−' : '') + A.fmt.num(Math.abs(p), Math.abs(p) % 1 ? 1 : 0) + '%'; }
+  function weighPanel(r, re) {
+    var w = r.weigh, prev = w ? w.net : null, unit = w && w.unit || 'kg', man = canManual(), sc0 = (w && w.scale) || (r.estKg > 60 ? 'SC-02' : 'SC-01');
+    var g0 = w ? w.gross : '', t0 = w ? w.tare : '';
+    var plan = E.countPlan(r);
+    var itemsBox = plan ? '' : '<details class="rs-it"><summary>' + ic('layers') + t(L('Hitung item (opsional)', 'Count items (optional)')) + '</summary><div class="it8">' + E.ITEMS.map(function (x) { return '<div class="it8-i"><span class="it8-n">' + ic(x.icon) + '<b>' + t(x.n) + '</b></span>' + stepper('it_' + x.k, (r.items || {})[x.k] || 0, null, { max: 999, label: x.n }) + '</div>'; }).join('') + '</div></details>';
+    var scOpts = Object.keys(E.SCALES).map(function (k) { return [k, k + ' · ' + T(L('Kapasitas ', 'Capacity ')) + E.SCALES[k].cap + ' kg']; });
+    return '<section class="card rs-ds" aria-label="' + t(L('Timbangan digital', 'Digital scale')) + '">' +
+        '<div class="rs-ds-h"><h3>' + ic('scale') + t(re ? L('Timbang Ulang', 'Reweigh') : L('Timbang Laundry', 'Weigh Laundry')) + '</h3>' +
+          '<span class="rs-ds-sc"><b id="rs-scn">' + esc(sc0) + '</b> · <span id="rs-scc">' + t(L('Kapasitas ', 'Capacity ')) + E.SCALES[sc0].cap + ' kg</span></span>' +
+          A.chip('mute', L('Simulasi demo · perangkat belum terhubung', 'Demo simulation · device not connected'), 'plug') + '</div>' +
+        '<div class="rs-ds-net"><span>' + t(L('BERAT BERSIH', 'NET WEIGHT')) + '</span><output id="rs-wv" class="num">' + (prev != null ? dec(prev) : '0') + '</output><em>' + esc(unit) + '</em></div>' +
+        '<div class="rs-ds-in" role="group">' +
+          '<button type="button" class="rs-ds-f is-on" data-wf="g"' + (man ? '' : ' disabled') + '><span>' + t(L('Berat Kotor', 'Gross Weight')) + '</span><b class="num" id="rs-wg">' + (g0 !== '' ? dec(g0) : '0') + '</b><em>kg</em></button>' +
+          '<button type="button" class="rs-ds-f" data-wf="t"' + (man ? '' : ' disabled') + '><span>' + t(L('Tara / Berat Wadah', 'Tare Weight')) + '</span><b class="num" id="rs-wt">' + (t0 !== '' ? dec(t0) : '0') + '</b><em>kg</em></button>' +
+        '</div>' +
+        '<div class="rs-ds-v" id="rs-wvar" aria-live="polite"></div>' +
+        (prev != null ? '<p class="rs-ds-p">' + ic('history') + t(L('Berat sebelumnya ', 'Previous weight ')) + '<b class="num">' + dec(prev) + ' ' + esc(unit) + '</b> · ' + P.emp(w.by) + ' · <span class="num">' + hm(w.at) + '</span></p>' : '') +
+        '<div class="rs-diff" id="rs-diff" aria-live="polite"></div>' +
+        '<input type="hidden" name="wg" value="' + (g0 !== '' ? g0 : '') + '"><input type="hidden" name="wt" value="' + (t0 !== '' ? t0 : '') + '"><input type="hidden" name="wv" value="' + (prev != null ? prev : '') + '"><input type="hidden" name="wauto" value="">' +
+        '<div class="rs-wb">' + A.btn('blue', L('Baca Timbangan', 'Read Scale'), 'scale', { act: 'wread' }) + '</div>' +
+        (man ? keypad(true) : note(t(L('Isi berat dengan Baca Timbangan. Ketik manual dan timbang ulang perlu izin supervisor.', 'Fill the weight with Read Scale. Typing it manually and re-weighing need supervisor permission.')), 'lock', 'info')) +
+        '<details class="rs-rs rs-ds-set"><summary>' + ic('cog') + t(L('Pengaturan timbangan', 'Scale settings')) + '</summary><div class="f6-g">' +
+          fld(L('Timbangan', 'Scale'), sel('wscale', scOpts, sc0)) + fld(L('Satuan', 'Unit'), '<span class="rs-ds-u">' + esc(unit) + '</span>') + '</div></details>' +
+        '<div id="rs-dis" hidden>' + fld(L('Alasan selisih dari estimasi', 'Reason for the difference from the estimate'), inp('disNote', '', { ph: L('Contoh: linen basah', 'Example: wet linen') }), { req: true, wide: true, hint: t(L('Berat beda ' + E.cfg().kgWarn + '% atau lebih dari estimasi ', 'Weight differs ' + E.cfg().kgWarn + '% or more from the estimate ')) + kg(r.estKg) }) + '</div>' +
+        '<details class="rs-rs"><summary>' + ic('plus') + t(L('Tambahkan alasan (opsional)', 'Add a reason (optional)')) + '</summary>' + fld(L('Alasan Perubahan (Opsional)', 'Reason for Change (Optional)'), inp('reason', ''), { wide: true }) + '</details>' +
+        (re ? '' : itemsBox) + wHist(r) + '</section>' +
+      crew() + bar(xl('primary', prev != null ? L('Konfirmasi Berat', 'Confirm Weight') : L('Simpan Hasil Timbang', 'Save Weight'), 'check', { act: 'wsave', id: 'rs-wbtn' }), re ? A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'wcancel', cls: 'btn-xl' }) : '');
+  }
+  function parseW(s) { s = String(s == null ? '' : s); return s === '' || s === '.' ? null : +s; }
   function bindWeigh(view, r) {
     var out = view.querySelector('#rs-wv'); if (!out) return;
-    var hid = view.querySelector('[name=wv]'), auto = view.querySelector('[name=wauto]'), prev = r.weigh ? r.weigh.net : null, c0 = E.cfg();
+    var root = view.querySelector('.rs-f'), hg = root.querySelector('[name=wg]'), ht = root.querySelector('[name=wt]'), hid = root.querySelector('[name=wv]'), auto = root.querySelector('[name=wauto]');
+    var prev = r.weigh ? r.weigh.net : null, c0 = E.cfg(), fld0 = 'g';
     function show() {
-      var v = parseW(hid.value), s = hid.value;
-      out.textContent = s === '' ? '0' : (s.indexOf('.') >= 0 ? A.fmt.num(+s.split('.')[0] || 0, 0) + T(L(',', '.')) + s.split('.')[1] : A.fmt.num(+s, 0));
-      var d = view.querySelector('#rs-diff');
-      d.innerHTML = prev != null && v != null ? t(L('Selisih Berat', 'Weight Difference')) + ': <b class="num">' + signKg(v - prev) + '</b>' : '';
-      var gap = r.estKg && v ? Math.abs((v - r.estKg) / r.estKg * 100) : 0;
-      view.querySelector('#rs-dis').hidden = !(r.stage === 'wgt' && gap >= c0.kgWarn);
-      var b = view.querySelector('#rs-wbtn span');
-      if (b) b.textContent = prev == null ? T(L('SIMPAN BERAT', 'SAVE WEIGHT')) : v != null && Math.abs(v - prev) < 0.05 ? T(L('KONFIRMASI BERAT', 'CONFIRM WEIGHT')) : T(L('SIMPAN BERAT TERBARU', 'SAVE UPDATED WEIGHT'));
+      var g = parseW(hg.value), tt = parseW(ht.value) || 0, net = g == null ? null : Math.round((g - tt) * 10) / 10;
+      hid.value = net == null ? '' : String(net);
+      root.querySelector('#rs-wg').textContent = wfmt(hg.value); root.querySelector('#rs-wt').textContent = wfmt(ht.value);
+      out.textContent = net == null ? '0' : dec(net); out.classList.toggle('is-bad', net != null && net <= 0);
+      var sc = E.SCALES[root.querySelector('[name=wscale]').value] || E.SCALES['SC-01'];
+      root.querySelector('#rs-scn').textContent = sc.id; root.querySelector('#rs-scc').textContent = T(L('Kapasitas ', 'Capacity ')) + sc.cap + ' kg';
+      var v = wvar(r.estKg, net), est = r.estKg != null && r.estKg > 0;
+      root.querySelector('#rs-wvar').innerHTML = [[L('Estimasi', 'Estimated'), est ? kg(r.estKg) : t(L('Belum Tersedia', 'Not Available'))], [L('Aktual', 'Actual'), net != null ? kg(net) : '—'],
+        [L('Selisih', 'Variance'), v.kg != null && est ? '<span class="' + (Math.abs(v.pct || 0) >= c0.kgWarn ? 'rs-bad' : 'rs-ok') + '">' + signKg(v.kg) + (v.pct != null ? ' <small>' + pctTxt(v.pct) + '</small>' : '') + '</span>' : '—']]
+        .map(function (x) { return '<div><span>' + t(x[0]) + '</span><b class="num">' + x[1] + '</b></div>'; }).join('');
+      var warn = [];
+      if (g != null && tt > g) warn.push(L('Tara tidak boleh melebihi berat kotor.', 'Tare cannot be more than the gross weight.'));
+      if (g != null && g > sc.cap) warn.push(L('Melebihi kapasitas timbangan ' + sc.id + '.', 'Above the capacity of scale ' + sc.id + '.'));
+      var d = root.querySelector('#rs-diff');
+      d.innerHTML = (prev != null && net != null ? t(L('Perubahan dari berat sebelumnya', 'Change from the previous weight')) + ': <b class="num">' + signKg(net - prev) + '</b>' : '') + warn.map(function (x) { return '<span class="rs-bad">' + ic('alert') + t(x) + '</span>'; }).join('');
+      var gap = est && net ? Math.abs((net - r.estKg) / r.estKg * 100) : 0;
+      root.querySelector('#rs-dis').hidden = !(r.stage === 'wgt' && gap >= c0.kgWarn);
+      var b = root.querySelector('#rs-wbtn span');
+      if (b) b.textContent = prev == null ? T(L('Simpan Hasil Timbang', 'Save Weight')) : net != null && Math.abs(net - prev) < 0.05 ? T(L('Konfirmasi Berat', 'Confirm Weight')) : T(L('Simpan Berat Terbaru', 'Save Updated Weight'));
     }
-    view.querySelector('.rs-f').addEventListener('click', function (e) {
+    root.addEventListener('click', function (e) {
+      var f = e.target.closest('[data-wf]');
+      if (f && !f.disabled) { fld0 = f.getAttribute('data-wf'); root.querySelectorAll('[data-wf]').forEach(function (x) { x.classList.toggle('is-on', x === f); }); return; }
       var k = e.target.closest('[data-kp]'); if (!k || k.disabled) return;
-      var key = k.getAttribute('data-kp'), s = hid.value;
-      if (auto.value) { s = ''; auto.value = ''; }
+      var hf = fld0 === 't' ? ht : hg, key = k.getAttribute('data-kp'), s = hf.value;
+      if (auto.value) { auto.value = ''; }
       if (key === 'clr') s = ''; else if (key === 'del') s = s.slice(0, -1);
       else if (key === '.') { if (s.indexOf('.') < 0) s = (s || '0') + '.'; }
       else { var nx = s === '0' ? key : s + key, p = nx.split('.'); if (p[0].length <= 4 && (!p[1] || p[1].length <= 1)) s = nx; }
-      hid.value = s; dirty = true; show();
+      hf.value = s; dirty = true; show();
     });
-    view.querySelector('.rs-f')._rsShow = show;
+    root.querySelector('[name=wscale]').addEventListener('change', function () { auto.value = ''; show(); });
+    root._rsShow = show;
     show();
+  }
+  /* NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §11–§21 · Service-Based Smart Item Counter.
+     Order → service (Hospitality Linen Care / Guest Garment Care / Signature Kiloan Service) → service type
+     (Reguler / One Day / Express) → items from the canonical master. Only the groups on this order are shown.
+     Unsaved input lives in a per-receiving draft, so opening / closing a group or switching the language keeps it.
+     A line left empty is "Belum diverifikasi"; a typed 0 is a verified zero. */
+  var draft = {}, gOpen = {};
+  function dr(id) { return draft[id] = draft[id] || { lines: {}, add: [] }; }
+  var SP_TONE = { reg: 'sp-reg', oneday: 'sp-one', express: 'sp-exp' };
+  function spChip(sp) { var x = E.SVC_SPEED[sp]; return x ? '<span class="rs-sp ' + SP_TONE[sp] + '">' + t(x[0]) + '</span>' : ''; }
+  var VST = { none: [L('Belum diverifikasi', 'Not Verified'), 'mute'], part: [L('Sebagian dihitung', 'Partly Counted'), 'info'], ok: [L('Sesuai', 'Matched'), 'ok'], var: [L('Selisih', 'Variance'), 'warn'], empty: [L('Belum ada barang', 'No items yet'), 'mute'] };
+  function vChip(st) { var x = VST[st] || VST.none; return A.chip(x[1], x[0]); }
+  function sgn(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+  // The plan with the draft applied (numbers on screen = what Simpan Penghitungan will send).
+  function livePlan(r) {
+    var plan = E.countPlan(r); if (!plan) return null;
+    var d = dr(r.id);
+    d.add.forEach(function (a) {
+      var g = plan.groups.filter(function (x) { return x.key === a.menu + '|' + (a.speed || '_'); })[0]; if (!g) return;
+      var key = g.key + '|' + a.item; if (g.lines.some(function (l) { return l.key === key; })) return;
+      g.lines.push({ key: key, item: a.item, n: E.itemName(a.item), est: null, act: null, extra: true, pending: true, st: 'none', gap: null });
+    });
+    var tot = { est: 0, act: 0, none: 0, vars: 0, lines: 0, estAll: true };
+    plan.groups.forEach(function (g) {
+      var s = { est: 0, act: 0, none: 0, vars: 0, estAll: true };
+      g.lines.forEach(function (l) {
+        var v = d.lines[l.key]; if (v !== undefined) { l.act = v === '' ? null : +v; l.draft = true; }
+        l.st = l.act == null ? 'none' : l.est != null && l.act === l.est ? 'ok' : 'var'; l.gap = l.act != null && l.est != null ? l.act - l.est : null;
+        if (l.est == null) s.estAll = false; else s.est += l.est; if (l.act != null) s.act += l.act; if (l.st === 'none') s.none++; if (l.st === 'var') s.vars++;
+      });
+      g.sum = s; g.st = !g.lines.length ? 'empty' : s.none === g.lines.length ? 'none' : s.none ? 'part' : s.vars ? 'var' : 'ok';
+      tot.est += s.est; tot.act += s.act; tot.none += s.none; tot.vars += s.vars; tot.lines += g.lines.length; if (!s.estAll) tot.estAll = false;
+    });
+    tot.st = !tot.lines ? 'empty' : tot.none === tot.lines ? 'none' : tot.none ? 'part' : tot.vars ? 'var' : 'ok';
+    plan.tot = tot; plan.dirty = Object.keys(d.lines).length > 0 || d.add.length > 0;
+    return plan;
+  }
+  function trio(est, act, gap, unit, estOk, none) {
+    if (none) act = '—'; var unit0 = act === '—' ? '' : unit;
+    return '<div class="rs-trio"><div><span>' + t(L('Estimasi', 'Estimated')) + '</span><b class="num">' + (estOk ? est + ' ' + unit : t(L('Belum Tersedia', 'Not Available'))) + '</b></div>' +
+      '<div><span>' + t(L('Aktual', 'Actual')) + '</span><b class="num">' + act + (unit0 ? ' ' + unit0 : '') + '</b></div>' +
+      '<div><span>' + t(L('Selisih', 'Variance')) + '</span><b class="num ' + (gap == null ? '' : gap === 0 ? 'rs-ok' : 'rs-bad') + '">' + (gap == null ? '—' : sgn(gap) + ' ' + unit) + '</b></div></div>';
+  }
+  function itemRow(l, edit) {
+    var v = l.act == null ? '' : String(l.act);
+    var badge = l.st === 'none' ? '<span class="rs-ir-s is-none">' + t(L('Belum diverifikasi', 'Not Verified')) + '</span>' : l.st === 'ok' ? '<span class="rs-ir-s is-ok">' + ic('check') + t(L('Sesuai', 'Matched')) + '</span>' :
+      '<span class="rs-ir-s is-var">' + (l.gap != null ? t(L('Selisih ', 'Variance ')) + '<b class="num">' + sgn(l.gap) + '</b>' : t(L('Tanpa estimasi', 'No estimate'))) + '</span>';
+    return '<div class="rs-ir' + (l.st === 'var' ? ' is-var' : l.st === 'ok' ? ' is-ok' : '') + '" data-line="' + esc(l.key) + '">' +
+      '<div class="rs-ir-n"><b>' + t(l.n) + '</b><small>' + (l.est != null ? t(L('Estimasi: ', 'Estimated: ')) + '<span class="num">' + l.est + ' pcs</span>' : t(L('Estimasi: Belum Tersedia', 'Estimated: Not Available'))) +
+        (l.extra ? ' · ' + A.chip('appr', L('Barang tambahan · koreksi nota', 'Added item · nota correction')) : '') + '</small></div>' +
+      '<div class="rs-ir-c">' + (edit ? '<div class="rs-ct"><button type="button" class="rs-ct-b" data-cq="-1" aria-label="' + t(L('Kurangi', 'Decrease')) + '"' + (v === '' || +v <= 0 ? ' disabled' : '') + '>' + ic('minus') + '</button>' +
+        '<input class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" data-cl="' + esc(l.key) + '" value="' + esc(v) + '" placeholder="–" aria-label="' + esc(T(L('Jumlah aktual ', 'Actual quantity ')) + T(l.n)) + '">' +
+        '<button type="button" class="rs-ct-b" data-cq="1" aria-label="' + t(L('Tambah', 'Increase')) + '">' + ic('plus') + '</button></div>' : '<b class="num rs-ir-ro">' + (v === '' ? '–' : v) + '</b>') + badge + '</div></div>';
+  }
+  function svcCard(r, g, edit, open) {
+    var kil = g.menu === 'kiloan', s = g.sum, unit = 'pcs';
+    var head = '<summary class="rs-sv-h"><span class="rs-sv-i">' + ic(g.icon || 'package') + '</span><span class="rs-sv-t"><b>' + t(g.n) + '</b><span>' + spChip(g.speed) + (g.svcName ? '<small>' + t(Array.isArray(g.svcName) ? g.svcName : L(g.svcName, g.svcName)) + '</small>' : '') + '</span></span>' +
+      '<span class="rs-sv-q"><b class="num">' + s.act + ' / ' + (s.estAll ? s.est : (s.est || '–')) + '</b><small>' + t(L('barang', 'items')) + '</small></span>' + vChip(g.st) + ic('chevd', 'rs-sv-x') + '</summary>';
+    var kg0 = kil ? '<div class="rs-kw"><div><span>' + t(L('Estimasi Berat', 'Estimated Weight')) + '</span><b class="num">' + (g.estKg != null ? kg(g.estKg) : t(L('Belum Tersedia', 'Not Available'))) + '</b></div>' +
+      '<div><span>' + t(L('Berat Aktual', 'Actual Weight')) + '</span><b class="num">' + (g.actKg != null ? kg(g.actKg) : r.weigh ? t(L('Belum tersedia per layanan', 'Not available per service')) : t(L('Belum ditimbang', 'Not weighed yet'))) + '</b></div></div>' +
+      (g.actKg == null && r.weigh ? '<p class="rs-sv-n">' + ic('scale') + t(L('Berat penerimaan total ', 'Total receiving weight ')) + '<b class="num">' + kg(r.weigh.net) + '</b>' + t(L(' mencakup beberapa layanan; berat Signature Kiloan tidak dibagi secara asumsi.', ' covers several services; the Signature Kiloan weight is not split by assumption.')) + '</p>' : '') +
+      '<p class="rs-sv-n">' + ic('list') + t(L('Daftar Cucian (soil listing): kontrol barang fisik, tidak ditagih per satuan. Tagihan tetap per kg.', 'Laundry list (soil listing): physical item control, not billed per piece. Billing stays per kg.')) + '</p>' : '';
+    var rows = g.lines.map(function (l) { return itemRow(l, edit); }).join('');
+    var foot = kil ? '<div class="rs-ir rs-ir-t"><div class="rs-ir-n"><b>' + t(L('Total Fisik Barang', 'Total Physical Items')) + '</b></div><div class="rs-ir-c"><b class="num">' + s.act + ' / ' + s.est + '</b></div></div>' : '';
+    var add = edit ? '<div class="rs-sv-a">' + A.btn('ghost', L('Tambah Barang', 'Add Item'), 'plus', { act: 'cadd', val: g.key, cls: 'btn-sm' }) + '</div>' : '';
+    return '<details class="rs-sv rs-sv-' + g.menu + '" data-g="' + esc(g.key) + '"' + (open ? ' open' : '') + '>' + head + '<div class="rs-sv-b"><p class="rs-sv-d">' + t(g.d || '') + '</p>' + kg0 +
+      trio(s.est, s.act, s.estAll && !s.none ? s.act - s.est : null, unit, s.estAll, s.none === g.lines.length) + '<div class="rs-irs">' + rows + '</div>' + foot + add + '</div></details>';
+  }
+  function countSummary(plan) {
+    var x = plan.tot;
+    return '<section class="card rs-cs"><div class="rs-cs-h"><h3>' + ic('list') + t(L('Ringkasan Penghitungan', 'Count Summary')) + '</h3>' + vChip(x.st) + '</div>' +
+      trio(x.est, x.act, x.estAll && !x.none ? x.act - x.est : null, 'pcs', x.estAll, x.none === x.lines) +
+      '<ul class="rs-cs-l">' + plan.groups.map(function (g) {
+        return '<li><b>' + t(g.n) + '</b>' + spChip(g.speed) + '<span class="num">' + g.sum.act + ' / ' + g.sum.est + ' ' + t(L('barang', 'items')) + '</span>' + (g.menu === 'kiloan' && g.actKg != null ? '<span class="num">' + kg(g.actKg) + '</span>' : '') + vChip(g.st) + '</li>';
+      }).join('') + '</ul>' +
+      (x.vars && x.est === x.act ? note(t(L('Total sama, tetapi ada selisih per barang. Periksa baris yang ditandai.', 'Totals match, but some items differ. Check the marked rows.')), 'alert', 'warn') : '') +
+      (plan.savedAt ? '<p class="rs-cs-by">' + ic('history') + t(L('Terakhir disimpan ', 'Last saved ')) + P.emp(plan.savedBy) + ' · <span class="num">' + hm(plan.savedAt) + '</span></p>' : '') + '</section>';
+  }
+  function countStage(r) {
+    var plan = livePlan(r);
+    if (!plan) return card(L('Hitung Barang', 'Item Counting'), A.empty(L('Pesanan ini belum punya rincian layanan dan barang (estimasi Belum Tersedia). Lanjutkan ke pemilahan.', 'This order has no service and item details yet (estimate Not Available). Continue to sorting.')), { icon: 'list' }) +
+      bar(xl('primary', L('Lanjut ke Pemilahan', 'Continue to Sorting'), 'arrow', { act: 'cnext' }));
+    var edit = plan.editable, gs = gOpen[r.id] || {}, anyOpen = Object.keys(gs).some(function (k) { return gs[k]; });
+    var first = (plan.groups.filter(function (g) { return g.st !== 'ok'; })[0] || plan.groups[0] || {}).key;
+    var src = { order: L('Sumber estimasi: pesanan pelanggan ', 'Estimate source: customer order '), drop: L('Sumber estimasi: pesanan Antar Langsung / Kasir', 'Estimate source: Direct Drop-off / Cashier order') }[plan.src] || L('Sumber estimasi: pesanan', 'Estimate source: order');
+    return countSummary(plan) + '<p class="rs-src-l">' + ic('file') + t(src) + (plan.ord ? '<span class="mono6">' + esc(plan.ord) + '</span>' : '') + '</p>' +
+      '<div class="rs-svs">' + plan.groups.map(function (g) { return svcCard(r, g, edit, anyOpen ? !!gs[g.key] : g.key === first); }).join('') + '</div>' +
+      (edit ? '' : note(t(L('Penghitungan hanya bisa diubah sebelum cucian masuk batch.', 'Counts can be changed only before the laundry is in a batch.')), 'lock', 'info')) +
+      crew() + bar(edit ? xl('primary', L('Simpan Penghitungan', 'Save Item Count'), 'check', { act: 'csave', id: 'rs-cbtn' }) : '', r.stage === 'sort' ? A.btn('ghost', L('Lanjut ke Pemilahan', 'Continue to Sorting'), 'arrow', { act: 'cnext', cls: 'btn-xl' }) : A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { act: 'cnext', cls: 'btn-xl' }));
+  }
+  function bindCount(view, r) {
+    var root = view.querySelector('.rs-f'); if (!root || !root.querySelector('.rs-svs')) return;
+    var d = dr(r.id);
+    function refresh() { var y = window.scrollY; A.rerender(); window.scrollTo(0, y); }
+    root.querySelectorAll('.rs-sv').forEach(function (el) { el.addEventListener('toggle', function () { var m = gOpen[r.id] = gOpen[r.id] || {}; root.querySelectorAll('.rs-sv').forEach(function (x) { m[x.getAttribute('data-g')] = x.open; }); }); });
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-cq]'); if (!b || b.disabled) return;
+      var inp0 = b.parentNode.querySelector('[data-cl]'), cur = inp0.value === '' ? null : +inp0.value, step = +b.getAttribute('data-cq');
+      var nx = cur == null ? (step > 0 ? 1 : null) : Math.max(0, Math.min(9999, cur + step));
+      if (nx == null) return;
+      d.lines[inp0.getAttribute('data-cl')] = String(nx); dirty = true; refresh();
+      var again = document.querySelector('[data-cl="' + inp0.getAttribute('data-cl') + '"]'); if (again) { var bb = again.parentNode.querySelector('[data-cq="' + step + '"]'); if (bb && !bb.disabled) bb.focus(); }
+    });
+    root.addEventListener('input', function (e) {
+      var i = e.target.closest('[data-cl]'); if (!i) return;
+      var v = i.value.replace(/[^0-9]/g, '').slice(0, 4); if (v !== i.value) i.value = v;
+      d.lines[i.getAttribute('data-cl')] = v === '' ? '' : String(+v); dirty = true;
+    });
+    // Totals and states follow the typed number when the field is left (no re-render while typing on a phone keyboard).
+    root.addEventListener('change', function (e) { var i = e.target.closest('[data-cl]'); if (i) refresh(); });
   }
   function sortStage(r) {
     var sg = E.suggestSort(r), net = r.weigh.net, wd = r.wdis;
@@ -284,7 +455,7 @@
         return '<label class="rs-cat' + (on ? ' is-on' : '') + '"><input type="checkbox" class="sr" data-multi="1" name="cats" value="' + k + '"' + (on ? ' checked' : '') + '><span class="rs-cat-i">' + ic(c.icon) + '</span><b>' + t(c.n) + '</b><small>' + t((E.WASH_PROGS[c.wash] || {}).n) + '</small></label>';
       }).join('') + '</div><div id="rs-gw" data-sug="' + esc(JSON.stringify(sg.cats)) + '"></div>' +
       '<div class="rs-fl"><span>' + t(L('Tandai', 'Flags')) + '</span><div class="ch7">' + Object.keys(E.FLAGS).map(function (k) { var f = E.FLAGS[k]; return '<label class="ch7-i ch7-' + (f[1] === 'crit' ? 'crit' : f[1] === 'warn' ? 'warn' : 'ok') + '"><input type="checkbox" data-multi="1" name="flags" value="' + k + '"' + (sg.flags.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + ic(f[2]) + t(f[0]) + '</span></label>'; }).join('') + '</div></div>', { icon: 'layers' }) +
-      P.whoPick('t1') + bar(xl('primary', L('SELESAIKAN SORTING', 'COMPLETE SORTING'), 'checkc', { act: 'sdone' }));
+      crew() + bar(xl('primary', L('SELESAIKAN SORTING', 'COMPLETE SORTING'), 'checkc', { act: 'sdone' }));
   }
   // OD-RS-11: weight per group only when it is needed. One group takes the whole net weight; two or more groups ask
   // for the split, with the unallocated rest shown. The engine still checks the total against the net weight.
@@ -336,7 +507,7 @@
         fld(L('Mesin cuci', 'Washer'), sel('mach', ws.map(function (m) { return [m.id, m.id + ' · ' + m.cap + ' kg · ' + T(E.MACH_ST[m.st][0]) + (m.batch ? ' (' + m.batch + ')' : '')]; }), sug.mach), { req: true }) +
         fld(L('Program', 'Program'), sel('prog', Object.keys(E.WASH_PROGS).map(function (k) { return [k, T(E.WASH_PROGS[k].n) + ' · ' + E.WASH_PROGS[k].min + ' mnt']; }), sug.prog), { req: true }) + '</div></details>' +
       '<div id="rs-br" hidden>' + fld(can('prod.spv') ? L('Alasan / override supervisor', 'Reason / supervisor override') : L('Alasan (wajib bila ada peringatan)', 'Reason (required with warnings)'), inp('breason', ''), { req: true, wide: true }) + '</div>' +
-      P.whoPick('t1', null, true) + bar(xl('primary', L('BUAT BATCH', 'CREATE BATCH'), 'check', { act: 'bcreate' }));
+      crew() + bar(xl('primary', L('BUAT BATCH', 'CREATE BATCH'), 'check', { act: 'bcreate' }));
   }
   function bindBatch(view) {
     var box = view.querySelector('#rs-bs'); if (!box) return;
@@ -363,7 +534,7 @@
         [L('Total berat', 'Total weight'), '<b class="num">' + kg(b.kg) + '</b>'], [L('Kelompok', 'Group'), P.catC(b.cat)], [L('Jumlah pelanggan', 'Customers'), '<b class="num">' + (mix ? mix.length : 1) + '</b>'],
         [L('Disiapkan oleh', 'Prepared by'), by ? P.emp(by) : '—'], [L('Mesin rencana', 'Planned machine'), esc(b.mach || '—')], [L('Tujuan', 'Destination'), '<b>' + t(L('Washing & Drying', 'Washing & Drying')) + '</b>']]) + P.mixBox(b) +
         '<details class="rs-rs"><summary>' + ic('plus') + t(L('Kondisi & catatan (opsional)', 'Condition & notes (optional)')) + '</summary>' + fld(L('Kondisi', 'Condition'), choice('hcond', [['good', E.COND.good[0]], ['wet', E.COND.wet[0]], ['damaged', E.COND.damaged[0]]], 'good'), { wide: true }) + fld(L('Catatan', 'Notes'), inp('hnote', ''), { wide: true }) + '</details>', { icon: 'swap' }) +
-      P.whoPick('t1', L('Diserahkan oleh', 'Handed over by'), true) +
+      crew() +
       bar(can('prod.ho12') ? xl('primary', L('SERAHKAN KE PENCUCIAN', 'HAND OVER TO WASHING'), 'swap', { act: 'hsend' }) : note(t(E.MSG.noperm), 'lock', 'warn'));
   }
   function doneStage(rec, tab, q) {
@@ -378,14 +549,30 @@
     }
     return msg + bar(A.btn('primary', L('Kembali ke Antrean', 'Back to Queue'), 'arrowl', { go: SCR, qs: 'tab=' + tab + (q ? '&q=' + encodeURIComponent(q) : ''), cls: 'btn-xl' }));
   }
+  // Which view of the focus page is open: the stage itself, or the Hitung Barang view (?v=count). After the weight is
+  // saved, an order with an item plan that was never counted opens on Hitung Barang first; it never blocks sorting.
+  function viewOf(c) {
+    var st = stageOf(c.rec), r = c.rec && !/^B-/.test(c.rec) ? E.rcv(c.rec) : null; if (!r) return st;
+    var plan = ['wgt', 'sort', 'batch', 'done'].indexOf(r.stage) >= 0 ? E.countPlan(r) : null;
+    if (c.q.v === 'count' && plan && (st === 'sort' || st === 'batch' || st === 'done')) return 'count';
+    if (st === 'sort' && !reOpen[r.id] && plan && !plan.ver && c.q.v !== 'sort') return 'count';
+    return st;
+  }
   function focus(c, tab, q) {
-    var rec = c.rec, st = stageOf(rec);
+    var rec = c.rec, st = stageOf(rec), view = viewOf(c);
     if (!st) return '<div class="rs-f rs-f0">' + A.empty(rec ? L('Data tidak ditemukan.', 'Record not found.') : L('Pilih kartu pekerjaan di antrean untuk mulai.', 'Pick a work card in the queue to start.')) + '</div>';
     var b = /^B-/.test(rec) ? E.batch(rec) : null, r = b ? null : E.rcv(rec);
     var head = b ? { title: b.mixed ? P.cname(b.cl) + ' + ' + (P.mixOf(b) || []).slice(1).length + ' ' + t(L('pelanggan', 'customers')) : P.cname(b.cl), ids: P.refC(L('Batch', 'Batch'), b.id) + P.notaC(b) }
       : { title: P.cname(r.cl), sub: P.propLine(r.cl, r.prop), ids: (r.mf ? P.refC(L('Manifest', 'Manifest'), r.mf) : P.refC(L('Receiving', 'Receiving'), r.id)) + P.notaC(r) + P.srcC(r.src) };
+    if (r) {
+      var plan0 = ['wgt', 'sort', 'batch', 'done'].indexOf(r.stage) >= 0 ? E.countPlan(r) : null, links = {}, o0 = { tab: tab }; if (q) o0.q = q;
+      if (plan0 && r.stage !== 'wgt') { links[2] = href(SCR, r.id, Object.assign({ v: 'count' }, o0)); if (r.stage === 'sort' || r.stage === 'batch') links[STEP_OF[st]] = href(SCR, r.id, Object.assign({ v: 'sort' }, o0)); }
+      head.prog = { links: links, countDone: plan0 ? !!plan0.ver : (STEP_OF[st] > 2 ? false : undefined) };
+      if (view === 'count') st = 'count';
+    }
     var body;
-    if (b) body = st === 'handover' ? handoverStage(b) : doneStage(rec, tab, q);
+    if (view === 'count') body = countStage(r);
+    else if (b) body = st === 'handover' ? handoverStage(b) : doneStage(rec, tab, q);
     else if (st === 'receive') body = receiveStage(r);
     else if (st === 'review') body = reviewStage(r) + bar(A.btn('ghost', L('Kembali ke Antrean', 'Back to Queue'), 'arrowl', { go: SCR, qs: 'tab=' + tab, cls: 'btn-xl' }));
     else if (st === 'accept') body = acceptStage(r);
@@ -398,7 +585,7 @@
     else if (st === 'sort') body = reOpen[r.id] ? weighPanel(r, true) : sortStage(r);
     else if (st === 'batch') body = batchStage(r);
     else body = doneStage(rec, tab, q);
-    return '<div class="rs-f" data-stage="' + st + '">' + fHead(head, st, tab, q) + body + '</div>';
+    return '<div class="rs-f" data-stage="' + st + '"' + (view === 'count' ? ' data-view="count"' : '') + '>' + fHead(head, st, tab, q) + body + '</div>';
   }
 
   /* ================= Page ================= */
@@ -420,7 +607,8 @@
     },
     after: function (c) {
       var view = document.getElementById('view'); if (!view || !view.querySelector('.rs')) return;
-      var st = stageOf(c.rec), r = c.rec && !/^B-/.test(c.rec) ? E.rcv(c.rec) : null;
+      var st = stageOf(c.rec), r = c.rec && !/^B-/.test(c.rec) ? E.rcv(c.rec) : null, vw = viewOf(c);
+      if (vw === 'count') { bindCount(view, r); st = 'count'; }
       if (st === 'receive') bindReceive(view, r);
       if (st === 'weigh' || (st === 'sort' && reOpen[c.rec])) bindWeigh(view, r);
       if (st === 'sort' && !reOpen[c.rec]) bindSort(view, r);
@@ -467,28 +655,66 @@
         var d = el.getAttribute('data-val'), id = A.S.rec;
         P.reasonDlg({ title: d === 'approve' ? L('Terima berdasarkan kondisi aktual', 'Accept the actual condition') : L('Minta pemeriksaan ulang', 'Ask for a recheck'), sub: '<b class="mono6">' + esc(id) + '</b>', label: L('Catatan keputusan', 'Decision note'), fn: function (n0) { return E.rcvReview(cx(), id, d, n0); }, done: L('Keputusan tersimpan.', 'Decision saved.') });
       },
-      wread: function () {
+      wread: function (el) {
         var root = document.querySelector('.rs-f'), s = E.readScale(A.S.rec); if (!root || !s) return;
-        var net = Math.round((s.gross - s.tare) * 10) / 10;
-        root.querySelector('[name=wv]').value = String(net); root.querySelector('[name=wauto]').value = s.gross + '|' + s.tare + '|' + s.scale;
+        if (el) { el.disabled = true; el.classList.add('is-busy'); setTimeout(function () { if (document.body.contains(el)) { el.disabled = false; el.classList.remove('is-busy'); } }, 500); }
+        var net = Math.round((s.gross - s.tare) * 10) / 10, scs = root.querySelector('[name=wscale]');
+        root.querySelector('[name=wg]').value = String(s.gross); root.querySelector('[name=wt]').value = String(s.tare);
+        if (scs) scs.value = s.scale;
+        root.querySelector('[name=wauto]').value = s.gross + '|' + s.tare + '|' + s.scale;
         if (root._rsShow) root._rsShow(); bindRefresh();
-        A.toast(L('Timbangan ' + s.scale + ': ' + dec(net) + ' kg bersih (tara ' + dec(s.tare) + ' kg)', 'Scale ' + s.scale + ': ' + dec(net) + ' kg net (tare ' + dec(s.tare) + ' kg)'));
+        A.toast(L('Timbangan ' + s.scale + ' (simulasi demo): ' + dec(net) + ' kg bersih (tara ' + dec(s.tare) + ' kg)', 'Scale ' + s.scale + ' (demo simulation): ' + dec(net) + ' kg net (tare ' + dec(s.tare) + ' kg)'));
       },
       wsave: function (el) { guard(el, function () {
         var r = E.rcv(A.S.rec), root = document.querySelector('.rs-f'), v = vals(root); if (!r) return;
-        var val = parseW(v.wv), prev = r.weigh ? r.weigh.net : null;
+        var val = parseW(v.wv), prev = r.weigh ? r.weigh.net : null, gw = parseW(v.wg), tw = parseW(v.wt) || 0;
+        if (gw != null && tw > gw) { A.toast(L('Tara tidak boleh melebihi berat kotor.', 'Tare cannot be more than the gross weight.'), 'crit'); return; }
         if (val == null || !(val > 0)) { A.toast(L('Isi berat yang valid (lebih dari 0).', 'Enter a valid weight (more than 0).'), 'crit'); return; }
         if (prev != null && Math.abs(val - prev) < 0.05 && !v.wauto) { reOpen[r.id] = false; dirty = false; A.rerender(); setTimeout(function () { A.toast(L('Berat dikonfirmasi: ' + dec(prev) + ' kg.', 'Weight confirmed: ' + dec(prev) + ' kg.')); }, 280); return; }
         var au = v.wauto ? v.wauto.split('|') : null, items = {};
         E.ITEMS.forEach(function (x) { if (+v['it_' + x.k]) items[x.k] = +v['it_' + x.k]; });
-        var f = au && Math.abs((+au[0] - +au[1]) - val) < 0.05 ? { gross: +au[0], tare: +au[1], auto: true, scale: au[2] } : { gross: val, tare: 0, auto: false };
+        var f = au && Math.abs((+au[0] - +au[1]) - val) < 0.05 && au[2] === v.wscale ? { gross: +au[0], tare: +au[1], auto: true, scale: au[2] } : { gross: gw != null ? gw : val, tare: gw != null ? tw : 0, auto: false, scale: v.wscale };
         f.unit = r.weigh && r.weigh.unit || 'kg'; f.items = items; f.disNote = v.disNote; f.reason = v.reason; f.base = prev;
         var res = E.weigh(cx(), r.id, f);
         if (!res.ok) { if (res.code === 'conflict') { reOpen[r.id] = false; A.rerender(); } return P8fail(res); }
         reOpen[r.id] = false; dirty = false;
         var pend = res.rcv.wdis && res.rcv.wdis.review === 'pending';
+        if (!pend && E.countPlan(res.rcv) && !E.countPlan(res.rcv).ver) A.go(SCR, r.id, { tab: 'sort', v: 'count' }); else
         A.rerender(); setTimeout(function () { A.toast(pend ? L('Berat tersimpan. Selisih besar dari estimasi menunggu supervisor.', 'Weight saved. The large difference from the estimate waits for the supervisor.') : L('Berat tersimpan: ' + dec(res.rcv.weigh.net) + ' kg.', 'Weight saved: ' + dec(res.rcv.weigh.net) + ' kg.'), pend ? 'warn' : 'ok'); }, 280);
       }); },
+      csave: function (el) { guard(el, function () {
+        var r = E.rcv(A.S.rec); if (!r) return;
+        var d = dr(r.id), plan = E.countPlan(r), lines = {}, add = d.add.map(function (a) { return { menu: a.menu, speed: a.speed, item: a.item }; });
+        Object.keys(d.lines).forEach(function (k) { if (d.lines[k] !== '') lines[k] = +d.lines[k]; });
+        if (!navigator.onLine) { A.toast(L('Tidak ada koneksi. Penghitungan belum tersimpan.', 'No connection. The count is not saved.'), 'crit'); return; }
+        var res = E.saveCount(cx(), r.id, { lines: lines, add: add, base: plan ? plan.ver : 0 });
+        if (!res.ok) { if (res.code === 'conflict') { delete draft[r.id]; A.rerender(); } return P8fail(res); }
+        delete draft[r.id]; dirty = false;
+        var t0 = res.plan.tot, msg = t0.none ? L('Penghitungan tersimpan. ' + t0.none + ' barang belum diverifikasi.', 'Count saved. ' + t0.none + ' items not verified yet.') : t0.vars ? L('Penghitungan tersimpan dengan selisih.', 'Count saved with a variance.') : L('Penghitungan tersimpan. Semua barang sesuai.', 'Count saved. All items match.');
+        A.rerender(); setTimeout(function () { A.toast(msg, t0.none || t0.vars ? 'warn' : 'ok'); }, 280);
+      }); },
+      cnext: function () { var o = { tab: 'sort', v: 'sort' }; if (A.S.q && A.S.q.q) o.q = A.S.q.q; A.go(SCR, A.S.rec, o); },
+      cadd: function (el) {
+        var r = E.rcv(A.S.rec), gk = el.getAttribute('data-val'), p = gk.split('|'), menu = p[0], speed = p[1] === '_' ? null : p[1]; if (!r) return;
+        var plan = livePlan(r), g = plan.groups.filter(function (x) { return x.key === gk; })[0], have = {}; (g ? g.lines : []).forEach(function (l) { have[l.item] = 1; });
+        var list = E.countAddable(r, menu, speed).filter(function (x) { return !have[x.code]; });
+        var rows = list.map(function (x) { return '<button type="button" class="rs-ad-i" data-add="' + esc(x.code) + '" data-s="' + esc((T(x.n) + ' ' + x.n[1] + ' ' + x.code).toLowerCase()) + '"><b>' + t(x.n) + '</b><small class="mono6">' + esc(x.code) + '</small></button>'; }).join('');
+        dlg({ title: L('Tambah Barang', 'Add Item'), icon: 'plus', sub: t(E.SVC_MENU[menu] ? E.SVC_MENU[menu].n : L(menu, menu)) + (speed ? ' · ' + t(E.SVC_SPEED[speed][0]) : ''),
+          body: '<label class="rs-s rs-ad-s">' + ic('search') + '<input type="search" id="rs-ad-q" placeholder="' + esc(T(L('Cari barang dari Master Item', 'Search the Item Master'))) + '" aria-label="' + esc(T(L('Cari barang', 'Search items'))) + '"></label>' +
+            '<div class="rs-ad-l" id="rs-ad-l">' + (rows || A.empty(L('Tidak ada barang lain yang tersedia untuk layanan ini.', 'No other items are available for this service.'))) + '</div>' +
+            '<p class="sub5">' + ic('alert') + t(L('Barang tambahan dicatat sebagai temuan fisik dan tidak mengubah harga. Nota dikoreksi lewat Kasir sesuai aturan koreksi. Barang yang tidak tersedia untuk Partner dilaporkan sebagai Kendala.', 'An added item is recorded as a physical finding and does not change the price. The nota is corrected through the Cashier under the correction rules. An item not available for the Partner is reported as an Issue.')) + '</p>' });
+        setTimeout(function () {
+          var q0 = document.getElementById('rs-ad-q'), box = document.getElementById('rs-ad-l'); if (!box) return;
+          if (q0) { q0.focus(); q0.addEventListener('input', function () { var s0 = q0.value.toLowerCase().trim(); box.querySelectorAll('[data-add]').forEach(function (b) { b.hidden = s0 && b.getAttribute('data-s').indexOf(s0) < 0; }); }); }
+          box.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-add]'); if (!b) return;
+            var d = dr(r.id); d.add.push({ menu: menu, speed: speed, item: b.getAttribute('data-add') }); d.lines[gk + '|' + b.getAttribute('data-add')] = '';
+            var m = gOpen[r.id] = gOpen[r.id] || {}; m[gk] = true; dirty = true;
+            var c0 = document.querySelector('.dlg5 .dlg5-c'); if (c0) c0.click();
+            A.rerender(); setTimeout(function () { A.toast(L('Barang ditambahkan. Isi jumlah aktual lalu Simpan Penghitungan.', 'Item added. Enter the actual quantity, then Save Item Count.')); }, 200);
+          });
+        }, 60);
+      },
       reweigh: function () { reOpen[A.S.rec] = true; A.rerender(); },
       wcancel: function () { reOpen[A.S.rec] = false; dirty = false; A.rerender(); },
       wrev: function (el) {

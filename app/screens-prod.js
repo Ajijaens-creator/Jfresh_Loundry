@@ -277,7 +277,7 @@
   var P = {
     cx: cx, team: team, me: me, hm: hm, kg: kg, pcs: pcs, cname: cname, pname: pname, emp: emp, first: first, priC: priC, stgC: stgC, slaC: slaC, rcvC: rcvC, srcC: srcC, catC: catC, machC: machC, fnName: fnName, flagsC: flagsC, teamName: teamName, stIcon: stIcon,
     bLink: bLink, sevC: sevC, empFull: empFull, propNeeded: propNeeded, propNeededN: propNeededN, propLine: propLine, notaOf: notaOf, notaC: notaC, refC: refC, mixOf: mixOf, custHead: custHead, mixBox: mixBox, whoPick: whoPick, qrow: qrow, qlist: qlist, hero: hero, abar: abar, xl: xl, step8: step8, bigCount: bigCount, nextCard: nextCard, hello: hello, shiftLine: shiftLine, chkMini: chkMini,
-    issueDlg: issueDlg, reasonDlg: reasonDlg, live: live, runBox: runBox, utilBar: utilBar, freshTag: freshTag, go: go
+    issueDlg: issueDlg, reasonDlg: reasonDlg, live: live, runBox: runBox, utilBar: utilBar, freshTag: freshTag, go: go, taskPanel: taskPanel
   };
   A.P8 = P;
 
