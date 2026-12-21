@@ -35,8 +35,11 @@ const THREE = { linen: { on: true, speed: 'oneday', lines: [{ item: 'HLC-01', qt
 
 add('OD01', 'Item names: one name per language from the master "EN / ID" string; GGC-21 fix; no-slash fallback', () => {
   eq(CPR.itemLabel('HLC-01', 'Hand Towel / Handuk Tangan'), ['Handuk Tangan', 'Hand Towel']);
-  eq(CPR.itemLabel('GGC-02', 'Bra / Kutang / Bra'), ['Kutang / Bra', 'Bra']);
-  eq(CPR.itemLabel('GGC-21', 'Trousers / Slacks / Celana Panjang Formal'), ['Celana Panjang Formal', 'Trousers / Slacks']);
+  eq(CPR.itemLabel('GGC-02', 'Bra / Kutang / Bra'), ['Bra', 'Bra'], 'master ID/EN column');
+  eq(CPR.itemLabel('GGC-13', 'Scarf / Selendang / Scarf'), ['Selendang', 'Scarf']);
+  eq(CPR.itemLabel('GGC-21', 'Trousers / Slacks / Celana Panjang Formal'), ['Celana Panjang Formal', 'Trousers']);
+  eq(Object.keys(POS.D.ITEM_NAMES).length, 52, 'ID/EN names for all 21 linen + 31 garment items');
+  ok(Object.values(POS.D.ITEM_NAMES).every(x => x[0] && x[1] && x[0].indexOf(' / ') < 0 && x[1].indexOf(' / ') < 0), 'one name per column');
   eq(CPR.itemLabel('X', 'Layanan Staff'), ['Layanan Staff', 'Layanan Staff']); ok(!CPR.hasTranslation('X', 'Layanan Staff'));
   const all = POS.items({}).filter(i => i.cat === 'linen' || i.cat === 'garment');
   ok(all.every(i => CPR.hasTranslation(i.code, i.n)), 'every linen/garment item has both languages');
@@ -46,11 +49,12 @@ add('OD02', 'Service type: Reguler/Satu Hari/Ekspres and Regular/One Day/Express
   eq(CPR.SPEED_VIEW.reg.n, ['Reguler', 'Regular']); eq(CPR.SPEED_VIEW.oneday.n, ['Satu Hari', 'One Day']); eq(CPR.SPEED_VIEW.express.n, ['Ekspres', 'Express']);
   eq([CPR.SPEED_VIEW.reg.icon, CPR.SPEED_VIEW.oneday.icon, CPR.SPEED_VIEW.express.icon], ['clock', 'clock', 'zap']);
 });
-add('OD03', 'Duration from the order snapshot only (Price List 2026 kiloan), never invented for linen/garment', () => {
+add('OD03', 'Duration snapshot: kiloan Price List 2026, linen/garment 72/24/8 h (Owner 2026-12-21)', () => {
   eq(CPR.durLabel(['2 Days', '2 Days']), ['2 hari', '2 days']); eq(CPR.durLabel('\u226424 Hours'), ['Maks. 24 jam', 'Max. 24 hours']); eq(CPR.durLabel('4\u20136 Hours'), ['4–6 jam', '4–6 hours']);
   eq(CPR.durLabel(null), null); eq(CPR.durLabel(''), null);
   const r = req(UMUM, THREE), o = LG.order(r.order.id);
-  eq(o.menus.filter(m => m.menu !== 'kiloan').map(m => m.sla), [null, null], 'linen/garment have no duration');
+  eq(o.menus.filter(m => m.menu !== 'kiloan').map(m => m.sla), [['Maks. 24 jam', 'Max. 24 hours'], ['3 hari', '3 days']], 'linen One Day / garment Reguler');
+  eq(CPR.slaFor('garment', 'express'), ['Maks. 8 jam', 'Max. 8 hours']); eq(CPR.slaFor('kiloan', 'reg'), ['2 hari', '2 days']); eq(CPR.slaFor('kiloan', 'oneday'), ['Maks. 24 jam', 'Max. 24 hours']);
   eq(CPR.durLabel(o.menus.filter(m => m.menu === 'kiloan')[0].sla), ['4–6 jam', '4–6 hours']);
 });
 add('OD04', 'orderSnap: three services, kiloan weight + soil, totals equal the JFCPR quote (price reconciliation)', () => {

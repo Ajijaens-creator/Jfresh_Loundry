@@ -205,6 +205,8 @@
   function pcsTxt(n) { return esc(fmt.num(n, 0)) + ' pcs'; }
   function speedStrip(m) {
     var sv = CPR && CPR.SPEED_VIEW[m.speed], dur = CPR && CPR.durLabel ? CPR.durLabel(m.sla) : null;
+    // Orders made before the durations were confirmed have no snapshot: fall back to the service-type master (not for Staff service).
+    if (!dur && !m.staff && CPR && CPR.slaFor) dur = CPR.slaFor(m.menu, m.speed);
     if (!sv) return '';
     return '<div class="cod-type cod-t-' + sv.k + '">' + ic(sv.icon) + '<b>' + t(sv.n) + '</b>' + (dur ? '<span class="cod-dur">' + t(dur) + '</span>' : '') + '</div>';
   }

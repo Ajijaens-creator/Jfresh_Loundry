@@ -102,10 +102,16 @@
   }
   M.ruleLabel = function (rule) { return POS.RULES[rule] || POS.RULES.std; };
   function speedLabel(menu, speed) { return menu === 'kiloan' ? L(POS.D.KILOAN.sn[speed], POS.D.KILOAN.sn[speed]) : POS.D.SPEEDS[speed].n; }
+  // Duration per service type, stored with each menu of the order (snapshot). Kiloan: Price List 2026 (sheet Kiloan).
+  // Linen & garment: D.SPEEDS hours (72 / 24 / 8), confirmed by the Owner on 2026-12-21 (CD-12 closed).
   function slaLabel(menu, speed) {
-    if (menu === 'kiloan') return POS.D.KILOAN.est[speed] ? L(POS.D.KILOAN.est[speed], POS.D.KILOAN.est[speed]) : null;
-    return null;   // CD-12: Price List 2026 has no duration for linen & garment
+    if (menu === 'kiloan') return POS.D.KILOAN.est[speed] ? M.durLabel(POS.D.KILOAN.est[speed]) : null;
+    var sp = POS.D.SPEEDS[speed], h = sp && sp.h ? sp.h[menu] : null;
+    if (!(h > 0)) return null;
+    if (speed === 'reg' && h % 24 === 0) return L(h / 24 + ' hari', h / 24 + (h === 24 ? ' day' : ' days'));
+    return L('Maks. ' + h + ' jam', 'Max. ' + h + ' hours');
   }
+  M.slaFor = function (menu, speed) { return POS ? slaLabel(menu, speed) : null; };
   function soilOk(it) { var el = POS.D.SOIL_ELIGIBLE; return !!it && it.active && !it.legacy && (it.cat === 'linen' || it.cat === 'garment') && (!el || el.indexOf(it.code) >= 0); }
 
   /* catalog(ctx): what this customer may order, with the price that applies to them. No HPP, no commission, no margin. */
@@ -238,12 +244,14 @@
      translation yet: it is shown as it is in both languages (fallback, reported in the implementation report). */
   M.NAME_FIX = { 'GGC-21': ['Celana Panjang Formal', 'Trousers / Slacks'] };
   M.itemLabel = function (code, n) {
+    var IN = POS && POS.D && POS.D.ITEM_NAMES;
+    if (code && IN && IN[code]) return IN[code].slice();   // master ID / EN columns (preferred)
     if (code && M.NAME_FIX[code]) return M.NAME_FIX[code].slice();
     var s = String(n == null ? '' : n), i = s.indexOf(' / ');
     if (i < 0) return [s, s];
     return [s.slice(i + 3).trim(), s.slice(0, i).trim()];
   };
-  M.hasTranslation = function (code, n) { return !!(code && M.NAME_FIX[code]) || String(n || '').indexOf(' / ') >= 0; };
+  M.hasTranslation = function (code, n) { return !!(code && ((POS && POS.D && POS.D.ITEM_NAMES && POS.D.ITEM_NAMES[code]) || M.NAME_FIX[code])) || String(n || '').indexOf(' / ') >= 0; };
   // Service type (Tipe Pengerjaan) of a menu line: key, labels and the visual tone/icon used by the Order Detail.
   M.SPEED_VIEW = {
     reg: { k: 'reg', n: L('Reguler', 'Regular'), icon: 'clock' },
@@ -258,6 +266,7 @@
   /* Duration text from the order's own snapshot (m.sla, e.g. "2 Days", "≤24 Hours", "4–6 Hours" from Price List 2026).
      Returns null when the snapshot has none (never invented). Unknown wording is shown as stored. */
   M.durLabel = function (sla) {
+    if (Array.isArray(sla) && sla[0] && sla[1] && sla[0] !== sla[1]) return sla.slice();   // already a language pair
     var s = Array.isArray(sla) ? sla[1] || sla[0] : sla; if (s == null || String(s).trim() === '') return null;
     s = String(s).trim();
     var m = /^(\d+)\s*Days?$/i.exec(s); if (m) return L(m[1] + ' hari', m[1] + (m[1] === '1' ? ' day' : ' days'));
