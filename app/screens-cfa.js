@@ -225,11 +225,13 @@
       { icon: 'truck' });
   }
   A.CFA = { customerCard: customerCard };
-  if (V['CLP-004'] && V['CLP-004'].act) {
-    var CA = V['CLP-004'].act;
-    CA.cfaRetC = function (el) { var a = split(el), r = E.setReturn(cx(), a[0], a[1]); if (!r.ok) return A.toast(emsg(r), 'crit'); if (!r.same) after(L('Pilihan pengembalian disimpan.', 'Return choice saved.')); };
-    CA.cfaYes = function (el) { var a = split(el), r = E.confirmFee(cx(), a[0], a[1], true); if (!r.ok) return A.toast(emsg(r), 'crit'); after(L('Terima kasih. Biaya disetujui.', 'Thank you. The fee is accepted.')); };
-    CA.cfaNo = function (el) { var a = split(el); dlg({ title: L('Tidak setuju biaya', 'Decline the fee'), icon: 'xc', ok: L('Ya, tidak setuju', 'Yes, decline'), sub: t(L('Layanan berbayar ini tidak dijalankan. Tim JFRESH akan menghubungi Anda.', 'This paid service will not run. The JFRESH team will contact you.')),
-      onOk: function () { var r = E.confirmFee(cx(), a[0], a[1], false); if (!r.ok) return emsg(r); after(L('Pilihan Anda disimpan.', 'Your choice is saved.'), 'warn'); return true; } }); };
-  }
+  // Customer actions on the Order Detail (CLP-004 request view and CLP-006 order view share one layout, NP v1.1).
+  function busy(el) { if (el && el.classList) { el.classList.add('busy'); el.setAttribute('aria-busy', 'true'); el.disabled = true; } }
+  var CUST_ACT = {
+    cfaRetC: function (el) { if (el.disabled) return; var a = split(el); busy(el); var r = E.setReturn(cx(), a[0], a[1]); if (!r.ok) { A.rerender(); return A.toast(emsg(r), 'crit'); } if (!r.same) after(L('Pilihan pengembalian disimpan.', 'Return choice saved.')); else A.rerender(); },
+    cfaYes: function (el) { var a = split(el); busy(el); var r = E.confirmFee(cx(), a[0], a[1], true); if (!r.ok) { A.rerender(); return A.toast(emsg(r), 'crit'); } after(L('Terima kasih. Biaya disetujui.', 'Thank you. The fee is accepted.')); },
+    cfaNo: function (el) { var a = split(el); dlg({ title: L('Tidak setuju biaya', 'Decline the fee'), icon: 'xc', ok: L('Ya, tidak setuju', 'Yes, decline'), sub: t(L('Layanan berbayar ini tidak dijalankan. Tim JFRESH akan menghubungi Anda.', 'This paid service will not run. The JFRESH team will contact you.')),
+      onOk: function () { var r = E.confirmFee(cx(), a[0], a[1], false); if (!r.ok) return emsg(r); after(L('Pilihan Anda disimpan.', 'Your choice is saved.'), 'warn'); return true; } }); }
+  };
+  ['CLP-004', 'CLP-006'].forEach(function (k) { if (V[k] && V[k].act) Object.assign(V[k].act, CUST_ACT); });
 })();
