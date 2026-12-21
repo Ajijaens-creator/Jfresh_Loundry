@@ -21,7 +21,8 @@
 
   // Pengerjaan (speed): hours to the deadline per category.
   // Kiloan hours follow Price List 2026 (sheet Kiloan: 2 Days / <=24 Hours / 4-6 Hours -> 48 / 24 / 6).
-  // Linen & garment hours are NOT in Price List 2026 (CD-12 TBC); the tahap-1 values 72 / 24 / 8 are kept unchanged.
+  // Linen & garment hours are NOT in Price List 2026 (CD-12); 72 / 24 / 8 confirmed by the Owner on 2026-12-21 as the
+  // service duration shown to customers (NP-JFRESH-CUST-ORDER-DETAIL-001).
   D.SPEEDS = {
     reg: { n: L('Reguler', 'Regular'), h: { linen: 72, garment: 72, kiloan: 48 } },
     oneday: { n: L('One Day', 'One Day'), h: { linen: 24, garment: 24, kiloan: 24 } },
@@ -93,6 +94,63 @@
     ['SKS-01', 'kiloan', 'Signature Care', 30000, 45000, 65000],
     ['KIL-STF', 'kiloan', 'Layanan Staff', 15000, 15000, 15000]
   ];
+  /* Item names per language (Owner 2026-12-21, NP-JFRESH-CUST-ORDER-DETAIL-001): separate ID / EN columns for the
+     Price List 2026 items, so screens never show "English / Indonesia" together. D.ITEMS keeps the price-list name
+     unchanged (Cashier, receipts, stored orders). GGC-02/13/19/21 had three-part names: one name chosen per language. */
+  D.ITEM_NAMES = {
+    'HLC-01': ['Handuk Tangan', 'Hand Towel'],
+    'HLC-02': ['Handuk Wajah', 'Face Towel'],
+    'HLC-03': ['Handuk Kaki', 'Foot Towel'],
+    'HLC-04': ['Handuk Mandi', 'Bath Towel'],
+    'HLC-05': ['Handuk Kolam', 'Pool Towel'],
+    'HLC-06': ['Keset Kamar Mandi', 'Bath Mat'],
+    'HLC-07': ['Sarung Bantal', 'Pillow Case'],
+    'HLC-08': ['Sprei Single', 'Single Bed Sheet'],
+    'HLC-09': ['Sprei Double', 'Double Bed Sheet'],
+    'HLC-10': ['Sprei King', 'King Bed Sheet'],
+    'HLC-11': ['Cover Duvet Single', 'Single Duvet Cover'],
+    'HLC-12': ['Cover Duvet King', 'King Duvet Cover'],
+    'HLC-13': ['Selimut', 'Blanket'],
+    'HLC-14': ['Bed Cover Single', 'Single Bed Cover'],
+    'HLC-15': ['Bed Cover King', 'King Bed Cover'],
+    'HLC-16': ['Jubah Mandi', 'Bathrobe'],
+    'HLC-17': ['Kimono Mandi', 'Kimono Robe'],
+    'HLC-18': ['Serbet Makan', 'Dining Napkin'],
+    'HLC-19': ['Taplak Meja Kecil', 'Small Table Cloth'],
+    'HLC-20': ['Taplak Meja Sedang', 'Medium Table Cloth'],
+    'HLC-21': ['Taplak Meja Besar', 'Large Table Cloth'],
+    'GGC-01': ['Blus', 'Blouse'],
+    'GGC-02': ['Bra', 'Bra'],
+    'GGC-03': ['Baju Anak', 'Children Wear'],
+    'GGC-04': ['Dress Casual', 'Casual Dress'],
+    'GGC-05': ['Dress Formal', 'Evening Dress'],
+    'GGC-06': ['Kimono', 'Kimono'],
+    'GGC-07': ['Sapu Tangan', 'Handkerchief'],
+    'GGC-08': ['Jaket', 'Jacket'],
+    'GGC-09': ['Celana Jeans Pendek', 'Short Jeans'],
+    'GGC-10': ['Celana Jeans Panjang', 'Long Jeans'],
+    'GGC-11': ['Baju Safari', 'Safari Shirt'],
+    'GGC-12': ['Sarung', 'Sarong'],
+    'GGC-13': ['Selendang', 'Scarf'],
+    'GGC-14': ['Kemeja Casual', 'Casual Shirt'],
+    'GGC-15': ['Kemeja Formal', 'Formal Shirt'],
+    'GGC-16': ['Celana Pendek', 'Short Pants'],
+    'GGC-17': ['Rok', 'Skirt'],
+    'GGC-18': ['Kaos Kaki', 'Socks'],
+    'GGC-19': ['Sweater', 'Sweater'],
+    'GGC-20': ['Kaos', 'T-Shirt'],
+    'GGC-21': ['Celana Panjang Formal', 'Trousers'],
+    'GGC-22': ['Celana Dalam', 'Underpants'],
+    'GGC-23': ['Singlet', 'Undershirt'],
+    'GGC-24': ['Rompi', 'Vest'],
+    'GGC-25': ['Cuci Sepatu', 'Shoes Cleaning'],
+    'GGC-26': ['Hoodie', 'Hoodie'],
+    'GGC-27': ['Kaos Polo', 'Polo Shirt'],
+    'GGC-28': ['Setelan Jas', 'Suit Set'],
+    'GGC-29': ['Pakaian Olahraga', 'Sportswear'],
+    'GGC-30': ['Pakaian Renang', 'Swimwear'],
+    'GGC-31': ['Kebaya', 'Kebaya']
+  };
   // Signature Kiloan: the service name and estimate per speed (sheet Kiloan).
   D.KILOAN = { item: 'SKS-01', sn: { reg: 'Signature Regular Care', oneday: 'Signature One Day Care', express: 'Signature Express Care' }, est: { reg: '2 Days', oneday: '\u226424 Hours', express: '4\u20136 Hours' } };
   /* Tahap-1 example items ("harga contoh"). Kept INACTIVE so older POS orders keep their recorded lines and prices;

@@ -287,8 +287,10 @@
         if (!r || !r.ok) { missing = true; return; }
         gross += r0(r.base * kg); net += r0(r.price * kg);
       } else (m.lines || []).forEach(function (l) {
-        var q = actual.lines && actual.lines[l.item] != null ? actual.lines[l.item] : l.qty, r = POS.priceFor(c, l.item, m.speed);
-        used.lines[l.item] = q;
+        // Key item@speed: the same item may be ordered with two service types (Owner 2026-12-21); plain item key still accepted.
+        var lk = l.item + '@' + m.speed, av = actual.lines ? (actual.lines[lk] != null ? actual.lines[lk] : actual.lines[l.item]) : null;
+        var q = av != null ? av : l.qty, r = POS.priceFor(c, l.item, m.speed);
+        used.lines[lk] = q;
         if (!r || !r.ok) { missing = true; return; }
         gross += r0(r.base * q); net += r0(r.price * q);
       });

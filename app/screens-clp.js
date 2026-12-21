@@ -17,6 +17,7 @@
   /* ---------- Formatting ---------- */
   function rp(v) { return v == null || isNaN(v) ? '—' : (v < 0 ? '−' : '') + fmt.rp(Math.abs(v)); }
   function rps(v) { return v == null || isNaN(v) ? '—' : fmt.rpShort(v); }
+  function km(v) { return v == null ? null : fmt.num(v, 1) + ' km'; }
   function kg(v) { return v == null ? '' : fmt.kg(v); }
   function day(d) { if (!d) return '—'; d = String(d).slice(0, 10); if (d === K.today()) return T(L('Hari ini', 'Today')); if (d === K.u.addDays(K.today(), 1)) return T(L('Besok', 'Tomorrow')); return T(K.u.dLabel(d)); }
   function tx(v) { return v == null ? "" : Array.isArray(v) ? t(v) : esc(v); }
@@ -196,6 +197,276 @@
     issue: L('Ada kendala pada layanan ini. Tim JFRESH sedang menanganinya.', 'There is a problem with this service. The JFRESH team is handling it.'),
     returned: L('Sebagian cucian dikembalikan ke plant untuk ditangani ulang.', 'Part of the laundry went back to the plant for rework.'), cancelled: L('Layanan ini dibatalkan.', 'This service was cancelled.')
   };
+  /* ---------- Order Detail (NP-JFRESH-CUST-ORDER-DETAIL-001) ----------
+     Presentation of a multi-menu Pickup Request: one card per service (menu + service type), one item per row with
+     the quantity on the right, a weight-based card for Signature Kiloan, and a summary that uses the stored estimate
+     (JFCPR at order time) or the actual amount from JFCFA once it exists. Nothing is priced again here. */
+  var CPR = window.JFCPR || K.CPR;
+  function cprItem(l) { return CPR && CPR.itemLabel ? t(CPR.itemLabel(l.item, l.n)) : esc(l.n); }
+  function pcsTxt(n) { return esc(fmt.num(n, 0)) + ' pcs'; }
+  function speedStrip(m) {
+    var sv = CPR && CPR.SPEED_VIEW[m.speed], dur = CPR && CPR.durLabel ? CPR.durLabel(m.sla) : null;
+    // Orders made before the durations were confirmed have no snapshot: fall back to the service-type master (not for Staff service).
+    if (!dur && !m.staff && CPR && CPR.slaFor) dur = CPR.slaFor(m.menu, m.speed);
+    if (!sv) return '';
+    return '<div class="cod-tw"><small class="cod-lbl">' + t(L('Tipe Pengerjaan', 'Service Type')) + '</small><div class="cod-type cod-t-' + sv.k + '">' + ic(sv.icon) + '<b>' + t(sv.n) + '</b>' + (dur ? '<span class="cod-dur">' + t(dur) + '</span>' : '') + '</div></div>';
+  }
+  function itemRows(lines) {
+    return '<div class="cod-tbl" role="table"><div class="cod-th" role="row"><span role="columnheader">' + t(L('Nama Barang', 'Item Name')) + '</span><span role="columnheader">' + t(L('Jumlah', 'Quantity')) + '</span></div>' +
+      '<ul class="cod-items" role="rowgroup">' + lines.map(function (l) { return '<li role="row"><span class="cod-in" role="cell">' + cprItem(l) + '</span><span class="cod-iq num" role="cell">' + pcsTxt(l.qty) + '</span></li>'; }).join('') + '</ul></div>';
+  }
+  function nItems(n) { return esc(fmt.num(n, 0)) + ' ' + t(L('barang', n === 1 ? 'item' : 'items')); }
+  /* v1.1 hierarchy: icon · "Jenis Layanan" · service name · description · billing basis · service type strip (with duration) ·
+     item table (Nama Barang | Jumlah) · weight for kiloan · "Subtotal · N barang (· X kg)". actKg = actual kiloan weight (JFCFA), display only. */
+  function svcCard(m, actKg) {
+    var mn = CPR && CPR.MENU[m.menu], desc = CPR && CPR.MENU_DESC[m.menu], kil = m.menu === 'kiloan';
+    var lines = kil ? (m.soil || []) : (m.lines || []), pcs = lines.reduce(function (a, l) { return a + (+l.qty || 0); }, 0);
+    var svn = m.svcName ? (Array.isArray(m.svcName) ? m.svcName : L(m.svcName, m.svcName)) : null;
+    var sub = kil || m.staff ? svn : null;   // Signature Kiloan keeps its commercial service name (e.g. Signature Express Care) as a second line
+    var bill = kil ? L('Ditagih per kilogram', 'Billed per kilogram') : L('Ditagih per item', 'Billed per item');
+    var body = '';
+    if (kil) {
+      body += '<ul class="cod-kv">' + (m.rate != null ? '<li><span>' + t(L('Harga per kilogram', 'Price per kilogram')) + '</span><b class="num">' + esc(rp(m.rate)) + '/kg</b></li>' : '') +
+        '<li><span>' + ic('scale') + t(L('Estimasi Berat', 'Estimated Weight')) + '</span><b class="num">' + esc(kg(m.kg)) + '</b></li>' +
+        (actKg != null ? '<li class="is-act"><span>' + ic('checkc') + t(L('Berat Aktual', 'Actual Weight')) + '</span><b class="num">' + esc(kg(actKg)) + '</b></li>' : '') + '</ul>';
+      if (lines.length) body += '<p class="cod-sl">' + t(L('Daftar Barang', 'Item List')) + '</p>';
+    }
+    if (lines.length) body += itemRows(lines);
+    if (kil && lines.length) body += '<p class="cod-fine">' + ic('scale') + t(L('Daftar barang hanya mencatat jumlah. Tagihan dihitung per kilogram.', 'The item list only records the count. Billing is per kilogram.')) + '</p>';
+    var meta = [pcs > 0 ? nItems(pcs) : '', kil && m.kg ? esc(kg(m.kg)) : ''].filter(Boolean).join(' · ');
+    body += '<div class="cod-sub"><span>' + t(L('Subtotal', 'Subtotal')) + (meta ? ' <small>· ' + meta + '</small>' : '') + '</span><b class="num">' + (m.sub == null ? t(CPR ? CPR.MSG.noprice : L('Harga Belum Tersedia', 'Price Not Available')) : esc(rp(m.sub))) + '</b></div>';
+    return '<article class="cod-svc cod-m-' + esc(m.menu) + '"><header><span class="cod-svc-ic">' + ic(mn && mn.icon || 'package') + '</span><div><small class="cod-lbl">' + t(L('Jenis Layanan', 'Service Category')) + '</small><h3>' + (mn ? t(mn.n) : esc(m.menu)) + '</h3>' +
+      (sub ? '<small class="cod-svn">' + t(sub) + '</small>' : '') + (desc ? '<small>' + t(desc) + '</small>' : '') + '<span class="cod-bill">' + ic(kil ? 'scale' : 'list') + t(bill) + '</span></div></header>' + speedStrip(m) + body + '</article>';
+  }
+  function svcCards(menus, actKg) { return '<div class="cod-svcs">' + (menus || []).map(function (m) { return svcCard(m, m.menu === 'kiloan' ? actKg : null); }).join('') + '</div>'; }
+  // Staff view (CLP-004 Request Detail) keeps the compact estimate summary; the customer view uses the single Ringkasan Biaya card below.
+  function orderSum(menus, est, act) {
+    menus = menus || []; est = est || {};
+    var nSvc = menus.length, pcs = est.phys != null ? est.phys : menus.reduce(function (a, m) { return a + (m.menu === 'kiloan' ? (m.pcs || 0) : (m.lines || []).reduce(function (b, l) { return b + l.qty; }, 0)); }, 0);
+    var kil = menus.filter(function (m) { return m.menu === 'kiloan' && m.kg > 0; })[0];
+    var hasAct = act && act.net != null, total = hasAct ? act.net : est.total;
+    var meta = [esc(nSvc) + ' ' + t(L('layanan', nSvc === 1 ? 'service' : 'services')), pcs > 0 ? nItems(pcs) : '', kil ? esc(kg(hasAct && act.kg != null ? act.kg : kil.kg)) : ''].filter(Boolean).join(' · ');
+    var rows = [];
+    if (!hasAct && est.discount) rows.push('<li><span>' + t(L('Harga normal', 'Standard price')) + '</span><span class="num">' + esc(rp(est.gross)) + '</span></li><li><span>' + t(L('Diskon / Harga Khusus', 'Discount / Special Price')) + '</span><span class="num">' + (est.discount < 0 ? '+' + esc(rp(-est.discount)) : '−' + esc(rp(est.discount))) + '</span></li>');
+    if (hasAct && est.total != null && est.total !== act.net) rows.push('<li><span>' + t(L('Estimasi awal', 'Initial estimate')) + '</span><span class="num">' + esc(rp(est.total)) + '</span></li>');
+    return '<section class="cod-sum' + (hasAct ? ' is-act' : '') + '"><div class="cod-sum-h"><div><small>' + t(hasAct ? L('Total Aktual', 'Actual Total') : L('Estimasi Total', 'Estimated Total')) + '</small><span>' + meta + '</span></div>' +
+      '<b class="num">' + (total == null ? t(CPR ? CPR.MSG.noprice : L('Harga Belum Tersedia', 'Price Not Available')) : esc(rp(total))) + '</b></div>' + (rows.length ? '<ul>' + rows.join('') + '</ul>' : '') +
+      '<p>' + ic('bulb') + t(hasAct ? L('Berdasarkan jumlah dan berat aktual saat diterima laundry.', 'Based on the actual quantity and weight at receiving.') : L('Harga akhir mengikuti hasil verifikasi laundry.', 'The final price follows the laundry verification.')) + '</p></section>';
+  }
+  function cfaView(ord) { try { return window.JFCFA && JFCFA.customerView ? JFCFA.customerView(cx(), ord) : null; } catch (e) { return null; } }
+  function cfaAct(ord) { var v = cfaView(ord); return v && v.act ? v.act : null; }
+  function locBlock(loc, propName) {
+    if (!loc) return '';
+    var addr = [loc.addr, loc.city].filter(Boolean).join(', ');
+    return '<div class="cod-loc">' + ic('pin') + '<div><b>' + esc(loc.name || propName) + '</b>' + (loc.kind ? ' <span class="cod-lk">' + t(K.LOC_KIND[loc.kind] || K.LOC_KIND.main) + '</span>' : '') +
+      (addr ? '<p>' + esc(addr) + '</p>' : '') + (loc.notes ? '<small>' + esc(loc.notes) + '</small>' : '') +
+      (loc.maps ? '<a href="' + esc(loc.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Buka di Google Maps', 'Open in Google Maps')) + '</a>' : '') + '</div></div>';
+  }
+  function xsec(title, icon, body, open) { return '<details class="card cod-x"' + (open ? ' open' : '') + '><summary>' + ic(icon) + '<span>' + t(title) + '</span>' + ic('chevd', 'cod-x-c') + '</summary><div class="cod-x-b">' + body + '</div></details>'; }
+
+  /* ---------- NP-JFRESH-CUST-ORDER-DETAIL-001 v1.1 — Unified Customer Order Experience ----------
+     Customer-friendly status: a display mapping of the canonical job status (JFCLP M.CST) plus the pickup approval (JFCFA).
+     No new statuses are stored; a step is only "done" once the canonical data says so. */
+  var OST = {
+    wait: [L('Menunggu Persetujuan', 'Awaiting Approval'), 'appr', 'clock', 1],
+    appr: [L('Penjemputan Disetujui', 'Pickup Approved'), 'info', 'calendar', 2],
+    picked: [L('Laundry Dijemput', 'Laundry Picked Up'), 'ok', 'truck', 3],
+    proc: [L('Sedang Diproses', 'In Process'), 'ok', 'washer', 3],
+    ready: [L('Siap Dikembalikan', 'Ready to Return'), 'appr', 'package', 5],
+    done: [L('Selesai', 'Completed'), 'ok', 'checkc', 6],
+    rejected: [L('Penjemputan Ditolak', 'Pickup Rejected'), 'crit', 'xc', 1],
+    declined: [L('Penjemputan Tidak Dilanjutkan', 'Pickup Not Continued'), 'crit', 'xc', 1],
+    cancelled: [L('Dibatalkan', 'Cancelled'), 'mute', 'xc', -1],
+    issue: [L('Ada Kendala', 'Issue'), 'crit', 'alert', -1],
+    returned: [L('Sebagian Ditangani Ulang', 'Partly Reworked'), 'warn', 'arrowl', -1]
+  };
+  var OSTEPS = [L('Diajukan', 'Submitted'), L('Disetujui', 'Approved'), L('Dijemput', 'Picked Up'), L('Diproses', 'Processing'), L('Siap Kembali', 'Ready'), L('Selesai', 'Completed')];
+  var OMSG = {
+    wait: L('Tim JFRESH sedang meninjau permintaan dan jadwal penjemputan Anda.', 'The JFRESH team is reviewing your request and pickup schedule.'),
+    waitFee: L('Penjemputan dikenakan biaya. Mohon setujui atau tolak biaya di bawah agar tim JFRESH dapat melanjutkan.', 'The pickup has a fee. Please accept or decline it below so the JFRESH team can continue.'),
+    picked: L('Laundry sudah dijemput dan diterima JFRESH. Proses pencucian segera dimulai.', 'The laundry was picked up and received by JFRESH. Washing starts soon.'),
+    rejected: L('Penjemputan untuk pesanan ini tidak tersedia. Tim JFRESH akan menghubungi Anda.', 'Pickup is not available for this order. The JFRESH team will contact you.'),
+    declined: L('Anda tidak menyetujui biaya penjemputan, jadi penjemputan tidak dilanjutkan. Tim JFRESH akan menghubungi Anda.', 'You declined the pickup fee, so the pickup will not continue. The JFRESH team will contact you.'),
+    cancelled: L('Pesanan ini dibatalkan.', 'This order was cancelled.')
+  };
+  function svcOf(v, k) { return v ? v.svc.filter(function (x) { return x.k === k; })[0] || null : null; }
+  function ordState(r, v) {
+    var st = r.st || 'requested', pk = svcOf(v, 'pickup'), k;
+    if (st === 'cancelled') k = 'cancelled';
+    else if (pk && pk.st === 'rejected') k = 'rejected';
+    else if (pk && pk.st === 'paid' && pk.confirm === 'declined') k = 'declined';
+    else if (st === 'issue' || st === 'returned') k = st;
+    else if (['requested', 'sched', 'assigned', 'otw', 'arrived'].indexOf(st) >= 0) k = st === 'requested' || (pk && (pk.st === 'pending' || (pk.st === 'paid' && pk.confirm !== 'confirmed'))) ? 'wait' : 'appr';
+    else if (st === 'process') k = 'picked';
+    else if (['ready', 'dassigned', 'dotw', 'darrived'].indexOf(st) >= 0) k = 'ready';
+    else if (st === 'delivered' || st === 'done') k = 'done';
+    else k = 'proc';
+    var d = OST[k][3];
+    if (d < 0 && k !== 'cancelled') d = [2, 3, 3, 5, 6, 6][r.step || 0] || 2;   // issue / partly reworked keep the last reached step
+    var msg = k === 'wait' && pk && pk.st === 'paid' && pk.confirm === 'pending' ? OMSG.waitFee : OMSG[k] || MSG_ST[st] || null;
+    return { k: k, l: OST[k][0], tone: OST[k][1], icon: OST[k][2], done: d, msg: msg, pk: pk };
+  }
+  function ordSteps(sx) {
+    if (sx.done < 0) return '';
+    var bad = ['rejected', 'declined', 'issue', 'returned'].indexOf(sx.k) >= 0;
+    return '<ol class="cod-steps" aria-label="' + esc(t(L('Progres pesanan', 'Order progress'))) + '">' + OSTEPS.map(function (l, i) {
+      var c = i < sx.done ? 'done' : i === sx.done ? (bad ? 'bad' : 'cur') : 'todo';
+      return '<li class="is-' + c + '"' + (c === 'cur' || c === 'bad' ? ' aria-current="step"' : '') + '><span class="cod-dot">' + (c === 'done' ? ic('check') : c === 'bad' ? ic('alert') : '') + '</span><span class="cod-sl2">' + t(l) + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  // Transport state as the customer reads it: never "free" before approval, never Rp0 for something that does not apply.
+  function feeTxt(s) {
+    if (!s) return null;
+    if (s.st === 'pending') return '<span class="cod-pend">' + t(L('Menunggu Konfirmasi', 'Awaiting Confirmation')) + '</span>';
+    if (s.st === 'free') return '<span class="cod-free">' + t(L('Gratis', 'Free')) + '</span>';
+    if (s.st === 'rejected') return '<span class="cod-na">' + t(L('Tidak tersedia', 'Not available')) + '</span>';
+    return '<span class="num">' + esc(rp(s.fee)) + '</span>' + (s.confirm === 'pending' ? '<small class="cod-pend">' + t(L('Menunggu persetujuan Anda', 'Waiting for your approval')) + '</small>' : s.confirm === 'declined' ? '<small class="cod-na">' + t(L('Anda tolak', 'Declined by you')) + '</small>' : '');
+  }
+  function feeOpen(s) { return !!(s && (s.st === 'pending' || (s.st === 'paid' && s.confirm === 'pending'))); }
+  function feeBtns(v, s) {
+    return s && s.st === 'paid' && s.confirm === 'pending' ? '<div class="cod-feeb">' + A.btn('blue', L('Setuju & Lanjutkan', 'Agree & Continue'), 'check', { act: 'cfaYes', val: v.ord + '|' + s.k, cls: 'btn-sm' }) + A.btn('outline', L('Tidak Setuju', 'Decline'), 'xc', { act: 'cfaNo', val: v.ord + '|' + s.k, cls: 'btn-sm' }) + '</div>' : '';
+  }
+  // Ringkasan Biaya: one summary only. Amounts come from JFCFA.billing (stored estimate, or the actual amount once known); nothing is priced here.
+  function costCard(o, v) {
+    var est = o.est || {}, b = v && v.billing, hasAct = !!(b && b.basis === 'act');
+    var gross = b ? b.subtotal : est.gross, disc = b ? b.discount : est.discount, net = b ? b.net : est.total, total = b ? b.total : est.total;
+    var pk = svcOf(v, 'pickup'), dl = v && v.ret === 'delivery' ? svcOf(v, 'delivery') : null, open = feeOpen(pk) || feeOpen(dl);
+    var menus = o.menus || [], pcs = est.phys != null ? est.phys : 0, kil = menus.filter(function (m) { return m.menu === 'kiloan' && m.kg > 0; })[0];
+    var kgv = kil ? (hasAct && v.act && v.act.kg != null ? v.act.kg : kil.kg) : null;
+    var meta = [esc(menus.length) + ' ' + t(L('layanan', menus.length === 1 ? 'service' : 'services')), pcs > 0 ? nItems(pcs) : '', kgv != null ? esc(kg(kgv)) : ''].filter(Boolean).join(' · ');
+    var noP = t(CPR ? CPR.MSG.noprice : L('Harga Belum Tersedia', 'Price Not Available'));
+    var rows = [[hasAct ? L('Biaya Laundry', 'Laundry Fee') : L('Estimasi Biaya Laundry', 'Estimated Laundry Fee'), gross == null ? noP : '<span class="num">' + esc(rp(gross)) + '</span>']];
+    if (disc) rows.push([L('Diskon / Harga Khusus', 'Discount / Special Price'), '<span class="num cod-disc">' + (disc < 0 ? '+' + esc(rp(-disc)) : '−' + esc(rp(disc))) + '</span>']);
+    if (pk) rows.push([L('Biaya Penjemputan', 'Pickup Fee'), feeTxt(pk)]);
+    if (dl) rows.push([L('Biaya Pengantaran', 'Delivery Fee'), feeTxt(dl)]);
+    if (hasAct && est.total != null && est.total !== net) rows.push([L('Estimasi awal laundry', 'Initial laundry estimate'), '<span class="num cod-old">' + esc(rp(est.total)) + '</span>']);
+    var fine = open ? L('Biaya penjemputan atau pengantaran ditambahkan setelah dikonfirmasi tim JFRESH.', 'Pickup or delivery fees are added once confirmed by the JFRESH team.')
+      : hasAct ? L('Berdasarkan jumlah dan berat aktual saat diterima laundry.', 'Based on the actual quantity and weight at receiving.') : L('Harga akhir mengikuti hasil verifikasi laundry.', 'The final price follows the laundry verification.');
+    return '<section class="card cod-cost' + (hasAct ? ' is-act' : '') + '"><h2 class="cod-h">' + ic('invoice') + t(L('Ringkasan Biaya', 'Price Summary')) + '</h2><p class="cod-meta">' + meta + '</p>' +
+      '<ul class="cod-rows">' + rows.map(function (x) { return '<li><span>' + t(x[0]) + '</span><span class="cod-rv">' + x[1] + '</span></li>'; }).join('') + '</ul>' +
+      '<div class="cod-total"><span>' + t(hasAct && !open ? L('Total', 'Total') : L('Estimasi Total', 'Estimated Total')) + '</span><b class="num">' + (total == null ? noP : esc(rp(total))) + '</b></div>' +
+      '<p class="cod-fine">' + ic('bulb') + t(fine) + '</p>' + feeBtns(v || {}, pk) + feeBtns(v || {}, dl) + '</section>';
+  }
+  // Potensi Gratis Antar & Jemput: conditional message from the JFCFA evaluation; full conditions behind "Lihat Ketentuan".
+  function eligCard(v) {
+    var pk = svcOf(v, 'pickup'); if (!pk) return '';
+    var e = pk.cur || {}, tone, msg;
+    if (pk.st === 'free') { tone = 'ok'; msg = L('Penjemputan Anda disetujui gratis oleh tim JFRESH.', 'Your pickup was approved free of charge by the JFRESH team.'); }
+    else if (pk.st === 'paid') { tone = 'info'; msg = L('Pesanan ini di luar syarat gratis. Penjemputan dikenakan biaya ' + rp(pk.fee) + '.', 'This order is outside the free terms. The pickup fee is ' + rp(pk.fee) + '.'); }
+    else if (pk.st === 'rejected') { tone = 'crit'; msg = L('Penjemputan tidak tersedia untuk pesanan ini.', 'Pickup is not available for this order.'); }
+    else if (e.st === 'eligible') { tone = 'ok'; msg = L('Pesanan Anda berpotensi mendapat antar & jemput gratis. Menunggu persetujuan tim JFRESH.', 'Your order may qualify for free pickup & delivery. Waiting for the JFRESH team\'s approval.'); }
+    else { tone = 'appr'; msg = L('Pesanan Anda akan ditinjau tim JFRESH sebelum penjemputan disetujui.', 'The JFRESH team will review your order before the pickup is approved.'); }
+    function chk(ok, label, val) { var c = ok === true ? 'ok' : ok === false ? 'no' : 'q'; return '<li class="is-' + c + '">' + ic(ok === true ? 'checkc' : ok === false ? 'xc' : 'clock') + '<span>' + t(label) + '</span><b class="num">' + val + '</b></li>'; }
+    var checks = '<ul class="cod-chk">' + chk(e.minOk, L('Nilai laundry (min. ' + rp(v.min) + ')', 'Laundry amount (min. ' + rp(v.min) + ')'), e.net == null ? t(L('Belum tersedia', 'Not available')) : esc(rp(e.net))) +
+      chk(e.distOk, L('Jarak jalan (maks. ' + km(v.maxPickupKm) + ')', 'Road distance (max. ' + km(v.maxPickupKm) + ')'), pk.dist == null ? t(L('Belum diverifikasi', 'Not verified yet')) : esc(km(pk.dist))) + '</ul>';
+    var terms = [
+      L('Jarak jalan dari outlet maksimal ' + km(v.maxPickupKm) + '.', 'Road distance from the outlet is at most ' + km(v.maxPickupKm) + '.'),
+      L('Nilai laundry minimal ' + rp(v.min) + ' per pesanan, dihitung setelah diskon atau harga khusus.', 'Laundry amount of at least ' + rp(v.min) + ' per order, counted after any discount or special price.'),
+      L('Biaya penjemputan dan pengantaran tidak dihitung dalam minimum.', 'Pickup and delivery fees do not count toward the minimum.'),
+      L('Berlaku untuk semua jenis pelanggan.', 'Applies to every customer type.'),
+      L('Gratis hanya setelah disetujui tim JFRESH.', 'Free only after approval by the JFRESH team.'),
+      L('Di luar syarat, tim JFRESH menentukan gratis, berbayar, atau tidak tersedia.', 'Outside these terms, the JFRESH team decides free, paid, or not available.'),
+      L('Jika nilai aktual saat diterima di bawah minimum, pesanan ditinjau ulang oleh tim JFRESH.', 'If the actual amount at receiving is below the minimum, the JFRESH team reviews the order again.')
+    ];
+    return '<section class="card cod-elig"><h2 class="cod-h">' + ic('truck') + t(L('Potensi Gratis Antar & Jemput', 'Free Pickup & Delivery Eligibility')) + '</h2>' +
+      '<p class="cod-msg cod-m-' + tone + '">' + t(msg) + '</p>' + (pk.st === 'pending' ? checks : '') +
+      '<details class="cod-terms"><summary>' + t(L('Lihat Ketentuan', 'View Conditions')) + ic('chevd', 'cod-x-c') + '</summary><ul>' + terms.map(function (x) { return '<li>' + t(x) + '</li>'; }).join('') + '</ul></details></section>';
+  }
+  // Metode Pengembalian: three selectable cards on the existing JFCFA return choice (setReturn); locked once the return has started.
+  var RET_OPT = [
+    ['delivery', 'truck', L('Diantar ke Alamat Saya', 'Deliver to My Address'), L('Tim JFRESH mengantar cucian ke alamat Anda.', 'The JFRESH team brings the laundry to your address.')],
+    ['self', 'building', L('Ambil Sendiri', 'Self Collection'), L('Ambil cucian di outlet JFRESH.', 'Collect the laundry at the JFRESH outlet.')],
+    ['tbd', 'clock', L('Tentukan Nanti', 'Decide Later'), L('Pilih setelah cucian selesai.', 'Choose after the laundry is done.')]
+  ];
+  function retCard(v, sx) {
+    if (!v || ['cancelled', 'rejected', 'declined', 'done'].indexOf(sx.k) >= 0) return '';
+    var cur = v.ret === 'delivery' ? svcOf(v, 'delivery') : v.ret === 'self' ? svcOf(v, 'self') : null, lock = !!(cur && cur.started);
+    var opts = RET_OPT.map(function (x) {
+      var on = v.ret === x[0];
+      return '<button type="button" class="cod-ret' + (on ? ' on' : '') + '" data-act="cfaRetC" data-val="' + esc(v.ord + '|' + x[0]) + '" aria-pressed="' + on + '"' + (lock && !on ? ' disabled' : '') + '>' +
+        '<span class="cod-ret-ic">' + ic(x[1]) + '</span><span class="cod-ret-t"><b>' + t(x[2]) + '</b><small>' + t(x[3]) + '</small></span><span class="cod-ret-r" aria-hidden="true">' + (on ? ic('checkc') : '') + '</span></button>';
+    }).join('');
+    var st = cur ? '<p class="cod-rst">' + t(cur.k === 'delivery' ? L('Pengantaran', 'Delivery') : L('Ambil sendiri', 'Self collection')) + ': ' + A.chip(cur.tone, cur.st === 'pending' ? L('Menunggu Persetujuan', 'Awaiting Approval') : cur.stLabel) + '</p>' : '';
+    return '<section class="card cod-retc"><h2 class="cod-h">' + ic('package') + t(L('Metode Pengembalian', 'Return Method')) + '</h2><div class="cod-rets" role="group" aria-label="' + esc(t(L('Metode Pengembalian', 'Return Method'))) + '">' + opts + '</div>' + st +
+      '<p class="cod-fine">' + ic('bulb') + t(lock ? L('Pengembalian sudah berjalan dan tidak dapat diubah.', 'The return is already running and cannot be changed.') : L('Penjemputan tidak otomatis menjadi pengantaran. Pengantaran dan ambil sendiri perlu persetujuan tim JFRESH.', 'A pickup does not automatically become a delivery. Delivery and self collection need the JFRESH team\'s approval.')) + '</p></section>';
+  }
+  // Tindakan: one primary (Lacak Pesanan), secondary outline (Ubah Jadwal, Bantuan, Laporkan Masalah), destructive Batalkan Permintaan only when allowed.
+  function ordActions(o, r, q, sx, here) {
+    var s = sc(), c0 = cx(), b = [], lgSt = q && q.order ? q.order.st : null;
+    var pendReq = (K.requests(c0, {}) || []).filter(function (x) { return x.ord === o.ord && x.stLive === 'submitted' && (x.type === 'reschedule' || x.type === 'cancel'); })[0];
+    var live = ['cancelled', 'rejected', 'declined'].indexOf(sx.k) < 0;
+    var canRes = live && !pendReq && s.perms.pickup && (lgSt ? ['requested', 'scheduled', 'assigned', 'ready'].indexOf(lgSt) >= 0 : ['requested', 'sched', 'assigned', 'otw', 'arrived'].indexOf(r.st) >= 0);
+    var canCan = live && !pendReq && s.perms.pickup && (lgSt ? ['requested', 'scheduled', 'assigned', 'ready'].indexOf(lgSt) >= 0 : ['requested', 'sched', 'assigned'].indexOf(r.st) >= 0);
+    if (r.id && r.active && s.perms.track) b.push(A.btn('blue', L('Lacak Pesanan', 'Track Order'), 'pin', { go: 'CLP-005', rec: r.id, cls: 'cod-pri' }));
+    else if (here !== 'CLP-006' && open('CLP-006') && r.id) b.push(A.btn('blue', L('Lihat Pesanan', 'View Order'), 'list', { go: 'CLP-006', rec: r.id, cls: 'cod-pri' }));
+    if (canRes) b.push(A.btn('outline', L('Ubah Jadwal', 'Reschedule'), 'calendar', { act: 'resched', val: o.ord }));
+    b.push('<a class="btn btn-outline" href="tel:+62361900100">' + ic('headset') + '<span>' + t(L('Bantuan', 'Help')) + '</span></a>');
+    if (s.perms.complaint && r.id) b.push(A.btn('outline', L('Laporkan Masalah', 'Report a Problem'), 'alert', { go: 'CLP-011', qs: 'ref=' + encodeURIComponent(r.dlv || r.ord || r.id) }));
+    if (canCan) b.push(A.btn('danger', L('Batalkan Permintaan', 'Cancel Request'), 'xc', { act: 'cancelOrd', val: o.ord, cls: 'cod-del' }));
+    var pn = pendReq ? '<p class="cod-msg cod-m-appr">' + t(pendReq.type === 'cancel' ? L('Permintaan pembatalan Anda menunggu konfirmasi tim JFRESH.', 'Your cancellation request is waiting for the JFRESH team.') : L('Permintaan ubah jadwal Anda menunggu konfirmasi tim JFRESH.', 'Your reschedule request is waiting for the JFRESH team.')) + '</p>' : '';
+    return '<section class="card cod-acts"><h2 class="cod-h">' + ic('list') + t(L('Tindakan', 'Actions')) + '</h2>' + pn + '<div class="cod-btns">' + b.join('') + '</div></section>';
+  }
+  function pickCard(o, sx, r) {
+    if (!o.date && !o.loc) return '';
+    var sched = o.date ? esc(day(o.date)) + (o.win ? ' · ' + win(o.win) : '') : '—', k = sx.k, chip;
+    if (k === 'wait') chip = A.chip('appr', L('Menunggu konfirmasi', 'Awaiting confirmation'), 'clock');
+    else if (k === 'appr') chip = A.chip('ok', L('Terkonfirmasi', 'Confirmed'), 'checkc');
+    else if (k === 'rejected' || k === 'declined') chip = A.chip('crit', L('Tidak tersedia', 'Not available'), 'xc');
+    else if (k === 'cancelled') chip = A.chip('mute', L('Dibatalkan', 'Cancelled'), 'xc');
+    else chip = A.chip('ok', L('Sudah dijemput', 'Picked up'), 'checkc');
+    var pat = r.steps && r.steps[0] && r.steps[0].at;
+    var pic = o.pic || (o.loc && o.loc.pic), ph = o.phone || (o.loc && o.loc.phone);
+    return '<section class="card cod-pick"><h2 class="cod-h">' + ic('truck') + t(L('Jadwal & Lokasi Penjemputan', 'Pickup Schedule & Location')) + '</h2>' +
+      '<div class="cod-when">' + ic('calendar') + '<div><small>' + t(k === 'wait' ? L('Jadwal yang diminta', 'Requested schedule') : L('Jadwal Penjemputan', 'Pickup Schedule')) + '</small><b>' + sched + '</b>' +
+      (pat && ['picked', 'proc', 'ready', 'done'].indexOf(k) >= 0 ? '<small>' + t(L('Dijemput', 'Picked up')) + ' ' + dtm(pat) + '</small>' : '') + '</div>' + chip + '</div>' +
+      locBlock(o.loc, o.propName) +
+      (pic || ph ? '<div class="cod-pic">' + ic('phone') + '<span>' + (pic ? esc(pic) : '') + (pic && ph ? ' · ' : '') + (ph ? '<a href="tel:' + esc(String(ph).replace(/[^\d+]/g, '')) + '">' + esc(ph) + '</a>' : '') + '</span></div>' : '') + '</section>';
+  }
+  /* o = { job (row), ord, req, at, date, win, menus, est, loc, pic, phone, propName, clName }, q = client request view (optional),
+     opt = { back, here, note }. One layout for CLP-004 (request) and CLP-006 (order). */
+  function orderDetail(o, q, opt) {
+    opt = opt || {};
+    var r = o.job || { st: q && q.stLive === 'cancelled' ? 'cancelled' : 'requested', step: 0 }, F = (q && q.fields) || {}, c0 = cx();
+    var v = cfaView(o.ord), sx = ordState(r, v);
+    if (!q && o.req) { try { q = K.request(c0, o.req) || null; } catch (e) { q = null; } if (q) F = q.fields || {}; }
+    var who = o.clName || o.propName, prop = o.propName && o.propName !== who && (!o.loc || o.loc.name !== o.propName) ? o.propName : '';
+    var head = '<section class="card cod-head">' + (opt.back ? '<a class="cod-back" href="' + href(opt.back[0], opt.back[2] || null) + '">' + ic('arrowl') + '<span>' + t(opt.back[1]) + '</span></a>' : '') +
+      '<div class="cod-head-t"><h1>' + t(L('Detail Pesanan', 'Order Details')) + '</h1><p class="cod-who"><b>' + esc(who) + '</b>' + (prop ? ' · ' + esc(prop) : '') + '</p>' +
+      '<p class="cod-ids">' + (o.req ? t(L('Request ID', 'Request ID')) + ' ' + mono(o.req) : t(L('No. Pesanan', 'Order No.')) + ' ' + mono(o.ord)) + '</p></div>' + A.chip(sx.tone, sx.l, sx.icon) + '</section>';
+    var stat = '<section class="card cod-stat cod-s-' + sx.tone + '"><div class="cod-stat-h"><span class="cod-stat-ic">' + ic(sx.icon) + '</span><div><small>' + t(L('Status Pesanan', 'Order Status')) + '</small><b>' + t(sx.l) + '</b>' +
+      (sx.msg ? '<p>' + t(sx.msg) + '</p>' : '') + '</div></div>' + ordSteps(sx) + (opt.note || '') + '</section>';
+    var actKg = v && v.act ? v.act.kg : null;
+    var svc = '<section class="card cod-svcc"><h2 class="cod-h">' + ic('list') + t(L('Rincian Layanan', 'Service Details')) + '<span class="cod-n">' + esc((o.menus || []).length) + '</span></h2>' + svcCards(o.menus, actKg) + '</section>';
+    var main = pickCard(o, sx, r) + svc;
+    var side = costCard(o, v) + (v && ['cancelled', 'done'].indexOf(sx.k) < 0 ? eligCard(v) : '') + retCard(v, sx) + ordActions(o, r, q, sx, opt.here);
+    var tl = q && q.timeline ? q.timeline.slice() : [];
+    var hist = tl.length ? xsec(L('Riwayat Pesanan', 'Order History'), 'history', timeline(tl), false) : '';
+    var pic = o.pic || F.pic || (o.loc && o.loc.pic), ph = o.phone || F.phone || (o.loc && o.loc.phone);
+    var info = [o.req ? [L('Request ID', 'Request ID'), q && opt.here !== 'CLP-004' && open('CLP-004') ? '<a href="' + href('CLP-004', o.req) + '">' + mono(o.req) + '</a>' : mono(o.req)] : null,
+      [L('Order ID', 'Order ID'), r.id && opt.here !== 'CLP-006' && open('CLP-006') && o.job ? '<a href="' + href('CLP-006', r.id) + '">' + mono(o.ord) + '</a>' : mono(o.ord)],
+      q ? [L('Dibuat oleh', 'Requested by'), esc(q.byName) + ' · ' + dtm(q.at)] : o.at ? [L('Dibuat', 'Created'), dtm(o.at)] : null,
+      [L('Property', 'Property'), esc(o.propName)],
+      pic ? [L('PIC di lokasi', 'On-site contact'), esc(pic)] : null, ph ? [L('Telepon PIC', 'Contact phone'), '<a href="tel:' + esc(String(ph).replace(/[^\d+]/g, '')) + '">' + esc(ph) + '</a>'] : null,
+      [L('Kontak JFRESH', 'JFRESH contact'), '<a href="tel:+62361900100">+62 361 900 100</a>'],
+      F.notes ? [L('Catatan', 'Notes'), tx(F.notes)] : null, (F.instr || o.instr) ? [L('Instruksi khusus', 'Special instruction'), esc(F.instr || o.instr)] : null].filter(Boolean);
+    var docs = r.id && o.job ? K.docsFor(c0, r.id) : [];
+    var more = xsec(L('Informasi Tambahan', 'Additional Information'), 'file', kv(info) + (docs.length ? '<p class="cod-sl">' + t(L('Dokumen', 'Documents')) + '</p>' + docChips(docs) : ''), false);
+    return '<div class="cod">' + head + stat + '<div class="cod-grid"><div class="cod-col cod-main">' + main + '</div><div class="cod-col cod-side">' + side + '</div></div>' +
+      '<div class="cod-foot">' + hist + more + '</div></div>';
+  }
+  function jobActs(r, tr) {
+    var s = sc(), b = [];
+    if (tr && tr.chat && open('CHAT-001')) b.push(A.btn('primary', L('Chat dengan JFRESH', 'Chat with JFRESH'), 'message', { go: 'CHAT-001', rec: tr.chat.rec }));
+    b.push('<a class="btn btn-ghost" href="tel:' + esc((tr ? tr.contact.phone : '+62 361 900 100').replace(/[^\d+]/g, '')) + '">' + ic('phone') + '<span>' + t(L('Hubungi JFRESH', 'Contact JFRESH')) + '</span></a>');
+    if (!tr && r.active && r.kind !== 'process' && s.perms.track) b.push(A.btn('blue', L('Lihat Tracking', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.id }));
+    if (r.kind === 'pickup' && s.perms.pickup && ['requested', 'sched', 'assigned', 'otw', 'arrived'].indexOf(r.st) >= 0) {
+      b.push(A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.id }));
+      if (['requested', 'sched', 'assigned'].indexOf(r.st) >= 0) b.push(A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.id }));
+    }
+    if (r.req) b.push(A.btn('ghost', L('Lihat Permintaan', 'View Request'), 'file', { go: 'CLP-004', rec: r.req }));
+    if (s.perms.complaint) b.push(A.btn('ghost', L('Laporkan Masalah', 'Report a Problem'), 'alert', { go: 'CLP-011', qs: 'ref=' + encodeURIComponent(r.dlv || r.ord || r.id) }));
+    return '<div class="cp11-acts">' + b.join('') + '</div>';
+  }
   function jobDetail(r, tr) {
     var s = sc(), c0 = cx();
     var head = '<section class="card cp11-jd"><div class="cp11-jd-h"><span class="cp11-kind">' + ic(r.kind === 'process' ? 'washer' : 'truck') + t(KIND[r.kind]) + '</span>' + mono(r.ord || r.id) + '<span class="hd-sp"></span>' + stChip(r) + '</div>' +
@@ -215,18 +486,8 @@
       '<div class="cp11-row">' + A.btn('ghost', L('Lihat POD', 'View POD'), 'eye', { act: 'docView', val: tr.pod.id, cls: 'btn-sm' }) + A.btn('ghost', L('Unduh', 'Download'), 'download', { act: 'docGet', val: tr.pod.id, cls: 'btn-sm' }) + '</div>', { icon: 'filecheck' }) : '';
     var docs = K.docsFor(c0, r.id);
     var docC = docs.length ? card(L('Dokumen Terkait', 'Related Documents'), docChips(docs), { icon: 'file', link: open('CLP-007') ? ['CLP-007', L('Lihat Semua', 'View All')] : null }) : '';
-    var b = [];
-    if (tr && tr.chat && open('CHAT-001')) b.push(A.btn('primary', L('Chat dengan JFRESH', 'Chat with JFRESH'), 'message', { go: 'CHAT-001', rec: tr.chat.rec }));
-    b.push('<a class="btn btn-ghost" href="tel:' + esc((tr ? tr.contact.phone : '+62 361 900 100').replace(/[^\d+]/g, '')) + '">' + ic('phone') + '<span>' + t(L('Hubungi JFRESH', 'Contact JFRESH')) + '</span></a>');
-    if (!tr && r.active && r.kind !== 'process' && s.perms.track) b.push(A.btn('blue', L('Lihat Tracking', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.id }));
-    if (r.kind === 'pickup' && s.perms.pickup && ['requested', 'sched', 'assigned', 'otw', 'arrived'].indexOf(r.st) >= 0) {
-      b.push(A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.id }));
-      if (['requested', 'sched', 'assigned'].indexOf(r.st) >= 0) b.push(A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.id }));
-    }
-    if (r.req) b.push(A.btn('ghost', L('Lihat Permintaan', 'View Request'), 'file', { go: 'CLP-004', rec: r.req }));
-    if (s.perms.complaint) b.push(A.btn('ghost', L('Laporkan Masalah', 'Report a Problem'), 'alert', { go: 'CLP-011', qs: 'ref=' + encodeURIComponent(r.dlv || r.ord || r.id) }));
     return '<div class="cp11-two"><div class="cp11-col">' + head + mapC + '</div><div class="cp11-col">' + pod + docC +
-      card(L('Butuh sesuatu?', 'Need something?'), '<div class="cp11-acts">' + b.join('') + '</div>', { icon: 'headset' }) + '</div></div>';
+      card(L('Butuh sesuatu?', 'Need something?'), jobActs(r, tr), { icon: 'headset' }) + '</div></div>';
   }
 
   /* ================= CLP-001 Client Home (NP-01 §3–§6) ================= */
@@ -298,6 +559,9 @@
     if ('sch' in v) PK.sch = v.sch || null;
     ['name', 'addr', 'maps', 'notes'].forEach(function (k) { if (('loc_' + k) in v) PK.f.loc[k] = v['loc_' + k]; });
     if (PK.f.loc.kind === 'custom') { var cb = box.querySelector('input[name=loc_save]'); PK.f.loc.save = !!(cb && cb.checked); }
+    // Service type per item (Owner 2026-12-21): a line keeps its own type only when it differs from the menu type.
+    ['linen', 'garment'].forEach(function (k) { PK.m[k].lines.forEach(function (l, i) { var x = v['ls_' + k + '_' + i]; if (x !== undefined) { if (x && x !== PK.m[k].speed) l.speed = x; else delete l.speed; } }); });
+    // A line that followed the menu type keeps following it when the menu type changes.
     if ('sp_linen' in v) PK.m.linen.speed = v.sp_linen;
     if ('sp_garment' in v) PK.m.garment.speed = v.sp_garment;
     if ('kil_svc' in v) PK.m.kiloan.svc = v.kil_svc;
@@ -309,10 +573,12 @@
   function money(v) { return v == null ? '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>' : esc(rp(v)); }
   function secH(n, title, sub) { return '<header class="cpr-sh"><span class="cpr-n">' + n + '</span><span><b>' + t(title) + '</b>' + (sub ? '<small>' + t(sub) + '</small>' : '') + '</span></header>'; }
   function menuOf(q, k) { return (q.menus || []).filter(function (m) { return m.k === k; })[0] || null; }
+  function menusOf(q, k) { return (q.menus || []).filter(function (m) { return m.k === k; }); }
+  function itemNm(code, n) { return CPR && CPR.itemLabel ? t(CPR.itemLabel(code, n)) : esc(n); }
   function addSel(k, items, taken) {
     var opts = items.filter(function (x) { return taken.indexOf(x.code) < 0; });
     return '<div class="cpr-add"><label class="cpr-srch">' + ic('search') + '<input type="search" data-cpr-q="' + k + '" placeholder="' + t(L('Cari item…', 'Search item…')) + '" aria-label="' + t(L('Cari item', 'Search item')) + '"></label>' +
-      '<select data-cpr-add="' + k + '" aria-label="' + t(L('Tambah item', 'Add item')) + '"><option value="">' + t(L('+ Tambah item', '+ Add item')) + '</option>' + opts.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.n) + '</option>'; }).join('') + '</select></div>';
+      '<select data-cpr-add="' + k + '" aria-label="' + t(L('Tambah item', 'Add item')) + '"><option value="">' + t(L('+ Tambah item', '+ Add item')) + '</option>' + opts.map(function (x) { return '<option value="' + esc(x.code) + '" data-alt="' + esc(String(x.n).toLowerCase()) + '">' + itemNm(x.code, x.n) + '</option>'; }).join('') + '</select></div>';
   }
   function qtyCtl(k, i, v) {
     return '<span class="cpr-qty"><button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|-1" aria-label="' + t(L('Kurangi', 'Decrease')) + '">' + ic('minus') + '</button>' +
@@ -320,20 +586,25 @@
       '<button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|1" aria-label="' + t(L('Tambah', 'Increase')) + '">' + ic('plus') + '</button></span>';
   }
   function pcsMenu(cm, q) {
-    var k = cm.k, st = PK.m[k], qm = menuOf(q, k) || { lines: [] };
+    var k = cm.k, st = PK.m[k], qms = menusOf(q, k);
+    var qm = { lines: qms.reduce(function (a, m) { return a.concat(m.lines.map(function (l) { return Object.assign({ speed: m.speed }, l); })); }, []), pcs: qms.reduce(function (a, m) { return a + (m.pcs || 0); }, 0),
+      sub: qms.some(function (m) { return m.sub == null; }) ? null : qms.reduce(function (a, m) { return a + m.sub; }, 0) };
     // JF-FIX-CUST-005: only services and items that are available for this customer (Partner Khusus SHOW + valid price).
     if (cm.speeds.length && !cm.speeds.some(function (x) { return x.k === st.speed; })) st.speed = cm.speeds[0].k;
     var sp = '<div class="ch7 cpr-sp" role="radiogroup">' + cm.speeds.map(function (x) { return '<label class="ch7-i"><input type="radio" name="sp_' + k + '" value="' + x.k + '"' + (st.speed === x.k ? ' checked' : '') + '><span>' + t(x.n) + '</span></label>'; }).join('') + '</div>';
     var rows = st.lines.map(function (l, i) {
-      var ql = (qm.lines || []).filter(function (x) { return x.item === l.item; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b><small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
+      var lsp = l.speed || st.speed, ql = (qm.lines || []).filter(function (x) { return x.item === l.item && x.speed === lsp; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
+      // Service type of this item: follows the menu type unless changed here (one menu, several types in one request).
+      var lss = cm.speeds.filter(function (x) { return !it.avail || it.avail[x.k] !== false; });
+      var lsel = lss.length > 1 ? '<select class="cpr-lsp cpr-lsp-' + esc(lsp) + '" name="ls_' + k + '_' + i + '" data-cpr-lsp="1" aria-label="' + t(L('Tipe pengerjaan item', 'Item service type')) + '">' + lss.map(function (x) { return '<option value="' + x.k + '"' + (x.k === lsp ? ' selected' : '') + '>' + t(CPR.SPEED_VIEW && CPR.SPEED_VIEW[x.k] ? CPR.SPEED_VIEW[x.k].n : x.n) + '</option>'; }).join('') + '</select>' : '';
+      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b>' + lsel + '<small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
         qtyCtl(k, i, l.qty) + '<span class="cpr-li-s">' + (ql ? money(ql.amount) : '—') + '</span>' +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="' + k + '|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
-    return '<div class="cpr-mb">' + pkF(L('Jenis pengerjaan (berlaku untuk semua item menu ini)', 'Service (applies to every item in this menu)'), sp, k + '.speed', { req: true, wide: true }) +
+    return '<div class="cpr-mb">' + pkF(L('Tipe pengerjaan (untuk semua item; bisa diubah per item)', 'Service type (for every item; can be changed per item)'), sp, k + '.speed', { req: true, wide: true }) +
       '<div class="cp11-fl' + (PK.err[k + '.lines'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Item', 'Items')) + ' <i>*</i></span>' +
       (rows ? '<ul class="cpr-lines">' + rows + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada item. Tambahkan item di bawah.', 'No items yet. Add items below.')) + '</p>') +
-      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
+      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.filter(function (l) { return (l.speed || st.speed) === st.speed; }).map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
       '<div class="cpr-sub"><span>' + t(L('Subtotal', 'Subtotal')) + ' · ' + esc((qm.pcs || 0) + ' pcs') + '</span><b>' + (qm.lines && qm.lines.length ? money(qm.sub) : '—') + '</b></div></div>';
   }
   function kiloanMenu(cm, q) {
@@ -343,7 +614,7 @@
     }).join('') + '</div>';
     var rows = st.soil.map(function (l, i) {
       var it = cm.soil.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b></span>' + qtyCtl('soil', i, l.qty) +
+      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b></span>' + qtyCtl('soil', i, l.qty) +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="soil|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
     return '<div class="cpr-mb">' + pkF(L('Jenis layanan kiloan', 'Kiloan service'), svc, 'kiloan.svc', { req: true, wide: true }) +
@@ -522,7 +793,7 @@
       pkPaint(); return;
     }
     if (e.target.name === 'mode' || e.target.name === 'date') { pkCollect(); if (e.target.name === 'mode') PK.mode = e.target.value; else PK.f.win = null; pkPaint(); return; }
-    if (/^(sp_|kil_|q_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
+    if (/^(sp_|kil_|q_|ls_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
     pkCollect();                                 // keep jam pickup, PIC, phone and notes when the app re-renders (e.g. on resize)
     // A field the customer has just corrected no longer shows its old error (re-checked by the engine on send).
     var ek = { loc_name: 'locName', loc_addr: 'locAddr', loc_maps: 'locMaps', loc_notes: 'locNotes', pic: 'pic', phone: 'phone', win: 'win', notes: 'notes' }[e.target.name];
@@ -533,18 +804,20 @@
     var k = e.target.getAttribute && e.target.getAttribute('data-cpr-q'); if (!k) return;
     var s = document.querySelector('#cp11-pk select[data-cpr-add="' + k + '"]'); if (!s) return;
     var q = String(e.target.value || '').toLowerCase(), first = null;
-    Array.prototype.forEach.call(s.options, function (op, i) { if (!i) return; var hit = !q || op.text.toLowerCase().indexOf(q) >= 0; op.hidden = !hit; op.disabled = !hit; if (hit && !first) first = op; });
+    Array.prototype.forEach.call(s.options, function (op, i) { if (!i) return; var hit = !q || op.text.toLowerCase().indexOf(q) >= 0 || String(op.getAttribute('data-alt') || '').indexOf(q) >= 0; op.hidden = !hit; op.disabled = !hit; if (hit && !first) first = op; });
     if (q && first && s.size !== undefined) { s.size = Math.min(6, Array.prototype.filter.call(s.options, function (op) { return !op.hidden; }).length); } else s.size = 0;
   });
 
   /* ================= CLP-004 Pickup Confirmation / Request detail (§10) — client view and staff approval ================= */
-  function reqFields(r) {
+  function reqFields(r, cards) {
     var F = r.fields || {}, out = [];
     if (F.svc) out.push([L('Layanan', 'Service'), t(K.svcName(F.svc))]);
     if (F.date) out.push([L('Tanggal & jam', 'Date & time'), '<b>' + esc(day(F.date)) + (F.win ? ' · ' + win(F.win) : '') + '</b>']);
     if (F.from) out.push([L('Sebelumnya', 'Before'), esc(F.from)]);
     if (F.bags) out.push([L('Estimasi', 'Estimate'), esc(F.bags + ' bag') + (F.kg ? ' · ' + esc(F.kg) + ' kg' : '') + (F.pcs ? ' · ' + esc(F.pcs) + ' pcs' : '')]);
-    if (F.menus && window.JFCPR) {
+    if (F.menus && window.JFCPR && cards) {
+      // NP-JFRESH-CUST-ORDER-DETAIL-001: the menus and the estimate are shown as service cards below the list.
+    } else if (F.menus && window.JFCPR) {
       F.menus.forEach(function (m) {
         var mn = JFCPR.MENU[m.menu], det = m.menu === 'kiloan' ? (m.soil || []).map(function (l) { return esc(l.n) + ' ' + l.qty + ' pcs'; }).join(', ') + ' · <b>' + esc(m.kg + ' kg') + '</b>' : (m.lines || []).map(function (l) { return esc(l.n) + ' ' + l.qty + ' pcs'; }).join(', ');
         out.push([mn ? mn.n : L(m.menu, m.menu), '<b>' + t(Array.isArray(m.svcName) ? m.svcName : L(m.svcName || '—', m.svcName || '—')) + '</b><br><small>' + det + '</small><br>' + (m.sub == null ? t(JFCPR.MSG.noprice) : esc(rp(m.sub)))]);
@@ -592,10 +865,13 @@
       var fresh = r.stLive === 'submitted' || (r.st === 'done' && r.timeline.length <= 2);
       var head = '<section class="cp11-conf cp11-c-' + r.tone + '">' + ic(r.stLive === 'rejected' ? 'xc' : r.stLive === 'submitted' ? 'clock' : 'checkc', 'cp11-conf-ic') + '<div><small>' + t(r.typeLabel) + '</small><h2>' + (fresh && !staff ? t(r.stLive === 'submitted' ? L('Permintaan terkirim', 'Request sent') : L('Permintaan selesai', 'Request completed')) : esc(r.id)) + '</h2>' +
         '<p>' + t(L('Request ID', 'Request ID')) + ' <b class="mono6">' + esc(r.id) + '</b></p></div>' + A.chip(r.tone, r.stLabel) + '</section>';
-      var det = card(L('Detail Permintaan', 'Request Detail'), kv([[L('Request ID', 'Request ID'), mono(r.id)], [L('Waktu', 'Time'), dtm(r.at)], [L('Peminta', 'Requester'), esc(r.byName)], staff ? [L('Klien', 'Client'), esc(K.clientName(r.cl))] : null, [L('Property', 'Property'), esc(r.propName)], [L('Status', 'Status'), A.chip(r.tone, r.stLabel)]].concat(reqFields(r))), { icon: 'file' });
-      var ord = r.order ? card(L('Pesanan Terkait', 'Linked Order'), kv([[L('Order', 'Order'), mono(r.order.id)], [L('Status order', 'Order status'), t(r.order.stLabel)], [L('Jadwal', 'Schedule'), esc(day(r.order.date)) + ' · ' + win(r.order.win)], [L('Layanan', 'Service'), t(r.order.svcName)], [L('Estimasi', 'Estimate'), (r.order.bags != null ? esc(r.order.bags + ' bag') : esc((r.fields && r.fields.pcs || 0) + ' pcs')) + (r.order.kg ? ' · ' + esc(kg(r.order.kg)) : '')]]) +
-        (!staff ? '<div class="cp11-acts">' + (s.perms.track ? A.btn('blue', L('Lihat Tracking', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.order.id }) : A.btn('ghost', L('Lihat Pesanan', 'View Order'), 'list', { go: 'CLP-006', rec: r.order.id })) +
-          (s.perms.pickup && ['requested', 'scheduled', 'assigned', 'ready'].indexOf(r.order.st) >= 0 && !(r.stLive === 'submitted' && (r.type === 'reschedule' || r.type === 'cancel')) ? A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.order.id }) + A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.order.id }) : '') + '</div>' : (open('ORDER-003') ? '<div class="cp11-acts">' + A.btn('ghost', L('Buka Order', 'Open Order'), 'file', { go: 'ORDER-003', rec: r.order.id }) + '</div>' : '')), { icon: 'truck' }) : '';
+      var F0 = r.fields || {}, multi = !!(F0.menus && F0.menus.length && window.JFCPR);
+      var det = card(L('Detail Permintaan', 'Request Detail'), kv([[L('Request ID', 'Request ID'), mono(r.id)], [L('Waktu', 'Time'), dtm(r.at)], [L('Peminta', 'Requester'), esc(r.byName)], staff ? [L('Klien', 'Client'), esc(K.clientName(r.cl))] : null, [L('Property', 'Property'), esc(r.propName)], [L('Status', 'Status'), A.chip(r.tone, r.stLabel)]].concat(reqFields(r, multi))) +
+        (multi ? '<p class="cod-sl">' + t(L('Rincian Layanan', 'Service Details')) + '</p>' + svcCards(F0.menus) + orderSum(F0.menus, F0.est, r.order ? cfaAct(r.order.id) : null) : ''), { icon: 'file' });
+      var ordActs = r.order && !staff ? '<div class="cp11-acts">' + (s.perms.track ? A.btn('blue', L('Lihat Tracking', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.order.id }) : A.btn('ghost', L('Lihat Pesanan', 'View Order'), 'list', { go: 'CLP-006', rec: r.order.id })) +
+          (s.perms.pickup && ['requested', 'scheduled', 'assigned', 'ready'].indexOf(r.order.st) >= 0 && !(r.stLive === 'submitted' && (r.type === 'reschedule' || r.type === 'cancel')) ? A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.order.id }) + A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.order.id }) : '') + '</div>' : '';
+      var ord = r.order ? card(L('Pesanan Terkait', 'Linked Order'), kv([[L('Order', 'Order'), mono(r.order.id)], [L('Status order', 'Order status'), t(r.order.stLabel)], [L('Jadwal', 'Schedule'), esc(day(r.order.date)) + ' · ' + win(r.order.win)], T(r.order.svcName) !== '—' ? [L('Layanan', 'Service'), t(r.order.svcName)] : null, [L('Estimasi', 'Estimate'), (r.order.bags != null ? esc(r.order.bags + ' bag') : esc((r.fields && r.fields.pcs || 0) + ' pcs')) + (r.order.kg ? ' · ' + esc(kg(r.order.kg)) : '')]]) +
+        (!staff ? ordActs : (open('ORDER-003') ? '<div class="cp11-acts">' + A.btn('ghost', L('Buka Order', 'Open Order'), 'file', { go: 'ORDER-003', rec: r.order.id }) + '</div>' : '')), { icon: 'truck' }) : '';
       // JF-FIX-CUST-006: Pickup & Delivery (minimum transaction, distance, approval) for a Customer Portal pickup.
       var cfa = r.order && A.CFA ? (!staff ? A.CFA.customerCard(r.order.id) : can('cfa.view') && window.JFCFA && JFCFA.record(r.order.id) ? '<div class="cp11-acts">' + A.btn('blue', L('Persetujuan Pickup & Delivery', 'Pickup & Delivery Approval'), 'truck', { go: 'CFA-001', rec: r.order.id }) + '</div>' : '') : '';
       var appr = '';
@@ -604,6 +880,11 @@
           '<div class="cp11-acts">' + A.btn('ghost', L('Tolak', 'Reject'), 'xc', { act: 'reqReject', val: r.id }) + A.btn('primary', L('Setujui', 'Approve'), 'check', { act: 'reqApprove', val: r.id }) + '</div></section>'
           : note(t(L('Menunggu persetujuan tim dispatch.', 'Waiting for the dispatch team.')), 'clock', 'warn');
       } else if (!staff && r.stLive === 'submitted') appr = note(t(L('Permintaan ini menunggu konfirmasi tim JFRESH. Anda akan mendapat notifikasi.', 'This request waits for the JFRESH team. You will be notified.')), 'clock', 'warn');
+      if (!staff && multi && r.order) {
+        // NP-JFRESH-CUST-ORDER-DETAIL-001: the customer sees the same Order Detail layout; request data moves to Additional Information.
+        var o4 = { job: K.job(c0, r.order.id) || null, ord: r.order.id, req: r.id, date: r.order.date || F0.date, win: r.order.win || F0.win, menus: F0.menus, est: F0.est, loc: F0.loc || null, pic: F0.pic, phone: F0.phone, propName: r.propName, clName: K.clientName(r.cl) };
+        return orderDetail(o4, r, { back: ['CLP-004', L('Semua Permintaan', 'All Requests')], here: 'CLP-004' });
+      }
       return (staff ? A.pageHead(L('Permintaan ' + r.id, 'Request ' + r.id), esc(K.clientName(r.cl)) + ' · ' + esc(r.propName)) : '') + head + appr +
         '<div class="cp11-two"><div class="cp11-col">' + det + '</div><div class="cp11-col">' + ord + cfa + card(L('Riwayat', 'History'), timeline(r.timeline), { icon: 'history' }) + '</div></div>' +
         (!staff ? '<div class="cp11-row">' + back('CLP-004', L('Semua Permintaan', 'All Requests')) + '</div>' : '');
@@ -651,7 +932,11 @@
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), s = sc(), q = c.q;
-      if (c.rec) { var r0 = K.job(c0, c.rec); if (!r0) return noAccess('CLP-006'); return hero(t(L('Detail Pesanan', 'Order Detail')), esc(r0.propName) + ' · ' + mono(r0.ord || r0.id), { sel: false }) + jobDetail(r0, null) + '<div class="cp11-row">' + back('CLP-006', L('Semua Pesanan', 'All Orders')) + '</div>'; }
+      if (c.rec) {
+        var r0 = K.job(c0, c.rec); if (!r0) return noAccess('CLP-006');
+        var sn = K.orderSnap ? K.orderSnap(c0, c.rec) : null;
+        if (sn) return orderDetail(sn, null, { back: ['CLP-006', L('Semua Pesanan', 'All Orders')], here: 'CLP-006' });
+        return hero(t(L('Detail Pesanan', 'Order Detail')), esc(r0.propName) + ' · ' + mono(r0.ord || r0.id), { sel: false }) + jobDetail(r0, null) + '<div class="cp11-row">' + back('CLP-006', L('Semua Pesanan', 'All Orders')) + '</div>'; }
       var tab = q.tab === 'history' || q.tab === 'docs' ? q.tab : 'active';
       var act = K.active(c0), hist = K.history(c0, { from: q.from, to: q.to, svc: q.svc, st: q.st, q: tab === 'history' ? q.q : '' }), docs = K.docs(c0, {});
       var out = hero(t(L('Pesanan & Riwayat', 'Orders & History')), t(L('Pesanan aktif, riwayat dan dokumen dalam satu tempat.', 'Active orders, history and documents in one place.')));

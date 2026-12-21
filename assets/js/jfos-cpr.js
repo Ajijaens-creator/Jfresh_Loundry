@@ -102,10 +102,16 @@
   }
   M.ruleLabel = function (rule) { return POS.RULES[rule] || POS.RULES.std; };
   function speedLabel(menu, speed) { return menu === 'kiloan' ? L(POS.D.KILOAN.sn[speed], POS.D.KILOAN.sn[speed]) : POS.D.SPEEDS[speed].n; }
+  // Duration per service type, stored with each menu of the order (snapshot). Kiloan: Price List 2026 (sheet Kiloan).
+  // Linen & garment: D.SPEEDS hours (72 / 24 / 8), confirmed by the Owner on 2026-12-21 (CD-12 closed).
   function slaLabel(menu, speed) {
-    if (menu === 'kiloan') return POS.D.KILOAN.est[speed] ? L(POS.D.KILOAN.est[speed], POS.D.KILOAN.est[speed]) : null;
-    return null;   // CD-12: Price List 2026 has no duration for linen & garment
+    if (menu === 'kiloan') return POS.D.KILOAN.est[speed] ? M.durLabel(POS.D.KILOAN.est[speed]) : null;
+    var sp = POS.D.SPEEDS[speed], h = sp && sp.h ? sp.h[menu] : null;
+    if (!(h > 0)) return null;
+    if (speed === 'reg' && h % 24 === 0) return L(h / 24 + ' hari', h / 24 + (h === 24 ? ' day' : ' days'));
+    return L('Maks. ' + h + ' jam', 'Max. ' + h + ' hours');
   }
+  M.slaFor = function (menu, speed) { return POS ? slaLabel(menu, speed) : null; };
   function soilOk(it) { var el = POS.D.SOIL_ELIGIBLE; return !!it && it.active && !it.legacy && (it.cat === 'linen' || it.cat === 'garment') && (!el || el.indexOf(it.code) >= 0); }
 
   /* catalog(ctx): what this customer may order, with the price that applies to them. No HPP, no commission, no margin. */
@@ -137,7 +143,8 @@
      form.menus = { linen: { on, speed, lines: [{ item, qty }] }, garment: {…}, kiloan: { on, svc: 'SKS-01|reg', kg, soil: [{ item, qty }] } } */
   function merge(lines) {
     var out = [], at = {};
-    (lines || []).forEach(function (l) { if (!l || !l.item) return; var q = Number(l.qty); if (at[l.item] != null) { out[at[l.item]].qty += q; return; } at[l.item] = out.length; out.push({ item: l.item, qty: q }); });
+    // Same item twice = one line; with a service type per line (l.speed) the key is item + type.
+    (lines || []).forEach(function (l) { if (!l || !l.item) return; var q = Number(l.qty), key = l.item + '|' + (l.speed || ''); if (at[key] != null) { out[at[key]].qty += q; return; } at[key] = out.length; var x = { item: l.item, qty: q }; if (l.speed) x.speed = l.speed; out.push(x); });
     return out;
   }
   function isPcs(q) { return q > 0 && q % 1 === 0 && q <= 9999; }
@@ -146,31 +153,45 @@
     var f = (form && form.menus) || {}, errors = {}, menus = [];
     var tot = { phys: 0, pcsBill: 0, kgBill: 0, gross: 0, total: 0, discount: 0, complete: true, menus: 0 };
     var cat0 = M.catalog(ctx);
+    /* Owner 2026-12-21 (NP-JFRESH-CUST-ORDER-DETAIL-001): one menu may hold several service types in the same request.
+       Each line may carry its own speed (l.speed); a line without one uses the menu speed (m.speed), as before.
+       The quote returns one menu entry per (menu, service type), so every type keeps its own price, duration and
+       subtotal. Error keys keep the line index of the merged list (same as before when every line uses m.speed). */
     ['linen', 'garment'].forEach(function (k) {
       var m = f[k]; if (!m || !m.on) return;
       tot.menus++;
       var cm0 = cat0 && cat0.menus.filter(function (x) { return x.k === k; })[0];
       if (cm0 && !cm0.avail) errors[k + '.menu'] = M.MSG.nomenuAv;
-      var sp = m.speed; if (M.SPEED_KEYS.indexOf(sp) < 0) { errors[k + '.speed'] = M.MSG.speed; sp = null; }
-      var lines = merge(m.lines), out = [], missing = false;
-      if (!lines.length) errors[k + '.lines'] = M.MSG.noitem;
+      var sp0 = m.speed; if (M.SPEED_KEYS.indexOf(sp0) < 0) sp0 = null;
+      var raw = (m.lines || []).map(function (l) { return l ? { item: l.item, qty: l.qty, speed: M.SPEED_KEYS.indexOf(l.speed) >= 0 ? l.speed : sp0 } : l; });
+      var lines = merge(raw);
+      if (!lines.length) { errors[k + '.lines'] = M.MSG.noitem; if (!sp0) errors[k + '.speed'] = M.MSG.speed; }
+      var groups = {};
       lines.forEach(function (l, i) {
+        var sp = l.speed;
+        if (!sp) { errors[k + '.speed'] = M.MSG.speed; }
         var it = POS.item(l.item);
         if (!it || !it.active || it.legacy || it.cat !== k) { errors[k + '.item.' + i] = M.MSG.item; return; }
         if (!isPcs(l.qty)) errors[k + '.qty.' + i] = M.MSG.qtyPcs;
         var pr = sp ? price(pf, it.code, sp) : null;
         if (pr && pr.unavail) { errors[k + '.item.' + i] = M.MSG.unavail; pr = null; }
         var miss = !pr || pr.missing;
-        if (miss) missing = true;
-        var qty = isPcs(l.qty) ? l.qty : 0;
-        out.push({ item: it.code, n: it.n, qty: qty, unit: 'pcs', base: miss ? null : pr.base, price: miss ? null : pr.price, rule: miss ? null : pr.rule, pct: miss ? 0 : pr.pct,
-          gross: miss ? null : r0(pr.base * qty), amount: miss ? null : r0(pr.price * qty) });
+        var qty = isPcs(l.qty) ? l.qty : 0, g = sp || '_';
+        groups[g] = groups[g] || { lines: [], missing: false };
+        if (miss) groups[g].missing = true;
+        groups[g].lines.push({ item: it.code, n: it.n, qty: qty, unit: 'pcs', base: miss ? null : pr.base, price: miss ? null : pr.price, rule: miss ? null : pr.rule, pct: miss ? 0 : pr.pct,
+          gross: miss ? null : r0(pr.base * qty), amount: miss ? null : r0(pr.price * qty), idx: i });
       });
-      var pcs = out.reduce(function (a, l) { return a + l.qty; }, 0);
-      var gross = missing ? null : out.reduce(function (a, l) { return a + l.gross; }, 0), sub = missing ? null : out.reduce(function (a, l) { return a + l.amount; }, 0);
-      menus.push({ k: k, n: M.MENU[k].n, unit: 'pcs', speed: sp, svcName: sp ? speedLabel(k, sp) : null, sla: sp ? slaLabel(k, sp) : null, lines: out, pcs: pcs, gross: gross, sub: sub, missing: missing });
-      tot.phys += pcs; tot.pcsBill += pcs;
-      if (missing) tot.complete = false; else { tot.gross += gross; tot.total += sub; }
+      var order = M.SPEED_KEYS.concat(['_']).filter(function (g) { return groups[g]; });
+      if (!order.length) order = [sp0 || '_'], groups[order[0]] = { lines: [], missing: false };
+      order.forEach(function (g) {
+        var out = groups[g].lines, missing = groups[g].missing, sp = g === '_' ? null : g;
+        var pcs = out.reduce(function (a, l) { return a + l.qty; }, 0);
+        var gross = missing ? null : out.reduce(function (a, l) { return a + l.gross; }, 0), sub = missing ? null : out.reduce(function (a, l) { return a + l.amount; }, 0);
+        menus.push({ k: k, n: M.MENU[k].n, unit: 'pcs', speed: sp, svcName: sp ? speedLabel(k, sp) : null, sla: sp ? slaLabel(k, sp) : null, lines: out, pcs: pcs, gross: gross, sub: sub, missing: missing });
+        tot.phys += pcs; tot.pcsBill += pcs;
+        if (missing) tot.complete = false; else { tot.gross += gross; tot.total += sub; }
+      });
     });
     var km = f.kiloan;
     if (km && km.on) {
@@ -214,7 +235,7 @@
       else x.lines = m.lines.map(function (l) { return { item: l.item, n: l.n, qty: l.qty, unit: 'pcs', base: l.base, price: l.price, rule: l.rule, pct: l.pct, amount: l.amount }; });
       return x;
     });
-    var kinds = menus.map(function (m) { return m.menu; });
+    var kinds = menus.map(function (m) { return m.menu; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
     var cat = kinds.length === 1 && kinds[0] !== 'kiloan' ? kinds[0] : 'mixed';
     var pri = menus.some(function (m) { return m.speed === 'express'; }) ? 'express' : 'normal';
     var kil = menus.filter(function (m) { return m.menu === 'kiloan'; })[0];
@@ -229,6 +250,45 @@
       var q = m.menu === 'kiloan' ? m.kg + ' kg · ' + (m.pcs || 0) + ' pcs' : (m.lines || []).reduce(function (a, l) { return a + l.qty; }, 0) + ' pcs';
       return { menu: m.menu, n: n, qty: q, svc: sv };
     });
+  };
+
+  /* ---------- Display helpers (NP-JFRESH-CUST-ORDER-DETAIL-001) — presentation only, no data is changed ----------
+     Price List 2026 keeps item names as "English / Indonesia" in one string (master data, untouched). The Order
+     Detail shows one name in the active language: [ID, EN] = [everything after the first " / ", the first part].
+     NAME_FIX covers master names whose first part holds two English words. A name without " / " has no
+     translation yet: it is shown as it is in both languages (fallback, reported in the implementation report). */
+  M.NAME_FIX = { 'GGC-21': ['Celana Panjang Formal', 'Trousers / Slacks'] };
+  M.itemLabel = function (code, n) {
+    var IN = POS && POS.D && POS.D.ITEM_NAMES;
+    if (code && IN && IN[code]) return IN[code].slice();   // master ID / EN columns (preferred)
+    if (code && M.NAME_FIX[code]) return M.NAME_FIX[code].slice();
+    var s = String(n == null ? '' : n), i = s.indexOf(' / ');
+    if (i < 0) return [s, s];
+    return [s.slice(i + 3).trim(), s.slice(0, i).trim()];
+  };
+  M.hasTranslation = function (code, n) { return !!(code && ((POS && POS.D && POS.D.ITEM_NAMES && POS.D.ITEM_NAMES[code]) || M.NAME_FIX[code])) || String(n || '').indexOf(' / ') >= 0; };
+  // Service type (Tipe Pengerjaan) of a menu line: key, labels and the visual tone/icon used by the Order Detail.
+  M.SPEED_VIEW = {
+    reg: { k: 'reg', n: L('Reguler', 'Regular'), icon: 'clock' },
+    oneday: { k: 'oneday', n: L('Satu Hari', 'One Day'), icon: 'clock' },
+    express: { k: 'express', n: L('Ekspres', 'Express'), icon: 'zap' }
+  };
+  M.MENU_DESC = {
+    linen: L('Perawatan Linen · Per Satuan', 'Linen Care · Per Piece'),
+    garment: L('Perawatan Pakaian · Per Satuan', 'Garment Care · Per Piece'),
+    kiloan: L('Laundry Kiloan · Per Kilogram', 'Laundry by Weight · Per Kilogram')
+  };
+  /* Duration text from the order's own snapshot (m.sla, e.g. "2 Days", "≤24 Hours", "4–6 Hours" from Price List 2026).
+     Returns null when the snapshot has none (never invented). Unknown wording is shown as stored. */
+  M.durLabel = function (sla) {
+    if (Array.isArray(sla) && sla[0] && sla[1] && sla[0] !== sla[1]) return sla.slice();   // already a language pair
+    var s = Array.isArray(sla) ? sla[1] || sla[0] : sla; if (s == null || String(s).trim() === '') return null;
+    s = String(s).trim();
+    var m = /^(\d+)\s*Days?$/i.exec(s); if (m) return L(m[1] + ' hari', m[1] + (m[1] === '1' ? ' day' : ' days'));
+    m = /^(?:≤|<=)\s*(\d+)\s*Hours?$/i.exec(s); if (m) return L('Maks. ' + m[1] + ' jam', 'Max. ' + m[1] + ' hours');
+    m = /^(\d+)\s*[–-]\s*(\d+)\s*Hours?$/i.exec(s); if (m) return L(m[1] + '–' + m[2] + ' jam', m[1] + '–' + m[2] + ' hours');
+    m = /^(\d+)\s*Hours?$/i.exec(s); if (m) return L(m[1] + ' jam', m[1] + ' hours');
+    return L(s, s);
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = M;

@@ -79,8 +79,8 @@ add('T04', 'TEST 04 All three menus: one request ID, 21 physical pcs, 13 pcs bil
 add('T05', 'TEST 05 Different service per menu: One Day / Express / Signature Regular Care with own price & SLA', () => {
   const q = CPR.quote(who(UMUM), { menus: { linen: Object.assign({}, LINEN, { speed: 'oneday' }), garment: Object.assign({}, GARMENT, { speed: 'express' }), kiloan: KILOAN } });
   ok(q.ok); eq(q.menus[0].speed, 'oneday'); eq(q.menus[1].speed, 'express'); eq(q.menus[2].svc, 'SKS-01|reg');
-  eq(q.menus[0].sub, 5 * 12000 + 2 * 40000); eq(q.menus[1].sub, 6 * 80000); eq(q.menus[2].sub, 150000); eq(q.menus[2].sla[0], '2 Days', 'kiloan SLA from Price List');
-  const x = CPR.quote(who(UMUM), { menus: { kiloan: Object.assign({}, KILOAN, { svc: 'SKS-01|express' }) } }); eq(x.menus[0].rate, 65000); eq(x.menus[0].sla[0], '4–6 Hours');
+  eq(q.menus[0].sub, 5 * 12000 + 2 * 40000); eq(q.menus[1].sub, 6 * 80000); eq(q.menus[2].sub, 150000); eq(POS.D.KILOAN.est.reg, '2 Days', 'Price List value'); eq(q.menus[2].sla.join('|'), '2 hari|2 days', 'kiloan SLA from Price List, per language');
+  const x = CPR.quote(who(UMUM), { menus: { kiloan: Object.assign({}, KILOAN, { svc: 'SKS-01|express' }) } }); eq(x.menus[0].rate, 65000); eq(POS.D.KILOAN.est.express, '4–6 Hours'); eq(x.menus[0].sla.join('|'), '4–6 jam|4–6 hours');
 });
 add('T06', 'TEST 06 Weight below 1 kg: 0.5 kg accepted, no minimum; 0 kg and 0.25 kg refused', () => {
   const k = Object.assign({}, KILOAN, { kg: 0.5 });
