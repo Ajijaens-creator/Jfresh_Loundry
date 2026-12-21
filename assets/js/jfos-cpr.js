@@ -231,6 +231,42 @@
     });
   };
 
+  /* ---------- Display helpers (NP-JFRESH-CUST-ORDER-DETAIL-001) — presentation only, no data is changed ----------
+     Price List 2026 keeps item names as "English / Indonesia" in one string (master data, untouched). The Order
+     Detail shows one name in the active language: [ID, EN] = [everything after the first " / ", the first part].
+     NAME_FIX covers master names whose first part holds two English words. A name without " / " has no
+     translation yet: it is shown as it is in both languages (fallback, reported in the implementation report). */
+  M.NAME_FIX = { 'GGC-21': ['Celana Panjang Formal', 'Trousers / Slacks'] };
+  M.itemLabel = function (code, n) {
+    if (code && M.NAME_FIX[code]) return M.NAME_FIX[code].slice();
+    var s = String(n == null ? '' : n), i = s.indexOf(' / ');
+    if (i < 0) return [s, s];
+    return [s.slice(i + 3).trim(), s.slice(0, i).trim()];
+  };
+  M.hasTranslation = function (code, n) { return !!(code && M.NAME_FIX[code]) || String(n || '').indexOf(' / ') >= 0; };
+  // Service type (Tipe Pengerjaan) of a menu line: key, labels and the visual tone/icon used by the Order Detail.
+  M.SPEED_VIEW = {
+    reg: { k: 'reg', n: L('Reguler', 'Regular'), icon: 'clock' },
+    oneday: { k: 'oneday', n: L('Satu Hari', 'One Day'), icon: 'clock' },
+    express: { k: 'express', n: L('Ekspres', 'Express'), icon: 'zap' }
+  };
+  M.MENU_DESC = {
+    linen: L('Perawatan Linen · Per Satuan', 'Linen Care · Per Piece'),
+    garment: L('Perawatan Pakaian · Per Satuan', 'Garment Care · Per Piece'),
+    kiloan: L('Laundry Kiloan · Per Kilogram', 'Laundry by Weight · Per Kilogram')
+  };
+  /* Duration text from the order's own snapshot (m.sla, e.g. "2 Days", "≤24 Hours", "4–6 Hours" from Price List 2026).
+     Returns null when the snapshot has none (never invented). Unknown wording is shown as stored. */
+  M.durLabel = function (sla) {
+    var s = Array.isArray(sla) ? sla[1] || sla[0] : sla; if (s == null || String(s).trim() === '') return null;
+    s = String(s).trim();
+    var m = /^(\d+)\s*Days?$/i.exec(s); if (m) return L(m[1] + ' hari', m[1] + (m[1] === '1' ? ' day' : ' days'));
+    m = /^(?:≤|<=)\s*(\d+)\s*Hours?$/i.exec(s); if (m) return L('Maks. ' + m[1] + ' jam', 'Max. ' + m[1] + ' hours');
+    m = /^(\d+)\s*[–-]\s*(\d+)\s*Hours?$/i.exec(s); if (m) return L(m[1] + '–' + m[2] + ' jam', m[1] + '–' + m[2] + ' hours');
+    m = /^(\d+)\s*Hours?$/i.exec(s); if (m) return L(m[1] + ' jam', m[1] + ' hours');
+    return L(s, s);
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   else root.JFCPR = M;
 })(typeof window !== 'undefined' ? window : this);

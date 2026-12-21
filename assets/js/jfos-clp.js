@@ -371,6 +371,15 @@
     if (s.props.indexOf(r.prop) < 0) { deny(ctx, id, 'scope'); return null; }
     return r;
   };
+  /* NP-JFRESH-CUST-ORDER-DETAIL-001: read-only snapshot of the multi-menu Pickup Request behind a job row
+     (menus, estimate, location, PIC) for the customer's Order Detail. Same scope gate as M.job; nothing is
+     recalculated or written here: the menus and the estimate are the ones JFCPR priced when the order was made. */
+  M.orderSnap = function (ctx, id) {
+    var r = M.job(ctx, id); if (!r || !r.ord || !LG) return null;
+    var o = LG.order(r.ord); if (!o || !o.menus || !o.menus.length) return null;
+    return clone({ job: r, ord: o.id, req: o.req || null, at: o.at || null, date: o.date, win: o.win || null, menus: o.menus, est: o.est || null,
+      loc: o.loc || null, pic: o.pic || null, phone: o.picPhone || null, instr: o.instr || null, prop: o.prop, propName: M.propName(o.prop), cl: o.cl, clName: M.clientName(o.cl) });
+  };
 
   /* ---------- NP-01 Home (§3–§5) ---------- */
   M.greeting = function (t) {
@@ -1444,12 +1453,12 @@
   M.ALIAS = { 'HOM-CLT-001': 'CLP-001', 'CLT-ORD-001': 'CLP-006', 'CLT-ORD-002': 'CLP-005', 'CLT-INV-001': 'CLP-008', 'CLT-CMP-001': 'CLP-010', 'CLT-DOC-001': 'CLP-007' };
   function N(k, l, i, s, x) { return Object.assign({ k: k, l: l, i: i, s: s }, x || {}); }
   M.NAV = {
-    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('pickup', L('Buat Pickup', 'Request Pickup'), 'plus', 'CLP-003'),
-      N('track', L('Tracking', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }), N('bill', L('Billing', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }),
+    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('pickup', L('Buat Penjemputan', 'Request Pickup'), 'plus', 'CLP-003'),
+      N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }), N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }),
       N('help', L('Bantuan', 'Help'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] }),
       N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] })],
-    mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }), N('track', L('Tracking', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001'] }),
-      N('bill', L('Billing', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user' }]
+    mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001'] }),
+      N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user' }]
   };
 
   /* Keep the access accounts in step with the client-user store (status §27; suspended / inactive users cannot sign in). */
