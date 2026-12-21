@@ -388,6 +388,9 @@
     if ('sch' in v) PK.sch = v.sch || null;
     ['name', 'addr', 'maps', 'notes'].forEach(function (k) { if (('loc_' + k) in v) PK.f.loc[k] = v['loc_' + k]; });
     if (PK.f.loc.kind === 'custom') { var cb = box.querySelector('input[name=loc_save]'); PK.f.loc.save = !!(cb && cb.checked); }
+    // Service type per item (Owner 2026-12-21): a line keeps its own type only when it differs from the menu type.
+    ['linen', 'garment'].forEach(function (k) { PK.m[k].lines.forEach(function (l, i) { var x = v['ls_' + k + '_' + i]; if (x !== undefined) { if (x && x !== PK.m[k].speed) l.speed = x; else delete l.speed; } }); });
+    // A line that followed the menu type keeps following it when the menu type changes.
     if ('sp_linen' in v) PK.m.linen.speed = v.sp_linen;
     if ('sp_garment' in v) PK.m.garment.speed = v.sp_garment;
     if ('kil_svc' in v) PK.m.kiloan.svc = v.kil_svc;
@@ -399,10 +402,12 @@
   function money(v) { return v == null ? '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>' : esc(rp(v)); }
   function secH(n, title, sub) { return '<header class="cpr-sh"><span class="cpr-n">' + n + '</span><span><b>' + t(title) + '</b>' + (sub ? '<small>' + t(sub) + '</small>' : '') + '</span></header>'; }
   function menuOf(q, k) { return (q.menus || []).filter(function (m) { return m.k === k; })[0] || null; }
+  function menusOf(q, k) { return (q.menus || []).filter(function (m) { return m.k === k; }); }
+  function itemNm(code, n) { return CPR && CPR.itemLabel ? t(CPR.itemLabel(code, n)) : esc(n); }
   function addSel(k, items, taken) {
     var opts = items.filter(function (x) { return taken.indexOf(x.code) < 0; });
     return '<div class="cpr-add"><label class="cpr-srch">' + ic('search') + '<input type="search" data-cpr-q="' + k + '" placeholder="' + t(L('Cari item…', 'Search item…')) + '" aria-label="' + t(L('Cari item', 'Search item')) + '"></label>' +
-      '<select data-cpr-add="' + k + '" aria-label="' + t(L('Tambah item', 'Add item')) + '"><option value="">' + t(L('+ Tambah item', '+ Add item')) + '</option>' + opts.map(function (x) { return '<option value="' + esc(x.code) + '">' + esc(x.n) + '</option>'; }).join('') + '</select></div>';
+      '<select data-cpr-add="' + k + '" aria-label="' + t(L('Tambah item', 'Add item')) + '"><option value="">' + t(L('+ Tambah item', '+ Add item')) + '</option>' + opts.map(function (x) { return '<option value="' + esc(x.code) + '" data-alt="' + esc(String(x.n).toLowerCase()) + '">' + itemNm(x.code, x.n) + '</option>'; }).join('') + '</select></div>';
   }
   function qtyCtl(k, i, v) {
     return '<span class="cpr-qty"><button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|-1" aria-label="' + t(L('Kurangi', 'Decrease')) + '">' + ic('minus') + '</button>' +
@@ -410,20 +415,25 @@
       '<button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|1" aria-label="' + t(L('Tambah', 'Increase')) + '">' + ic('plus') + '</button></span>';
   }
   function pcsMenu(cm, q) {
-    var k = cm.k, st = PK.m[k], qm = menuOf(q, k) || { lines: [] };
+    var k = cm.k, st = PK.m[k], qms = menusOf(q, k);
+    var qm = { lines: qms.reduce(function (a, m) { return a.concat(m.lines.map(function (l) { return Object.assign({ speed: m.speed }, l); })); }, []), pcs: qms.reduce(function (a, m) { return a + (m.pcs || 0); }, 0),
+      sub: qms.some(function (m) { return m.sub == null; }) ? null : qms.reduce(function (a, m) { return a + m.sub; }, 0) };
     // JF-FIX-CUST-005: only services and items that are available for this customer (Partner Khusus SHOW + valid price).
     if (cm.speeds.length && !cm.speeds.some(function (x) { return x.k === st.speed; })) st.speed = cm.speeds[0].k;
     var sp = '<div class="ch7 cpr-sp" role="radiogroup">' + cm.speeds.map(function (x) { return '<label class="ch7-i"><input type="radio" name="sp_' + k + '" value="' + x.k + '"' + (st.speed === x.k ? ' checked' : '') + '><span>' + t(x.n) + '</span></label>'; }).join('') + '</div>';
     var rows = st.lines.map(function (l, i) {
-      var ql = (qm.lines || []).filter(function (x) { return x.item === l.item; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b><small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
+      var lsp = l.speed || st.speed, ql = (qm.lines || []).filter(function (x) { return x.item === l.item && x.speed === lsp; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
+      // Service type of this item: follows the menu type unless changed here (one menu, several types in one request).
+      var lss = cm.speeds.filter(function (x) { return !it.avail || it.avail[x.k] !== false; });
+      var lsel = lss.length > 1 ? '<select class="cpr-lsp cpr-lsp-' + esc(lsp) + '" name="ls_' + k + '_' + i + '" data-cpr-lsp="1" aria-label="' + t(L('Tipe pengerjaan item', 'Item service type')) + '">' + lss.map(function (x) { return '<option value="' + x.k + '"' + (x.k === lsp ? ' selected' : '') + '>' + t(CPR.SPEED_VIEW && CPR.SPEED_VIEW[x.k] ? CPR.SPEED_VIEW[x.k].n : x.n) + '</option>'; }).join('') + '</select>' : '';
+      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b>' + lsel + '<small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
         qtyCtl(k, i, l.qty) + '<span class="cpr-li-s">' + (ql ? money(ql.amount) : '—') + '</span>' +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="' + k + '|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
-    return '<div class="cpr-mb">' + pkF(L('Jenis pengerjaan (berlaku untuk semua item menu ini)', 'Service (applies to every item in this menu)'), sp, k + '.speed', { req: true, wide: true }) +
+    return '<div class="cpr-mb">' + pkF(L('Tipe pengerjaan (untuk semua item; bisa diubah per item)', 'Service type (for every item; can be changed per item)'), sp, k + '.speed', { req: true, wide: true }) +
       '<div class="cp11-fl' + (PK.err[k + '.lines'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Item', 'Items')) + ' <i>*</i></span>' +
       (rows ? '<ul class="cpr-lines">' + rows + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada item. Tambahkan item di bawah.', 'No items yet. Add items below.')) + '</p>') +
-      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
+      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.filter(function (l) { return (l.speed || st.speed) === st.speed; }).map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
       '<div class="cpr-sub"><span>' + t(L('Subtotal', 'Subtotal')) + ' · ' + esc((qm.pcs || 0) + ' pcs') + '</span><b>' + (qm.lines && qm.lines.length ? money(qm.sub) : '—') + '</b></div></div>';
   }
   function kiloanMenu(cm, q) {
@@ -433,7 +443,7 @@
     }).join('') + '</div>';
     var rows = st.soil.map(function (l, i) {
       var it = cm.soil.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + esc(it.n) + '</b></span>' + qtyCtl('soil', i, l.qty) +
+      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b></span>' + qtyCtl('soil', i, l.qty) +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="soil|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
     return '<div class="cpr-mb">' + pkF(L('Jenis layanan kiloan', 'Kiloan service'), svc, 'kiloan.svc', { req: true, wide: true }) +
@@ -612,7 +622,7 @@
       pkPaint(); return;
     }
     if (e.target.name === 'mode' || e.target.name === 'date') { pkCollect(); if (e.target.name === 'mode') PK.mode = e.target.value; else PK.f.win = null; pkPaint(); return; }
-    if (/^(sp_|kil_|q_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
+    if (/^(sp_|kil_|q_|ls_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
     pkCollect();                                 // keep jam pickup, PIC, phone and notes when the app re-renders (e.g. on resize)
     // A field the customer has just corrected no longer shows its old error (re-checked by the engine on send).
     var ek = { loc_name: 'locName', loc_addr: 'locAddr', loc_maps: 'locMaps', loc_notes: 'locNotes', pic: 'pic', phone: 'phone', win: 'win', notes: 'notes' }[e.target.name];
@@ -623,7 +633,7 @@
     var k = e.target.getAttribute && e.target.getAttribute('data-cpr-q'); if (!k) return;
     var s = document.querySelector('#cp11-pk select[data-cpr-add="' + k + '"]'); if (!s) return;
     var q = String(e.target.value || '').toLowerCase(), first = null;
-    Array.prototype.forEach.call(s.options, function (op, i) { if (!i) return; var hit = !q || op.text.toLowerCase().indexOf(q) >= 0; op.hidden = !hit; op.disabled = !hit; if (hit && !first) first = op; });
+    Array.prototype.forEach.call(s.options, function (op, i) { if (!i) return; var hit = !q || op.text.toLowerCase().indexOf(q) >= 0 || String(op.getAttribute('data-alt') || '').indexOf(q) >= 0; op.hidden = !hit; op.disabled = !hit; if (hit && !first) first = op; });
     if (q && first && s.size !== undefined) { s.size = Math.min(6, Array.prototype.filter.call(s.options, function (op) { return !op.hidden; }).length); } else s.size = 0;
   });
 

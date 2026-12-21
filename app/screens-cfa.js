@@ -156,7 +156,12 @@
         var ord = el.getAttribute('data-val'), v = E.view(cx(), ord), body = '';
         (v.menus || []).forEach(function (m) {
           if (m.menu === 'kiloan') body += fld(L('Berat aktual Signature Kiloan (kg)', 'Actual Signature Kiloan weight (kg)'), inp('kg', v.act && v.act.kg != null ? v.act.kg : '', { num: true, ph: L('estimasi ' + m.kg + ' kg', 'estimate ' + m.kg + ' kg') }));
-          else (m.lines || []).forEach(function (l) { body += fld(L(l.n[0] + ' (pcs)', l.n[1] + ' (pcs)'), inp('q_' + l.item, v.act && v.act.lines && v.act.lines[l.item] != null ? v.act.lines[l.item] : '', { num: true, ph: L('estimasi ' + l.qty, 'estimate ' + l.qty) })); });
+          else (m.lines || []).forEach(function (l) {
+            // One field per item and service type (item@speed); name in one language from the item master.
+            var lk = l.item + '@' + m.speed, nm = window.JFCPR && JFCPR.itemLabel ? JFCPR.itemLabel(l.item, l.n) : [String(l.n), String(l.n)], sv = window.JFCPR && JFCPR.SPEED_VIEW[m.speed] ? JFCPR.SPEED_VIEW[m.speed].n : [m.speed, m.speed];
+            var cur = v.act && v.act.lines ? (v.act.lines[lk] != null ? v.act.lines[lk] : v.act.lines[l.item]) : null;
+            body += fld(L(nm[0] + ' · ' + sv[0] + ' (pcs)', nm[1] + ' · ' + sv[1] + ' (pcs)'), inp('q_' + lk, cur != null ? cur : '', { num: true, ph: L('estimasi ' + l.qty, 'estimate ' + l.qty) }));
+          });
         });
         dlg({ title: L('Catat nilai aktual', 'Record actual amount'), icon: 'scale', sub: mono(ord) + ' · ' + t(L('Kosongkan untuk memakai jumlah estimasi. Harga dihitung ulang oleh mesin harga Kasir.', 'Leave empty to keep the estimated quantity. Prices are recalculated by the Cashier pricing engine.')), body: body,
           onOk: function (x) { var lines = {}; Object.keys(x).forEach(function (k) { if (/^q_/.test(k)) lines[k.slice(2)] = x[k]; }); var r = E.recordActual(cx(), ord, { kg: x.kg, lines: lines }); if (!r.ok) return emsg(r); after(r.record.review && r.record.review.st === 'required' ? L('Nilai aktual di bawah minimum: Review Required.', 'Actual below the minimum: Review Required.') : L('Nilai aktual disimpan.', 'Actual amount saved.'), r.record.review && r.record.review.st === 'required' ? 'warn' : 'ok'); return true; } });

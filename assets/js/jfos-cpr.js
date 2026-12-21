@@ -143,7 +143,8 @@
      form.menus = { linen: { on, speed, lines: [{ item, qty }] }, garment: {…}, kiloan: { on, svc: 'SKS-01|reg', kg, soil: [{ item, qty }] } } */
   function merge(lines) {
     var out = [], at = {};
-    (lines || []).forEach(function (l) { if (!l || !l.item) return; var q = Number(l.qty); if (at[l.item] != null) { out[at[l.item]].qty += q; return; } at[l.item] = out.length; out.push({ item: l.item, qty: q }); });
+    // Same item twice = one line; with a service type per line (l.speed) the key is item + type.
+    (lines || []).forEach(function (l) { if (!l || !l.item) return; var q = Number(l.qty), key = l.item + '|' + (l.speed || ''); if (at[key] != null) { out[at[key]].qty += q; return; } at[key] = out.length; var x = { item: l.item, qty: q }; if (l.speed) x.speed = l.speed; out.push(x); });
     return out;
   }
   function isPcs(q) { return q > 0 && q % 1 === 0 && q <= 9999; }
@@ -152,31 +153,45 @@
     var f = (form && form.menus) || {}, errors = {}, menus = [];
     var tot = { phys: 0, pcsBill: 0, kgBill: 0, gross: 0, total: 0, discount: 0, complete: true, menus: 0 };
     var cat0 = M.catalog(ctx);
+    /* Owner 2026-12-21 (NP-JFRESH-CUST-ORDER-DETAIL-001): one menu may hold several service types in the same request.
+       Each line may carry its own speed (l.speed); a line without one uses the menu speed (m.speed), as before.
+       The quote returns one menu entry per (menu, service type), so every type keeps its own price, duration and
+       subtotal. Error keys keep the line index of the merged list (same as before when every line uses m.speed). */
     ['linen', 'garment'].forEach(function (k) {
       var m = f[k]; if (!m || !m.on) return;
       tot.menus++;
       var cm0 = cat0 && cat0.menus.filter(function (x) { return x.k === k; })[0];
       if (cm0 && !cm0.avail) errors[k + '.menu'] = M.MSG.nomenuAv;
-      var sp = m.speed; if (M.SPEED_KEYS.indexOf(sp) < 0) { errors[k + '.speed'] = M.MSG.speed; sp = null; }
-      var lines = merge(m.lines), out = [], missing = false;
-      if (!lines.length) errors[k + '.lines'] = M.MSG.noitem;
+      var sp0 = m.speed; if (M.SPEED_KEYS.indexOf(sp0) < 0) sp0 = null;
+      var raw = (m.lines || []).map(function (l) { return l ? { item: l.item, qty: l.qty, speed: M.SPEED_KEYS.indexOf(l.speed) >= 0 ? l.speed : sp0 } : l; });
+      var lines = merge(raw);
+      if (!lines.length) { errors[k + '.lines'] = M.MSG.noitem; if (!sp0) errors[k + '.speed'] = M.MSG.speed; }
+      var groups = {};
       lines.forEach(function (l, i) {
+        var sp = l.speed;
+        if (!sp) { errors[k + '.speed'] = M.MSG.speed; }
         var it = POS.item(l.item);
         if (!it || !it.active || it.legacy || it.cat !== k) { errors[k + '.item.' + i] = M.MSG.item; return; }
         if (!isPcs(l.qty)) errors[k + '.qty.' + i] = M.MSG.qtyPcs;
         var pr = sp ? price(pf, it.code, sp) : null;
         if (pr && pr.unavail) { errors[k + '.item.' + i] = M.MSG.unavail; pr = null; }
         var miss = !pr || pr.missing;
-        if (miss) missing = true;
-        var qty = isPcs(l.qty) ? l.qty : 0;
-        out.push({ item: it.code, n: it.n, qty: qty, unit: 'pcs', base: miss ? null : pr.base, price: miss ? null : pr.price, rule: miss ? null : pr.rule, pct: miss ? 0 : pr.pct,
-          gross: miss ? null : r0(pr.base * qty), amount: miss ? null : r0(pr.price * qty) });
+        var qty = isPcs(l.qty) ? l.qty : 0, g = sp || '_';
+        groups[g] = groups[g] || { lines: [], missing: false };
+        if (miss) groups[g].missing = true;
+        groups[g].lines.push({ item: it.code, n: it.n, qty: qty, unit: 'pcs', base: miss ? null : pr.base, price: miss ? null : pr.price, rule: miss ? null : pr.rule, pct: miss ? 0 : pr.pct,
+          gross: miss ? null : r0(pr.base * qty), amount: miss ? null : r0(pr.price * qty), idx: i });
       });
-      var pcs = out.reduce(function (a, l) { return a + l.qty; }, 0);
-      var gross = missing ? null : out.reduce(function (a, l) { return a + l.gross; }, 0), sub = missing ? null : out.reduce(function (a, l) { return a + l.amount; }, 0);
-      menus.push({ k: k, n: M.MENU[k].n, unit: 'pcs', speed: sp, svcName: sp ? speedLabel(k, sp) : null, sla: sp ? slaLabel(k, sp) : null, lines: out, pcs: pcs, gross: gross, sub: sub, missing: missing });
-      tot.phys += pcs; tot.pcsBill += pcs;
-      if (missing) tot.complete = false; else { tot.gross += gross; tot.total += sub; }
+      var order = M.SPEED_KEYS.concat(['_']).filter(function (g) { return groups[g]; });
+      if (!order.length) order = [sp0 || '_'], groups[order[0]] = { lines: [], missing: false };
+      order.forEach(function (g) {
+        var out = groups[g].lines, missing = groups[g].missing, sp = g === '_' ? null : g;
+        var pcs = out.reduce(function (a, l) { return a + l.qty; }, 0);
+        var gross = missing ? null : out.reduce(function (a, l) { return a + l.gross; }, 0), sub = missing ? null : out.reduce(function (a, l) { return a + l.amount; }, 0);
+        menus.push({ k: k, n: M.MENU[k].n, unit: 'pcs', speed: sp, svcName: sp ? speedLabel(k, sp) : null, sla: sp ? slaLabel(k, sp) : null, lines: out, pcs: pcs, gross: gross, sub: sub, missing: missing });
+        tot.phys += pcs; tot.pcsBill += pcs;
+        if (missing) tot.complete = false; else { tot.gross += gross; tot.total += sub; }
+      });
     });
     var km = f.kiloan;
     if (km && km.on) {
@@ -220,7 +235,7 @@
       else x.lines = m.lines.map(function (l) { return { item: l.item, n: l.n, qty: l.qty, unit: 'pcs', base: l.base, price: l.price, rule: l.rule, pct: l.pct, amount: l.amount }; });
       return x;
     });
-    var kinds = menus.map(function (m) { return m.menu; });
+    var kinds = menus.map(function (m) { return m.menu; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
     var cat = kinds.length === 1 && kinds[0] !== 'kiloan' ? kinds[0] : 'mixed';
     var pri = menus.some(function (m) { return m.speed === 'express'; }) ? 'express' : 'normal';
     var kil = menus.filter(function (m) { return m.menu === 'kiloan'; })[0];

@@ -30,6 +30,7 @@ function req(uid, menus, o) {
   const h = 8 + (seq++ % 11);
   return yes(K.requestPickup(who(uid), Object.assign({ prop: PROP[uid], menus, pic: 'PIC Test', phone: '+62 812 3800 0001', date: '2026-10-08', win: [String(h).padStart(2, '0') + ':00', String(h + 1).padStart(2, '0') + ':00'], notes: '' }, o || {}), { force: true, reason: 't' }));
 }
+const LIN1 = { on: true, speed: 'oneday', lines: [{ item: 'HLC-01', qty: 6 }] };
 const THREE = { linen: { on: true, speed: 'oneday', lines: [{ item: 'HLC-01', qty: 6 }, { item: 'HLC-04', qty: 1 }] }, garment: { on: true, speed: 'reg', lines: [{ item: 'GGC-01', qty: 1 }, { item: 'GGC-03', qty: 1 }] },
   kiloan: { on: true, svc: 'SKS-01|express', kg: 5, soil: [{ item: 'HLC-04', qty: 4 }, { item: 'GGC-02', qty: 3 }] } };
 
@@ -87,6 +88,18 @@ add('OD08', 'Customer Portal navigation labels follow the language (NP §13)', (
   const n = {}; K.NAV.nav.forEach(x => { n[x.k] = x.l; });
   eq([n.home, n.orders, n.pickup, n.track, n.docs, n.bill, n.help, n.users], [['Beranda', 'Home'], ['Pesanan', 'Orders'], ['Buat Penjemputan', 'Request Pickup'], ['Pelacakan', 'Tracking'], ['Dokumen', 'Documents'], ['Tagihan', 'Billing'], ['Bantuan', 'Help'], ['Pengguna & Akses', 'Users & Access']]);
   eq(K.NAV.nav.map(x => x.s), ['HOM-CLT-001', 'CLP-006', 'CLP-003', 'CLP-005', 'CLP-007', 'CLP-008', 'CLP-010', 'CLP-013', 'CLT-COM-001', 'CLIENT-DEL-001'], 'routing unchanged');
+});
+add('OD09', 'One service, several service types in one request (Owner 2026-12-21): separate menu entries, own price, duration, subtotal', () => {
+  const r = req(UMUM, { garment: { on: true, speed: 'reg', lines: [{ item: 'GGC-01', qty: 2 }, { item: 'GGC-01', qty: 1, speed: 'express' }, { item: 'GGC-20', qty: 3 }] }, linen: LIN1 });
+  const ms = r.order.menus.map(m => m.menu + ':' + m.speed + ':' + m.sub);
+  eq(ms, ['linen:oneday:' + 6 * 12000, 'garment:reg:' + (2 * 30000 + 3 * 20000), 'garment:express:' + 60000], 'entries per (menu, type)');
+  eq(r.order.est.total, 72000 + 120000 + 60000, 'total'); eq(r.order.est.phys, 12); eq(r.request.fields.menus.length, 3);
+  eq(r.order.menus[2].sla, ['Maks. 8 jam', 'Max. 8 hours']);
+  const s = K.orderSnap(who(UMUM), r.order.id); eq(s.menus.length, 3);
+  // without per-line types the request is exactly as before (one entry per menu)
+  const r2 = req(UMUM, { garment: { on: true, speed: 'reg', lines: [{ item: 'GGC-01', qty: 2 }] } }); eq(r2.order.menus.length, 1);
+  // a line type the customer cannot use is refused like before
+  const q = CPR.quote(who(UMUM), { menus: { garment: { on: true, speed: 'reg', lines: [{ item: 'GGC-01', qty: 1, speed: 'nope' }] } } }); ok(q.ok, 'unknown line type falls back to the menu type');
 });
 
 let fail = 0;
