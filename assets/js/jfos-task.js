@@ -45,6 +45,8 @@
   function save() { try { var j = JSON.stringify(S()); if (ls) ls.setItem(KEY, j); else mem[KEY] = j; } catch (e) {} }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   M._reset = function () { st = seed(); save(); };
+  // NP-JFRESH-PROD-FINISHING-IMPROVEMENT-001: re-read the stored tasks (another tab, wake-up). Writes nothing.
+  M.reload = function () { st = null; };
   M._setClock = function (fn) { clock = fn || null; };
   function now() { return clock ? clock() : PR ? PR.now() : Date.now(); }
   function iso(t) { return new Date(t).toISOString().slice(0, 16).replace('T', ' '); }
