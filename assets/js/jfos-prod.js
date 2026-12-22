@@ -175,6 +175,10 @@
   function save() { if (!st) return; st.simAt = clock(); st.upd = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
   M._reset = function () { SIM = ms(D.simNow); T0 = Date.now(); st = seed(); save(); };
   M._setClock = function (fn) { clock = fn; };
+  // NP-JFRESH-PROD-FINISHING-IMPROVEMENT-001 §11/§27: drop the in-memory copy so the next read takes the stored state
+  // (another tab of the same browser, a tablet waking up). Read-only: nothing is written, no rule changes.
+  // The demo clock never moves back on a re-read (the stored simAt can be older than this tab's clock).
+  M.reload = function () { var c = st ? clock() : null; st = null; S(); if (c != null && SIM + (Date.now() - T0) < c) { SIM = c; T0 = Date.now(); } return st; };
   // Test hook: replace the stored state with a raw JSON string and read it back as a browser reload would.
   M._loadRaw = function (raw) { if (ls) ls.setItem(KEY, raw); else mem[KEY] = raw; st = null; return S(); };
   M.now = function () { S(); return clock(); };
