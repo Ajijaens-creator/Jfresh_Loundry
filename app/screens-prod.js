@@ -606,10 +606,18 @@
   function hoScreen(kind) {
     var k = E.HO_KIND[kind], c0 = cx();
     return {
-      render: function () {
+      render: function (c) {
         var send = E.canSend(c0, kind) ? E.batches([k.send]).filter(function (b) { return kind !== 't3log' || b.rtdAt; }) : [];
         var wait = E.hoList(c0, kind).filter(function (h) { return h.st === 'waiting'; }), diff = E.hoList(c0, kind).filter(function (h) { return h.st === 'difference'; });
         var done = E.hoList(c0, kind).filter(function (h) { return ['accepted', 'resolved', 'returned'].indexOf(h.st) >= 0 && h.recAt && h.recAt.slice(0, 10) === E.TODAY; }).slice(0, 8);
+        // NP-JFRESH-PROD-NAV-STORAGE-001: a route with a batch opens that handover only, not the whole list.
+        var rec0 = c && c.rec, hit = false, top0 = '';
+        if (rec0) {
+          var s1 = send.filter(function (b) { return b.id === rec0; }), w1 = wait.filter(function (h) { return h.batch === rec0; }), d1 = diff.filter(function (h) { return h.batch === rec0; });
+          hit = !!(s1.length || w1.length || d1.length);
+          if (hit) { send = s1; wait = w1; diff = d1; }
+          top0 = '<p class="tsk-only">' + ic('flag') + '<span>' + t(L('Menampilkan pekerjaan terpilih', 'Showing the selected task')) + ' · <b class="mono6">' + esc(rec0) + '</b></span><a href="' + A.href(A.S.screen) + '">' + t(L('Lihat semua', 'See all')) + '</a></p>';
+        }
         var recv = wait.filter(function (h) { return E.canReceive(c0, h); });
         var flow = '<div class="hf8">' + [k.from, k.to].map(function (x, i) { return '<span class="hf8-t' + (E.teamOf(c0) === x ? ' is-me' : '') + '">' + ic(stIcon(x)) + '<b>' + teamName(x) + '</b></span>' + (i === 0 ? ic('arrow', 'hf8-a') : ''); }).join('') + '</div>';
         var out = send.length ? card(kind === 't3log' ? L('Siap diserahkan ke Penyerahan & Pengiriman', 'Ready to hand over to Dispatch & Delivery') : L('Siap dikirim', 'Ready to send'), qlist(send.map(function (b) { return qrow(b, null, { right: A.btn('primary', kind === 't1t2' ? L('KIRIM KE PENCUCIAN', 'SEND TO WASHING') : kind === 't2t3' ? L('KIRIM KE PENYELESAIAN', 'SEND TO FINISHING') : L('SERAHKAN KE PENGIRIMAN', 'HAND OVER FOR DELIVERY'), 'swap', { act: 'send', val: b.id, cls: 'btn-sm' }), meta: kind === 't3log' && b.pack ? '<span>' + ic('package') + '<b class="num">' + b.pack.pkgs.length + '</b> ' + t(L('paket', 'packages')) + '</span>' : '' }); }), ''), { icon: 'arrow', count: send.length }) : '';
@@ -617,6 +625,7 @@
         var dif = diff.length ? card(L('Selisih · keputusan supervisor', 'Differences · supervisor decision'), diff.map(function (h) { return hoRow(h, { actions: can('prod.spv') ? A.btn('danger', L('Kembalikan', 'Return'), 'arrowl', { act: 'resolve', val: h.id + '|return' }) + A.btn('blue', L('Terima Selisih', 'Accept Difference'), 'checkc', { act: 'resolve', val: h.id + '|accept' }) : note(t(E.MSG.review), 'hourglass', 'warn') }); }).join(''), { icon: 'alert', cls: 'card-crit7' }) : '';
         var hist = done.length ? card(L('Selesai hari ini', 'Completed today'), '<ul class="hh8">' + done.map(function (h) { return '<li>' + A.chip(E.HO_ST[h.st][1], E.HO_ST[h.st][0]) + '<b>' + (h.batch && (E.batch(h.batch) || {}).mixed ? t(L('Batch Campuran Pelanggan', 'Mixed Customer Batch')) : cname(h.cl)) + '</b><span class="mono6 hh8-id">' + esc(h.batch) + '</span><span class="num">' + kg(h.kg) + '</span><small>' + first(h.sender) + ' → ' + first(h.receiver) + ' · ' + hm(h.recAt) + '</small></li>'; }).join('') + '</ul>', { icon: 'history' }) : '';
         var order = recv.length ? inc + out : out + inc;
+        if (rec0) return A.pageHead(null, flow) + (hit ? top0 + order + dif : note(t(L('Serah terima ' + rec0 + ' tidak menunggu tindakan saat ini. Silakan lihat status terbaru.', 'Handover ' + rec0 + ' is not waiting for an action now. Please check its latest status.')), 'info', 'warn') + order + dif + hist);
         return A.pageHead(null, flow) + order + dif + hist;
       },
       act: {

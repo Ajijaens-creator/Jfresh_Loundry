@@ -1,0 +1,37 @@
+/* JFRESH OS — Direct Task Navigation (NP-JFRESH-PROD-NAV-STORAGE-001 v1.0). Existing design tokens only. */
+.tsk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; background: var(--white); }
+.tsk-back { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--blue-50, #EAF2FB); color: var(--blue-ink, #0B3D78); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.tsk-back .i { width: 18px; height: 18px; }
+.tsk-back:focus-visible { outline: 3px solid rgba(11, 94, 215, .35); outline-offset: 2px; }
+.tsk-what { display: grid; min-width: 0; flex: 1 1 220px; }
+.tsk-what small { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: none; }
+.tsk-what b { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tsk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tsk-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.tsk-msg { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-50, #FFF7E6); color: var(--ink); font-weight: 600; }
+.tsk-msg .i { width: 18px; height: 18px; flex: none; }
+/* The page column already spaces its children (flex gap): no extra margins around the bar, filter and storage nav. */
+.pg > .tsk-bar, .pg > .tsk-wfb, .pg > .stg-nav { margin: 0; }
+.pg > .tsk-bar + *, .pg > .tsk-wfb + *, .pg > .stg-nav + .stg { margin-top: 0; }
+.tsk-what small .tsk-need { color: var(--warn-ink, #8A5A00); font-weight: 700; }
+/* My Tasks workflow filter: compact chips that wrap (no clipped item on a tablet). */
+.tsk-wfb { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.tsk-wfb a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; }
+.tsk-wfb a .i { width: 16px; height: 16px; }
+.tsk-wfb a b { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--line); font-size: 12px; text-align: center; }
+.tsk-wfb a[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-50, #EAF2FB); color: var(--blue-ink, #0B3D78); }
+.tsk-wfb a[aria-pressed="true"] b { background: var(--blue); color: #fff; }
+.tsk-wf { color: var(--blue-ink, #0B3D78); }
+.tsk-rk b { font-size: 15px; color: var(--blue-ink, #0B3D78); }
+.tsk-done { color: inherit; text-decoration: none; }
+.tsk-done:hover b { text-decoration: underline; }
+/* Focus filter on shared lists (handover, dispatch): the selected record only, with a way to see all. */
+.tsk-only { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--blue-50, #EAF2FB); color: var(--blue-ink, #0B3D78); font-weight: 600; }
+.tsk-only a { color: inherit; }
+@media (max-width: 599px) {
+  .tsk-bar { padding: 8px; }
+  .tsk-what b { white-space: normal; }
+  .tsk-acts { width: 100%; }
+  .tsk-acts .btn { flex: 1 1 auto; justify-content: center; }
+}
+.tsk-need .i { width: 13px; height: 13px; vertical-align: -2px; }
