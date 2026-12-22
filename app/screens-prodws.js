@@ -157,20 +157,65 @@
   var DONE = { rcv: L('Diterima', 'Received'), wgt: L('Ditimbang', 'Weighed'), sort: L('Disortir', 'Sorted'), batch: L('Batch dibuat', 'Batch created'), 'ho.t1t2': L('Serah Terima ke Pencucian', 'Handover to Washing'),
     'wash.end': L('Cuci selesai', 'Wash done'), 'dry.end': L('Kering selesai', 'Dry done'), 'ho.t2t3.sent': L('Dikirim ke Penyelesaian', 'Sent to Finishing'), 'fin.end': L('Penyelesaian selesai', 'Finishing done'),
     qc: L('QC lulus', 'QC passed'), 'qc.fail': L('QC ada masalah', 'QC issue'), packed: L('Pengemasan selesai', 'Packed'), rtd: L('Siap kirim', 'Ready to deliver'), 'ho.t2t3': L('Diterima dari Pencucian', 'Accepted from Washing'), 'ho.t3log.sent': L('Diserahkan ke pengiriman', 'Handed to delivery') };
+  /* NP-JFRESH-PROD-NAV-STORAGE-001: a row opens the selected work itself (W.destOf), with the record and the
+     action in the route. Only references travel; the destination reads the record again and the router checks
+     permission and scope. Workflow filter + status tab are kept when coming back (Section 14). */
+  var WFN = {}; (W.WF || []).forEach(function (w) { WFN[w[0]] = w; });
+  var DUE = { overdue: ['crit', L('Jadwal Terlewat', 'Schedule Overdue')], today: ['warn', L('Jadwal Hari Ini', 'Scheduled Today')] };
+  function goHref(x, extra) { var g = x.go || { s: x.s, q: null }; return href(g.s, x.rec, Object.assign({}, g.q || {}, extra || {})); }
+  function head2(x) {
+    var chips = P.priC(x.pri) + (x.due ? A.chip(DUE[x.due][0], DUE[x.due][1], 'bell') : '');
+    var nm = x.clN || (x.cl ? A.cname(x.cl) : '');
+    return '<div class="wc8"><div class="wc8-h"><b class="wc8-t">' + esc(nm) + '</b>' + chips + '</div>' + (x.propN && x.propN !== nm ? '<div class="wc8-s"><span class="wc8-p">' + esc(x.propN) + '</span></div>' : '') +
+      '<div class="wc8-ids"><span class="wc8-r"><span>' + t(L('Nota', 'Nota')) + '</span> <b class="mono6">' + esc(x.rec) + '</b></span></div></div>';
+  }
+  function row2(x, right, tab) {
+    var b = x.kind === 'batch' ? E.batch(x.rec) : null, w = WFN[x.wf];
+    var hd = x.kind === 'batch' || x.kind === 'rcv'
+      ? P.custHead({ cl: x.cl, prop: x.prop, batch: b ? x.rec : null, rec: b ? null : x.rec, recLabel: L('Penerimaan', 'Receiving'), nota: b || (x.kind === 'rcv' && E.rcv ? E.rcv(x.rec) : null), chips: P.priC(x.pri) + (x.rw ? A.chip('appr', L('Pengerjaan Ulang', 'Rework'), 'refresh') : '') + (b ? P.slaC(b) : '') })
+      : head2(x);
+    var meta = [];
+    if (x.kind === 'stg' && x.rack && window.JFSTG) { var rk = window.JFSTG.rack(x.rack); meta.push('<span class="tsk-rk">' + ic('layers') + t(L('Rak ', 'Rack ')) + '<b class="mono6">' + esc(rk ? rk.code : x.rack) + '</b></span>'); }
+    if (x.kind === 'stg' && x.pkgs) meta.push('<span>' + x.pkgs + ' ' + t(L('paket', 'packages')) + (x.qty ? ' · ' + P.pcs(x.qty) : '') + '</span>');
+    if (x.kind === 'stg' && x.sched) meta.push('<span>' + ic('calendar') + esc(x.sched) + '</span>');
+    if ((x.kind === 'pickup' || x.kind === 'dlv') && x.win) meta.push('<span>' + ic('clock') + esc(x.win.join('–')) + '</span>');
+    if (qtyLine(x)) meta.push('<span>' + qtyLine(x) + '</span>');
+    return '<a class="q8 tsk-row" data-tsk="' + esc(x.kind + '|' + x.rec) + '" href="' + goHref(x, { from: 'tsk', tk: x.sig || null, tt: tab || null }) + '"><span class="q8-i">' + ic(w ? w[2] : (x.kind === 'rcv' ? 'inbox' : 'package')) + '</span>' +
+      '<span class="q8-b">' + hd + '<span class="q8-m">' + (w ? '<span class="tsk-wf">' + t(w[1]) + '</span>' : '') + '<span><b>' + t(x.act || x.why || L('', '')) + '</b></span>' + meta.join('') + '</span></span>' +
+      (right || '') + ic('chevr', 'q8-go') + '</a>';
+  }
+  function list2(items, empty, tab, right) { return items.length ? '<div class="ql8">' + items.map(function (x) { return row2(x, right ? right(x) : '', tab); }).join('') + '</div>' : A.empty(empty); }
+  function wfBar(m, wf, tab) {
+    var all = m.available.concat(m.active, m.hold), n = {}; all.forEach(function (x) { n[x.wf] = (n[x.wf] || 0) + 1; });
+    var items = [['', L('Semua', 'All'), 'clipboard', all.length]].concat((W.WF || []).map(function (w) { return [w[0], w[1], w[2], n[w[0]] || 0]; }));
+    return '<nav class="tsk-wfb" aria-label="' + esc(T(L('Alur kerja', 'Workflow'))) + '">' + items.map(function (x) {
+      var on = (wf || '') === x[0];
+      return '<a href="' + href('PRD-TSK-001', null, { tab: tab || null, wf: x[0] || null }) + '" aria-pressed="' + on + '"' + (on ? ' aria-current="true"' : '') + '>' + ic(x[2]) + '<span>' + t(x[1]) + '</span><b class="num">' + x[3] + '</b></a>';
+    }).join('') + '</nav>';
+  }
   V['PRD-TSK-001'] = {
     title: function () { return L('Tugas Saya', 'My Tasks'); },
     render: function (c) {
-      var m = W.myTasks(cx()), tab = (c.q && c.q.tab) || '';
+      var m = (W.myTasksAll || W.myTasks)(cx()), tab = (c.q && c.q.tab) || '', wf = (c.q && c.q.wf) || '';
+      function f(a) { return wf ? a.filter(function (x) { return x.wf === wf; }) : a; }
+      var av = f(m.available), ac = f(m.active), ho = f(m.hold), dn = f(m.done);
       var body;
-      if (tab === 'active') body = list(m.active, L('Tidak ada pekerjaan yang sedang berjalan.', 'Nothing is running.'), function (x) { return x.mine ? A.chip('ok', L('Saya', 'Me'), 'user') : (x.op ? '<small class="who-pws">' + P.first(x.op) + '</small>' : ''); });
-      else if (tab === 'hold') body = list(m.hold, L('Tidak ada pekerjaan yang ditahan.', 'Nothing is on hold.'));
-      else if (tab === 'done') body = m.done.length ? '<ol class="tl8">' + m.done.map(function (x) { return '<li><span class="tl8-t num">' + P.hm(x.at) + '</span><span class="tl8-ic">' + ic('checkc') + '</span><span class="tl8-b"><b>' + t(DONE[x.k] || L(x.k, x.k)) + '</b> · <span class="mono6">' + esc(x.rec) + '</span></span></li>'; }).join('') + '</ol>'
+      if (tab === 'active') body = list2(ac, L('Tidak ada pekerjaan yang sedang berjalan.', 'Nothing is running.'), tab, function (x) { return x.mine ? A.chip('ok', L('Saya', 'Me'), 'user') : (x.op ? '<small class="who-pws">' + P.first(x.op) + '</small>' : ''); });
+      else if (tab === 'hold') body = list2(ho, L('Tidak ada pekerjaan yang ditahan.', 'Nothing is on hold.'), tab);
+      else if (tab === 'done') body = dn.length ? '<ol class="tl8">' + dn.map(function (x) { return '<li><span class="tl8-t num">' + P.hm(x.at) + '</span><span class="tl8-ic">' + ic('checkc') + '</span><span class="tl8-b"><a class="tsk-done" data-tsk="done|' + esc(x.rec) + '" href="' + goHref(x, { from: 'tsk', ro: '1', tt: 'done' }) + '"><b>' + t(DONE[x.k] || L(x.k, x.k)) + '</b> · <span class="mono6">' + esc(x.rec) + '</span></a></span></li>'; }).join('') + '</ol>'
         : A.empty(L('Belum ada pekerjaan yang Anda selesaikan hari ini.', 'You have not finished any work today yet.'));
-      else body = list(m.available, L('Tidak ada pekerjaan di antrean.', 'No work in the queue.'));
-      return A.pageHead(null, t(L('Pekerjaan per tahap yang bisa Anda kerjakan. Buka satu baris untuk mengerjakannya di layar tahapnya.', 'Work per stage you can do. Open a row to do it on its stage screen.'))) +
-        tabs([['', L('Tersedia', 'Available'), 'clipboard', m.available.length], ['active', L('Sedang Berjalan', 'In Progress'), 'refresh', m.active.length], ['hold', L('Ditahan', 'On Hold'), 'pause', m.hold.length], ['done', L('Selesai Hari Ini', 'Completed Today'), 'checkc', m.done.length]], tab, 'tab', { def: '' }) +
-        card(L('Daftar', 'List'), body, { icon: 'clipboard' }) +
-        note(t(L('Ambil tugas, tugas kolaboratif, kembalikan ke antrean dan pengalihan oleh Supervisor menyusul di Phase 02.', 'Take task, collaborative tasks, return to queue and Supervisor reassignment follow in Phase 02.')), 'info');
+      else body = list2(av, L('Tidak ada pekerjaan di antrean.', 'No work in the queue.'), tab);
+      return A.pageHead(null, t(L('Pilih satu pekerjaan untuk langsung membukanya. Membuka tugas tidak memulai pekerjaan.', 'Pick one task to open it directly. Opening a task never starts the work.'))) +
+        tabs([['', L('Tersedia', 'Available'), 'clipboard', av.length], ['active', L('Sedang Berjalan', 'In Progress'), 'refresh', ac.length], ['hold', L('Ditahan', 'On Hold'), 'pause', ho.length], ['done', L('Selesai Hari Ini', 'Completed Today'), 'checkc', dn.length]], tab, 'tab', { def: '' }) +
+        wfBar(m, wf, tab) +
+        card(L('Daftar', 'List'), body, { icon: 'clipboard' });
+    },
+    after: function () {
+      // Remember where the list was, so Back to My Tasks returns to the same tab, filter and position (Section 14).
+      document.querySelectorAll('#view [data-tsk]').forEach(function (a) {
+        a.addEventListener('click', function () { if (window.JFTSKNAV) window.JFTSKNAV.remember(location.hash, window.scrollY); });
+      });
+      if (window.JFTSKNAV) window.JFTSKNAV.restoreScroll();
     }
   };
 })();

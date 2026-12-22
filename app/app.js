@@ -98,6 +98,7 @@
     if (o) o.history.push({ at: now(), by: R().person, ev: ev, from: from, to: to });
   }
 
+  var POST = [];   // NP-JFRESH-PROD-NAV-STORAGE-001: hooks run after a screen is drawn (display only)
   /* ---------- Router ---------- */
   function parse() {
     var h = (location.hash || '').replace(/^#\/?/, '');
@@ -535,6 +536,7 @@
       if (S.cur.after) S.cur.after({ rec: S.rec, q: S.q, s: s });
       if (S.keepForm) { var kf = S.keepForm; S.keepForm = null; if (kf.screen === S.screen && kf.rec === S.rec) formRestore(view, kf.snap); }   // JF-FIX-ARCH-007 GLS-AC-22
       if (window.JFDS && view.querySelector('.ds')) window.JFDS.lang(view);
+      POST.forEach(function (fn) { try { fn({ rec: S.rec, q: S.q, s: s, view: view }); } catch (e) { console.error(e); } });   // NP-JFRESH-PROD-NAV-STORAGE-001: task context bar
       if (!first) view.focus({ preventScroll: true });
     }, delay);
   }
@@ -822,7 +824,7 @@
     btn: btn, pbtn: pbtn, backBtn: backBtn, pageHead: pageHead, attn: attn, section: section, rowLink: rowLink, empty: empty, toast: toast, stepper: stepper,
     submit: submit, success: success, list: list, filters: filters, applyFilters: applyFilters, barChart: barChart, lineChart: lineChart, hbars: hbars,
     stateCard: stateCard, greet: greet, rerender: rerender, parentOf: parentOf, aprCount: aprCount, issueCount: issueCount,
-    toLogin: toLogin, logout: logout, addParents: function (m) { Object.keys(m || {}).forEach(function (k) { PARENT[k] = m[k]; }); }, ctx: function () { return AX.ctx; }, sessionSwitch: sessionSwitch, buildR: buildR,
+    toLogin: toLogin, logout: logout, addParents: function (m) { Object.keys(m || {}).forEach(function (k) { PARENT[k] = m[k]; }); }, ctx: function () { return AX.ctx; }, onRender: function (fn) { POST.push(fn); }, sessionSwitch: sessionSwitch, buildR: buildR,
     start: function () {
       if (X) {
         if (!guard()) return;

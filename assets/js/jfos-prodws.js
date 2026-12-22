@@ -137,7 +137,7 @@
     function bs(stages) { return B.filter(function (b) { return stages.indexOf(b.stage) >= 0; }); }
     var lg = LG && LG.state ? LG.state().orders : [];
     var pickups = lg.filter(function (o) { return o.kind === 'pickup' && o.date === today() && ['completed', 'cancelled', 'atplant', 'received'].indexOf(o.st) < 0; });
-    var tasks = M.myTasks(ctx);
+    var tasks = M.myTasksAll(ctx);   // NP-NAV-STORAGE-001: same list as My Tasks (eight workflows)
     var mach = st.mach.filter(function (m) { return !m.retired && ['washer', 'dryer', 'ironer', 'fold', 'iron'].indexOf(m.type) >= 0; });
     var machOk = mach.filter(function (m) { return PR.machAvail(m); });
     var issues = PR.issueList(ctx, { open: true });
@@ -205,6 +205,100 @@
     ['t1', 't2', 't3'].forEach(function (t) { PR.teamHistory(t).forEach(function (h) { if (h.by === mine && !out.done.some(function (d) { return d.at === h.at && d.k === h.k && d.rec === (h.batch || h.rcv); })) out.done.push({ k: h.k, rec: h.batch || h.rcv, at: h.at }); }); });
     out.done.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
     out.available.sort(function (a, b) { return (PR.priRank(b.pri) - PR.priRank(a.pri)) || String(a.sla || '9').localeCompare(String(b.sla || '9')); });
+    return out;
+  };
+
+  /* ==========================================================================
+     NP-JFRESH-PROD-NAV-STORAGE-001 v1.0 · Direct Task Navigation (Beta demo)
+     A task row opens the selected work itself, never a generic workflow dashboard (D-01, AC-01/02).
+     Root cause (Phase A): PRD-TSK-001 sent every row to the old Phase 8 stage screens (PROD-*-002) instead of
+     the workspaces with a Focus Mode (Receiving HOM-T1-001, Washing HOM-T2-001, Pickup DRIVER-MOB-001), the
+     queue had no Pickup / Storage / Dispatch rows at all, and STG-001, PROD-HO-00x and PROD-READY-001 ignored
+     the record in the route, so a link with an order opened the default tab (Ringkasan) without context.
+     Only references travel in the route (screen + record id + action); the screen reads the record again from
+     its engine and the router authorizes it (permission + plant/client scope) before anything renders.
+     No new task engine: rows are the existing engine states (JFPROD stages, JFLOG orders, JFSTG packages).
+     ========================================================================== */
+  // Workflow of a production stage (the eight Production workflows, Section 10).
+  var WF_OF = { ready: 'rcv', ho12: 'wash', wash_q: 'wash', washing: 'wash', dry_q: 'wash', drying: 'wash', fin_ready: 'wash', ho23: 'fin', fin_q: 'fin', finishing: 'fin', qc_q: 'qc', pack_q: 'pack', packed: 'dlv', rtd: 'dlv' };
+  M.WF = [
+    ['pickup', L('Penjemputan', 'Pickup'), 'package'], ['rcv', L('Penerimaan & Pemilahan', 'Receiving & Sorting'), 'inbox'],
+    ['wash', L('Pencucian & Pengeringan', 'Washing & Drying'), 'droplet'], ['fin', L('Penyelesaian', 'Finishing'), 'iron'],
+    ['qc', L('Pemeriksaan Kualitas', 'Quality Control'), 'search'], ['pack', L('Pengemasan', 'Packing'), 'package'],
+    ['stg', L('Penyimpanan & Persiapan', 'Storage & Staging'), 'layers'], ['dlv', L('Penyerahan & Pengiriman', 'Dispatch & Delivery'), 'truck']
+  ];
+  // Destination per stage: the workspace that already runs this action (Focus Mode where it exists, else the
+  // existing contextual detail screen of the same record). Never the workflow landing page.
+  var DEST_STAGE = {
+    ready: ['HOM-T1-001'], ho12: ['HOM-T2-001', { view: 'batch' }], wash_q: ['HOM-T2-001', { view: 'batch' }], washing: ['HOM-T2-001', { view: 'batch' }],
+    dry_q: ['HOM-T2-001', { view: 'batch' }], drying: ['HOM-T2-001', { view: 'batch' }], fin_ready: ['HOM-T2-001', { view: 'batch' }],
+    ho23: ['PROD-HO-002'], fin_q: ['PROD-FIN-002'], finishing: ['PROD-FIN-002'], qc_q: ['PROD-QC-002'], pack_q: ['PROD-PACK-002'],
+    packed: ['PROD-READY-001'], rtd: ['PROD-HO-003']
+  };
+  // Completed step → read-only detail of the same record (Completed Task, Section 08).
+  var DONE_DEST = { 'wash.end': 'PROD-WASH-002', 'dry.end': 'PROD-DRY-002', 'ho.t2t3.sent': 'PROD-HO-002', 'ho.t2t3': 'PROD-HO-002', 'fin.end': 'PROD-FIN-002', qc: 'PROD-QC-002', 'qc.fail': 'PROD-QC-002', packed: 'PROD-PACK-002', rtd: 'PROD-PACK-002', 'ho.t3log.sent': 'PROD-HO-003', 'ho.t1t2': 'PROD-HO-001' };
+  function dest(s, q) { return { s: s, q: q || null }; }
+  M.destOf = function (x) {
+    if (x.kind === 'rcv') return dest('HOM-T1-001');
+    if (x.kind === 'batch') {
+      var b = PR ? PR.batch(x.rec) : null, stg = b ? (b.stage === 'hold' && b.hold && b.hold.prev ? b.hold.prev : b.stage) : null, d = DEST_STAGE[stg];
+      return d ? dest(d[0], d[1]) : dest('PROD-HIS-001');
+    }
+    if (x.kind === 'pickup') return dest('DRIVER-MOB-001');
+    if (x.kind === 'stg') return dest('STG-001', { act: x.sact });
+    if (x.kind === 'dlv') return dest('PROD-READY-001');
+    return null;
+  };
+  M.doneDest = function (x) {
+    if (/^RCV-/.test(x.rec || '')) return dest('PROD-RCV-002');
+    return dest(DONE_DEST[x.k] || 'PROD-HIS-001');
+  };
+  function wfOfRow(x) {
+    if (x.kind === 'rcv') return 'rcv';
+    if (x.kind === 'batch') { var b = PR ? PR.batch(x.rec) : null, s = b ? (b.stage === 'hold' && b.hold && b.hold.prev ? b.hold.prev : b.stage) : null; return WF_OF[s] || 'wash'; }
+    return x.kind === 'pickup' ? 'pickup' : x.kind === 'stg' ? 'stg' : 'dlv';
+  }
+  // Signature of the state a row was built from: a changed signature means the task moved on (Section 11).
+  M.taskSig = function (kind, rec, sact, ctx) {
+    if (kind === 'rcv') { var r = PR && PR.rcv(rec); return r ? [r.st, r.stage || '', r.dis ? r.dis.review : ''].join('/') : null; }
+    if (kind === 'batch') { var b = PR && PR.batch(rec); return b ? b.stage : null; }
+    if (kind === 'pickup' || kind === 'dlv') { var o = LG && LG.order(rec); return o ? [o.st, o.trip ? 'trip' : ''].join('/') : null; }
+    if (kind === 'stg' && STG) {
+      var w = STG.waiting(ctx).filter(function (p) { return p.ord === rec; }).length, all = STG.pkgs(ctx, { ord: rec });
+      if (!w && !all.length) return null;
+      return sact + ':' + w + ':' + all.map(function (p) { return p.st; }).sort().join(',');
+    }
+    return null;
+  };
+  /* My Tasks across the eight workflows. The production rows are exactly M.myTasks (unchanged); Pickup, Storage
+     and Dispatch & Delivery rows come from their own engines, only for an account that may run them. */
+  M.myTasksAll = function (ctx) {
+    var out = M.myTasks(ctx), mine = me(ctx);
+    if (!can(ctx, 'prod.ws')) return out;
+    // Pickup (JFLOG): open pickups the employee may take today, and the employee's own running pickups.
+    if (LG && LG.canClaim && LG.canClaim(ctx)) {
+      LG.claimable(ctx, 'pickup').forEach(function (o) { out.available.push({ kind: 'pickup', rec: o.id, act: L('Ambil tugas penjemputan', 'Take pickup task'), cl: o.cl, clN: LG.clientName(o.cl), prop: o.prop, pri: o.pri, win: o.win, date: o.date }); });
+      LG.claimable(ctx, 'delivery').forEach(function (o) { out.available.push({ kind: 'dlv', rec: o.id, act: L('Ambil tugas pengiriman', 'Take delivery task'), cl: o.cl, clN: LG.clientName(o.cl), prop: o.prop, pri: o.pri, win: o.win, date: o.date }); });
+      var tr = LG.driverTrip ? LG.driverTrip(mine) : null;
+      if (tr && tr.date === LG.TODAY) LG.tripOrders(tr).forEach(function (o) {
+        var mf = o.kind === 'pickup' && LG.mfOf ? LG.mfOf(o.id) : null;
+        if (['cancelled', 'atplant', 'received'].indexOf(o.st) >= 0 || (mf && ['handed', 'received'].indexOf(mf.st) >= 0) || (o.kind === 'delivery' && o.st === 'completed')) return;
+        out.active.push({ kind: o.kind === 'pickup' ? 'pickup' : 'dlv', rec: o.id, act: o.kind === 'pickup' ? L('Penjemputan berjalan', 'Pickup in progress') : L('Pengiriman berjalan', 'Delivery in progress'), cl: o.cl, clN: LG.clientName(o.cl), prop: o.prop, pri: o.pri, win: o.win, date: o.date, mine: true });
+      });
+    }
+    // Storage & Staging (JFSTG): orders waiting for put away, and stored orders whose existing reminder is due.
+    if (STG && STG.can(ctx, 'stg.move')) {
+      var g = {};
+      STG.waiting(ctx).forEach(function (p) { var o = g[p.ord] || (g[p.ord] = { kind: 'stg', sact: 'put', rec: p.ord, act: L('Simpan ke Rak', 'Put Away'), cl: p.cl, clN: p.clN, propN: p.propN, pkgs: 0, qty: 0 }); o.pkgs += 1; o.qty += p.qty; });
+      Object.keys(g).forEach(function (k) { out.available.push(g[k]); });
+      STG.reminders(ctx).filter(function (o) { return o.state === 'overdue' || o.state === 'today'; }).forEach(function (o) {
+        out.available.push({ kind: 'stg', sact: 'ret', rec: o.ord, act: L('Ambil dari Rak', 'Retrieve from Rack'), cl: o.cl, clN: o.clN, propN: o.propN, pkgs: o.stored, qty: o.qty, rack: o.rack, sched: o.sched, due: o.state });
+      });
+    }
+    ['available', 'active', 'hold'].forEach(function (k) {
+      out[k].forEach(function (x) { x.wf = wfOfRow(x); x.go = M.destOf(x); x.sig = M.taskSig(x.kind, x.rec, x.sact, ctx); });
+    });
+    out.done.forEach(function (x) { x.wf = /^RCV-/.test(x.rec || '') ? 'rcv' : (WF_OF[(PR && PR.batch(x.rec) || {}).stage] || 'wash'); x.go = M.doneDest(x); });
     return out;
   };
 

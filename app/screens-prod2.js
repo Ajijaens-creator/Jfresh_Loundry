@@ -518,7 +518,7 @@
         if (u.custody === 'direct' && can('prod.ho3l') && (!rl || rl.st === 'released')) right.push(A.btn('blue', L('TERIMA PAKET', 'ACCEPT PACKAGES'), 'checkc', { go: 'PROD-HO-003', cls: 'btn-sm' }));
         if (u.st === 'waiting' && o && !o.trip && canClaim && LG.CLAIM_ST.indexOf(o.st) >= 0 && o.date === LG.TODAY) right.push(A.btn('primary', L('AMBIL TUGAS PENGIRIMAN', 'TAKE DELIVERY TASK'), 'user', { act: 'claim', val: o.id, cls: 'btn-sm' }));
         if (u.st === 'waiting' && !o && u.custody !== 'direct' && u.custody !== 'legacy') right.push('<span class="sub5">' + ic('info') + t(L('Pesanan pengiriman belum dibuat', 'No delivery order yet')) + '</span>');
-        if (u.st === 'waiting' && u.stored && can('stg.move')) right.push(A.btn('ghost', L('Ambil dari Rak', 'Retrieval'), 'layers', { go: 'STG-001', cls: 'btn-sm' }));
+        if (u.st === 'waiting' && u.stored && can('stg.move')) right.push(A.btn('ghost', L('Ambil dari Rak', 'Retrieval'), 'layers', { go: 'STG-001', rec: u.ord || null, qs: u.ord ? 'act=ret' : null, cls: 'btn-sm' }));   // NP-NAV-STORAGE-001: opens this order's retrieval
         if ((u.st === 'taken' || u.st === 'moving') && u.exec === me0) right.push(A.btn('primary', L('BUKA TUGAS', 'OPEN TASK'), 'truck', { go: 'DRIVER-MOB-001', cls: 'btn-sm' }));
         if (u.st === 'taken' && u.exec && u.exec !== me0) right.push('<span class="sub5">' + ic('lock') + t(L('Pemindahan tugas lewat Supervisor', 'Reassignment through the supervisor')) + '</span>');
         if (b) return qrow(b, null, { icon: si[2], chip: chip, meta: meta.join(''), right: right.join('') });
@@ -533,6 +533,14 @@
         if (!list.length && x[0] !== 'waiting') return '';
         return card(x[1], qlist(list.map(row), L('Tidak ada paket menunggu pengiriman.', 'No packages waiting for delivery.')), { icon: x[2], count: list.length });
       }).join('');
+      // NP-JFRESH-PROD-NAV-STORAGE-001: a route with a batch or an order opens that unit only (Direct Task Navigation).
+      var rec0 = A.S.rec;
+      if (rec0) {
+        var sel0 = units.filter(function (u) { return (u.b && u.b.id === rec0) || u.batch === rec0 || u.ord === rec0 || (u.o && u.o.id === rec0); });
+        if (sel0.length) cards = '<p class="tsk-only">' + ic('flag') + '<span>' + t(L('Menampilkan pekerjaan terpilih', 'Showing the selected task')) + ' · <b class="mono6">' + esc(rec0) + '</b></span><a href="' + A.href('PROD-READY-001') + '">' + t(L('Lihat semua', 'See all')) + '</a></p>' +
+          card(L('Pekerjaan terpilih', 'Selected task'), qlist(sel0.map(row), ''), { icon: 'flag', count: sel0.length });
+        else cards = note(t(L('Pekerjaan ' + rec0 + ' tidak ada di daftar Penyerahan & Pengiriman saat ini. Silakan lihat status terbaru.', 'Task ' + rec0 + ' is not in the Dispatch & Delivery list now. Please check its latest status.')), 'info', 'warn') + cards;
+      }
       var info = canClaim ? '' : note(t(L('Akun ini belum terdaftar sebagai pelaksana Produksi, jadi tidak bisa mengambil tugas pengiriman.', 'This account is not registered as a Production executor, so it cannot take delivery tasks.')), 'info', 'warn');
       return head + strip + (mineN ? note(t(L('Anda punya ' + mineN + ' tugas pengiriman aktif.', 'You have ' + mineN + ' active delivery task(s).')), 'truck', 'info') : '') + info + cards;
     },

@@ -173,6 +173,9 @@
     var r = mode === 'in' ? J.clockIn(c, ev) : J.clockOut(c, ev);
     if (!r.ok) { if (r.code === 'reason') { el('att-reasonw').hidden = false; el('att-reason').focus(); } if (r.code === 'tasks') { el('att-tasks').innerHTML = tasksHtml(r.tasks); showErr('att-err', null); return; } showErr('att-err', r.msg); return; }
     resetCap(); A.rerender();
+    // NP-JFRESH-PROD-NAV-STORAGE-001 §13: Check In opened from a selected task returns to that same task (never starts it).
+    var tn = window.JFTSKNAV, back = mode === 'in' && tn && A.S.q && A.S.q.ret === 'task' && tn.ctx() ? tn.hash() : null;
+    if (back) setTimeout(function () { location.hash = back; }, 900);
     setTimeout(function () { A.toast(mode === 'in' ? L('Clock In tersimpan ' + hm(r.session.inAt) + '.', 'Clocked in at ' + hm(r.session.inAt) + '.') : L('Clock Out tersimpan ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.', 'Clocked out at ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.'), r.outside || r.noCoord ? 'warn' : 'ok'); }, 250);
   }
   function bindCapture() {
