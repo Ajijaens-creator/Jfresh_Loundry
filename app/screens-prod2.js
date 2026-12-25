@@ -179,7 +179,7 @@
     var risk = [qc, pk, pd, fq].filter(Boolean).sort(function (a, b) { var r = { late: 0, risk: 1, ok: 2 }; return r[E.slaState(a)] - r[E.slaState(b)]; })[0];
     if (risk && risk === qc) return { icon: 'search', title: esc(qc.id) + ' · ' + cname(qc.cl), sub: pcs(qc.finQty || qc.pcs) + ' · ' + t(L('menunggu QC', 'waiting for QC')), l: L('MULAI QC', 'START QC'), bi: 'search', go: 'PROD-QC-002', rec: qc.id };
     if (risk && (risk === pk || risk === pd)) return { icon: 'package', title: esc(risk.id) + ' · ' + cname(risk.cl), sub: t(risk.stage === 'packed' ? L('Pengemasan selesai, cek rekonsiliasi', 'Packed, check reconciliation') : L('Menunggu pengemasan', 'Waiting for packing')), l: risk.stage === 'packed' ? L('PILIH TUJUAN PAKET', 'CHOOSE PACKAGE DESTINATION') : L('MULAI PENGEMASAN', 'START PACKING'), bi: 'package', go: 'PROD-PACK-002', rec: risk.id };
-    if (fq && E.finLines().some(E.machAvail)) return { icon: 'iron', title: esc(fq.id) + ' · ' + cname(fq.cl), sub: kg(fq.kg) + ' · ' + t(E.FIN_METHODS[(E.CATS[fq.cat] || {}).fin] || ''), l: L('MULAI PENYELESAIAN', 'START FINISHING'), bi: 'play', go: 'PROD-FIN-002', rec: fq.id };
+    if (fq && E.finLines().some(E.machAvail)) return { icon: 'iron', title: esc(fq.id) + ' · ' + cname(fq.cl), sub: kg(fq.kg) + ' · ' + t((E.FIN_METHODS[(E.CATS[fq.cat] || {}).fin] || [''])[0]), l: L('MULAI PENYELESAIAN', 'START FINISHING'), bi: 'play', go: 'PROD-FIN-002', rec: fq.id };
     if (rt) return { icon: 'truck', title: esc(rt.id) + ' · ' + cname(rt.cl), sub: rt.pack.pkgs.length + ' ' + t(L('paket siap', 'packages ready')), l: L('KE PENYERAHAN & PENGIRIMAN', 'TO DISPATCH & DELIVERY'), go: 'PROD-READY-001' };
     var fn = E.batches(['finishing'])[0];
     if (fn) return { icon: 'iron', title: esc(fn.id) + ' · ' + cname(fn.cl), sub: (fn.finDone || 0) + '/' + fn.pcs + ' pcs · ' + esc(fn.run.mach), l: L('LANJUTKAN PENYELESAIAN', 'CONTINUE FINISHING'), go: 'PROD-FIN-002', rec: fn.id };
@@ -203,7 +203,7 @@
       var q = E.batches(['fin_q']), run = E.batches(['finishing']), hoIn = E.state().ho.filter(function (h) { return h.kind === 't2t3' && h.st === 'waiting'; });
       return A.pageHead(null, t(L('Batch menunggu setrika, press, lipat atau gantung.', 'Batches waiting for ironing, pressing, folding or hanging.'))) +
         (hoIn.length ? note(t(L(hoIn.length + ' batch dari Pencucian & Pengeringan menunggu diterima. ', hoIn.length + ' batch(es) from Washing & Drying waiting to be accepted. ')) + lnk('PROD-HO-002', null, t(L('Terima serah terima', 'Accept handover'))), 'inbox', 'info') : '') +
-        card(L('Menunggu penyelesaian', 'Waiting for finishing'), qlist(q.map(function (b) { return qrow(b, href('PROD-FIN-002', b.id), { meta: '<span>' + ic('iron') + t(E.FIN_METHODS[(E.CATS[b.cat] || {}).fin] || '') + '</span>' }); }), L('Tidak ada batch menunggu penyelesaian.', 'No batch waiting for finishing.')), { icon: 'iron', count: q.length }) +
+        card(L('Menunggu penyelesaian', 'Waiting for finishing'), qlist(q.map(function (b) { return qrow(b, href('PROD-FIN-002', b.id), { meta: '<span>' + ic('iron') + t((E.FIN_METHODS[(E.CATS[b.cat] || {}).fin] || [''])[0]) + '</span>' }); }), L('Tidak ada batch menunggu penyelesaian.', 'No batch waiting for finishing.')), { icon: 'iron', count: q.length }) +
         card(L('Sedang diselesaikan', 'Finishing'), qlist(run.map(function (b) { return qrow(b, href('PROD-FIN-002', b.id), { meta: '<span>' + ic('iron') + '<b>' + esc(b.run.mach) + '</b></span><span><b class="num">' + (b.finDone || 0) + '/' + b.pcs + '</b> pcs</span>' }); }), L('Tidak ada yang sedang penyelesaian.', 'Nothing in finishing.')), { icon: 'clock', count: run.length });
     }
   };
@@ -216,12 +216,12 @@
       if (b.stage === 'fin_q') {
         var c0 = E.CATS[b.cat] || E.CATS.white, ls = E.finLines(), cur = ls.filter(E.machAvail)[0];
         return bHero(b, { mach: false }) + steps +
-          card(L('Metode', 'Method'), choice('method', Object.keys(E.FIN_METHODS).map(function (k) { return [k, E.FIN_METHODS[k], k === 'iron' || k === 'press' || k === 'steam' ? 'iron' : k === 'fold' ? 'layers' : 'shirt']; }), c0.fin, { cls: 'ch8-grid' }), { icon: 'iron' }) +
+          card(L('Metode', 'Method'), choice('method', Object.keys(E.FIN_METHODS).map(function (k) { return [k, E.FIN_METHODS[k][0], k === 'iron' || k === 'press' || k === 'steam' ? 'iron' : k === 'fold' ? 'layers' : 'shirt']; }), c0.fin, { cls: 'ch8-grid' }), { icon: 'iron' }) +
           card(L('Workstation / line', 'Workstation / line'), machPick('line', ls, cur ? cur.id : '', null), { icon: 'grid' }) + whoPick('t3') +
           abar(xl('primary', L('MULAI PENYELESAIAN', 'START FINISHING'), 'play', { act: 'start' }), xl('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { act: 'issue' }));
       }
       if (b.stage === 'finishing') {
-        return bHero(b, { mach: false, facts: [[L('Line · metode', 'Line · method'), esc(b.run.mach) + ' · ' + t(E.FIN_METHODS[b.run.prog] || b.run.prog)], [L('Operator', 'Operator'), first(b.run.op)], [L('Mulai', 'Started'), hm(b.run.start), 'num']] }) + steps +
+        return bHero(b, { mach: false, facts: [[L('Line · metode', 'Line · method'), esc(b.run.mach) + ' · ' + t(E.FIN_METHODS[b.run.prog] ? E.FIN_METHODS[b.run.prog][0] : b.run.prog)], [L('Operator', 'Operator'), first(b.run.op)], [L('Mulai', 'Started'), hm(b.run.start), 'num']] }) + steps +
           card(L('Progres', 'Progress'), '<div class="fp8"><div class="fp8-b"><i style="width:' + Math.round((b.finDone || 0) / b.pcs * 100) + '%"></i></div><p><b class="num">' + (b.finDone || 0) + '</b> / ' + b.pcs + ' pcs</p></div>' +
             '<div class="g8-2">' + fld(L('Sudah selesai (pcs)', 'Done so far (pcs)'), stepper('done', b.finDone || 0, 'pcs', { big: true, max: b.pcs, label: L('Selesai', 'Done') })) + '<div class="fp8-a">' + A.btn('ghost', L('Simpan Progres', 'Save Progress'), 'check', { act: 'progress' }) + '</div></div>', { icon: 'chart' }) +
           card(L('Selesaikan', 'Complete'), fld(L('Jumlah selesai (pcs)', 'Completed quantity (pcs)'), inp('qty', b.pcs, { num: true }), { hint: t(L('Jika kurang dari ' + b.pcs + ' pcs, tulis catatan.', 'If fewer than ' + b.pcs + ' pcs, write a note.')) }) + '<div id="fn8-n" hidden>' + fld(L('Catatan kekurangan', 'Shortfall note'), inp('note', ''), { req: true, wide: true }) + '</div>' + whoPick('t3', L('Diselesaikan oleh', 'Finished by')), { icon: 'checkc' }) +

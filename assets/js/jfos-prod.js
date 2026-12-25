@@ -169,7 +169,7 @@
   try { ls = root.localStorage || null; if (ls) { ls.setItem('__jfp', '1'); ls.removeItem('__jfp'); } } catch (e) { ls = null; }
   function S() {
     if (st) return st;
-    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machDemoRelease(st), c3 = svcCountDemo(st); if (c1 || c2 || c3) save(); return st; } } } catch (e) {}
+    try { var raw = ls ? ls.getItem(KEY) : mem[KEY]; if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { st = o; if (o.simAt) { SIM = o.simAt; T0 = Date.now(); } var c1 = machMasterV2(st), c2 = machDemoRelease(st), c3 = svcCountDemo(st), c4 = finQueueDemo(st); if (c1 || c2 || c3 || c4) save(); return st; } } } catch (e) {}
     st = seed(); save(); return st;
   }
   function save() { if (!st) return; st.simAt = clock(); st.upd = clock(); try { var s = JSON.stringify(st); if (ls) ls.setItem(KEY, s); else mem[KEY] = s; } catch (e) {} }
@@ -271,7 +271,7 @@
       s.plans.push(p); mkTask(s, p);
     });
     s.mhist.sort(function (a, b) { return ms(b.at) - ms(a.at); });
-    machMasterV2(s); machDemoRelease(s); svcCountDemo(s);
+    machMasterV2(s); machDemoRelease(s); svcCountDemo(s); finQueueDemo(s);
     return s;
   }
   /* Machine Master v2 (JF-FIX-PROD-004): additive, runs once per stored state. Retires the Phase 8 demo machines
@@ -328,6 +328,51 @@
       { menu: 'kiloan', speed: 'reg', unit: 'kg', item: 'SKS-01', svcName: 'Signature Regular Care', kg: 4.5, soil: [ln('GGC-20', 'T-Shirt / Kaos', 6), ln('GGC-16', 'Short Pants / Celana Pendek', 4), ln('GGC-22', 'Underpants / Celana Dalam', 5)] }
     ], { dropBy: L('Pelanggan antar langsung', 'Customer drop-off') });
     s.scdV = D.SVC_COUNT_DEMO; return true;
+  }
+  /* Beta demo data for the Finishing queue (PROD-FIN-001, Aji 2026-12-25 "tambah data dummy"): runs once per stored
+     state. Adds four batches that are washed and dried and wait for Finishing (fin_q) and one batch already in
+     Finishing, so the queue can be tested on Beta without first running a batch through
+     Washing & Drying. Times follow the demo clock of the stored state. Demo data only: existing batches, machines
+     and rules are never changed; when IR-01 is busy that batch stays in fin_q. */
+  D.FIN_QUEUE_DEMO = 'PROD-FIN-001-demo';
+  function finQueueDemo(s) {
+    if (s.fqdV === D.FIN_QUEUE_DEMO) return false;
+    var now = clock(), at = function (min) { return isoT(now - min * MIN); };
+    function bid() { var id; do { id = 'B-2610-' + String(s.seq.b++).padStart(3, '0'); } while (by(s.batches, 'id', id)); return id; }
+    function hoAcc(kind, b, t, sender, rcvBy) {
+      var k = M.HO_KIND[kind];
+      s.ho.push({ id: 'HO-2610-' + String(s.seq.ho++).padStart(3, '0'), kind: kind, from: k.from, to: k.to, batch: b.id, rcv: null, mf: null, ord: b.ords[0] || null, cl: b.cl, prop: b.prop,
+        kg: b.kg, qty: b.pcs, bags: null, cat: b.cat, cond: 'good', sender: sender, at: t, receiver: rcvBy, recAt: t, ev: [], diff: null, st: 'accepted', sla: b.sla, pri: b.pri, note: '', demo: D.FIN_QUEUE_DEMO });
+      b.ev.push(['ho.' + kind, t, rcvBy]);
+    }
+    function mk(rcv, prop, cl, cat, kg, pcs, pri, ago, wm, dr, x) {
+      var c = D.CATS[cat] || D.CATS.white, r0 = by(s.rcv, 'id', rcv), w0 = ago + 95, w1 = ago + 50, d0 = ago + 45, d1 = ago + 10;
+      var b = Object.assign({ id: bid(), rcvs: [rcv], prop: prop, cl: cl, cat: cat, kg: kg, pcs: pcs, stage: 'fin_q', pri: pri, flags: [], mach: wm, prog: c.wash, team: 't1', dlv: null,
+        created: [at(w0 + 20), 'EMP-101'], lots: [], changes: 0, ovr: null, hold: null, esc: null, assignee: null, kg0: kg, pcs0: pcs, ords: r0 && r0.ord ? [r0.ord] : [],
+        runs: [{ k: 'wash', mach: wm, prog: c.wash, start: at(w0), end: at(w1), op: 'EMP-074' }, { k: 'dry', mach: dr, prog: c.dry, start: at(d0), end: at(d1), op: 'EMP-075' }],
+        run: null, sla: isoT(now + (pri === 'express' ? 180 : 420) * MIN), demo: D.FIN_QUEUE_DEMO }, x || {});
+      b.ev = [['created', b.created[0], b.created[1]]];
+      hoAcc('t1t2', b, at(w0 + 5), 'EMP-101', 'EMP-071');
+      b.runs.forEach(function (r) { b.ev.push([r.k + '.start', r.start, r.op]); b.ev.push([r.k + '.end', r.end, r.op]); });
+      hoAcc('t2t3', b, at(ago + 5), 'EMP-075', 'EMP-077');
+      s.batches.push(b); return b;
+    }
+    mk('RCV-2610-006', 'PR-04A', 'CL-04', 'white', 22, 48, 'normal', 25, 'W-02', 'D-01');
+    mk('RCV-2610-005', 'PR-02A', 'CL-02', 'towel', 20, 40, 'express', 15, 'W-03', 'D-04');
+    mk('RCV-2610-007', 'PR-07A', 'CL-07', 'spa', 15, 45, 'normal', 10, 'W-02', 'D-01');
+    mk('RCV-2610-004', 'PR-01A', 'CL-01', 'color', 12, 30, 'normal', 5, 'W-03', 'D-04');
+    // One batch already in Finishing (started 40 demo minutes ago, 15 of 40 pcs recorded).
+    // History and the running line use Phase 8 machines (W-02/W-03, D-01/D-04, Steam Iron 1 IR-01), like seed batch
+    // B-2610-004 on FL-01, so none of the 18 actual machines released for Beta testing is taken or counted.
+    // IR-01 is used only when it carries no other batch.
+    var f = mk('RCV-2610-001', 'PR-03B', 'CL-03', 'white', 18, 40, 'normal', 60, 'W-02', 'D-04'), m = by(s.mach, 'id', 'IR-01');
+    if (m && !m.batch && m.st !== 'running') {
+      f.fmethod = 'iron'; f.finDone = 15; f.finQty = null; f.stage = 'finishing';
+      f.run = { k: 'fin', mach: m.id, prog: 'iron', start: at(40), end: null, op: 'EMP-077', qtyStart: f.pcs }; f.runs.push(f.run);
+      f.ev.push(['fin.start', f.run.start, 'EMP-077']);
+      m.st = 'running'; m.batch = f.id; m.since = f.run.start;
+    }
+    s.fqdV = D.FIN_QUEUE_DEMO; return true;
   }
   function slaOf(b, r0, s) {
     var o = b.dlv && LG && LG.order ? LG.order(b.dlv) : null;
