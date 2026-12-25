@@ -55,3 +55,40 @@ body[data-pws] #view .btn.is-busy { min-width: 0; }
    Seen on Dispatch & Delivery: "Menunggu Rilis Pengiriman (Supervisor)" reached x=414 px on a 390 px screen. */
 body[data-pws] #view .wc8-h { flex-wrap: wrap; min-width: 0; }
 body[data-pws] #view .wc8-h .chip { max-width: 100%; white-space: normal; text-align: left; }
+
+/* ---------- PR 2 · Completion workspace (QC & Packing) ---------- */
+/* Compact hero: customer first, less padding, smaller icon (§13, §25 compact rules). */
+body[data-pws] #view .hr8 { padding: 12px 14px; }
+body[data-pws] #view .hr8-ic { width: 44px; height: 44px; border-radius: 12px; }
+body[data-pws] #view .hr8-ic .i { width: 22px; height: 22px; }
+body[data-pws] #view .hr8-t h2 { font-size: 20px; }
+body[data-pws] #view .hr8-f { gap: 8px 16px; margin-top: 10px; padding-top: 10px; }
+
+/* QC decision: two equal buttons, one alignment axis, Tidak Lulus (danger) left, Lulus QC (success) right (§15, §24.4). */
+body[data-pws] #view .pw-dec { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pws-gap); margin: 12px 0 4px; }
+body[data-pws] #view .pw-dec .pw-dec-b { min-height: var(--pws-h-dec); width: 100%; justify-content: center; font-size: 16px; }
+body[data-pws] #view .pw-dec .btn-danger { background: var(--white); color: var(--crit); border: 2px solid var(--crit); }
+body[data-pws] #view .pw-dec .btn-ok { background: var(--ok); border-color: var(--ok); color: var(--white); }
+body[data-pws] #view .pw-hint { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 12px; font-size: 13px; color: var(--muted); }
+body[data-pws] #view .pw-hint .i { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+
+/* Expandable details (Level 3, §23): one look for every panel. */
+body[data-pws] #view .pw-x { margin: 0 0 var(--pws-gap); border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+body[data-pws] #view .pw-x > summary { display: flex; align-items: center; gap: 8px; min-height: var(--pws-h); padding: 0 14px; font-weight: 600; cursor: pointer; list-style: none; }
+body[data-pws] #view .pw-x > summary::-webkit-details-marker { display: none; }
+body[data-pws] #view .pw-x > summary .i { width: 18px; height: 18px; color: var(--muted); flex: none; }
+body[data-pws] #view .pw-x > summary span { flex: 1; min-width: 0; }
+body[data-pws] #view .pw-x > summary b { min-width: 24px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--bg-2); display: inline-grid; place-items: center; font-size: 12px; }
+body[data-pws] #view .pw-x > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0; flex: none; }
+body[data-pws] #view .pw-x[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+body[data-pws] #view .pw-x-b { padding: 0 14px 14px; }
+body[data-pws] #view .pw-x-warn { border-color: var(--warn, #B7791F); }
+body[data-pws] #view .pw-x .sp8 { margin: 0 0 10px; }
+
+/* QC checklist cards: equal height, no size change when selected (§15 Checklist Precision). */
+body[data-pws] #view .pw-x .ch7-i span { min-height: var(--pws-h); box-sizing: border-box; }
+
+/* Packing main action: full width of its bar, 48 px. */
+body[data-pws] #view .abar-b .pw-main { flex: 1 1 auto; min-width: min(260px, 100%); }
+/* Section gap 12 px on Completion screens so the main action sits above the fold on a 1024×768 tablet (§25: 12–24 px). */
+body[data-pws="pqc"] #view .pg, body[data-pws="ppack"] #view .pg { gap: 12px; }
