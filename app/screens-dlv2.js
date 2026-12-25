@@ -6,11 +6,16 @@
 (function () {
   var A = window.JFAPP, E = window.JFDLV, LG = window.JFLOG, H = A && A.P5, G = A && A.P7, P8 = A && A.P8, P = A && A.P9;
   if (!A || !E || !LG || !H || !G || !P8 || !P) return;
-  var V = A.V, T = A.T, L = A.L, t = A.t, esc = A.esc, ic = A.ic, can = A.can, href = A.href;
+  var V = A.V, T = A.T, L0 = A.L, t = A.t, esc = A.esc, ic = A.ic, can = A.can, href = A.href;
   var lnk = H.lnk, tabs = H.tabs, card = H.card, kv = H.kv, note = H.note, dlg = H.dlg, fld = H.fld, inp = H.inp, sel = H.sel, area = H.area;
   var after = G.after, fail = G.fail, vals = G.vals, choice = G.choice, stepper = G.stepper, photoIn = G.photoIn, photos = G.photos, resetPh = G.resetPh, sigPad = G.sigPad, sigBind = G.sigBind, sigVal = G.sigVal, img = G.img, when = G.when;
   var cx = P.cx, go = P.go, kg = P.kg, pcs = P.pcs, cname = P.cname, pname = P.pname, first = P.first, win = P.win, stC = P.stC, issC = P.issC, sevC = P.sevC, slaC = P.slaC, recC = P.recC, dLink = P.dLink;
   var reasonDlg = P8.reasonDlg;
+  /* NP-JFRESH-PROD-UX-003 Fulfillment: inside the Production workspace (body[data-pws]) an all-caps label is shown in title case
+     ("MULAI PENGIRIMAN" → "Mulai Pengiriman"); acronyms such as POD stay. Sentences and other portals are unchanged. */
+  var KEEP = { POD: 1, QC: 1, PIC: 1 }, SMALL = { DI: 1, KE: 1, DAN: 1, TO: 1, THE: 1, AT: 1, OF: 1 };
+  function tc(x) { return /[a-z]/.test(x) || !/[A-Z]{3}/.test(x) ? x : x.split(' ').map(function (w, i) { return KEEP[w] ? w : i && SMALL[w] ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase(); }).join(' '); }
+  function L(id, en) { var x = L0(id, en); return document.body && document.body.hasAttribute('data-pws') ? [tc(x[0]), tc(x[1])] : x; }
   function me() { return E.empId(cx()); }
   function cta(btn) { return '<div class="dm7-cta abar7">' + btn + '</div>'; }
   function steps3(cur) {
