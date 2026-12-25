@@ -129,3 +129,13 @@ body[data-pws] #view .pw-jr-s .btn { width: 100%; justify-content: center; paddi
 body[data-pws] #view .pw-jr-x { display: flex; }
 body[data-pws] #view .pw-jr-x .btn { flex: 1 1 auto; justify-content: center; color: var(--crit, #C53030); }
 body[data-pws] #view .pw-x-a { margin: 10px 0 0; }
+
+/* ===== PR 4 · Receiving & Machine workspaces: no sticky footer over required input (NP §26) =====
+   Pickup, Receiving & Sorting and the Washing/Drying Focus kept their action bar stuck to the bottom of the screen,
+   which covered the vehicle cards (Pickup), the bag-count stepper (Receiving) and the machine cards (Washing) on open.
+   In the Production workspace the bar now sits in the page flow, right after the inputs it confirms. */
+body[data-pws] #view .pu-cta { position: static; background: none; }
+body[data-pws] #view .rs-ab { position: static; background: none; }
+@container wd (max-width: 799px) {
+  body[data-pws] #view .wd-ab { position: static; box-shadow: none; }
+}
