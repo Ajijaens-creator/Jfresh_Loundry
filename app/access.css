@@ -350,6 +350,21 @@ body.auth { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--
 .hd-sw::-webkit-scrollbar { display: none; }
 .hd-sw-b { flex: none; min-height: 44px; }
 @media (max-width: 699px) { .hd-row { gap: 8px; } }
+/* NP-JFRESH-PROD-UX-003 GAP-PSI-11 (approved by the Owner 2026-12-25): on small phones the header row overflowed
+   (profile button reached x=408 px on a 360/390 px screen). Same items, same order, nothing hidden that is needed:
+   tighter gaps, smaller logo, the attendance chip may shorten its label (full text stays in its title/aria-label). */
+@media (max-width: 429px) {
+  .hd .hd-row { gap: 6px; }
+  .hd .hd-logo { width: 56px; }
+  .hd .hd-t { flex: 1 1 0; }
+  .hd .hd-sp { display: none; }
+  .hd .hd-att { flex: 0 0 auto; min-width: 44px; overflow: hidden; padding: 0 8px; margin-right: 0; gap: 4px; }
+  .hd .hd-att .i { flex: none; }
+  .hd .hd-att span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .hd .hd-meb { padding: 0 2px; }
+}
+@media (max-width: 379px) { .hd .hd-t { display: none; } .hd .hd-sp { display: block; flex: 1; } .hd .hd-att { flex: 0 1 auto; padding: 0 6px; } .hd .hd-att span { font-size: 12px; } .hd .hd-att .i { width: 16px; height: 16px; } }
+@media (max-width: 339px) { .hd .hd-att span { display: none; } .hd .hd-att { padding: 0; width: 44px; justify-content: center; } }
 @media (max-width: 699px) {
   .hd-sw { gap: 6px; flex-wrap: wrap; overflow: visible; }
   .hd-sw-b { padding: 0 10px; }

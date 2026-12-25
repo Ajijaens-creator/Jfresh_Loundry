@@ -1,0 +1,57 @@
+/* NP-JFRESH-PROD-UX-003 v1.0 · PR 1 — Production precision foundation (Beta).
+   Applies ONLY to the eight Production flow menus of the Production portal: app.js sets body[data-pws]
+   (Pickup, Receiving & Sorting, Washing & Drying, Finishing, QC, Packing, Storage & Staging, Dispatch & Delivery).
+   Scope is #view, so the global header, sidebar and the other portals are not touched (§05 Protected Scope).
+   Visual only: no route, action, permission, status or data changes. Tokens from §24.1. */
+body[data-pws] {
+  --pws-h: 48px;        /* primary / secondary height, minimum touch target */
+  --pws-h-dec: 52px;    /* decision buttons (QC Lulus / Ada Masalah, Konfirmasi, Pengemasan Selesai) */
+  --pws-r: 10px;        /* control radius */
+  --pws-gap: 8px;
+  --pws-blue: var(--blue, #0754A6);
+  --pws-blue-2: var(--blue-2, #064789);
+}
+
+/* 1. One radius, one weight and one font size for every button in the workspace (§24.2). */
+body[data-pws] #view .btn { border-radius: var(--pws-r); font-weight: 600; gap: var(--pws-gap); }
+body[data-pws] #view .btn .i { width: 20px; height: 20px; }
+
+/* 2. Primary action = filled JFRESH Blue, 48 px (§24.1, §24.3). */
+body[data-pws] #view .btn-primary,
+body[data-pws] #view .btn-blue { min-height: var(--pws-h); padding: 0 16px; font-size: 16px; background: var(--pws-blue); border-color: var(--pws-blue); color: #fff; box-shadow: none; }
+body[data-pws] #view .btn-primary:hover:not(:disabled),
+body[data-pws] #view .btn-blue:hover:not(:disabled) { background: var(--pws-blue-2); border-color: var(--pws-blue-2); box-shadow: none; }
+body[data-pws] #view .pu-btn { min-height: var(--pws-h); font-size: 16px; border-radius: var(--pws-r); }
+
+/* 3. Secondary / supporting actions: same 48 px row height so buttons in one group line up (§24.4). */
+body[data-pws] #view .btn-ghost,
+body[data-pws] #view .btn-outline,
+body[data-pws] #view .btn-danger,
+body[data-pws] #view .btn-sm { min-height: var(--pws-h); padding: 0 14px; font-size: 15px; }
+
+/* 4. Oversized decision buttons (88–120 px, 22–26 px text) → 52 px, equal height in their row (§15, §24.2). */
+body[data-pws] #view .btn-xl { min-height: var(--pws-h-dec); font-size: 16px; letter-spacing: 0; }
+body[data-pws] #view .btn-xl .i { width: 20px; height: 20px; }
+body[data-pws] #view .abar-b .btn-xl { min-height: var(--pws-h-dec); }
+
+/* 5. Navigation and text links: 48 px touch target without changing their look (§24.1). */
+body[data-pws] #view .tsk-back,
+body[data-pws] #view .wd-back { min-height: var(--pws-h); }
+body[data-pws] #view .lnk5,
+body[data-pws] #view .stg-fb a { display: inline-flex; align-items: center; min-height: var(--pws-h); }
+body[data-pws] #view .wd-more > summary { min-height: var(--pws-h); display: flex; align-items: center; }
+
+/* 6. Tabs stay 40 px visual; hit area extended to 48 px like the Washing tabs (§24.1 "visual < 48 → effective 48"). */
+body[data-pws] #view .stg-nav > a { position: relative; }
+body[data-pws] #view .stg-nav > a::after,
+body[data-pws] #view .stg-more > summary::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+body[data-pws] #view .stg-more > summary { position: relative; }
+
+/* 7. Loading keeps the size (§24.6). */
+body[data-pws] #view .btn.busy,
+body[data-pws] #view .btn.is-busy { min-width: 0; }
+
+/* 8. Long status chips on work cards wrap instead of pushing the page sideways on phones (§26: no horizontal overflow).
+   Seen on Dispatch & Delivery: "Menunggu Rilis Pengiriman (Supervisor)" reached x=414 px on a 390 px screen. */
+body[data-pws] #view .wc8-h { flex-wrap: wrap; min-width: 0; }
+body[data-pws] #view .wc8-h .chip { max-width: 100%; white-space: normal; text-align: left; }
