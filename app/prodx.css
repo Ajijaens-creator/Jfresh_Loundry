@@ -92,3 +92,8 @@ body[data-pws] #view .pw-x .ch7-i span { min-height: var(--pws-h); box-sizing: b
 body[data-pws] #view .abar-b .pw-main { flex: 1 1 auto; min-width: min(260px, 100%); }
 /* Section gap 12 px on Completion screens so the main action sits above the fold on a 1024×768 tablet (§25: 12–24 px). */
 body[data-pws="pqc"] #view .pg, body[data-pws="ppack"] #view .pg { gap: 12px; }
+/* Packing on phones: the action bar stays in the page flow right under the package stepper,
+   so it never covers the required input (§26 Sticky Action: required input stays visible). */
+@media (max-width: 699px) {
+  body[data-pws="ppack"] #view .abar { position: static; margin: 0; padding: 0; background: none; border-top: 0; box-shadow: none; }
+}
