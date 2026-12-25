@@ -73,8 +73,11 @@
   }
   // NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §8: Hitung Barang is shown as its own step between weighing and sorting.
   // It is a view of the existing stages (wgt / sort / batch), not a new workflow state.
-  var STEP_OF = { receive: 0, review: 0, accept: 0, weigh: 1, wreview: 1, count: 2, sort: 3, batch: 4, handover: 5, done: 6 };
-  var STEPS = [L('Penerimaan', 'Receiving'), L('Penimbangan', 'Weighing'), L('Hitung Barang', 'Item Counting'), L('Pemilahan', 'Sorting'), L('Batch', 'Batch'), L('Handover 1', 'Handover 1'), L('Selesai', 'Done')];
+  // NP-JFRESH-PROD-UX-003 v1.1 §10 (OD-06): four visual stages Terima → Timbang → Hitung → Pilah & Batch. They are a
+  // view of the existing stages only; Sorting, Batch and Handover 1 stay separate transactions inside the fourth stage.
+  var STEP_OF = { receive: 0, review: 0, accept: 0, weigh: 1, wreview: 1, count: 2, sort: 3, batch: 3, handover: 3, done: 4 };
+  var STEPS = [L('Terima', 'Receive'), L('Timbang', 'Weigh'), L('Hitung', 'Count'), L('Pilah & Batch', 'Sort & Batch')];
+  var SUB4 = { sort: L('Pemilahan', 'Sorting'), batch: L('Buat Batch', 'Create Batch'), handover: L('Handover 1', 'Handover 1') };
   var reOpen = {}, bMode = {}, dirty = false, busy = false, lastKey = null;
 
   /* ================= LEVEL 01 · Work Queue ================= */
@@ -142,7 +145,7 @@
   function progress(st, o) {
     var cur = STEP_OF[st], links = (o && o.links) || {};
     return '<ol class="sp8 rs-sp">' + STEPS.map(function (x, i) {
-      var c = i < cur ? 'done' : i === cur ? 'now' : '', inner = '<span>' + (i < cur && !(o && o.countDone === false && i === 2) ? ic('check') : i + 1) + '</span><b>' + t(x) + '</b>';
+      var c = i < cur ? 'done' : i === cur ? 'now' : '', inner = '<span>' + (i < cur && !(o && o.countDone === false && i === 2) ? ic('check') : i + 1) + '</span><b>' + t(x) + (i === 3 && i === cur && SUB4[st] ? '<small class="rs-sp-sub">' + t(SUB4[st]) + '</small>' : '') + '</b>';
       if (o && o.countDone === false && i === 2 && c === 'done') c = 'skip';
       return '<li class="' + c + '">' + (links[i] ? '<a data-rs-nav href="' + links[i] + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + inner + '</a>' : inner) + '</li>';
     }).join('') + '</ol>';
@@ -200,7 +203,7 @@
         fld(L('Foto bukti', 'Photo evidence'), photoIn('rs-rcv', L('Foto Bukti', 'Photo Evidence'), { big: true }), { req: E.cfg().disPhoto, wide: true }) +
         fld(L('Keterangan', 'Description'), area('note', '', L('Contoh: bag ke-3 sobek', 'Example: bag 3 is torn')), { req: E.cfg().disNote, wide: true }) + '</div>' +
         crew(), { icon: 'clipboard' });
-    return body + bar(xl('primary', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'), 'checkc', { act: 'rconfirm', id: 'rs-rbtn' }));
+    return body + bar(xl('primary', L('Konfirmasi Penerimaan', 'Confirm Receiving'), 'checkc', { act: 'rconfirm', id: 'rs-rbtn' }));
   }
   function bindReceive(view, r) {
     var gapEl = view.querySelector('#rs-gap'); if (!gapEl) return;
@@ -209,7 +212,7 @@
       gapEl.innerHTML = gap === 0 ? '<span class="rs-ok">' + ic('checkc') + t(L('Jumlah Sesuai', 'Count Matched')) + '</span>' : '<span class="rs-bad">' + ic('alert') + t(L('Selisih Jumlah', 'Quantity Discrepancy')) + ': <b class="num">' + (gap > 0 ? '+' : '−') + Math.abs(gap) + ' bag</b></span>';
       view.querySelector('#rs-iss').hidden = !issue;
       var reasons = reasonsOf(v, r), rv = issue && reviewNeeded(r, bags, reasons), b = view.querySelector('#rs-rbtn');
-      if (b) b.querySelector('span').textContent = rv ? T(L('AJUKAN REVIEW SUPERVISOR', 'SUBMIT FOR SUPERVISOR REVIEW')) : T(L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'));
+      if (b) b.querySelector('span').textContent = rv ? T(L('Ajukan Review Supervisor', 'SUBMIT FOR SUPERVISOR REVIEW')) : T(L('Konfirmasi Penerimaan', 'Confirm Receiving'));
     }
     view.querySelector('.rs-f').addEventListener('input', upd); view.querySelector('.rs-f').addEventListener('change', upd); upd();
   }
@@ -231,7 +234,7 @@
   function acceptStage(r) {
     var d = r.dis;
     return manifest(r) + (d ? card(L('Selisih tercatat', 'Recorded difference'), kv([[L('Bag dihitung', 'Bags counted'), '<b class="num">' + r.act.bags + '</b> / ' + r.bags], [L('Review', 'Review'), d.review === 'approved' ? A.chip('ok', L('Disetujui supervisor', 'Approved by the supervisor')) : A.chip('mute', L('Tidak perlu review', 'No review needed'))], d.revNote ? [L('Catatan supervisor', 'Supervisor note'), esc(d.revNote)] : null]), { icon: 'alert' }) : A.stateCard('success', L('Jumlah bag dan kondisi sesuai.', 'Bag count and condition match.'), null, L('Sesuai', 'Matches'))) +
-      crew() + bar(xl('primary', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIVING'), 'checkc', { act: 'raccept' }));
+      crew() + bar(xl('primary', L('Konfirmasi Penerimaan', 'Confirm Receiving'), 'checkc', { act: 'raccept' }));
   }
 
   /* NP-JFRESH-PROD-RECEIVING-IMPROVEMENT-001 §9–§10 · Digital Scale Interface. Net weight is the main number;
@@ -289,7 +292,7 @@
         '<div id="rs-dis" hidden>' + fld(L('Alasan selisih dari estimasi', 'Reason for the difference from the estimate'), inp('disNote', '', { ph: L('Contoh: linen basah', 'Example: wet linen') }), { req: true, wide: true, hint: t(L('Berat beda ' + E.cfg().kgWarn + '% atau lebih dari estimasi ', 'Weight differs ' + E.cfg().kgWarn + '% or more from the estimate ')) + kg(r.estKg) }) + '</div>' +
         '<details class="rs-rs"><summary>' + ic('plus') + t(L('Tambahkan alasan (opsional)', 'Add a reason (optional)')) + '</summary>' + fld(L('Alasan Perubahan (Opsional)', 'Reason for Change (Optional)'), inp('reason', ''), { wide: true }) + '</details>' +
         (re ? '' : itemsBox) + wHist(r) + '</section>' +
-      crew() + bar(xl('primary', prev != null ? L('Konfirmasi Berat', 'Confirm Weight') : L('Simpan Hasil Timbang', 'Save Weight'), 'check', { act: 'wsave', id: 'rs-wbtn' }), re ? A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'wcancel', cls: 'btn-xl' }) : '');
+      crew() + bar(xl('primary', prev != null ? L('Konfirmasi Berat', 'Confirm Weight') : L('Simpan Berat', 'Save Weight'), 'check', { act: 'wsave', id: 'rs-wbtn' }), re ? A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'wcancel', cls: 'btn-xl' }) : '');
   }
   function parseW(s) { s = String(s == null ? '' : s); return s === '' || s === '.' ? null : +s; }
   function bindWeigh(view, r) {
@@ -315,7 +318,7 @@
       var gap = est && net ? Math.abs((net - r.estKg) / r.estKg * 100) : 0;
       root.querySelector('#rs-dis').hidden = !(r.stage === 'wgt' && gap >= c0.kgWarn);
       var b = root.querySelector('#rs-wbtn span');
-      if (b) b.textContent = prev == null ? T(L('Simpan Hasil Timbang', 'Save Weight')) : net != null && Math.abs(net - prev) < 0.05 ? T(L('Konfirmasi Berat', 'Confirm Weight')) : T(L('Simpan Berat Terbaru', 'Save Updated Weight'));
+      if (b) b.textContent = prev == null ? T(L('Simpan Berat', 'Save Weight')) : net != null && Math.abs(net - prev) < 0.05 ? T(L('Konfirmasi Berat', 'Confirm Weight')) : T(L('Simpan Berat Terbaru', 'Save Updated Weight'));
     }
     root.addEventListener('click', function (e) {
       var f = e.target.closest('[data-wf]');
@@ -446,7 +449,7 @@
     var sg = E.suggestSort(r), net = r.weigh.net, wd = r.wdis;
     var cats = Object.keys(E.CATS).sort(function (a, b) { return (sg.cats[b] ? 1 : 0) - (sg.cats[a] ? 1 : 0); });
     return '<section class="card rs-sh"><div><span>' + t(L('Berat aktual terakhir', 'Latest actual weight')) + '</span><b class="num">' + kg(net) + '</b><small>' + P.emp(r.weigh.by) + ' · <span class="num">' + hm(r.weigh.at) + '</span></small></div>' +
-        (canManual() ? A.btn('ghost', L('UBAH BERAT', 'UPDATE WEIGHT'), 'scale', { act: 'reweigh' }) : '') + '</section>' + wHist(r) +
+        (canManual() ? A.btn('ghost', L('Ubah Berat', 'Update Weight'), 'scale', { act: 'reweigh' }) : '') + '</section>' + wHist(r) +
       (wd && wd.review === 'approved' ? note(t(L('Selisih berat dari estimasi disetujui supervisor.', 'The weight difference from the estimate was approved by the supervisor.')), 'checkc', 'ok') : '') +
       (sg.src === 'client' ? note(t(L('Saran dari data pelanggan ', 'Suggested from customer data ')) + '<b>' + P.pname(r.prop) + '</b>' + (sg.note ? ' · ' + t(sg.note) : ''), 'bulb', 'info') : '') +
       (sg.sep ? note(t(L('Aturan pelanggan: cucian ini tidak dicampur dengan pelanggan lain.', 'Customer rule: this laundry is never mixed with other customers.')), 'lock', 'warn') : '') +
@@ -455,7 +458,7 @@
         return '<label class="rs-cat' + (on ? ' is-on' : '') + '"><input type="checkbox" class="sr" data-multi="1" name="cats" value="' + k + '"' + (on ? ' checked' : '') + '><span class="rs-cat-i">' + ic(c.icon) + '</span><b>' + t(c.n) + '</b><small>' + t((E.WASH_PROGS[c.wash] || {}).n) + '</small></label>';
       }).join('') + '</div><div id="rs-gw" data-sug="' + esc(JSON.stringify(sg.cats)) + '"></div>' +
       '<div class="rs-fl"><span>' + t(L('Tandai', 'Flags')) + '</span><div class="ch7">' + Object.keys(E.FLAGS).map(function (k) { var f = E.FLAGS[k]; return '<label class="ch7-i ch7-' + (f[1] === 'crit' ? 'crit' : f[1] === 'warn' ? 'warn' : 'ok') + '"><input type="checkbox" data-multi="1" name="flags" value="' + k + '"' + (sg.flags.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + ic(f[2]) + t(f[0]) + '</span></label>'; }).join('') + '</div></div>', { icon: 'layers' }) +
-      crew() + bar(xl('primary', L('SELESAIKAN SORTING', 'COMPLETE SORTING'), 'checkc', { act: 'sdone' }));
+      crew() + bar(xl('primary', L('Selesaikan Sorting', 'Complete Sorting'), 'checkc', { act: 'sdone' }));
   }
   // OD-RS-11: weight per group only when it is needed. One group takes the whole net weight; two or more groups ask
   // for the split, with the unallocated rest shown. The engine still checks the total against the net weight.
@@ -507,7 +510,7 @@
         fld(L('Mesin cuci', 'Washer'), sel('mach', ws.map(function (m) { return [m.id, m.id + ' · ' + m.cap + ' kg · ' + T(E.MACH_ST[m.st][0]) + (m.batch ? ' (' + m.batch + ')' : '')]; }), sug.mach), { req: true }) +
         fld(L('Program', 'Program'), sel('prog', Object.keys(E.WASH_PROGS).map(function (k) { return [k, T(E.WASH_PROGS[k].n) + ' · ' + E.WASH_PROGS[k].min + ' mnt']; }), sug.prog), { req: true }) + '</div></details>' +
       '<div id="rs-br" hidden>' + fld(can('prod.spv') ? L('Alasan / override supervisor', 'Reason / supervisor override') : L('Alasan (wajib bila ada peringatan)', 'Reason (required with warnings)'), inp('breason', ''), { req: true, wide: true }) + '</div>' +
-      crew() + bar(xl('primary', L('BUAT BATCH', 'CREATE BATCH'), 'check', { act: 'bcreate' }));
+      crew() + bar(xl('primary', L('Buat Batch', 'Create Batch'), 'check', { act: 'bcreate' }));
   }
   function bindBatch(view) {
     var box = view.querySelector('#rs-bs'); if (!box) return;
@@ -535,7 +538,7 @@
         [L('Disiapkan oleh', 'Prepared by'), by ? P.emp(by) : '—'], [L('Mesin rencana', 'Planned machine'), esc(b.mach || '—')], [L('Tujuan', 'Destination'), '<b>' + t(L('Washing & Drying', 'Washing & Drying')) + '</b>']]) + P.mixBox(b) +
         '<details class="rs-rs"><summary>' + ic('plus') + t(L('Kondisi & catatan (opsional)', 'Condition & notes (optional)')) + '</summary>' + fld(L('Kondisi', 'Condition'), choice('hcond', [['good', E.COND.good[0]], ['wet', E.COND.wet[0]], ['damaged', E.COND.damaged[0]]], 'good'), { wide: true }) + fld(L('Catatan', 'Notes'), inp('hnote', ''), { wide: true }) + '</details>', { icon: 'swap' }) +
       crew() +
-      bar(can('prod.ho12') ? xl('primary', L('SERAHKAN KE PENCUCIAN', 'HAND OVER TO WASHING'), 'swap', { act: 'hsend' }) : note(t(E.MSG.noperm), 'lock', 'warn'));
+      bar(can('prod.ho12') ? xl('primary', L('Serahkan ke Pencucian', 'Hand Over to Washing'), 'swap', { act: 'hsend' }) : note(t(E.MSG.noperm), 'lock', 'warn'));
   }
   function doneStage(rec, tab, q) {
     var b = /^B-/.test(rec) ? E.batch(rec) : null, r = b ? null : E.rcv(rec), msg;
@@ -691,7 +694,11 @@
         if (!res.ok) { if (res.code === 'conflict') { delete draft[r.id]; A.rerender(); } return P8fail(res); }
         delete draft[r.id]; dirty = false;
         var t0 = res.plan.tot, msg = t0.none ? L('Penghitungan tersimpan. ' + t0.none + ' barang belum diverifikasi.', 'Count saved. ' + t0.none + ' items not verified yet.') : t0.vars ? L('Penghitungan tersimpan dengan selisih.', 'Count saved with a variance.') : L('Penghitungan tersimpan. Semua barang sesuai.', 'Count saved. All items match.');
-        A.rerender(); setTimeout(function () { A.toast(msg, t0.none || t0.vars ? 'warn' : 'ok'); }, 280);
+        // NP v1.1 §10.3 (OD-04): "Lanjut ke Pemilahan" only navigates, so once the engine has confirmed the save and every
+        // item is verified, the Sorting panel opens by itself. With unverified items the staff stays on the count.
+        var r1 = E.rcv(r.id), auto = r1 && r1.stage === 'sort' && !t0.none;
+        if (auto) { var o1 = { tab: 'sort', v: 'sort' }; if (A.S.q && A.S.q.q) o1.q = A.S.q.q; A.go(SCR, r.id, o1); } else A.rerender();
+        setTimeout(function () { A.toast(msg, t0.none || t0.vars ? 'warn' : 'ok'); }, 280);
       }); },
       cnext: function () { var o = { tab: 'sort', v: 'sort' }; if (A.S.q && A.S.q.q) o.q = A.S.q.q; A.go(SCR, A.S.rec, o); },
       cadd: function (el) {
