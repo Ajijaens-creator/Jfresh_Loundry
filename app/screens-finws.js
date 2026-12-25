@@ -170,6 +170,7 @@
       '<div class="fw-main">' + qtyCard(b, { started: true }) + '<div class="fw-side">' + statusLine(b, tk) +
       (o && o.canJoin && !o.checkedIn ? '<p class="fw-w">' + ic('alert') + t(K.MSG.checkin) + '</p>' : '') +
       (p && p.st === 'paused' ? '<p class="fw-w">' + ic('pause') + t(L('Partisipasi Anda dijeda. Tekan Lanjutkan untuk bekerja lagi.', 'Your participation is paused. Press Resume to work again.')) + '</p>' : '') +
+      (primary.indexOf('data-act="fwDone"') >= 0 ? doneBox(b) : '') +
       '<div class="fw-act">' + primary + '<div class="fw-sec">' + sec + '</div></div></div></div>' +
       // Optional Progress Recording (D-02): closed by default.
       '<section class="fw-pg" id="fw-pg" hidden><h3>' + ic('chart') + t(L('Catat Progres', 'Record Progress')) + ' <small>' + t(L('(opsional)', '(optional)')) + '</small></h3>' +
@@ -179,6 +180,19 @@
         '<div class="fw-act fw-act-r">' + A.btn('ghost', L('Tutup', 'Close'), 'x', { act: 'fwProg', cls: 'fw-2' }) + A.btn('blue', L('Simpan Progres', 'Save Progress'), 'check', { act: 'fwSave', cls: 'fw-2' }) + '</div></section>' +
       crew(o) + details(b, tk);
     return out + '</div>';
+  }
+  // NP-JFRESH-PROD-UX-003 v1.1 §11 (OD-10, OD-12): the actual quantity is entered here, inside Focus Mode, so
+  // "Selesaikan Pekerjaan" completes the task in one tap. Empty by default: the target is never taken as the result.
+  // Same rules as the former confirmation dialog: 0..remaining, and a difference note when the total is short.
+  function doneBox(b) {
+    var done = b.finDone || 0, left = Math.max(0, b.pcs - done);
+    if (!left) return '<section class="fw-d" id="fw-d"><p class="fw-hint">' + ic('checkc') + t(L('Semua ' + b.pcs + ' pcs sudah tercatat. Tekan Selesaikan Pekerjaan.', 'All ' + b.pcs + ' pcs are recorded. Press Complete Task.')) + '</p></section>';
+    return '<section class="fw-d" id="fw-d"><p class="fw-d-k">' + t(L('Jumlah aktual selesai (tambahan)', 'Actual completed (additional)')) + '</p>' +
+      '<div class="fw-d-r">' + stepper('fwFin', '', 'pcs', { max: left, label: L('Jumlah aktual selesai', 'Actual completed')}) +
+      '<button type="button" class="btn btn-ghost fw-2 fw-all" data-act="fwAll" data-val="' + left + '">' + ic('check') + '<span>' + t(L('Semua sisa (' + left + ' pcs)', 'All remaining (' + left + ' pcs)')) + '</span></button></div>' +
+      '<p class="fw-tot" id="fw-d-t">' + t(L('Total aktual: ', 'Actual total: ')) + '—</p>' +
+      '<div class="fw-short" id="fw-d-s" hidden><p class="fw-w">' + ic('alert') + '<span id="fw-d-sm"></span></p><label class="fw-f"><span>' + t(L('Catatan selisih (wajib)', 'Difference note (required)')) + '</span><input name="fwNote" type="text" maxlength="200"></label></div>' +
+      '<p class="dlg5-e" role="alert" id="fw-d-e"></p></section>';
   }
   function backHref() { var N = window.JFTSKNAV, h = null; try { var x = JSON.parse(sessionStorage.getItem('jfresh-tsk-back') || 'null'); h = x && x.hash; } catch (e) {} return h || (N ? href('PRD-TSK-001') : href('PROD-FIN-001')); }
 
@@ -260,10 +274,22 @@
       if (!r || !r.ok) { busy(el, false); return fail(r); }
       after(L('Progres tersimpan: ' + r.batch.finDone + ' pcs tercatat.', 'Progress saved: ' + r.batch.finDone + ' pcs recorded.'));
     },
-    fwDone: function () {
-      var b = freshBatch(A.S.rec, sigOnPage()); if (!b) return;
-      if (b.stage !== 'finishing') { A.rerender(); return; }
-      confirmDone(b);
+    fwAll: function (el) { var i = document.querySelector('#fw-d [name=fwFin]'); if (!i) return; i.value = el.getAttribute('data-val'); i.dispatchEvent(new Event('input', { bubbles: true })); },
+    fwDone: function (el) {
+      var box = document.getElementById('fw-d'), e = box && box.querySelector('#fw-d-e'), b0 = E.batch(A.S.rec); if (!b0) return;
+      if (!box) { confirmDone(b0); return; }
+      var done = b0.finDone || 0, left = Math.max(0, b0.pcs - done), inp = box.querySelector('[name=fwFin]'), raw = inp ? inp.value : '0';
+      function err(m) { if (e) { e.textContent = T(m); e.scrollIntoView({ block: 'center' }); } if (inp) inp.focus(); }
+      if (raw === '') return err(L('Isi jumlah aktual selesai (boleh 0).', 'Enter the actual completed quantity (0 is allowed).'));
+      var a = Math.round(+raw); if (isNaN(a) || a < 0 || a > left) return err(L('Tambahan 0 sampai ' + left + ' pcs.', 'Additional 0 to ' + left + ' pcs.'));
+      var qty = done + a, note = (box.querySelector('[name=fwNote]') || {}).value || '';
+      if (qty < b0.pcs && !note.trim()) return err(L('Catatan selisih wajib diisi.', 'A difference note is required.'));
+      busy(el, true);
+      var b = freshBatch(b0.id, sigOnPage()); if (!b) return;
+      if (b.stage !== 'finishing') { after(L('Pekerjaan ini sudah diselesaikan.', 'This task is already completed.')); return; }
+      var r = E.finishFin(cx(), b.id, { qty: qty, note: note });
+      if (!r || !r.ok) { busy(el, false); return err(r && r.msg ? r.msg : L('Gagal menyimpan. Tidak ada yang diselesaikan; periksa lalu coba lagi.', 'Saving failed. Nothing was completed; check and try again.')); }
+      after(L('Penyelesaian selesai. Siap Pemeriksaan Kualitas.', 'Finishing done. Ready for Quality Control.'));
     }
   });
 
@@ -271,6 +297,17 @@
     title: OLD.title,
     render: render,
     after: function (c) {
+      var view0 = document.getElementById('view'), fin = view0 && view0.querySelector('#fw-d [name=fwFin]'), b1 = E.batch(c.rec);
+      if (fin && b1) {
+        var d1 = b1.finDone || 0, tt = view0.querySelector('#fw-d-t'), sh = view0.querySelector('#fw-d-s');
+        var upd1 = function () {
+          var a = fin.value === '' ? null : Math.round(+fin.value), T0 = a == null || isNaN(a) ? null : d1 + a, er = view0.querySelector('#fw-d-e'); if (er) er.textContent = '';
+          tt.innerHTML = t(L('Total aktual: ', 'Actual total: ')) + (T0 == null ? '—' : pcsN(T0) + ' / ' + pcsN(b1.pcs));
+          sh.hidden = !(T0 != null && T0 < b1.pcs);
+          if (!sh.hidden) view0.querySelector('#fw-d-sm').textContent = T(L('Selisih ' + (b1.pcs - T0) + ' pcs dari target. Sisa tidak dianggap selesai; selisih masuk tinjauan supervisor.', 'Difference ' + (b1.pcs - T0) + ' pcs from target. The rest is not counted as done; the difference goes to supervisor review.'));
+        };
+        fin.addEventListener('input', upd1); view0.querySelectorAll('#fw-d [data-step]').forEach(function (x) { x.addEventListener('click', function () { setTimeout(upd1, 0); }); });
+      }
       var view = document.getElementById('view'), add = view && view.querySelector('#fw-pg [name=fwAdd]'), b = E.batch(c.rec);
       if (!add || !b) { if (OLD.after) try { OLD.after(c); } catch (e) {} return; }
       var tot = view.querySelector('#fw-pg-t');
