@@ -512,6 +512,10 @@
     header(); banner();
     var s = C.screen(S.screen), view = document.getElementById('view');
     document.body.classList.toggle('focus', s.a === 'T04' || (s.a === 'T06' && R().group !== 'management'));
+    // NP-JFRESH-PROD-UX-003: mark the eight Production flow menus so prodx.css applies there and nowhere else.
+    var PW = window.JFPRODWS, pwk = null;
+    if (PW && PW.MENU && AX.ctx && AX.ctx.exp === 'production') PW.MENU.slice(2, 10).some(function (n) { if (n.s === S.screen || (n.also || []).indexOf(S.screen) >= 0) { pwk = n.k; return true; } return false; });
+    if (pwk) document.body.setAttribute('data-pws', pwk); else document.body.removeAttribute('data-pws');
     document.title = T(s.n) + ' · JFRESH OS';
     clearTimeout(S.timer);
     // §35: one gate before anything renders — permission, then plant / client scope.
