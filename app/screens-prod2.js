@@ -10,6 +10,11 @@
   var after = G.after, fail = G.fail, vals = G.vals, choice = G.choice, stepper = G.stepper, photoIn = G.photoIn, photos = G.photos, resetPh = G.resetPh, img = G.img, minT = G.minT;
   var cx = P.cx, hm = P.hm, kg = P.kg, pcs = P.pcs, cname = P.cname, pname = P.pname, first = P.first, priC = P.priC, stgC = P.stgC, slaC = P.slaC, catC = P.catC, machC = P.machC, flagsC = P.flagsC, bLink = P.bLink;
   var whoPick = P.whoPick, qrow = P.qrow, qlist = P.qlist, hero = P.hero, abar = P.abar, xl = P.xl, step8 = P.step8, bigCount = P.bigCount, nextCard = P.nextCard, hello = P.hello, shiftLine = P.shiftLine, chkMini = P.chkMini;
+  /* NP-JFRESH-PROD-UX-003 PR 2 (Completion workspace): inside the Production portal (body[data-pws], set by app.js)
+     QC and Packing show the decision first and keep optional detail in expandable panels. Same actions, same
+     engine calls, same inputs (closed <details> still submit), same permissions. Other portals keep the old layout. */
+  function pws() { return !!(document.body && document.body.hasAttribute('data-pws')); }
+  function more(title, body, o) { o = o || {}; return '<details class="pw-x' + (o.cls ? ' ' + o.cls : '') + '"' + (o.open ? ' open' : '') + '><summary>' + ic(o.icon || 'list') + '<span>' + t(title) + '</span>' + (o.count != null ? '<b class="num">' + o.count + '</b>' : '') + '</summary><div class="pw-x-b">' + body + '</div></details>'; }
   var issueDlg = P.issueDlg, reasonDlg = P.reasonDlg, live = P.live, runBox = P.runBox, utilBar = P.utilBar, go = P.go;
 
   function bHero(b, o) {
@@ -276,6 +281,12 @@
       var steps = step8([L('Penyelesaian', 'Finishing'), L('QC', 'QC'), L('Pengemasan', 'Packing'), L('Siap Kirim', 'Ready')], 1), total = b.finQty != null ? b.finQty : b.pcs;
       if (b.stage === 'hold') return bHero(b, { mach: false }) + holdGate(b);
       if (b.stage !== 'qc_q') return bHero(b, { mach: false }) + steps + (b.qc ? A.stateCard(b.qc.res === 'pass' ? 'success' : 'warning', b.qc.res === 'pass' ? L('QC lulus ' + b.qc.pass + ' pcs oleh ' + E.first(b.qc.by) + '.', 'QC passed ' + b.qc.pass + ' pcs by ' + E.first(b.qc.by) + '.') : L('QC: ' + b.qc.pass + ' lulus, ' + b.qc.fail + ' bermasalah.', 'QC: ' + b.qc.pass + ' passed, ' + b.qc.fail + ' with issues.'), ['pack_q', 'packed'].indexOf(b.stage) >= 0 ? A.btn('primary', L('Ke Pengemasan', 'Go to Packing'), 'package', { go: 'PROD-PACK-002', rec: b.id }) : A.backBtn('ghost')) : A.stateCard('warning', L('Batch belum siap QC.', 'The batch is not ready for QC.'), A.backBtn('ghost')));
+      var qcChecks = '<div class="ch7 ch8-grid">' + Object.keys(E.QC_CHECKS).map(function (k) { return '<label class="ch7-i ch7-ok"><input type="checkbox" data-multi="1" name="checks" value="' + k + '"><span>' + ic('check') + t(E.QC_CHECKS[k]) + '</span></label>'; }).join('') + '</div>';
+      if (pws()) return bHero(b, { mach: false, facts: [[L('Dicek', 'To check'), pcs(total), 'num']] }) +
+        '<div class="pw-dec" role="group" aria-label="' + esc(t(L('Keputusan QC', 'QC decision'))) + '">' + A.btn('danger', L('Tidak Lulus', 'Not Passed'), 'alert', { act: 'fail', cls: 'pw-dec-b' }) + A.btn('ok', L('Lulus QC', 'QC Passed'), 'checkc', { act: 'pass', cls: 'pw-dec-b qc8-ok' }) + '</div>' +
+        '<p class="pw-hint">' + ic('help') + t(L('Centang cek kualitas tidak sama dengan Lulus QC. Keputusan tetap dari tombol di atas.', 'Ticking quality checks is not a QC pass. The decision comes from the buttons above.')) + '</p>' +
+        more(L('Cek kualitas (opsional)', 'Quality checks (optional)'), qcChecks, { icon: 'clipboard' }) +
+        more(L('Detail pekerjaan', 'Work details'), steps + (b.runs.length ? kv([[L('Operator penyelesaian', 'Finishing operator'), first(b.runs[b.runs.length - 1].op)]]) : '') + whoPick('t3', L('Diperiksa oleh', 'Checked by')), { icon: 'list' });
       return bHero(b, { mach: false, facts: [[L('Dicek', 'To check'), pcs(total), 'num'], b.runs.length ? [L('Operator penyelesaian', 'Finishing operator'), first(b.runs[b.runs.length - 1].op)] : null] }) + steps +
         card(L('Cek kualitas (opsional)', 'Quality checks (optional)'), '<div class="ch7 ch8-grid">' + Object.keys(E.QC_CHECKS).map(function (k) { return '<label class="ch7-i ch7-ok"><input type="checkbox" data-multi="1" name="checks" value="' + k + '"><span>' + ic('check') + t(E.QC_CHECKS[k]) + '</span></label>'; }).join('') + '</div>', { icon: 'clipboard' }) + whoPick('t3', L('Diperiksa oleh', 'Checked by')) +
         '<div class="qc8">' + xl('blue', L('LULUS', 'PASS'), 'checkc', { act: 'pass', cls: 'qc8-ok' }) + xl('danger', L('ADA MASALAH', 'ISSUE FOUND'), 'alert', { act: 'fail' }) + '</div>';
@@ -386,6 +397,17 @@
       if (b.stage === 'pack_q') {
         var qcOk = b.qc && b.qc.pass > 0, avail = (qcOk ? b.qc.pass : (b.finQty || b.pcs)) - E.packedQty(b), sug = Math.max(1, Math.ceil(avail / ((E.CATS[b.cat] || {}).kgPc > 0.45 ? 20 : 25)));
         resetPh('pk8');
+        if (pws()) {
+          var pkForm = '<p class="sub5">' + t(L('Dikemas sekarang: ', 'Packing now: ')) + '<b class="num">' + avail + ' pcs</b></p>' + fld(L('Jumlah paket', 'Package count'), stepper('pkgs', sug, L('paket', 'packages'), { big: true, max: 60, label: L('Paket', 'Packages') }));
+          var pkMore = fld(L('Label', 'Label'), choice('label', Object.keys(E.LABELS).map(function (k) { return [k, E.LABELS[k]]; }), 'qr')) + fld(L('Foto pengemasan (opsional)', 'Packing photo (optional)'), photoIn('pk8'), { wide: true }) + fld(L('Catatan', 'Notes'), inp('note', ''), { wide: true }) + meLine();
+          var rc0 = E.reconcile(b);
+          return h0 + (!qcOk ? (can('prod.spv') ? note(t(L('Batch ini belum lulus QC. Pengemasan hanya dengan override supervisor dan alasan.', 'This batch has not passed QC. Packing only with a supervisor override and a reason.')), 'lock', 'crit') + fld(L('Alasan override', 'Override reason'), inp('reason', ''), { req: true, wide: true }) : A.stateCard('noperm', L('Hanya barang yang lulus QC yang boleh dikemas.', 'Only items that passed QC can be packed.'), A.btn('primary', L('Ke QC', 'Go to QC'), 'search', { go: 'PROD-QC-001' }), L('Belum lulus QC', 'Not QC passed'))) : '') +
+            (qcOk || can('prod.spv') ? card(L('Paket', 'Packages'), pkForm, { icon: 'package' }) + abar(A.btn('primary', L('Pengemasan Selesai', 'Packing Completed'), 'checkc', { act: 'pack', cls: 'pw-main' })) : '') +
+            more(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale', open: !rc0.ok, cls: rc0.ok ? '' : 'pw-x-warn' }) +
+            (qcOk || can('prod.spv') ? more(L('Label, foto & catatan', 'Label, photo & notes'), pkMore, { icon: 'tag' }) : '') +
+            (b.pack && b.pack.pkgs.length ? more(L('Paket sebelumnya', 'Earlier packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) : '') +
+            more(L('Detail pekerjaan', 'Work details'), steps, { icon: 'list' });
+        }
         return h0 + steps + card(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale' }) + (b.pack && b.pack.pkgs.length ? card(L('Paket sebelumnya', 'Earlier packages'), partLine(b) + pkgTable(b, false), { icon: 'package', count: b.pack.pkgs.length }) : '') +
           (!qcOk ? (can('prod.spv') ? note(t(L('Batch ini belum lulus QC. Pengemasan hanya dengan override supervisor dan alasan.', 'This batch has not passed QC. Packing only with a supervisor override and a reason.')), 'lock', 'crit') + fld(L('Alasan override', 'Override reason'), inp('reason', ''), { req: true, wide: true }) : A.stateCard('noperm', L('Hanya barang yang lulus QC yang boleh dikemas.', 'Only items that passed QC can be packed.'), A.btn('primary', L('Ke QC', 'Go to QC'), 'search', { go: 'PROD-QC-001' }), L('Belum lulus QC', 'Not QC passed'))) : '') +
           (qcOk || can('prod.spv') ? card(L('Paket', 'Packages'), '<p class="sub5">' + t(L('Dikemas sekarang: ', 'Packing now: ')) + '<b class="num">' + avail + ' pcs</b></p><div class="g8-2">' + fld(L('Jumlah paket', 'Package count'), stepper('pkgs', sug, L('paket', 'packages'), { big: true, max: 60, label: L('Paket', 'Packages') })) +
@@ -396,6 +418,13 @@
         var rc = E.reconcile(b), pend = E.pendingPkgs(b), dc = E.directCheck(cx(), b.id), canStg = can('prod.t3') && pend.length;
         var info = !rc.ok ? note(t(L('Rekonsiliasi belum sesuai. Paket yang sudah selesai Pengemasan tetap boleh dikirim ke Penyimpanan & Persiapan (sebagian). Serah Terima Langsung dengan selisih memerlukan alasan Supervisor.', 'Reconciliation does not match. Packages already packed may still go to Storage & Staging (partial). A Direct Handover with a gap needs a supervisor reason.')), 'info', 'warn') : '';
         var dirNote = dc.ok ? '' : dc.code === 'qc' ? note(t(dc.msg), 'lock', 'warn') : '';
+        if (pws()) return h0 + card(L('Paket · tujuan berikutnya', 'Packages · next destination'), partLine(b) + pkgTable(b, canStg) + info + dirNote, { icon: 'package', count: b.pack.pkgs.length }) +
+          abar((canStg ? A.btn('primary', L('Kirim ke Penyimpanan & Persiapan', 'Send to Storage & Staging'), 'layers', { act: 'stg', cls: 'pw-main' }) : ''),
+            (dc.ok ? A.btn('outline', L('Serah Terima Langsung', 'Direct Handover'), 'truck', { act: 'direct' }) : '') + (b.qc && b.qc.pass > E.packedQty(b) ? A.btn('ghost', L('Tambah Paket', 'Add Packages'), 'plus', { act: 'more' }) : '')) +
+          (b.pack.pkgs.length ? '<div class="bt8">' + A.btn('ghost', L('Cetak Label', 'Print Labels'), 'print', { act: 'print' }) + '</div>' : '') +
+          more(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale', open: !rc.ok, cls: rc.ok ? '' : 'pw-x-warn' }) +
+          (lbl ? more(L('Pratinjau label', 'Label preview'), lbl, { icon: 'tag', count: b.pack.pkgs.length }) : '') +
+          more(L('Detail pekerjaan', 'Work details'), steps + meLine(), { icon: 'list' });
         return h0 + steps + card(L('Rekonsiliasi', 'Reconciliation'), recBox(b), { icon: 'scale', cls: rc.ok ? '' : 'card-crit7' }) +
           card(L('Paket · tujuan berikutnya', 'Packages · next destination'), partLine(b) + pkgTable(b, canStg) + info + dirNote + meLine(), { icon: 'package', count: b.pack.pkgs.length }) + lbl +
           abar((canStg ? xl('primary', L('KIRIM KE PENYIMPANAN & PERSIAPAN', 'SEND TO STORAGE & STAGING'), 'layers', { act: 'stg' }) : ''),
