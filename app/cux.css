@@ -121,3 +121,14 @@
 .cp11-q input { min-height: 44px; }
 .cp11-f select, .cp11-fd input { min-height: 48px; }
 :is(.cp11-hero, .cp11-bar, .cp11-notice) ~ .tabs5 a { min-height: 44px; }
+
+/* CLIENT-COMPLETE-001 — Dokumen: View / Download / Share on one row (cards ~40% shorter on phones) */
+@media (max-width: 760px) {
+  .cp11-docr { padding: 12px; gap: 8px 12px; }
+  .cp11-docr-a { flex-wrap: nowrap; gap: 8px; }
+  .cp11-docr-a .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding-left: 6px; padding-right: 6px; gap: 4px; white-space: nowrap; }
+}
+@media (max-width: 359px) { .cp11-docr-a .btn .i { display: none; } }
+
+/* CLIENT-COMPLETE-001 — long milestone sub-status chips wrap instead of widening the page on 320–360px */
+.cp11 .chip, .cp11-job .chip, .cp11-jd .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.3; }
