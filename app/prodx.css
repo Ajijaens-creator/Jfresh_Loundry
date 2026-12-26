@@ -154,3 +154,16 @@ body[data-pws] #view .pw-st4 li.now > span { color: var(--blue); }
   body[data-pws] #view .pw-st4 li { justify-content: center; text-align: center; padding: 6px 4px; font-size: 12.5px; }
   body[data-pws] #view .pw-st4 li > span { display: none; }
 }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §3.3 · touch targets measured under 48 px (Gate A sweep) =====
+   Washing view switch and filter, Storage navigation and its "Lainnya" menu: 40–44 px → 48 px; icon-only tabs ≥48 px wide. */
+body[data-pws] #view .wd-seg > a, body[data-pws] #view .wd-seg > button { min-height: 48px; }
+body[data-pws] #view .stg-nav > a, body[data-pws] #view .stg-more > summary { min-height: 48px; min-width: 48px; }
+body[data-pws] #view .stg-more-m a { min-height: 48px; }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §3.1 · one title per screen =====
+   In the Production workspace the global header already names the menu. A page heading that only repeats the screen title (.ph-dup, set by A.pageHead) and has no actions
+   repeats it, with a description line staff do not need at work: from 1024 px (header shows the full title) it is
+   left out; on phones the header truncates the title, so the heading stays and only the description goes. */
+body[data-pws] #view .ph.ph-dup:not(:has(.ph-a)) .ph-s { display: none; }
+@media (min-width: 1024px) { body[data-pws] #view .ph.ph-dup:not(:has(.ph-a)) { display: none; } }

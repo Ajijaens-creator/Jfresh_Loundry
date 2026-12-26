@@ -296,3 +296,13 @@ ol.sp8.rs-sp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); 
 .rs-ds-h, .rs-ds-h h3 { min-width: 0; }
 .rs-ds-h .chip { white-space: normal; height: auto; max-width: 100%; }
 .rs-sp-sub { overflow-wrap: anywhere; }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §5.2 · automatic record data as one expandable line ===== */
+.rs-md { padding: 0; }
+.rs-md > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; cursor: pointer; list-style: none; font-weight: 700; color: var(--ink); flex-wrap: wrap; }
+.rs-md > summary::-webkit-details-marker { display: none; }
+.rs-md > summary > .i { flex: none; width: 20px; height: 20px; color: var(--blue); }
+.rs-md > summary small { flex: 1 1 auto; font-weight: 500; color: var(--muted); font-size: 14px; }
+.rs-md > summary .rs-md-c { margin-left: auto; transition: transform .15s; }
+.rs-md[open] > summary .rs-md-c { transform: rotate(180deg); }
+.rs-md-b { padding: 0 16px 14px; }

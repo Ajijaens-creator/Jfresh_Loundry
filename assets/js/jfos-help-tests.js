@@ -191,6 +191,14 @@
     eq(H.whatIs('RELEASE KE LOGISTICS').kind, 'button'); eq(H.whatIs('AR-002').kind, 'screen');
     H.glossary().forEach(function (g) { ok(C.screen(g.screen), 'glossary screen ' + g.screen); });
   });
+  add('BUTTON', 'HLP-T18b', ['Bantuan tombol per layar: Konfirmasi Penerimaan di Receiving bukan teks POD (NP UX-003 v1.2 P0-A)', 'Per-screen button help: Receiving Confirm Receiving is not the POD text (NP UX-003 v1.2 P0-A)'], function (H) {
+    var r = H.buttonHelp('Konfirmasi Penerimaan', null, 'HOM-T1-001'); eq(r.key, 'rcv.confirm', 'receiving key');
+    eq(r.purpose[0], 'Konfirmasi hasil pemeriksaan fisik penerimaan.', 'ID text'); eq(r.purpose[1], 'Confirm the physical receiving inspection result.', 'EN text');
+    eq(H.buttonHelp('Confirm Receiving', null, 'HOM-T1-001').key, 'rcv.confirm', 'EN label');
+    ok(!/POD/.test(r.purpose[0] + r.purpose[1]), 'no POD words on Receiving');
+    eq(H.buttonHelp('KONFIRMASI PENERIMAAN', null, 'DLV-POD-001').key, 'pod.confirm', 'POD screen keeps POD help');
+    eq(H.buttonHelp('KONFIRMASI PENERIMAAN').key, 'pod.confirm', 'label-only lookup unchanged');
+  });
   add('BUTTON', 'HLP-T18', ['Bantuan tombol: tujuan, syarat, setelah klik — seed aksi penting', 'Button help: purpose, conditions, after — key actions seeded'], function (H, C, X) {
     ['RELEASE KE LOGISTICS', 'KIRIM', 'BUAT INVOICE', 'SETUJUI', 'START PRODUCTION', 'PACKING SELESAI', 'KONFIRMASI PENERIMAAN'].forEach(function (l) { var b = H.buttonHelp(l); ok(b && b.purpose[0] && b.conditions.length && b.after[0], 'button ' + l); });
     var r = H.buttonHelp('release', as(X, SARAS)); eq(r.screen, 'REL-002'); eq(r.perm, 'dlv.release'); eq(r.allowed, true);

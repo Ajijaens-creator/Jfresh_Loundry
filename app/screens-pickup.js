@@ -92,12 +92,18 @@
     if (s) return '<p class="pu-clk is-on">' + ic('checkc') + '<span><b>' + t(L('Sudah Clock In', 'Clocked In')) + '</b> · ' + esc(c0.name || '') + shift + ' · ' + t(L('sejak ', 'since ')) + esc(hm(s.inAt)) + '</span></p>';
     return '';
   }
+  function pws() { return !!(document.body && document.body.hasAttribute('data-pws')); }
   function clockGuard(c0) {
     if (attOpen(c0)) return '';
+    // NP-JFRESH-PROD-UX-003 v1.2 §5.1: in the Production workspace the same blocker as one compact line with its action.
+    if (pws()) return '<section class="card pu-guard pu-guard-s" role="alert">' + ic('clock') + '<p><b>' + t(L('Belum Clock In', 'Not clocked in')) + '</b> · ' + t(L('Ambil Tugas belum bisa dipakai.', 'Claim Task is not available yet.')) + '</p>' +
+      (open('ATT-001') ? A.btn('primary', L('Clock In', 'Clock In'), 'clock', { go: 'ATT-001', cls: 'pu-btn pu-guard-b' }) : '') + '</section>';
     return '<section class="card pu-guard" role="alert">' + ic('clock') + '<div><h2>' + t(L('Anda belum Clock In', 'You have not clocked in')) + '</h2><p>' + t(L('Lakukan Clock In sebelum mengambil pekerjaan Penjemputan. Ambil Tugas belum bisa dipakai.', 'Clock in before taking a Pickup task. Claim Task is not available yet.')) + '</p>' +
       (open('ATT-001') ? A.btn('primary', L('Clock In Sekarang', 'Clock In Now'), 'clock', { go: 'ATT-001', cls: 'pu-btn' }) : '') + '</div></section>';
   }
 
+  // NP v1.2 §3.1: one status per context. "Terjadwal" as order source next to a "Terjadwal" status chip says it twice.
+  function sameAsSt(o) { var x = String(stC(o) || '').replace(/<[^>]*>/g, '').trim().toLowerCase(); return !!x && x === String(srcTxt(o)).trim().toLowerCase(); }
   /* ---------- Level 01 · Work Queue ---------- */
   function wcard(c0, o, g) {
     var l = loc(o), m = E.mfOf(o.id), tr = E.tripOf(o), mine = !!tr && tr.drv === me(c0), est = bagsEst(o), act = bagsAct(o, m);
@@ -112,7 +118,7 @@
     else btn = A.btn(g === 'run' ? 'primary' : 'ghost', g === 'run' ? L('Lanjutkan Penjemputan', 'Resume Pickup') : g === 'ho' ? L('Lihat Status Serah Terima', 'View Handover Status') : L('Lihat Detail', 'View Details'), g === 'run' ? 'arrow' : 'eye', { go: 'DRIVER-MOB-001', rec: o.id, cls: g === 'run' ? 'pu-btn' : 'pu-btn2' });
     return '<article class="card pu-card' + (mine && g === 'run' ? ' is-mine' : '') + '" data-s="' + esc(s) + '">' +
       '<div class="pu-card-h"><h3>' + esc(E.clientName(o.cl)) + '</h3>' + stC(o) + '</div>' +
-      '<p class="pu-ref"><span class="mono6">' + esc(o.id) + '</span>' + (srcTxt(o) ? ' · ' + srcTxt(o) : '') + (o.pri && o.pri !== 'normal' ? ' · <b class="pu-pri">' + t(E.PRI[o.pri][0]) + '</b>' : '') + '</p>' +
+      '<p class="pu-ref"><span class="mono6">' + esc(o.id) + '</span>' + (srcTxt(o) && !sameAsSt(o) ? ' · ' + srcTxt(o) : '') + (o.pri && o.pri !== 'normal' ? ' · <b class="pu-pri">' + t(E.PRI[o.pri][0]) + '</b>' : '') + '</p>' +
       '<ul class="pu-facts"><li>' + ic('pin') + '<span>' + esc(l.name || '') + (l.addr ? ' · ' + esc(l.addr) : '') + '</span></li><li>' + ic('clock') + '<span>' + t(L('Jadwal: ', 'Schedule: ')) + '<b class="num">' + esc(o.win.join('–')) + '</b></span></li><li>' + ic('package') + '<span>' + bag + '</span></li>' +
       (T(o.instr) ? '<li>' + ic('info') + '<span>' + esc(T(o.instr)) + '</span></li>' : '') + '</ul>' +
       '<div class="pu-card-a">' + btn + '</div></article>';

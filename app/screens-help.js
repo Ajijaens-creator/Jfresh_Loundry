@@ -301,8 +301,11 @@
       b.setAttribute('data-hp12t', '1');
       if (b.title) return;
       var lab = (b.textContent || '').trim(); if (!lab || lab.length > 40) return;
-      if (!(lab in BH)) { var x = null; try { x = HL.buttonHelp(lab); } catch (e) {} BH[lab] = x ? T(x.purpose) + (x.after ? ' → ' + T(x.after) : '') : null; }
-      if (BH[lab]) b.title = BH[lab];
+      // The tooltip comes only from help written for this screen (NP-JFRESH-PROD-UX-003 v1.2 P0-A): a button with the
+      // same words elsewhere (e.g. POD "Konfirmasi Penerimaan") must not lend its text.
+      var scr = A.S && A.S.screen, key = scr + '|' + lab;
+      if (!(key in BH)) { var x = null; try { x = HL.buttonHelp(lab, null, scr); } catch (e) {} BH[key] = x ? T(x.purpose) + (x.after ? ' → ' + T(x.after) : '') : null; }
+      if (BH[key]) b.title = BH[key];
     });
   }
 
@@ -472,7 +475,7 @@
       if (m) keys.push(m[1]);
       lab.split(/[\s·:/()\-,.]+/).filter(function (w) { return w.length >= 2; }).forEach(function (w) { keys.push(w); });
       var hit = null, btn = null;
-      if (el.matches && el.matches('.btn, button') && lab) { try { btn = HL.buttonHelp(lab, c); } catch (e) {} }
+      if (el.matches && el.matches('.btn, button') && lab) { try { btn = HL.buttonHelp(lab, c, A.S && A.S.screen); } catch (e) {} }
       for (var i = 0; i < keys.length && !hit; i++) { try { hit = HL.whatIs(keys[i], c); } catch (e) {} }
       if (!hit && !btn) { try { hit = HL.whatIs(A.S.screen, c); } catch (e) {} if (hit) hit = Object.assign({}, hit, { part: true }); }
       return { el: el, hit: hit, btn: btn, lab: lab };
