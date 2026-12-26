@@ -391,15 +391,22 @@
   M.glossary = function () { return Object.keys(D.GLOSSARY).map(function (k) { var x = D.GLOSSARY[k]; return { key: k, term: x.t, def: x.d, screen: x.s }; }); };
 
   /* ---------- Button help (§53) ---------- */
-  function btnKey(key) {
-    if (D.BUTTONS[key]) return key;
-    var w = String(key || '').toLowerCase().replace(/\s+/g, ' ').trim(), hit = null;
-    Object.keys(D.BUTTONS).some(function (k) { var b = D.BUTTONS[k]; if ([T(b.l), E(b.l)].map(function (s) { return s.toLowerCase(); }).indexOf(w) >= 0) { hit = k; return true; } return false; });
+  // scr (optional): help written for that screen wins over a button with the same words on another screen, so the
+  // Receiving "Konfirmasi Penerimaan" no longer shows the POD text (NP-JFRESH-PROD-UX-003 v1.2 P0-A). When the screen has
+  // no entry of its own the first label match is used, exactly as before.
+  function labelHit(w, scr) {
+    var hit = null;
+    Object.keys(D.BUTTONS).some(function (k) { var b = D.BUTTONS[k]; if (scr && b.s !== scr) return false; if ([T(b.l), E(b.l)].map(function (s) { return s.toLowerCase(); }).indexOf(w) >= 0) { hit = k; return true; } return false; });
     return hit;
   }
+  function btnKey(key, scr) {
+    if (D.BUTTONS[key]) return key;
+    var w = String(key || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return (scr && labelHit(w, scr)) || labelHit(w, null);
+  }
   function btnAllowed(ctx, b) { if (b.perm) return can(ctx, b.perm); if (b.roles) return !!ctx && b.roles.indexOf(ctx.roleKey) >= 0; return true; }
-  M.buttonHelp = function (key, ctx) {
-    var k = btnKey(key); if (!k) return null;
+  M.buttonHelp = function (key, ctx, scr) {
+    var k = btnKey(key, scr); if (!k) return null;
     var b = D.BUTTONS[k], sp = screenSpec(b.s);
     var r = { key: k, label: b.l, screen: b.s, screenN: sp ? sp.n : null, p12: !!b.p12, purpose: b.p, conditions: b.c.slice(), after: b.a, perm: b.perm || null, permN: b.perm ? permName(b.perm) : null,
       roles: b.roles ? b.roles.slice() : null, hlp: b.hlp || null, why: b.why || null, who: b.perm ? M.whoCan(b.perm) : (b.roles || []).map(function (k2) { return { k: k2, n: roleName(k2) }; }) };
