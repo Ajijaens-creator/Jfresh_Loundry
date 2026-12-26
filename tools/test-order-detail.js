@@ -85,9 +85,11 @@ add('OD07', 'Custom pickup location kept in the snapshot', () => {
   const s = K.orderSnap(who(UMUM), r.order.id); eq([s.loc.kind, s.loc.name], ['custom', 'Rumah Ibu']);
 });
 add('OD08', 'Customer Portal navigation labels follow the language (NP §13)', () => {
-  const n = {}; K.NAV.nav.forEach(x => { n[x.k] = x.l; });
-  eq([n.home, n.orders, n.pickup, n.track, n.docs, n.bill, n.help, n.users], [['Beranda', 'Home'], ['Pesanan', 'Orders'], ['Buat Penjemputan', 'Request Pickup'], ['Pelacakan', 'Tracking'], ['Dokumen', 'Documents'], ['Tagihan', 'Billing'], ['Bantuan', 'Help'], ['Pengguna & Akses', 'Users & Access']]);
-  eq(K.NAV.nav.map(x => x.s), ['HOM-CLT-001', 'CLP-006', 'CLP-003', 'CLP-005', 'CLP-007', 'CLP-008', 'CLP-010', 'CLP-013', 'CLT-COM-001', 'CLIENT-DEL-001'], 'routing unchanged');
+  // NP-JFRESH-CLIENT-COMPLETE-001: secondary menus sit in the "Lainnya" group; every screen is still reachable
+  const flat = []; K.NAV.nav.forEach(x => { if (x.sub) x.sub.forEach(y => flat.push(y)); else flat.push(x); });
+  const n = {}; flat.forEach(x => { n[x.k] = x.l; });
+  eq([n.home, n.orders, n.pickup, n.track, n.docs, n.bill, n.help, n.users], [['Beranda', 'Home'], ['Pesanan', 'Orders'], ['Buat Penjemputan', 'Request Pickup'], ['Pelacakan', 'Tracking'], ['Dokumen', 'Documents'], ['Tagihan', 'Billing'], ['Bantuan & Masalah', 'Help & Issues'], ['Pengguna & Akses', 'Users & Access']]);
+  eq(flat.map(x => x.s).sort(), ['HOM-CLT-001', 'CLP-006', 'CLP-003', 'CLP-005', 'CLP-007', 'CLP-008', 'CLP-010', 'CLP-013', 'CLT-COM-001', 'CLIENT-DEL-001'].sort(), 'routing unchanged');
 });
 add('OD09', 'One service, several service types in one request (Owner 2026-12-21): separate menu entries, own price, duration, subtotal', () => {
   const r = req(UMUM, { garment: { on: true, speed: 'reg', lines: [{ item: 'GGC-01', qty: 2 }, { item: 'GGC-01', qty: 1, speed: 'express' }, { item: 'GGC-20', qty: 3 }] }, linen: LIN1 });

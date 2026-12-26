@@ -1496,14 +1496,29 @@
   // The home nav item points at HOM-CLT-001 (the landing) with CLP-001 in `also`, so the app shell does not add a second landing entry.
   M.ALIAS = { 'HOM-CLT-001': 'CLP-001', 'CLT-ORD-001': 'CLP-006', 'CLT-ORD-002': 'CLP-005', 'CLT-INV-001': 'CLP-008', 'CLT-CMP-001': 'CLP-010', 'CLT-DOC-001': 'CLP-007' };
   function N(k, l, i, s, x) { return Object.assign({ k: k, l: l, i: i, s: s }, x || {}); }
+  /* NP-JFRESH-CLIENT-COMPLETE-001 §9 Adaptive Compact Sidebar: five primary items, Bantuan & Masalah as the one help entry
+     for support cases, and an expandable LAINNYA group for the secondary menus. Same screens, routes and `also` deep links
+     as before; X.nav still filters every item by permission (a group without allowed items disappears). Hide is not delete. */
   M.NAV = {
-    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('pickup', L('Buat Penjemputan', 'Request Pickup'), 'plus', 'CLP-003'),
-      N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }), N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }),
-      N('help', L('Bantuan', 'Help'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] }),
-      N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] })],
+    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('pickup', L('Buat Penjemputan', 'Request Pickup'), 'plus', 'CLP-003'),
+      N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }),
+      N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }), N('help', L('Bantuan & Masalah', 'Help & Issues'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }),
+      { k: 'more', l: L('Lainnya', 'More'), i: 'more', sub: [N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }),
+        N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] })] }],
     mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001'] }),
       N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user' }]
   };
+  /* Role-adaptive priority (§9.5), presentation only, on the menu X.nav already filtered by permission:
+     Finance keeps Dokumen next to Tagihan; a LAINNYA group left with a single allowed item shows that item directly. */
+  M.adaptNav = function (nav, role) {
+    var out = (nav || []).map(function (n) { return n.sub ? Object.assign({}, n, { sub: n.sub.slice() }) : n; });
+    var g = out.filter(function (n) { return n.k === 'more' && n.sub; })[0];
+    if (g && role === 'finance') { var d = g.sub.filter(function (x) { return x.k === 'docs'; })[0]; if (d) { g.sub.splice(g.sub.indexOf(d), 1); var bi = out.map(function (n) { return n.k; }).indexOf('bill'); out.splice(bi >= 0 ? bi + 1 : out.length, 0, d); } }
+    if (g && g.sub.length === 1) out.splice(out.indexOf(g), 1, g.sub[0]);
+    if (g && !g.sub.length) out.splice(out.indexOf(g), 1);
+    return out;
+  };
+
 
   /* Keep the access accounts in step with the client-user store (status §27; suspended / inactive users cannot sign in). */
   function regX(r) {
@@ -1560,7 +1575,7 @@
         ctx.perms = ctx.perms.filter(function (x) { return drop.indexOf(x) < 0; });
         addP(ctx.perms, ['clp.portal'].concat(M.CP_KEYS.filter(function (k) { return p.perms[k]; }).map(function (k) { return M.CP[k]; })));
         ctx.clp = { cl: p.cl || ctx.client, role: p.role, roleName: (M.CROLES[p.role] || {}).n, scope: p.scope, props: p.props.slice(), perms: p.perms, implicit: p.implicit };
-        ctx.nav = X.nav(ctx, 'd'); ctx.mnav = X.nav(ctx, 'm'); ctx.landing = X.landing(ctx);
+        ctx.nav = M.adaptNav(X.nav(ctx, 'd'), p.role); ctx.mnav = X.nav(ctx, 'm'); ctx.landing = X.landing(ctx);
         return ctx;
       };
       // authorize(): a client record that names a property must also be inside the user's property scope.
