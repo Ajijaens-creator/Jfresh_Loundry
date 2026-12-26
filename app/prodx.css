@@ -154,3 +154,9 @@ body[data-pws] #view .pw-st4 li.now > span { color: var(--blue); }
   body[data-pws] #view .pw-st4 li { justify-content: center; text-align: center; padding: 6px 4px; font-size: 12.5px; }
   body[data-pws] #view .pw-st4 li > span { display: none; }
 }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §3.3 · touch targets measured under 48 px (Gate A sweep) =====
+   Washing view switch and filter, Storage navigation and its "Lainnya" menu: 40–44 px → 48 px; icon-only tabs ≥48 px wide. */
+body[data-pws] #view .wd-seg > a, body[data-pws] #view .wd-seg > button { min-height: 48px; }
+body[data-pws] #view .stg-nav > a, body[data-pws] #view .stg-more > summary { min-height: 48px; min-width: 48px; }
+body[data-pws] #view .stg-more-m a { min-height: 48px; }
