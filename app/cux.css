@@ -132,3 +132,101 @@
 
 /* CLIENT-COMPLETE-001 — long milestone sub-status chips wrap instead of widening the page on 320–360px */
 .cp11 .chip, .cp11-job .chip, .cp11-jd .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.3; }
+
+/* ===== NP-JFRESH-CLIENT-UX-002 — Effortless booking ===== */
+.cux-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft, #f6f9fd); }
+.cux-card + .cux-card, .cux-card + .cp11-form, .cp11-form + .cux-card { margin-top: 8px; }
+.cux-card > .i { width: 22px; height: 22px; color: var(--blue); }
+.cux-card b { display: block; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+.cux-card small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.cux-card-s b { font-size: 14.5px; }
+.cux-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.cux-dates .cp11-dbtn { min-height: 44px; flex: 1 1 auto; padding: 0 12px; white-space: nowrap; }
+.cux-dates input[type=date] { flex: 1 1 100%; min-height: 48px; }
+.cux-win { width: 100%; min-height: 48px; }
+.cux-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cux-qi { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px dashed var(--blue-2, var(--blue)); border-radius: 22px; background: var(--white); color: var(--blue-ink, var(--blue)); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; max-width: 100%; }
+.cux-qi span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cux-qi .i { width: 16px; height: 16px; flex: none; }
+.cux-addb { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--blue); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.cux-addb .i { width: 18px; height: 18px; }
+.cux-addb:focus-visible, .cux-qi:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.cux-addx { margin-top: 8px; }
+.cux-kg { align-self: flex-start; }
+.cux-kg button { width: 48px; height: 48px; }
+.cux-kg input { width: 72px; height: 48px; }
+.cux-kg em { padding: 0 8px; font-style: normal; color: var(--muted); font-weight: 600; border-right: 1px solid var(--line); line-height: 48px; }
+.cux-sp .ch7-i span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.cux-sp .ch7-i small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.cux-menus, .cux-mcard .cpr-ks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cux-menus .cpr-mc { min-height: 72px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 6px; text-align: center; }
+.cux-menus .cpr-mc span { padding-right: 0; align-items: center; }
+.cux-menus .cpr-mc .cpr-ck { top: 6px; right: 6px; }
+.cux-mcard .cp11-svc-i span { padding: 8px 4px; gap: 2px; justify-content: center; min-height: 64px; }
+.cux-mcard .cp11-svc-i span .i { display: none; }
+@media (max-width: 420px) { .cux-menus .cpr-mc small { display: none; } .cux-menus .cpr-mc > .i { width: 22px; height: 22px; } }
+.cux-terms { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.cux-terms.n-ok { background: var(--ok-bg, #e8f7ee); color: var(--ok-ink, #146c3a); }
+.cux-terms.n-warn { background: var(--warn-bg, #fff4e0); color: var(--warn-ink, #8a5300); }
+.cux-terms .i { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.cux-tdet { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+.cux-tdet summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 700; }
+.cux-tdet p { margin: 4px 0 8px; }
+.cux-rv-h { padding-bottom: 0; border-bottom: 0; }
+/* UX-002: item quantity and remove controls reach 44 × 44 */
+.cpr .cpr-qty button { flex: none; width: 44px; min-width: 44px; height: 44px; }
+.cpr .cpr-qty input { min-width: 44px; }
+.cpr .cux-kg button { width: 48px; height: 48px; }
+.cpr .cpr-del { min-width: 44px; min-height: 44px; }
+@media (max-width: 400px) {
+  .cux-card { grid-template-columns: auto minmax(0, 1fr); }
+  .cux-card .cux-edit { grid-column: 2; justify-self: start; margin-left: -8px; min-height: 44px; }
+}
+
+/* ===== NP-JFRESH-CLIENT-UX-003: single page booking, direct quantity entry, Pesan Lagi ===== */
+.cux-grp { display: flex; align-items: center; gap: 10px; margin: 20px 0 10px; font-size: 17px; line-height: 1.25; color: var(--blue-ink, var(--ink)); }
+#cp11-pk > .cux-grp:first-child, .cux-again + .cux-grp { margin-top: 0; }
+.cux-grp > span { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: var(--white); font-size: 14px; }
+.cux-tbl { gap: 6px; }
+.cux-tbl .cpr-li { padding: 6px 8px; }
+.cux-qrow { background: var(--white); border-style: dashed; }
+.cux-qrow .cpr-li-n b { font-weight: 600; }
+.cux-trow { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; border-top: 2px solid var(--line); font-weight: 700; list-style: none; }
+.cux-trow b { font-variant-numeric: tabular-nums; }
+.cpr .cpr-qty input { width: 64px; text-align: center; font-size: 16px; }
+.cux-miss { color: var(--crit); font-weight: 600; }
+.cux-prev { color: var(--blue-ink, var(--blue)); }
+.cux-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+.cux-go-t { display: flex; flex-direction: column; flex: none; min-width: 0; }
+.cux-go-t small { color: var(--muted); font-size: 13px; }
+.cux-go-t b { font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cux-go .btn { flex: 1 1 200px; min-height: 52px; border-radius: 10px; font-size: 17px; }
+.cux-go .btn.is-busy { opacity: .6; pointer-events: none; }
+.cux-go-e { flex-basis: 100%; margin: 0; }
+/* §18 evaluated: a sticky bar covered date / time / Ubah controls at 320–430px in 24 of 128 measured views, so the bar
+   stays in the page flow after the summary (one Kirim Permintaan, reached after the review). */
+@media (max-width: 699px) { .cux-go { flex-wrap: nowrap; } .cux-go .btn { flex: 1 1 auto; min-width: 0; padding: 0 12px; } .cux-go-t b { font-size: 18px; } .cux-go:has(.cux-go-e) { flex-wrap: wrap; } }
+.cux-again { display: flex; gap: 12px; align-items: flex-start; border-color: var(--blue-100); background: var(--blue-50); }
+.cux-again > .i { flex: none; width: 24px; height: 24px; color: var(--blue); }
+.cux-again > div { min-width: 0; }
+.cux-again p { margin: 4px 0 0; }
+.cux-flags { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--crit); }
+.cux-flags li { display: flex; gap: 6px; }
+.cux-flags .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.cux-again-a { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.cux-ag-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cux-ag-r:first-child { border-top: 0; }
+.cux-ag-r > span { display: flex; flex-direction: column; min-width: 0; }
+.cux-ag-r b { overflow-wrap: anywhere; }
+.cux-ag-r small { color: var(--muted); }
+.cux-ag-r .btn { flex: none; min-height: 44px; }
+.cux-ag1 { margin-top: 10px; padding: 2px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+@media (max-width: 420px) { .cux-ag-r { flex-wrap: wrap; } .cux-ag-r .btn { flex: 1 1 100%; } }
+/* Quick rows stay on one line (name | quantity) down to 320px. */
+.cpr .cux-tbl .cux-qrow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n q'; }
+@media (max-width: 360px) { .cpr .cux-tbl .cpr-qty input { width: 52px; } }
+/* Large quantities on small phones: the quantity control keeps its full width; the line amount moves under it. */
+@media (max-width: 420px) {
+  .cpr .cux-tbl .cpr-li:not(.cpr-li-soil):not(.cux-qrow) { grid-template-areas: 'n d' 'q q' 's s'; }
+  .cpr .cux-tbl .cpr-li-s { justify-self: end; }
+}

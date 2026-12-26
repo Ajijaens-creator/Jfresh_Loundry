@@ -39,9 +39,14 @@
     return '<span class="cp11-deco" aria-hidden="true"><svg viewBox="0 0 160 120"><g class="cp11-temple"><path d="M118 112V96h22v16M112 96h34l-6-10h-22zM116 86h26l-5-9h-16zM120 77h18l-4-8h-10zM124 69h10l-5-9z"/></g>' +
       '<g class="cp11-flower">' + petals + '<circle cx="60" cy="60" r="7" class="cp11-fc"/></g></svg></span>';
   }
+  /* NP-JFRESH-CLIENT-UX-002 §24: Direct, Member and Staff customers (one own address, no contract) get the lighter
+     presentation; Partner and contract clients keep their property and operational detail. Display only. */
+  function lk(k) { return k === 'custom' ? L('Alamat Lain', 'Other Address') : (K.LOC_KIND[k] || K.LOC_KIND.main); }
+  function simple() { var pf = window.JFCPR && JFCPR.profile ? JFCPR.profile(cx()) : null; return !!pf && ['umum', 'member', 'staf'].indexOf(pf.cat) >= 0; }
   function propSel() {
     var s = sc(), ps = K.props(cx()), c = K.client(s.cl) || {};
     if (!s.client || !ps.length) return '';
+    if (ps.length < 2 && simple()) return '';
     if (ps.length < 2) return '<span class="cp11-ps cp11-ps-1">' + ic('building') + '<span><b>' + esc(ps[0].n) + '</b><small>' + esc(c.n || '') + '</small></span></span>';
     return '<label class="cp11-ps">' + ic('building') + '<span class="sr">' + t(L('Pilih property', 'Choose property')) + '</span><select data-cp11-prop="1">' +
       '<option value="all"' + (s.sel === 'all' ? ' selected' : '') + '>' + esc(c.n || '') + ' · ' + t(L('Semua Property', 'All Properties')) + '</option>' +
@@ -49,7 +54,11 @@
   }
   function hero(title, sub, o) {
     o = o || {};
-    return '<section class="cp11-hero' + (o.cls ? ' ' + o.cls : '') + '"><div class="cp11-hero-t"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + (o.sel === false ? '' : propSel()) + (o.extra || '') + '</div>' + deco() + '</section>';
+    // NP-JFRESH-CLIENT-UX-002 §9: the page title already sits in the header bar, so the hero keeps it for screen readers
+    // only and shows just what adds context (short description, property). Nothing left → no hero block at all.
+    var rest = (sub ? '<p>' + sub + '</p>' : '') + (o.sel === false ? '' : propSel()) + (o.extra || '');
+    if (!rest) return '<h1 class="sr">' + title + '</h1>';
+    return '<section class="cp11-hero' + (o.cls ? ' ' + o.cls : '') + '"><div class="cp11-hero-t"><h1 class="sr">' + title + '</h1>' + rest + '</div>' + deco() + '</section>';
   }
   function tile(o) {
     var tag = o.go ? 'a' : 'div';
@@ -274,7 +283,7 @@
   function locBlock(loc, propName) {
     if (!loc) return '';
     var addr = [loc.addr, loc.city].filter(Boolean).join(', ');
-    return '<div class="cod-loc">' + ic('pin') + '<div><b>' + esc(loc.name || propName) + '</b>' + (loc.kind ? ' <span class="cod-lk">' + t(K.LOC_KIND[loc.kind] || K.LOC_KIND.main) + '</span>' : '') +
+    return '<div class="cod-loc">' + ic('pin') + '<div><b>' + esc(loc.name || propName) + '</b>' + (loc.kind ? ' <span class="cod-lk">' + t(lk(loc.kind)) + '</span>' : '') +
       (addr ? '<p>' + esc(addr) + '</p>' : '') + (loc.notes ? '<small>' + esc(loc.notes) + '</small>' : '') +
       (loc.maps ? '<a href="' + esc(loc.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Buka di Google Maps', 'Open in Google Maps')) + '</a>' : '') + '</div></div>';
   }
@@ -427,6 +436,8 @@
     var canCan = live && !pendReq && s.perms.pickup && (lgSt ? ['requested', 'scheduled', 'assigned', 'ready'].indexOf(lgSt) >= 0 : ['requested', 'sched', 'assigned'].indexOf(r.st) >= 0);
     if (r.id && r.active && s.perms.track) b.push(A.btn('blue', L('Lacak Pesanan', 'Track Order'), 'pin', { go: 'CLP-005', rec: r.id, cls: 'cod-pri' }));
     else if (here !== 'CLP-006' && open('CLP-006') && r.id) b.push(A.btn('blue', L('Lihat Pesanan', 'View Order'), 'list', { go: 'CLP-006', rec: r.id, cls: 'cod-pri' }));
+    // NP-JFRESH-CLIENT-UX-003 §13: Pesan Lagi opens a new editable draft from this order (nothing is sent or copied as done).
+    if (K.REORDER && K.REORDER.on && s.perms.pickup && r.id && o.job && (o.menus || []).length) b.push(A.btn(b.length ? 'outline' : 'blue', L('Pesan Lagi', 'Order Again'), 'refresh', { go: 'CLP-003', qs: 'again=' + encodeURIComponent(r.id), cls: b.length ? 'cux-again-b' : 'cod-pri cux-again-b' }));
     if (canRes) b.push(A.btn('outline', L('Ubah Jadwal', 'Reschedule'), 'calendar', { act: 'resched', val: o.ord }));
     b.push('<a class="btn btn-outline" href="tel:+62361900100">' + ic('headset') + '<span>' + t(L('Bantuan', 'Help')) + '</span></a>');
     if (s.perms.complaint && r.id) b.push(A.btn('outline', L('Laporkan Masalah', 'Report a Problem'), 'alert', { go: 'CLP-011', qs: 'ref=' + encodeURIComponent(r.dlv || r.ord || r.id) }));
@@ -547,21 +558,25 @@
       if (pend.length) att.push({ tone: 'info', icon: 'clock', t: L(pend.length + ' permintaan menunggu konfirmasi tim JFRESH', pend.length + ' request(s) waiting for the JFRESH team'), s: pend.slice(0, 2).map(function (r) { return esc(r.id) + ' · ' + t(r.typeLabel); }).join(' · '), go: 'CLP-004', rec: pend.length === 1 ? pend[0].id : null });
       var attC = att.length ? '<section class="card cux-att" aria-label="' + esc(t(L('Perlu perhatian Anda', 'Needs your attention'))) + '"><h2 class="cux-h">' + ic('bell') + t(L('Perlu Perhatian', 'Needs Attention')) + '<span class="cod-n">' + att.length + '</span></h2><ul>' +
         att.slice(0, 5).map(function (x) { return '<li><a class="cux-att-i cux-t-' + x.tone + '" href="' + href(x.go, x.rec || null) + '">' + ic(x.icon) + '<span><b>' + t(x.t) + '</b><small>' + x.s + '</small></span>' + ic('chevr') + '</a></li>'; }).join('') + '</ul></section>' : '';
-      var sum = tiles([
-        { k: cards.pickupToday.l, v: esc(cards.pickupToday.n), icon: 'truck', tone: 'ok', go: s.perms.order ? 'CLP-006' : null },
-        { k: cards.deliveryOnTheWay.l, v: esc(cards.deliveryOnTheWay.n), icon: 'route', tone: 'info', go: s.perms.track ? 'CLP-005' : null },
-        { k: cards.openIssues.l, v: esc(cards.openIssues.n), icon: 'alert', tone: cards.openIssues.n ? 'crit' : 'ok', go: 'CLP-010' },
-        cards.outstandingInvoice ? { k: cards.outstandingInvoice.l, v: esc(rps(cards.outstandingInvoice.amt)), s: esc(cards.outstandingInvoice.count) + ' invoice', icon: 'invoice', tone: 'appr', go: 'CLP-008' } : null
-      ], 'cp11-tiles-4 cux-tiles');
-      var actC = s.perms.order ? card(L('Pesanan Aktif', 'Active Orders'), h.activity.length ? '<div class="cp11-jobs">' + h.activity.map(function (r) { return jobCard(r); }).join('') + '</div>' : emptyBox(h.empty || K.MSG.emptyActive),
+      // NP-JFRESH-CLIENT-UX-002 §7.3/§10: customer wording; Direct/Member see only the counters that have something in them
+      // (the same counts stay in Pesanan, Pelacakan, Bantuan and Tagihan). Partner keeps all four.
+      var lite = simple(), tl = [
+        { n: cards.pickupToday.n, k: cards.pickupToday.l, v: esc(cards.pickupToday.n), icon: 'truck', tone: 'ok', go: s.perms.order ? 'CLP-006' : null },
+        { n: cards.deliveryOnTheWay.n, k: L('Pengiriman Dalam Perjalanan', 'Deliveries On The Way'), v: esc(cards.deliveryOnTheWay.n), icon: 'route', tone: 'info', go: s.perms.track ? 'CLP-005' : null },
+        { n: cards.openIssues.n, k: L('Masalah Aktif', 'Active Issues'), v: esc(cards.openIssues.n), icon: 'alert', tone: cards.openIssues.n ? 'crit' : 'ok', go: 'CLP-010' },
+        cards.outstandingInvoice ? { n: cards.outstandingInvoice.count, k: L('Tagihan Belum Dibayar', 'Unpaid Bills'), v: esc(rps(cards.outstandingInvoice.amt)), s: esc(cards.outstandingInvoice.count) + ' invoice', icon: 'invoice', tone: 'appr', go: 'CLP-008' } : null
+      ].filter(function (x) { return x && (!lite || x.n > 0); });
+      var sum = tl.length ? tiles(tl, 'cp11-tiles-' + (lite ? Math.max(2, tl.length) : 4) + ' cux-tiles') : '';
+      var actC = s.perms.order ? card(L('Pesanan Aktif', 'Active Orders'), h.activity.length ? '<div class="cp11-jobs">' + h.activity.map(function (r) { return jobCard(r); }).join('') + '</div>' : emptyBox(lite ? L('Belum ada cucian aktif.', 'No laundry in progress.') : (h.empty || K.MSG.emptyActive)),
         { icon: 'list', link: ['CLP-006', L('Lihat Semua', 'View All')] }) : '';
       var side = '';
       if (s.perms.order) {
         var sch = K.schedules(c0);
-        side += card(L('Jadwal Rutin', 'Recurring Schedule'), sch.length ? '<ul class="cp11-sch">' + sch.slice(0, 4).map(function (x) { return '<li>' + ic(x.pick < '12:00' ? 'sparkles' : 'clock') + '<span><b>' + esc(x.propName) + '</b><small>' + t(x.daysLabel) + ' · ' + t(x.pickLabel) + ' ' + win(x.pickWin) + '</small></span></li>'; }).join('') + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada jadwal rutin.', 'No recurring schedule yet.')) + '</p>', { icon: 'calendar' });
+        if (sch.length || !lite) side += card(L('Jadwal Rutin', 'Recurring Schedule'), sch.length ? '<ul class="cp11-sch">' + sch.slice(0, 4).map(function (x) { return '<li>' + ic(x.pick < '12:00' ? 'sparkles' : 'clock') + '<span><b>' + esc(x.propName) + '</b><small>' + t(x.daysLabel) + ' · ' + t(x.pickLabel) + ' ' + win(x.pickWin) + '</small></span></li>'; }).join('') + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada jadwal rutin.', 'No recurring schedule yet.')) + '</p>', { icon: 'calendar' });
       }
       side += contactCard();
-      return '<div class="cux-home">' + who + cta + attC + sum + '<div class="cp11-main"><div class="cp11-col">' + actC + '</div><aside class="cp11-col cp11-side">' + side + '</aside></div></div>';
+      var ag1 = s.perms.order ? againList(c0, 1) : [], agC = ag1.length ? '<section class="cux-ag1">' + againRows(ag1) + '</section>' : '';
+      return '<div class="cux-home">' + who + cta + agC + attC + sum + '<div class="cp11-main"><div class="cp11-col">' + actC + '</div><aside class="cp11-col cp11-side">' + side + '</aside></div></div>';
     }
   };
 
@@ -588,10 +603,32 @@
      04 Jadwal Pickup · 05 Ringkasan & Estimasi Harga · 06 Kirim. No bag count: Production records the bags at pickup.
      Every price on this page comes from JFCPR.quote (the Cashier pricing engine); the engine prices again on submit. */
   var PK = null, CPR = window.JFCPR;
+  /* NP-JFRESH-CLIENT-UX-002 §7.3/§15/§16: customer-facing aliases only. Menu keys, service keys, item codes, official
+     names (kept in titles and on the order) and every price come from JFCPR unchanged. */
+  var MENU_ALIAS = { kiloan: L('Kiloan', 'By Weight'), garment: L('Pakaian', 'Garments'), linen: L('Linen', 'Linen') };
+  var MENU_UNIT = { kiloan: L('Dihitung per kg', 'Priced per kg'), garment: L('Dihitung per pcs', 'Priced per piece'), linen: L('Dihitung per pcs', 'Priced per piece') };
+  var SPD = { reg: L('Reguler', 'Regular'), oneday: L('Satu Hari', 'One Day'), express: L('Express', 'Express') };
+  function mAlias(k) { return MENU_ALIAS[k] || (CPR.MENU[k] ? CPR.MENU[k].n : k); }
+  function spAlias(sp, fallback) { return SPD[sp] || fallback || sp; }
+  /* NP-JFRESH-CLIENT-UX-003 §10.3: quick-select rows. The first items of the existing catalog order that are not on the
+     list yet are shown as rows with an EMPTY quantity; typing a quantity (or +) puts the item on the list. No quantity
+     is filled in for the customer and no popularity data is invented. */
+  function quickRows(k, items, taken, n) {
+    return items.filter(function (x) { return taken.indexOf(x.code) < 0; }).slice(0, n || 6).map(function (x) {
+      return '<li class="cpr-li cux-qrow' + (k === 'soil' ? ' cpr-li-soil' : '') + '"><span class="cpr-li-n"><b>' + itemNm(x.code, x.n) + '</b></span>' + qtyCtl(k, '@' + x.code, '') + '</li>'; }).join('');
+  }
+  function totRow(list, k) {
+    var n = list.reduce(function (a, l) { var q = +l.qty; return a + (q > 0 && q % 1 === 0 ? q : 0); }, 0);
+    return '<li class="cux-trow" data-live="tot-' + k + '"><span>' + t(L('Total', 'Total')) + '</span><b>' + esc(n + ' pcs') + '</b></li>';
+  }
+  function moreItems(k, html) {
+    var on = PK.ui && PK.ui['add_' + k];
+    return on ? '<div class="cux-addx">' + html + '</div>' : '<button type="button" class="cux-addb" data-act="pkOpen" data-val="add_' + esc(k) + '">' + ic('plus') + t(L('Tambah Item', 'Add Item')) + '</button>';
+  }
   function newKey() { return 'cpr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
   function pkInit(o) {
     var c0 = cx(), d = o.defaults;
-    PK = { uid: c0.uid, err: {}, mode: 'pickup', sch: null, key: newKey(), busy: false, q: {}, stage: 1,
+    PK = { uid: c0.uid, err: {}, mode: 'pickup', sch: null, key: newKey(), busy: false, q: {}, ui: {},
       f: { prop: d.prop, pic: d.pic, phone: d.phone, notes: '', instr: d.instr, date: K.today(), win: null, loc: { kind: d.prop === o.main ? 'main' : 'saved', name: '', addr: '', maps: '', notes: '' } }, main: o.main || d.prop,
       m: { linen: { on: false, speed: 'reg', lines: [] }, garment: { on: false, speed: 'reg', lines: [] }, kiloan: { on: false, svc: '', kg: '', soil: [] } } };
     var cat = CPR && CPR.catalog(c0); if (cat && cat.menus[2].services[0]) PK.m.kiloan.svc = cat.menus[2].services[0].key;
@@ -600,7 +637,7 @@
     var box = document.getElementById('cp11-pk'); if (!box || !PK) return;
     var v = vals(box);
     ['prop', 'pic', 'phone', 'notes', 'instr', 'date'].forEach(function (k) { if (k in v) PK.f[k] = v[k]; });
-    if ('win' in v && v.win) PK.f.win = v.win.split('|');
+    if ('win' in v) PK.f.win = v.win ? v.win.split('|') : null;
     if ('sch' in v) PK.sch = v.sch || null;
     ['name', 'addr', 'maps', 'notes'].forEach(function (k) { if (('loc_' + k) in v) PK.f.loc[k] = v['loc_' + k]; });
     if (PK.f.loc.kind === 'custom') { var cb = box.querySelector('input[name=loc_save]'); if (cb) PK.f.loc.save = !!cb.checked; }
@@ -612,6 +649,14 @@
     if ('kil_svc' in v) PK.m.kiloan.svc = v.kil_svc;
     if ('kil_kg' in v) PK.m.kiloan.kg = v.kil_kg === '' ? '' : +String(v.kil_kg).replace(',', '.');
     ['linen', 'garment', 'soil'].forEach(function (k) { var list = k === 'soil' ? PK.m.kiloan.soil : PK.m[k].lines; list.forEach(function (l, i) { var x = v['q_' + k + '_' + i]; if (x !== undefined) l.qty = x === '' ? '' : +x; }); });
+    // UX-003 quick rows: a quantity above 0 puts the item on the list; clearing it takes the item off again.
+    Object.keys(v).forEach(function (n) {
+      var m = /^qq_(linen|garment|soil)_(.+)$/.exec(n); if (!m) return;
+      var list = m[1] === 'soil' ? PK.m.kiloan.soil : PK.m[m[1]].lines, at = -1, x = String(v[n]).trim();
+      list.forEach(function (l, i) { if (l.item === m[2] && !l.speed) at = i; });
+      if (x === '' || +x === 0) { if (at >= 0) list.splice(at, 1); return; }
+      if (at >= 0) list[at].qty = +x; else list.push({ item: m[2], qty: +x });
+    });
   }
   function ferr(k) { return PK.err[k] ? '<small class="cp11-ferr">' + ic('alert') + t(PK.err[k]) + '</small>' : ''; }
   function pkF(label, html, k, o) { o = o || {}; return '<div class="cp11-fl' + (o.wide ? ' cp11-fl-w' : '') + (PK.err[k] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(label) + (o.req ? ' <i>*</i>' : '') + (o.opt ? ' <em>' + t(L('(opsional)', '(optional)')) + '</em>' : '') + '</span>' + html + ferr(k) + '</div>'; }
@@ -625,9 +670,11 @@
     return '<div class="cpr-add"><label class="cpr-srch">' + ic('search') + '<input type="search" data-cpr-q="' + k + '" placeholder="' + t(L('Cari item…', 'Search item…')) + '" aria-label="' + t(L('Cari item', 'Search item')) + '"></label>' +
       '<select data-cpr-add="' + k + '" aria-label="' + t(L('Tambah item', 'Add item')) + '"><option value="">' + t(L('+ Tambah item', '+ Add item')) + '</option>' + opts.map(function (x) { return '<option value="' + esc(x.code) + '" data-alt="' + esc(String(x.n).toLowerCase()) + '">' + itemNm(x.code, x.n) + '</option>'; }).join('') + '</select></div>';
   }
+  // UX-003 §10.1/§10.2: the number field is the main way to enter a quantity; +/- stay for small changes (same value).
   function qtyCtl(k, i, v) {
+    var qk = String(i).charAt(0) === '@', nm = qk ? 'qq_' + k + '_' + String(i).slice(1) : 'q_' + k + '_' + i;
     return '<span class="cpr-qty"><button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|-1" aria-label="' + t(L('Kurangi', 'Decrease')) + '">' + ic('minus') + '</button>' +
-      '<input name="q_' + k + '_' + i + '" type="number" inputmode="numeric" min="1" step="1" value="' + esc(v) + '" aria-label="' + t(L('Jumlah', 'Quantity')) + '">' +
+      '<input name="' + esc(nm) + '" type="number" inputmode="numeric" pattern="[0-9]*" min="' + (qk ? 0 : 1) + '" max="9999" step="1" value="' + esc(v) + '" placeholder="0" enterkeyhint="next" aria-label="' + t(L('Jumlah', 'Quantity')) + '">' +
       '<button type="button" data-act="pkQty" data-val="' + k + '|' + i + '|1" aria-label="' + t(L('Tambah', 'Increase')) + '">' + ic('plus') + '</button></span>';
   }
   function pcsMenu(cm, q) {
@@ -636,38 +683,44 @@
       sub: qms.some(function (m) { return m.sub == null; }) ? null : qms.reduce(function (a, m) { return a + m.sub; }, 0) };
     // JF-FIX-CUST-005: only services and items that are available for this customer (Partner Khusus SHOW + valid price).
     if (cm.speeds.length && !cm.speeds.some(function (x) { return x.k === st.speed; })) st.speed = cm.speeds[0].k;
-    var sp = '<div class="ch7 cpr-sp" role="radiogroup">' + cm.speeds.map(function (x) { return '<label class="ch7-i"><input type="radio" name="sp_' + k + '" value="' + x.k + '"' + (st.speed === x.k ? ' checked' : '') + '><span>' + t(x.n) + '</span></label>'; }).join('') + '</div>';
+    var sp = '<div class="ch7 cpr-sp cux-sp" role="radiogroup">' + cm.speeds.map(function (x) { return '<label class="ch7-i"><input type="radio" name="sp_' + k + '" value="' + x.k + '"' + (st.speed === x.k ? ' checked' : '') + '><span><b>' + t(spAlias(x.k, x.n)) + '</b>' + (x.sla ? '<small>' + t(x.sla) + '</small>' : '') + '</span></label>'; }).join('') + '</div>';
     var rows = st.lines.map(function (l, i) {
       var lsp = l.speed || st.speed, ql = (qm.lines || []).filter(function (x) { return x.item === l.item && x.speed === lsp; })[0], it = cm.items.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
       // Service type of this item: follows the menu type unless changed here (one menu, several types in one request).
       var lss = cm.speeds.filter(function (x) { return !it.avail || it.avail[x.k] !== false; });
       var lsel = lss.length > 1 ? '<select class="cpr-lsp cpr-lsp-' + esc(lsp) + '" name="ls_' + k + '_' + i + '" data-cpr-lsp="1" aria-label="' + t(L('Tipe pengerjaan item', 'Item service type')) + '">' + lss.map(function (x) { return '<option value="' + x.k + '"' + (x.k === lsp ? ' selected' : '') + '>' + t(CPR.SPEED_VIEW && CPR.SPEED_VIEW[x.k] ? CPR.SPEED_VIEW[x.k].n : x.n) + '</option>'; }).join('') + '</select>' : '';
-      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || PK.err[k + '.item.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b>' + lsel + '<small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + ferr(k + '.item.' + i) + '</span>' +
-        qtyCtl(k, i, l.qty) + '<span class="cpr-li-s">' + (ql ? money(ql.amount) : '—') + '</span>' +
+      var ie = PK.err[k + '.item.' + i] || (q.errors || {})[k + '.item.' + i];
+      return '<li class="cpr-li' + (PK.err[k + '.qty.' + i] || ie ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b>' + lsel + '<small>' + (ql ? money(ql.price) + ' / pcs' + (ql.rule && ql.rule !== 'std' ? ' · ' + t(CPR.ruleLabel(ql.rule)) + (ql.pct ? ' ' + ql.pct + '%' : '') : '') : '') + '</small>' + (ie ? '<small class="cp11-ferr cux-ie">' + ic('alert') + t(ie) + ' ' + t(L('Hapus item ini.', 'Remove this item.')) + '</small>' : '') + ferr(k + '.qty.' + i) + '</span>' +
+        qtyCtl(k, i, l.qty) + '<span class="cpr-li-s" data-live="ls-' + k + '-' + i + '">' + (ql ? money(ql.amount) : '—') + '</span>' +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="' + k + '|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
-    return '<div class="cpr-mb">' + pkF(L('Tipe pengerjaan (untuk semua item; bisa diubah per item)', 'Service type (for every item; can be changed per item)'), sp, k + '.speed', { req: true, wide: true }) +
+    var avl = cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), tk = st.lines.filter(function (l) { return (l.speed || st.speed) === st.speed; }).map(function (l) { return l.item; });
+    return '<div class="cpr-mb">' + pkF(L('Kecepatan', 'Speed'), sp, k + '.speed', { req: true, wide: true }) +
       '<div class="cp11-fl' + (PK.err[k + '.lines'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Item', 'Items')) + ' <i>*</i></span>' +
-      (rows ? '<ul class="cpr-lines">' + rows + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada item. Tambahkan item di bawah.', 'No items yet. Add items below.')) + '</p>') +
-      addSel(k, cm.items.filter(function (x) { return !x.avail || x.avail[st.speed] !== false; }), st.lines.filter(function (l) { return (l.speed || st.speed) === st.speed; }).map(function (l) { return l.item; })) + ferr(k + '.lines') + '</div>' +
-      '<div class="cpr-sub"><span>' + t(L('Subtotal', 'Subtotal')) + ' · ' + esc((qm.pcs || 0) + ' pcs') + '</span><b>' + (qm.lines && qm.lines.length ? money(qm.sub) : '—') + '</b></div></div>';
+      '<ul class="cpr-lines cux-tbl">' + rows + quickRows(k, avl, st.lines.map(function (l) { return l.item; })) + totRow(st.lines, k) + '</ul>' +
+      moreItems(k, addSel(k, avl, tk)) + ferr(k + '.lines') + '</div>' +
+      '<div class="cpr-sub" data-live="sub-' + k + '"><span>' + t(L('Subtotal', 'Subtotal')) + ' · ' + esc((qm.pcs || 0) + ' pcs') + '</span><b>' + (qm.lines && qm.lines.length ? money(qm.sub) : '—') + '</b></div></div>';
   }
   function kiloanMenu(cm, q) {
     var st = PK.m.kiloan, qm = menuOf(q, 'kiloan') || { soil: [] };
     var svc = '<div class="cpr-ks" role="radiogroup">' + cm.services.map(function (x) {
-      return '<label class="cp11-svc-i"><input type="radio" name="kil_svc" value="' + esc(x.key) + '"' + (st.svc === x.key ? ' checked' : '') + '><span>' + ic(x.staff ? 'idcard' : 'scale') + '<b>' + t(x.n) + '</b><small>' + (x.rate && !x.rate.missing ? esc(rp(x.rate.price)) + ' / kg' : t(CPR.MSG.noprice)) + (x.sla ? ' · ' + t(x.sla) : '') + '</small></span></label>';
+      return '<label class="cp11-svc-i"><input type="radio" name="kil_svc" value="' + esc(x.key) + '"' + (st.svc === x.key ? ' checked' : '') + '><span>' + ic(x.staff ? 'idcard' : 'scale') + '<b title="' + esc(t(x.n)) + '">' + t(x.staff ? x.n : spAlias(x.speed, x.n)) + '</b><small>' + (x.rate && !x.rate.missing ? esc(rp(x.rate.price)) + ' / kg' : t(CPR.MSG.noprice)) + (x.sla ? ' · ' + t(x.sla) : '') + '</small></span></label>';
     }).join('') + '</div>';
     var rows = st.soil.map(function (l, i) {
       var it = cm.soil.filter(function (x) { return x.code === l.item; })[0] || { n: l.item };
-      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b></span>' + qtyCtl('soil', i, l.qty) +
+      var ie = PK.err['kiloan.soilItem.' + i] || (q.errors || {})['kiloan.soilItem.' + i];
+      return '<li class="cpr-li cpr-li-soil' + (PK.err['kiloan.soilQty.' + i] || ie ? ' has-err' : '') + '"><span class="cpr-li-n"><b>' + itemNm(l.item, it.n) + '</b>' + (ie ? '<small class="cp11-ferr cux-ie">' + ic('alert') + t(ie) + ' ' + t(L('Hapus item ini.', 'Remove this item.')) + '</small>' : '') + ferr('kiloan.soilQty.' + i) + '</span>' + qtyCtl('soil', i, l.qty) +
         '<button type="button" class="cpr-del" data-act="pkDel" data-val="soil|' + i + '" aria-label="' + t(L('Hapus item', 'Remove item')) + '">' + ic('trash') + '</button></li>';
     }).join('');
-    return '<div class="cpr-mb">' + pkF(L('Jenis layanan kiloan', 'Kiloan service'), svc, 'kiloan.svc', { req: true, wide: true }) +
-      '<div class="cp11-fl' + (PK.err['kiloan.soil'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Daftar Cucian', 'Laundry List')) + ' <i>*</i> <em>' + t(L('(jumlah per item dalam pcs, tidak dihitung per pcs)', '(pieces per item, not charged per piece)')) + '</em></span>' +
-      (rows ? '<ul class="cpr-lines">' + rows + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada item. Tambahkan isi cucian di bawah.', 'No items yet. Add what is in the laundry below.')) + '</p>') +
-      addSel('soil', cm.soil, st.soil.map(function (l) { return l.item; })) + ferr('kiloan.soil') + '</div>' +
-      pkF(L('Estimasi berat', 'Estimated weight'), '<span class="cp11-unit"><input name="kil_kg" type="number" inputmode="decimal" min="0.1" step="0.1" value="' + esc(st.kg) + '" placeholder="0,5"><em>kg</em></span><small class="cp11-mut">' + t(L('Tanpa minimum berat. Berat aktual ditimbang tim kami saat pickup.', 'No minimum weight. Our team weighs the actual load at pickup.')) + '</small>', 'kiloan.kg', { req: true }) +
-      '<div class="cpr-sub"><span>' + esc((qm.pcs || 0) + ' pcs') + ' · ' + esc((qm.kg || 0) + ' kg') + (qm.rate != null ? ' × ' + esc(rp(qm.rate)) : '') + '</span><b>' + (qm.kg ? money(qm.sub) : '—') + '</b></div></div>';
+    // NP-JFRESH-CLIENT-UX-002 §17 Option A: Daftar Cucian (with quantities) and estimated weight stay required; only the
+    // way to enter them changes (quick picks, +/- and direct entry). Garments are offered first for household loads.
+    var taken = st.soil.map(function (l) { return l.item; }), soilQ = cm.soil.filter(function (x) { return x.cat === 'garment'; }).concat(cm.soil.filter(function (x) { return x.cat !== 'garment'; }));
+    return '<div class="cpr-mb">' + pkF(L('Kecepatan', 'Speed'), svc, 'kiloan.svc', { req: true, wide: true }) +
+      '<div class="cp11-fl' + (PK.err['kiloan.soil'] ? ' has-err' : '') + '"><span class="cp11-fl-l">' + t(L('Daftar Cucian', 'Laundry List')) + ' <i>*</i> <em>' + t(L('(jumlah per item, tidak dihitung per pcs)', '(pieces per item, not charged per piece)')) + '</em></span>' +
+      '<ul class="cpr-lines cux-tbl">' + rows + quickRows('soil', soilQ, taken) + totRow(st.soil, 'soil') + '</ul>' +
+      moreItems('soil', addSel('soil', cm.soil, taken)) + ferr('kiloan.soil') + '</div>' +
+      pkF(L('Estimasi berat', 'Estimated weight'), '<span class="cpr-qty cux-kg"><button type="button" data-act="pkKg" data-val="-0.5" aria-label="' + t(L('Kurangi berat', 'Decrease weight')) + '">' + ic('minus') + '</button><input name="kil_kg" type="number" inputmode="decimal" min="0.1" max="2000" step="0.1" value="' + esc(st.kg) + '" placeholder="0,0" aria-label="' + t(L('Estimasi berat (kg)', 'Estimated weight (kg)')) + '"><em>kg</em><button type="button" data-act="pkKg" data-val="0.5" aria-label="' + t(L('Tambah berat', 'Increase weight')) + '">' + ic('plus') + '</button></span><small class="cp11-mut">' + (PK.again && st.kg !== '' ? '<b class="cux-prev">' + t(L('Dari pesanan sebelumnya, periksa lagi.', 'From your previous order, please check.')) + '</b> ' : '') + t(L('Tanpa minimum berat. Berat akhir diverifikasi saat penerimaan.', 'No minimum weight. The final weight is verified at receiving.')) + '</small>', 'kiloan.kg', { req: true }) +
+      '<div class="cpr-sub" data-live="sub-kiloan"><span>' + esc((qm.pcs || 0) + ' pcs') + ' · ' + esc((qm.kg || 0) + ' kg') + (qm.rate != null ? ' × ' + esc(rp(qm.rate)) : '') + '</span><b>' + (qm.kg ? money(qm.sub) : '—') + '</b></div></div>';
   }
   /* JF-FIX-CUST-003 §06–§08: Alamat Utama (the customer's main address from the Customer Master), Alamat Tersimpan
      (the customer's other authorized addresses) or a Custom Location for this request only. Nothing here edits the
@@ -675,7 +728,7 @@
   function locPick(props, p) {
     var f = PK.f, lc = f.loc, main = props.filter(function (x) { return x.id === PK.main; })[0] || props[0], others = props.filter(function (x) { return x.id !== (main && main.id); });
     var mine = K.savedAddresses ? K.savedAddresses(cx()) : [];
-    var kinds = [['main', K.LOC_KIND.main, 'home'], others.length || mine.length ? ['saved', K.LOC_KIND.saved, 'star'] : null, ['custom', K.LOC_KIND.custom, 'pin']].filter(Boolean);
+    var kinds = [['main', lk('main'), 'home'], others.length || mine.length ? ['saved', lk('saved'), 'star'] : null, ['custom', lk('custom'), 'pin']].filter(Boolean);
     var addr = function (x) { var r = K.prop(x.id) || {}; return esc([r.addr, r.city].filter(Boolean).join(', ') || '—'); };
     var h = '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Lokasi pickup', 'Pickup location')) + ' <i>*</i></span><div class="ch7 cpr-loc" role="radiogroup">' + kinds.map(function (k) {
       return '<label class="ch7-i"><input type="radio" name="loc_kind" value="' + k[0] + '"' + (lc.kind === k[0] ? ' checked' : '') + '><span>' + ic(k[2]) + t(k[1]) + '</span></label>';
@@ -692,107 +745,208 @@
       var cur = lc.addrId ? 'A:' + lc.addrId : 'P:' + f.prop, sa = lc.addrId ? mine.filter(function (x) { return x.id === lc.addrId; })[0] : null;
       var opts = (others.length ? '<optgroup label="' + esc(T(L('Lokasi terdaftar', 'Registered locations'))) + '">' + others.map(function (x) { return '<option value="P:' + esc(x.id) + '"' + ('P:' + x.id === cur ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</optgroup>' : '') +
         (mine.length ? '<optgroup label="' + esc(T(L('Disimpan oleh Anda', 'Saved by you'))) + '">' + mine.map(function (x) { return '<option value="A:' + esc(x.id) + '"' + ('A:' + x.id === cur ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</optgroup>' : '');
-      h += '<input type="hidden" name="prop" value="' + esc(f.prop) + '">' + pkF(K.LOC_KIND.saved, '<select name="loc_saved">' + opts + '</select>', 'loc', { req: true }) +
+      h += '<input type="hidden" name="prop" value="' + esc(f.prop) + '">' + pkF(lk('saved'), '<select name="loc_saved">' + opts + '</select>', 'loc', { req: true }) +
         '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Alamat', 'Address')) + '</span><span class="cp11-fix">' + ic('pin') + (sa ? esc(sa.addr) : addr({ id: f.prop })) + '</span></div>' +
         (sa ? '<div class="cp11-fl cp11-fl-w">' + (sa.notes ? '<small>' + ic('bulb') + esc(sa.notes) + '</small> ' : '') + (sa.maps ? '<a href="' + esc(sa.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Google Maps', 'Google Maps')) + '</a> ' : '') +
           A.btn('ghost', L('Hapus dari Alamat Tersimpan', 'Remove from Saved Addresses'), 'trash', { act: 'pkAddrDel', val: sa.id, cls: 'btn-sm' }) + '</div>' : '');
     } else {
-      h += '<input type="hidden" name="prop" value="' + esc(main.id) + '"><div class="cp11-fl"><span class="cp11-fl-l">' + t(K.LOC_KIND.main) + '</span><b class="cp11-fix">' + ic('building') + esc(main.n) + '</b></div>' +
+      h += '<input type="hidden" name="prop" value="' + esc(main.id) + '"><div class="cp11-fl"><span class="cp11-fl-l">' + t(lk('main')) + '</span><b class="cp11-fix">' + ic('building') + esc(main.n) + '</b></div>' +
         '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Alamat', 'Address')) + '</span><span class="cp11-fix">' + ic('pin') + addr(main) + '</span></div>';
     }
     return h;
   }
   function pkBody(o) {
-    var f = PK.f, cat = CPR.catalog(cx()), q = CPR.quote(cx(), { menus: PK.m }), pf = cat.profile, props = o.props, today = K.today();
+    var f = PK.f, cat = CPR.catalog(cx()), q = CPR.quote(cx(), { menus: PK.m }), pf = cat.profile, props = o.props, today = K.today(), ui = PK.ui || (PK.ui = {});
     PK.q = q;
-    // 01 Pickup location
-    var p = K.prop(f.prop) || {};
-    var s1 = '<section class="card cpr-sec">' + secH('', L('Lokasi Pickup', 'Pickup Location')) +
-      '<div class="cpr-who"><span class="cp11-av">' + esc(initials(pf.name)) + '</span><span><b>' + esc(pf.name) + '</b><small>' + A.chip(pf.tone, pf.catLabel) + (pf.benefit ? ' ' + t(pf.benefit) : '') + '</small></span></div>' +
-      (pf.info ? note(t(pf.info), 'bulb', 'info') : '') + '<div class="cp11-form">' +
-      locPick(props, p) +
-      pkF(L('Kontak di lokasi', 'Contact person'), '<input name="pic" value="' + esc(f.pic) + '" autocomplete="name">', 'pic', { req: true }) +
-      pkF(L('Nomor telepon', 'Phone number'), '<input name="phone" type="tel" value="' + esc(f.phone) + '" autocomplete="tel">', 'phone', { req: true }) + '</div></section>';
-    // 02 Menu selection (multi-select)
-    var s2 = '<section class="card cpr-sec' + (PK.err.menus ? ' has-err' : '') + '">' + secH('', L('Pilih Menu', 'Choose Menus'), L('Boleh lebih dari satu dalam satu permintaan.', 'You may choose more than one in one request.')) +
-      '<div class="cpr-menus">' + CPR.MENUS.filter(function (m) { var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return !cm || cm.avail !== false; }).map(function (m) { var on = PK.m[m.k].on; return '<button type="button" class="cpr-mc' + (on ? ' on' : '') + '" data-act="pkMenu" data-val="' + m.k + '" aria-pressed="' + on + '">' + ic(m.icon) + '<span><b>' + t(m.n) + '</b><small>' + t(m.d) + '</small></span><i class="cpr-ck">' + ic(on ? 'check' : 'plus') + '</i></button>'; }).join('') + '</div>' + ferr('menus') + '</section>';
-    // 03 Order details per selected menu
-    var sel = CPR.MENUS.filter(function (m) { return PK.m[m.k].on; });
-    var s3 = sel.length ? '<section class="card cpr-sec">' + secH('', L('Detail Pesanan', 'Order Details'), L('Harga berikut adalah estimasi. Harga final mengikuti jumlah dan berat aktual saat diterima.', 'Prices below are estimates. The final price follows the actual quantity and weight at receiving.')) +
-      sel.map(function (m) { var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return '<details class="cpr-md" open><summary>' + ic(m.icon) + '<b>' + t(m.n) + '</b><small>' + (m.k === 'kiloan' ? 'kg' : 'pcs') + '</small></summary>' + (m.k === 'kiloan' ? kiloanMenu(cm, q) : pcsMenu(cm, q)) + '</details>'; }).join('') + '</section>' : '';
-    // 04 Schedule
-    var dates = [[today, L('Hari ini', 'Today')], [K.u.addDays(today, 1), L('Besok', 'Tomorrow')], [K.u.addDays(today, 2), K.u.dLabel(K.u.addDays(today, 2))]];
-    var s4 = '<section class="card cpr-sec">' + secH('', L('Jadwal Pickup', 'Pickup Schedule')) + '<div class="cp11-form">' +
-      (o.schedules.length ? pkF(L('Jenis permintaan', 'Request type'), G.choice('mode', [['pickup', L('Pickup baru', 'New pickup'), 'plus'], ['extra', L('Extra pickup (di luar jadwal rutin)', 'Extra pickup (outside the recurring schedule)'), 'calendar']], PK.mode), 'mode', { wide: true }) +
+    /* NP-JFRESH-CLIENT-UX-002 §12: Alamat Penjemputan. A valid address is a summary card with Ubah; the existing location
+       choice (Alamat Utama / Alamat Tersimpan / Alamat Lain) and every field and rule behind it open on Ubah, on an
+       error, or when Alamat Lain is in use. Contact name and phone are shown on one line until the customer changes them
+       or they are missing / invalid. The values are the same ones the request stores. */
+    var lc = f.loc, locErr = ['loc', 'locName', 'locAddr', 'locMaps', 'locNotes', 'prop'].some(function (k) { return PK.err[k]; });
+    var locOpen = ui.loc || locErr || lc.kind === 'custom', locH;
+    if (locOpen) locH = locPick(props, K.prop(f.prop) || {});
+    else {
+      var mine = K.savedAddresses ? K.savedAddresses(cx()) : [], sa = lc.kind === 'saved' && lc.addrId ? mine.filter(function (x) { return x.id === lc.addrId; })[0] : null, pr = K.prop(sa ? PK.main : f.prop) || {};
+      locH = '<input type="hidden" name="prop" value="' + esc(f.prop) + '"><div class="cux-card">' + ic(lc.kind === 'saved' ? 'star' : 'home') + '<span><b>' + esc(sa ? sa.n : (pr.n || f.prop)) + '</b><small>' + esc(sa ? sa.addr : [pr.addr, pr.city].filter(Boolean).join(', ')) + '</small></span>' +
+        '<button type="button" class="cux-edit" data-act="pkOpen" data-val="loc">' + ic('edit') + t(L('Ubah', 'Change')) + '</button></div>';
+    }
+    var conOpen = ui.contact || !String(f.pic || '').trim() || !String(f.phone || '').trim() || PK.err.pic || PK.err.phone;
+    var conH = conOpen ? '<div class="cp11-form">' + pkF(L('Kontak di lokasi', 'Contact person'), '<input name="pic" value="' + esc(f.pic) + '" autocomplete="name">', 'pic', { req: true }) +
+        pkF(L('Nomor telepon', 'Phone number'), '<input name="phone" type="tel" value="' + esc(f.phone) + '" autocomplete="tel">', 'phone', { req: true }) + '</div>'
+      : '<input type="hidden" name="pic" value="' + esc(f.pic) + '"><input type="hidden" name="phone" value="' + esc(f.phone) + '"><div class="cux-card cux-card-s">' + ic('user') + '<span><small>' + t(L('Kontak', 'Contact')) + '</small><b>' + esc(f.pic) + ' · ' + esc(f.phone) + '</b></span>' +
+        '<button type="button" class="cux-edit" data-act="pkOpen" data-val="contact">' + ic('edit') + t(L('Ubah Kontak', 'Change Contact')) + '</button></div>';
+    var s1 = '<section class="card cpr-sec">' + secH('', L('Alamat Penjemputan', 'Pickup Address')) + locH + conH + '</section>';
+    /* §13: Hari Ini / Besok / Pilih Tanggal and one time selector with the existing windows (past windows of today are
+       still left out). Nothing is pre-selected; a chosen time stays when the customer moves between stages. */
+    var tmr = K.u.addDays(today, 1), other = f.date !== today && f.date !== tmr, dOpen = ui.date || other || PK.err.date;
+    var wins = o.windows.filter(function (w) { return !(f.date === today && K.u.ms(today + ' ' + w[1]) <= K.now()); }), wcur = f.win ? f.win.join('|') : '';
+    var dBtn = function (v, l, on, act) { return '<button type="button" class="cp11-dbtn' + (on ? ' on' : '') + '" data-act="' + act + '" data-val="' + esc(v) + '" aria-pressed="' + !!on + '">' + t(l) + '</button>'; };
+    var s4 = '<section class="card cpr-sec">' + secH('', L('Jadwal Penjemputan', 'Pickup Schedule')) + '<div class="cp11-form">' +
+      (o.schedules.length ? pkF(L('Jenis permintaan', 'Request type'), G.choice('mode', [['pickup', L('Pickup baru', 'New pickup'), 'plus'], ['extra', L('Pickup Tambahan (di luar jadwal rutin)', 'Extra pickup (outside the recurring schedule)'), 'calendar']], PK.mode), 'mode', { wide: true }) +
         (PK.mode === 'extra' ? pkF(L('Jadwal rutin', 'Recurring schedule'), sel2('sch', o.schedules.map(function (x) { return [x.id, [x.propName + ' · ' + T(x.pickLabel) + ' ' + x.pickWin.join('–'), x.propName + ' · ' + E0(x.pickLabel) + ' ' + x.pickWin.join('–')]]; }), PK.sch || o.schedules[0].id), 'sch', { wide: true }) : '') : '') +
-      pkF(L('Tanggal pickup', 'Pickup date'), '<div class="cp11-dates">' + dates.map(function (d) { return '<button type="button" class="cp11-dbtn' + (f.date === d[0] ? ' on' : '') + '" data-act="pkDate" data-val="' + esc(d[0]) + '">' + t(d[1]) + '</button>'; }).join('') + '<input type="date" name="date" min="' + esc(today) + '" value="' + esc(f.date) + '"></div>', 'date', { req: true, wide: true }) +
-      pkF(L('Jam pickup', 'Pickup time slot'), '<div class="cp11-wins">' + G.choice('win', o.windows.map(function (w) { var past = f.date === today && K.u.ms(today + ' ' + w[1]) <= K.now(); return past ? null : [w.join('|'), w.join('–'), 'clock']; }).filter(Boolean), f.win ? f.win.join('|') : '') + '</div>', 'win', { req: true, wide: true }) +
-      pkF(L('Catatan pickup', 'Pickup notes'), '<textarea name="notes" rows="2" maxlength="500" placeholder="' + t(L('Contoh: titip di resepsionis.', 'Example: leave it at reception.')) + '">' + tx(f.notes) + '</textarea>', 'notes', { wide: true, opt: true }) + '</div></section>';
-    // 05 Summary & estimate
-    var tt = q.totals || {}, rowsS = (q.menus || []).map(function (m) {
-      return '<li><span><b>' + t(m.n) + '</b><small>' + (m.svcName ? t(m.svcName) : '—') + (m.sla ? ' · ' + t(m.sla) : '') + ' · ' + (m.k === 'kiloan' ? esc(m.kg + ' kg') + ' · ' + esc(m.pcs + ' pcs') + ' ' + t(L('(Daftar Cucian)', '(laundry list)')) : esc(m.pcs + ' pcs')) + '</small></span><b>' + money(m.sub) + '</b></li>';
+      pkF(L('Tanggal', 'Date'), '<div class="cp11-dates cux-dates">' + dBtn(today, L('Hari Ini', 'Today'), f.date === today && !ui.date, 'pkDate') + dBtn(tmr, L('Besok', 'Tomorrow'), f.date === tmr && !ui.date, 'pkDate') + dBtn('date', L('Pilih Tanggal', 'Pick a Date'), dOpen, 'pkOpen') +
+        (dOpen ? '<input type="date" name="date" min="' + esc(today) + '" value="' + esc(f.date) + '" aria-label="' + esc(t(L('Tanggal penjemputan', 'Pickup date'))) + '">' : '<input type="hidden" name="date" value="' + esc(f.date) + '">') + '</div>', 'date', { req: true, wide: true }) +
+      pkF(L('Pilih Jam Penjemputan', 'Choose Pickup Time'), wins.length ? '<select name="win" class="cux-win" aria-label="' + esc(t(L('Jam penjemputan', 'Pickup time'))) + '"><option value="">' + t(L('Pilih jam', 'Choose a time')) + '</option>' + wins.map(function (w) { var v = w.join('|'); return '<option value="' + esc(v) + '"' + (v === wcur ? ' selected' : '') + '>' + esc(w.join('–')) + '</option>'; }).join('') + '</select>'
+        : '<p class="cp11-mut">' + t(L('Tidak ada jam tersisa pada tanggal ini. Pilih tanggal lain.', 'No time left on this date. Choose another date.')) + '</p>', 'win', { req: true, wide: true }) +
+      (ui.notes || String(f.notes || '').trim() || PK.err.notes ? pkF(L('Catatan', 'Notes'), '<textarea name="notes" rows="2" maxlength="500" placeholder="' + t(L('Contoh: titip di resepsionis.', 'Example: leave it at reception.')) + '">' + tx(f.notes) + '</textarea>', 'notes', { wide: true, opt: true })
+        : '<div class="cp11-fl-w"><button type="button" class="cux-addb" data-act="pkOpen" data-val="notes">' + ic('plus') + t(L('Tambah Catatan', 'Add a Note')) + '</button></div>') + '</div></section>';
+    // §15: Kiloan / Pakaian / Linen (aliases of the JFCPR menus; only menus this customer can use).
+    var order = simple() ? ['kiloan', 'garment', 'linen'] : CPR.MENUS.map(function (m) { return m.k; });
+    var menus = order.map(function (k) { return CPR.MENU[k]; }).filter(function (m) { if (!m) return false; var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return !cm || cm.avail !== false; });
+    var s2 = '<section class="card cpr-sec' + (PK.err.menus ? ' has-err' : '') + '">' + secH('', L('Pilih Layanan', 'Choose Service'), L('Boleh lebih dari satu.', 'You may choose more than one.')) +
+      '<div class="cpr-menus cux-menus">' + menus.map(function (m) { var on = PK.m[m.k].on; return '<button type="button" class="cpr-mc' + (on ? ' on' : '') + '" data-act="pkMenu" data-val="' + m.k + '" aria-pressed="' + on + '" title="' + esc(t(m.n)) + '">' + ic(m.icon) + '<span><b>' + t(mAlias(m.k)) + '</b><small>' + t(MENU_UNIT[m.k]) + '</small></span><i class="cpr-ck">' + ic(on ? 'check' : 'plus') + '</i></button>'; }).join('') + '</div>' + ferr('menus') + '</section>';
+    var sel = menus.filter(function (m) { return PK.m[m.k].on; });
+    var s3 = sel.map(function (m) { var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return '<section class="card cpr-sec cux-mcard">' + secH('', mAlias(m.k)) + (m.k === 'kiloan' ? kiloanMenu(cm, q) : pcsMenu(cm, q)) + '</section>'; }).join('');
+    var tt = q.totals || {};
+    /* NP-JFRESH-CLIENT-UX-003 §7: one booking page with three visual groups over the same request transaction.
+       No Lanjut / Kembali / Lihat Ringkasan: every check those steps ran now runs on Kirim Permintaan (pkErrors). */
+    var grp = function (n, l, id) { return '<h2 class="cux-grp" id="' + id + '"><span aria-hidden="true">' + n + '</span>' + t(l) + '</h2>'; };
+    return (PK.again ? againNote() : '') + grp(1, L('Lokasi & Jadwal', 'Location & Schedule'), 'pk-ga') + s1 + s4 +
+      grp(2, L('Layanan & Item', 'Services & Items'), 'pk-gb') + s2 + s3 +
+      grp(3, L('Ringkasan & Kirim', 'Summary & Send'), 'pk-gc') + '<div data-live="sum">' + pkReview(o, q, cat) + '</div>' +
+      '<div class="cux-go cpr-go">' + goBar(tt, sel.length) + '</div>';
+  }
+  // §17/§18: one Kirim Permintaan with the current estimate. On phones the bar stays above the bottom navigation while
+  // the customer scrolls (cux.css); it is the only submit button on the page.
+  function goBar(tt, n) {
+    var ne = Object.keys(PK.err || {}).length;
+    // The button is never re-rendered by the live update (a tap on it must not be lost while a field loses focus).
+    return (ne ? '<p class="cp11-ferr cux-go-e" role="alert">' + ic('alert') + t(L('Lengkapi isian yang ditandai merah.', 'Complete the fields marked in red.')) + '</p>' : '') +
+      '<span class="cux-go-t" data-live="got"><small>' + t(L('Estimasi', 'Estimate')) + '</small><b>' + (n && tt.total !== 0 ? (tt.complete ? esc(rp(tt.total)) : '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>') : '—') + '</b></span>' +
+      A.btn('primary', PK.busy ? L('Mengirim…', 'Sending…') : L('Kirim Permintaan', 'Send Request'), 'check', { act: 'pkSend', cls: 'btn-xl' + (PK.busy ? ' is-busy' : '') });
+  }
+  /* §13 Pesan Lagi: banner of a draft filled from an earlier order. Says where the values came from, lists what is no
+     longer valid, and offers the earlier note (never copied silently) and a clean start. */
+  function againNote() {
+    var fl = PK.flags || [];
+    return '<section class="card cux-again" role="status">' + ic('refresh') + '<div><b>' + t(L('Diisi dari pesanan ', 'Filled from order ')) + mono(PK.from) + '</b>' +
+      '<p>' + t(L('Periksa daftar cucian, jumlah dan estimasi berat, lalu pilih jadwal baru. Harga, benefit dan ketersediaan dihitung ulang sekarang.', 'Check the laundry list, quantities and estimated weight, then choose a new schedule. Prices, benefits and availability are worked out again now.')) + '</p>' +
+      (fl.length ? '<ul class="cux-flags">' + fl.map(function (f) { return '<li>' + ic('alert') + '<span>' + t(f) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (PK.prevNotes && !String(PK.f.notes || '').trim() ? '<p class="cux-pn"><small>' + t(L('Catatan pesanan sebelumnya (tidak disalin):', 'Note on the previous order (not copied):')) + '</small> ' + tx(PK.prevNotes) + '</p>' : '') +
+      '<div class="cux-again-a">' + (PK.prevNotes && !String(PK.f.notes || '').trim() ? '<button type="button" class="cux-addb" data-act="pkNoteReuse">' + ic('plus') + t(L('Pakai Catatan Ini', 'Use This Note')) + '</button>' : '') +
+      '<button type="button" class="cux-addb" data-act="pkFresh">' + ic('xc') + t(L('Mulai dari Kosong', 'Start Empty')) + '</button></div></div></section>';
+  }
+  /* §13.1–§13.6: a new editable draft from an authorized earlier order (JFCLP.orderSnap: same scope gate as the order
+     detail). Copied: location, contact, menus, speed, items, quantities, estimated weight. Never copied: order / request
+     / invoice IDs, date, time, prices, discounts, approvals, statuses, POD, tracking. Items or services that are no
+     longer valid stay on the list, marked, and block sending until removed or changed (JFCPR checks them). */
+  function reorderDraft(id) {
+    var c0 = cx(), s = sc(); if (!s.perms.pickup || !K.orderSnap) return null;
+    var sn = K.orderSnap(c0, id); if (!sn || !sn.menus || !sn.menus.length) return null;
+    var o0 = K.pickupOptions(c0, sn.prop); if (!o0) return null;
+    pkInit(o0);
+    var fl = [], cat = CPR.catalog(c0), okProp = o0.props.some(function (p) { return p.id === sn.prop; }), lc = sn.loc || {};
+    PK.again = String(id); PK.from = sn.ord; PK.flags = fl;
+    if (!okProp) fl.push(L('Lokasi pesanan sebelumnya tidak tersedia untuk akun Anda. Lokasi utama dipakai, ubah bila perlu.', 'The previous order location is not available to your account. Your main location is used; change it if needed.'));
+    else if (lc.kind === 'custom') PK.f.loc = { kind: 'custom', name: lc.name || '', addr: lc.addr || '', maps: lc.maps || '', notes: lc.notes || '', save: false };
+    else if (lc.kind === 'saved' && lc.addrId) {
+      var mine = K.savedAddresses ? K.savedAddresses(c0) : [];
+      if (mine.some(function (x) { return x.id === lc.addrId; })) { PK.f.loc = { kind: 'saved', addrId: lc.addrId, name: '', addr: '', maps: '', notes: '' }; PK.f.prop = PK.main; }
+      else fl.push(L('Alamat tersimpan dari pesanan sebelumnya sudah dihapus. Alamat utama dipakai, ubah bila perlu.', 'The saved address of the previous order was removed. Your main address is used; change it if needed.'));
+    }
+    if (String(sn.pic || '').trim() && String(sn.phone || '').trim()) { PK.f.pic = sn.pic; PK.f.phone = sn.phone; }
+    sn.menus.forEach(function (m) {
+      var cm = cat.menus.filter(function (x) { return x.k === m.menu; })[0];
+      if (m.menu === 'kiloan') {
+        var km = PK.m.kiloan; km.on = true;
+        if (cm && cm.services.some(function (x) { return x.key === m.svc; })) km.svc = m.svc;
+        else { km.svc = ''; fl.push(L('Layanan Kiloan pesanan sebelumnya tidak tersedia lagi. Pilih kecepatan.', 'The previous By Weight service is no longer available. Choose a speed.')); }
+        km.kg = m.kg > 0 ? m.kg : '';
+        (m.soil || []).forEach(function (l) { km.soil.push({ item: l.item, qty: l.qty }); });
+      } else if (PK.m[m.menu]) {
+        var pm = PK.m[m.menu];
+        if (!pm.on) { pm.on = true; pm.speed = m.speed || 'reg'; if (cm && !cm.speeds.some(function (x) { return x.k === pm.speed; })) fl.push(L(mAlias(m.menu)[0] + ': kecepatan ' + spAlias(m.speed)[0] + ' tidak tersedia lagi. Pilih kecepatan.', mAlias(m.menu)[1] + ': speed ' + spAlias(m.speed)[1] + ' is no longer available. Choose a speed.')); }
+        if (cm && cm.avail === false) fl.push(L(mAlias(m.menu)[0] + ' tidak tersedia lagi untuk akun Anda.', mAlias(m.menu)[1] + ' is no longer available to your account.'));
+        (m.lines || []).forEach(function (l) { var x = { item: l.item, qty: l.qty }; if (m.speed && m.speed !== pm.speed) x.speed = m.speed; pm.lines.push(x); });
+      }
+    });
+    var bad = Object.keys(CPR.quote(c0, { menus: PK.m }).errors || {}).filter(function (k) { return /\.item\.|soilItem\./.test(k); }).length;
+    if (bad) fl.push(L(bad + ' item dari pesanan sebelumnya tidak tersedia lagi dan ditandai merah. Hapus sebelum mengirim.', bad + ' item(s) from the previous order are no longer available and are marked in red. Remove them before sending.'));
+    var rq = null; if (sn.req && K.request) { try { rq = K.request(c0, sn.req); } catch (e) { rq = null; } }
+    PK.prevNotes = rq && rq.fields && rq.fields.notes ? String(rq.fields.notes) : '';
+    return PK;
+  }
+  // Earlier orders that can be repeated (newest first, one per order). Read-only; the scope gate of JFCLP applies.
+  function againList(c0, n) {
+    if (!(K.REORDER && K.REORDER.on) || !sc().perms.pickup || !K.orderSnap) return [];
+    var out = [], seen = {};
+    K.history(c0, { prop: 'all', all: true }).slice(0, 20).forEach(function (r) {
+      if (out.length >= n) return; var sn = K.orderSnap(c0, r.id); if (!sn || seen[sn.ord] || !sn.menus || !sn.menus.length) return; seen[sn.ord] = 1; out.push({ r: r, sn: sn });
+    });
+    return out;
+  }
+  function againRows(list) {
+    return list.map(function (x) {
+      var sm = x.sn.menus.map(function (m) { return t(mAlias(m.menu)) + ' · ' + t(spAlias(m.speed, m.svcName)) + ' ' + (m.menu === 'kiloan' ? esc(m.kg + ' kg') : esc((m.lines || []).reduce(function (a, l) { return a + (+l.qty || 0); }, 0) + ' pcs')); }).join(' + ');
+      return '<div class="cux-ag-r"><span><b>' + sm + '</b><small>' + mono(x.sn.ord) + ' · ' + esc(day(x.r.date)) + ' · ' + esc(x.sn.propName) + '</small></span>' +
+        A.btn('outline', L('Pesan Lagi', 'Order Again'), 'refresh', { go: 'CLP-003', qs: 'again=' + encodeURIComponent(x.r.id) }) + '</div>';
     }).join('');
-    var s5 = '<section class="card cpr-sec cpr-sum">' + secH('', L('Ringkasan Pesanan', 'Order Summary')) +
-      (rowsS ? '<ul class="cpr-sl">' + rowsS + '</ul>' : '<p class="cp11-mut">' + t(L('Pilih menu dan item untuk melihat estimasi harga.', 'Choose menus and items to see the price estimate.')) + '</p>') +
-      '<div class="cpr-kpi"><span><small>' + t(L('Total item fisik', 'Physical items')) + '</small><b>' + esc((tt.phys || 0) + ' pcs') + '</b></span><span><small>' + t(L('Ditagih per pcs', 'Billed per piece')) + '</small><b>' + esc((tt.pcsBill || 0) + ' pcs') + '</b></span><span><small>' + t(L('Ditagih per kg', 'Billed per kg')) + '</small><b>' + esc((tt.kgBill || 0) + ' kg') + '</b></span></div>' +
-      (tt.complete && tt.discount ? '<div class="cpr-sub"><span>' + t(L('Benefit pelanggan', 'Customer benefit')) + (pf.benefit ? ' · ' + t(pf.benefit) : '') + '</span><b>−' + esc(rp(tt.discount)) + '</b></div>' : '') +
-      '<div class="cpr-tot"><span>' + t(L('Estimasi Total Harga', 'Estimated Total Price')) + '</span><b>' + (rowsS ? (tt.complete ? esc(rp(tt.total)) : '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>') : '—') + '</b></div>' +
-      (window.JFCFA && rowsS && tt.complete ? (function () { var pol = JFCFA.policy(), okM = tt.total >= pol.minNet;
-        return '<p class="note5 ' + (okM ? 'n-ok' : 'n-warn') + ' cfa-min">' + ic(okM ? 'checkc' : 'info') + '<span>' + t(okM ? L('Estimasi memenuhi minimum Free Pickup & Delivery ' + rp(pol.minNet) + ' per order.', 'The estimate meets the Free Pickup & Delivery minimum of ' + rp(pol.minNet) + ' per order.') : L('Estimasi di bawah minimum Free Pickup & Delivery ' + rp(pol.minNet) + ' per order. Tim kami akan meninjau: gratis, berbayar atau tidak tersedia.', 'The estimate is below the Free Pickup & Delivery minimum of ' + rp(pol.minNet) + ' per order. Our team will review it: free, paid or not available.')) +
-          ' ' + t(L('Gratis juga mensyaratkan jarak jalan maks. ' + String(pol.maxPickupKm).replace('.', ',') + ' km dan persetujuan tim JFRESH. Biaya transport tidak dihitung dalam minimum.', 'Free service also needs a road distance of at most ' + pol.maxPickupKm + ' km and approval by the JFRESH team. Transport fees do not count toward the minimum.')) + '</span></p>'; })() : '') +
-      '<p class="cp11-mut cpr-fine">' + t(L('Estimasi, bukan nota. Harga final mengikuti jumlah & berat aktual yang diverifikasi saat penerimaan. Jumlah bag dicatat tim kami saat pickup.', 'An estimate, not an invoice. The final price follows the actual quantity & weight verified at receiving. Our team records the number of bags at pickup.')) + ' · ' + esc(cat.source) + '</p></section>';
-    /* NP-JFRESH-CLIENT-UX-001 §9: three visual stages over the same booking transaction (no new booking state).
-       1 Lokasi & Jadwal · 2 Layanan & Item · 3 Review & Kirim. The fields keep their values between stages (PK), the
-       existing validators decide when a stage may move on, and the engine checks everything again on Kirim. */
-    var st = PK.stage || 1, busy = PK.busy ? ' is-busy' : '';
-    var prev = st > 1 ? A.btn('outline', L('Kembali', 'Back'), 'arrowl', { act: 'pkStage', val: String(st - 1) }) : '';
-    if (st === 1) return pkSteps(1) + s1 + s4 + '<div class="cux-nav">' + A.btn('primary', L('Lanjut ke Layanan', 'Continue to Services'), 'arrow', { act: 'pkNext', val: '2' }) + '</div>';
-    if (st === 2) return pkSteps(2) + s2 + s3 + (sel.length ? '<div class="cpr-tot cux-tot"><span>' + t(L('Estimasi Total Harga', 'Estimated Total Price')) + '</span><b>' + (tt.complete ? esc(rp(tt.total)) : '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>') + '</b></div>' : '') +
-      '<div class="cux-nav">' + prev + A.btn('primary', L('Lihat Ringkasan', 'View Summary'), 'arrow', { act: 'pkNext', val: '3' }) + '</div>';
-    return pkSteps(3) + pkReview(o, q) + s5 + '<div class="cux-nav cp11-fbar cpr-go">' + prev + A.btn('primary', L('Kirim Permintaan', 'Send Request'), 'check', { act: 'pkSend', cls: busy.trim() }) + '</div>';
   }
-  var PK_STAGES = [L('Lokasi & Jadwal', 'Location & Schedule'), L('Layanan & Item', 'Services & Items'), L('Review & Kirim', 'Review & Send')];
-  function pkSteps(cur) {
-    return '<ol class="cux-stp" aria-label="' + esc(t(L('Langkah permintaan pickup', 'Pickup request steps'))) + '">' + PK_STAGES.map(function (l, i) {
-      var n = i + 1, c = n < cur ? 'done' : n === cur ? 'cur' : 'todo';
-      var inner = '<b>' + (c === 'done' ? ic('check') : n) + '</b><span>' + t(l) + '</span>';
-      return '<li class="is-' + c + '"' + (c === 'cur' ? ' aria-current="step"' : '') + '>' + (n === cur ? inner : '<button type="button" data-act="' + (n < cur ? 'pkStage' : 'pkNext') + '" data-val="' + n + '">' + inner + '</button>') + '</li>';
-    }).join('') + '</ol>';
-  }
-  // Review (stage 3): what will be sent, each part with one Ubah back to its stage. Values come from PK and JFCPR.quote only.
-  function pkReview(o, q) {
-    var f = PK.f, lc = f.loc || {}, pr = K.prop(f.prop) || {}, mine = K.savedAddresses ? K.savedAddresses(cx()) : [];
+  /* Group C, NP-JFRESH-CLIENT-UX-002 §21–§22 / UX-003 §14: one summary, updated as the customer types. Address, contact, schedule and notes each with Ubah;
+     services listed once with their estimate (per service type, as JFCPR.quote groups them); one total; the pickup
+     conclusion in one line with the full existing policy behind Lihat Ketentuan. Values come from PK and JFCPR only. */
+  function pkReview(o, q, cat) {
+    var f = PK.f, lc = f.loc || {}, pr = K.prop(f.prop) || {}, mine = K.savedAddresses ? K.savedAddresses(cx()) : [], pf = cat.profile, tt = q.totals || {};
     var sa = lc.kind === 'saved' && lc.addrId ? mine.filter(function (x) { return x.id === lc.addrId; })[0] : null;
     var where = lc.kind === 'custom' ? esc(lc.name) + '<small>' + esc(lc.addr) + (lc.notes ? ' · ' + esc(lc.notes) : '') + '</small>' : sa ? esc(sa.n) + '<small>' + esc(sa.addr) + '</small>' : esc(pr.n || f.prop) + '<small>' + esc([pr.addr, pr.city].filter(Boolean).join(', ')) + '</small>';
     var schR = PK.mode === 'extra' ? (o.schedules.filter(function (x) { return x.id === PK.sch; })[0] || null) : null;
-    function row(label, val, stg) { return '<div class="cux-rv-r"><span><small>' + t(label) + '</small><b>' + val + '</b></span>' + (stg ? '<button type="button" class="cux-edit" data-act="pkStage" data-val="' + stg + '">' + ic('edit') + t(L('Ubah', 'Edit')) + '</button>' : '') + '</div>'; }
-    var items = (q.menus || []).map(function (m) {
-      var li = m.k === 'kiloan' ? esc((m.kg || 0) + ' kg') + (m.soil && m.soil.length ? ' · ' + m.soil.map(function (l) { return itemNm(l.item, l.n) + ' ' + esc(l.qty); }).join(', ') : '') : (m.lines || []).map(function (l) { return itemNm(l.item, l.n) + ' ' + esc(l.qty); }).join(', ');
-      return '<b>' + t(m.n) + (m.svcName ? ' · ' + t(m.svcName) : '') + '</b><small>' + li + '</small>';
+    function row(label, val, stg) { return '<div class="cux-rv-r"><span><small>' + t(label) + '</small><b>' + val + '</b></span>' + (stg ? '<button type="button" class="cux-edit" data-act="pkEdit" data-val="' + stg + '">' + ic('edit') + t(L('Ubah', 'Edit')) + '</button>' : '') + '</div>'; }
+    var svc = (q.menus || []).map(function (m) {
+      var amt = m.k === 'kiloan' ? esc((m.kg || 0) + ' kg') + (m.pcs ? ' · ' + esc(m.pcs + ' item') : '') : esc((m.pcs || 0) + ' pcs');
+      var li = m.k === 'kiloan' ? (m.soil || []).map(function (l) { return itemNm(l.item, l.n) + ' ' + esc(l.qty); }).join(', ') : (m.lines || []).map(function (l) { return itemNm(l.item, l.n) + ' ' + esc(l.qty); }).join(', ');
+      return '<li title="' + esc(t(m.n) + (m.svcName ? ' · ' + t(m.svcName) : '')) + '"><span><b>' + t(mAlias(m.k)) + ' · ' + t(spAlias(m.speed, m.svcName)) + '</b><small>' + amt + (m.sla ? ' · ' + t(m.sla) : '') + (li ? '<br>' + li : '') + '</small></span><b>' + (m.k === 'kiloan' && !m.kg ? '—' : money(m.sub)) + '</b></li>';
     }).join('');
-    return '<section class="card cpr-sec">' + secH('', L('Periksa Permintaan', 'Check Your Request'), L('Pastikan data sudah benar sebelum dikirim.', 'Make sure everything is right before sending.')) + '<div class="cux-rv">' +
-      row(K.LOC_KIND[lc.kind] || K.LOC_KIND.main, where, '1') +
-      row(L('Kontak di lokasi', 'Contact person'), esc(f.pic) + '<small>' + esc(f.phone) + '</small>', '1') +
-      row(L('Jadwal pickup', 'Pickup schedule'), esc(day(f.date)) + (f.win ? ' · ' + win(f.win) : '') + (schR ? '<small>' + t(L('Extra pickup · ', 'Extra pickup · ')) + esc(schR.propName) + '</small>' : ''), '1') +
-      (f.notes ? row(L('Catatan pickup', 'Pickup notes'), tx(f.notes), '1') : '') +
-      row(L('Layanan & item', 'Services & items'), items || '—', '2') + '</div></section>';
+    var terms = '';
+    if (window.JFCFA && svc && tt.complete && tt.total > 0) {
+      var pol = JFCFA.policy(), okM = tt.total >= pol.minNet;
+      terms = '<div class="cux-terms ' + (okM ? 'n-ok' : 'n-warn') + '">' + ic(okM ? 'checkc' : 'info') + '<span>' + t(okM ? L('Estimasi memenuhi minimum antar-jemput gratis. Gratis tetap menunggu cek jarak dan persetujuan tim JFRESH.', 'The estimate meets the free pickup & delivery minimum. Free service still waits for the distance check and JFRESH approval.') : L('Biaya penjemputan akan dikonfirmasi tim JFRESH.', 'The pickup fee will be confirmed by the JFRESH team.')) + '</span></div>' +
+        '<details class="cux-tdet"><summary>' + t(L('Lihat Ketentuan', 'See Terms')) + '</summary><p>' + t(okM ? L('Estimasi memenuhi minimum Free Pickup & Delivery ' + rp(pol.minNet) + ' per order.', 'The estimate meets the Free Pickup & Delivery minimum of ' + rp(pol.minNet) + ' per order.') : L('Estimasi di bawah minimum Free Pickup & Delivery ' + rp(pol.minNet) + ' per order. Tim kami akan meninjau: gratis, berbayar atau tidak tersedia.', 'The estimate is below the Free Pickup & Delivery minimum of ' + rp(pol.minNet) + ' per order. Our team will review it: free, paid or not available.')) +
+        ' ' + t(L('Gratis juga mensyaratkan jarak jalan maks. ' + String(pol.maxPickupKm).replace('.', ',') + ' km dan persetujuan tim JFRESH. Biaya transport tidak dihitung dalam minimum. Jika ada biaya, Anda diminta menyetujuinya lebih dulu.', 'Free service also needs a road distance of at most ' + pol.maxPickupKm + ' km and approval by the JFRESH team. Transport fees do not count toward the minimum. If there is a fee, you are asked to approve it first.')) + '</p>' +
+        (pf.info ? '<p>' + t(pf.info) + '</p>' : '') + '<p>' + t(L('Jumlah bag dicatat tim kami saat pickup.', 'Our team records the number of bags at pickup.')) + ' · ' + esc(cat.source) + '</p></details>';
+    }
+    return '<section class="card cpr-sec cpr-sum">' + secH('', L('Ringkasan Pesanan', 'Order Summary')) + '<div class="cux-rv">' +
+      row(L('Alamat', 'Address'), where, 'loc') +
+      row(L('Kontak', 'Contact'), esc(f.pic) + '<small>' + esc(f.phone) + '</small>', 'contact') +
+      row(L('Jadwal', 'Schedule'), esc(day(f.date)) + (f.win ? ' · ' + win(f.win) : ' · <span class="cux-miss">' + t(L('jam belum dipilih', 'no time chosen yet')) + '</span>') + (schR ? '<small>' + t(L('Pickup Tambahan · ', 'Extra pickup · ')) + esc(schR.propName) + '</small>' : ''), 'date') +
+      (f.notes ? row(L('Catatan', 'Notes'), tx(f.notes), 'notes') : '') +
+      '<div class="cux-rv-r cux-rv-h"><span><small>' + t(L('Layanan', 'Services')) + '</small></span><button type="button" class="cux-edit" data-act="pkEdit" data-val="svc">' + ic('edit') + t(L('Ubah', 'Edit')) + '</button></div></div>' +
+      (svc ? '<ul class="cpr-sl">' + svc + '</ul>' : '<p class="cp11-mut">' + t(L('Pilih layanan dan isi daftar cucian di atas.', 'Choose a service and fill in the laundry list above.')) + '</p>') +
+      (tt.complete && tt.discount ? '<div class="cpr-sub"><span>' + t(L('Benefit pelanggan', 'Customer benefit')) + (pf.benefit ? ' · ' + t(pf.benefit) : '') + '</span><b>−' + esc(rp(tt.discount)) + '</b></div>' : '') +
+      '<div class="cpr-tot"><span>' + t(L('Estimasi Harga', 'Estimated Price')) + '</span><b>' + (svc && tt.total !== 0 ? (tt.complete ? esc(rp(tt.total)) : '<span class="cpr-np">' + t(CPR.MSG.noprice) + '</span>') : '—') + '</b></div>' +
+      terms + '<p class="cp11-mut cpr-fine">' + t(L('Estimasi, bukan nota. Harga akhir mengikuti jumlah & berat yang diverifikasi saat penerimaan.', 'An estimate, not an invoice. The final price follows the quantity & weight verified at receiving.')) + '</p></section>';
   }
-  var PK_S1 = /^(prop|pic|phone|notes|instr|loc|locName|locAddr|locMaps|locNotes|date|win|sch|mode)$/;
-  function pkStageOf(errors) { var k = Object.keys(errors || {}); return k.some(function (x) { return PK_S1.test(x); }) ? 1 : 2; }
   function pkForm() { var f = PK.f; return { prop: f.prop, menus: PK.m, date: f.date, win: f.win || [], pic: f.pic, phone: f.phone, notes: f.notes, instr: f.instr, loc: f.loc }; }
-  // Moving forward re-uses the existing checks only: JFCLP.validatePickup (location, contact, schedule) and JFCPR.build (menus, items, prices).
-  function pkCheck(upto) {
-    var e = {};
-    if (upto >= 2) { e = Object.assign({}, K.validatePickup(cx(), 2, pkForm()).errors); if (PK.mode === 'extra' && !PK.sch) e.sch = L('Pilih jadwal rutin.', 'Choose a recurring schedule.'); if (Object.keys(e).length) return { stage: 1, errors: e }; }
-    if (upto >= 3) { var b = CPR.build(cx(), { menus: PK.m }); if (!b.ok) return { stage: 2, errors: b.errors || { menus: b.msg } }; }
-    return null;
+  /* UX-003 §7.2/§17: every check the removed stage buttons ran, now together before sending: JFCLP.validatePickup
+     (location, contact, date, time), the recurring schedule for an extra pickup, and JFCPR.quote (menus, speed, items,
+     quantities, estimated weight, current prices). The engine checks everything again when it saves. */
+  function pkErrors() {
+    var e = Object.assign({}, K.validatePickup(cx(), 2, pkForm()).errors);
+    if (PK.mode === 'extra' && !PK.sch) e.sch = L('Pilih jadwal rutin.', 'Choose a recurring schedule.');
+    var qq = CPR.quote(cx(), { menus: PK.m }); Object.assign(e, qq.errors || {});
+    if (!Object.keys(e).length && qq.totals && !qq.totals.complete) e.menus = CPR.MSG.priceBlock || CPR.MSG.noprice;
+    return e;
   }
   function sel2(name, list, v) { return sel(name, list, v); }
   function E0(x) { return Array.isArray(x) ? x[1] : x; }
   function pkOpts() { return K.pickupOptions(cx(), PK ? PK.f.prop : undefined); }
-  function pkTop() { var b = document.getElementById('cp11-pk'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' }); var h = b && b.querySelector('.cux-stp li.is-cur'); if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} } }
-  function pkFirstErr() { var first = document.querySelector('#cp11-pk .has-err'); if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' }); }
+  // First invalid field: scrolled to the middle of the screen and focused, so the customer can fix it at once.
+  function pkFirstErr() {
+    var first = document.querySelector('#cp11-pk .has-err') || document.querySelector('#cp11-pk .cux-go-e'); if (!first) return;
+    if (first.scrollIntoView) first.scrollIntoView({ block: 'center' });
+    var f = first.matches('input,select,textarea') ? first : first.querySelector('input:not([type=hidden]):not([type=radio]),select,textarea,input[type=radio]:checked,input[type=radio],button');
+    if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+  }
+  /* Live update (§14): totals, subtotals and the summary are re-rendered in place while the customer types a quantity
+     or weight, so the field being typed in keeps its focus and the phone keyboard stays open. */
+  function pkLive() {
+    var o = pkOpts(), box = document.getElementById('cp11-pk'); if (!box || !o || !PK) return;
+    pkCollect(); var tmp = document.createElement('div'); tmp.innerHTML = pkBody(o);
+    Array.prototype.forEach.call(tmp.querySelectorAll('[data-live]'), function (x) {
+      var k = x.getAttribute('data-live'), cur = box.querySelector('[data-live="' + k + '"]'); if (cur && cur.innerHTML !== x.innerHTML) cur.innerHTML = x.innerHTML;
+    });
+  }
   function pkPaint(keep) { var o = pkOpts(), box = document.getElementById('cp11-pk'); if (box && o) { var y = window.scrollY; box.innerHTML = pkBody(o); if (keep !== false) window.scrollTo(0, y); } }
+  function pkFocus(sel) { setTimeout(function () { var x = document.querySelector('#cp11-pk ' + sel); if (x) try { x.focus(); if (x.select) x.select(); } catch (e) {} }, 30); }
   function pkSend(force, reason) {
     var f = PK.f, body = { prop: f.prop, menus: PK.m, date: f.date, win: f.win || [], pic: f.pic, phone: f.phone, notes: f.notes, instr: f.instr, loc: f.loc };
     if (PK.mode === 'extra') body.sch = PK.sch;
@@ -801,12 +955,16 @@
   }
   function pkDone(r) { PK = null; goToast('CLP-004', r.request.id, r.saved && r.saved.ok ? L('Permintaan terkirim. Alamat disimpan ke Alamat Tersimpan.', 'Request sent. The address was saved to Saved Addresses.') : r.saved && !r.saved.ok ? L('Permintaan terkirim. Alamat belum tersimpan: ' + T(r.saved.msg), 'Request sent. The address was not saved: ' + T(r.saved.msg)) : K.MSG.sent); }
   V['CLP-003'] = {
-    title: function () { return L('Buat Permintaan Pickup', 'Create Pickup Request'); },
+    title: function () { return L('Buat Penjemputan', 'Request Pickup'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx();
       if (!CPR || !CPR.profile(c0)) return noAccess('CLP-006');
-      if (!PK || PK.uid !== c0.uid || (c.q.fresh && !PK.fresh)) { var o0 = K.pickupOptions(c0, c.q.prop); if (!o0) return noAccess('CLP-006'); pkInit(o0); if (c.q.fresh) PK.fresh = true; }
+      var again = c.q.again && K.REORDER && K.REORDER.on ? String(c.q.again) : '';
+      if (again && (!PK || PK.uid !== c0.uid || PK.again !== again)) {
+        // Pesan Lagi: only an order the signed-in customer may see (JFCLP scope gate); opening the draft saves nothing.
+        if (!reorderDraft(again)) { PK = null; return A.stateCard('noperm', L('Pesanan ini tidak dapat dipesan lagi dari akun Anda.', 'This order cannot be ordered again from your account.'), A.btn('blue', L('Buat Penjemputan', 'Request Pickup'), 'plus', { go: 'CLP-003', qs: 'fresh=1' }), L('Tidak dapat dipesan lagi', 'Cannot order again')); }
+      } else if (!PK || PK.uid !== c0.uid || (c.q.fresh && !PK.fresh)) { var o0 = K.pickupOptions(c0, c.q.prop); if (!o0) return noAccess('CLP-006'); pkInit(o0); if (c.q.fresh) PK.fresh = true; }
       if (c.q.mode === 'extra' && PK.mode !== 'extra') { PK.mode = 'extra'; PK.sch = c.q.sch || null; }
       var o = pkOpts(); if (!o) return noAccess('CLP-006');
       if (PK.mode === 'extra' && !PK.sch && o.schedules[0]) PK.sch = o.schedules[0].id;
@@ -814,24 +972,31 @@
         return '<li>' + ic(x.pick < '12:00' ? 'sparkles' : 'clock') + '<span><b>' + t(x.pickLabel) + ' · ' + win(x.pickWin) + '</b><small>' + t(x.daysLabel) + ' · ' + t(x.svcName) + (x.paused ? ' · ' + t(L('dijeda', 'paused')) : '') + '</small></span>' +
           '<span class="cp11-sch-a">' + A.btn('ghost', L('Extra', 'Extra'), 'plus', { act: 'pkExtra', val: x.id, cls: 'btn-sm' }) + A.btn('ghost', L('Ubah', 'Change'), 'calendar', { act: 'schedChg', val: x.id, cls: 'btn-sm' }) + '</span></li>';
       }).join('') + '</ul>' + note(t(L('Jadwal ini tetap berjalan sesuai kontrak. Perlu pickup tambahan? Pilih Extra.', 'This schedule keeps running under the contract. Need an additional pickup? Choose Extra.')), 'calendar', 'warn') : '<p class="cp11-mut">' + t(L('Belum ada jadwal rutin untuk lokasi ini.', 'No recurring schedule for this location yet.')) + '</p>', { icon: 'calendar', right: o.schedules.length ? A.chip('ok', L('Aktif', 'Active'), 'checkc') : '' });
-      var more = card(L('Opsi Lainnya', 'More Options'), '<div class="cp11-opts">' +
-        '<button type="button" class="cp11-opt" data-act="pkExtra" data-val="">' + ic('plus') + '<span><b>' + t(L('Request Extra Pickup', 'Request Extra Pickup')) + '</b><small>' + t(L('Pickup tambahan di luar jadwal rutin', 'An additional pickup outside the schedule')) + '</small></span>' + ic('chevr') + '</button>' +
-        '<button type="button" class="cp11-opt" data-act="resched" data-val="">' + ic('calendar') + '<span><b>' + t(L('Request Reschedule', 'Request Reschedule')) + '</b><small>' + t(L('Ubah jadwal pickup yang sudah ada', 'Move a pickup already requested')) + '</small></span>' + ic('chevr') + '</button>' +
-        '<button type="button" class="cp11-opt cp11-opt-x" data-act="cancelOrd" data-val="">' + ic('xc') + '<span><b>' + t(L('Batalkan Permintaan', 'Cancel a Request')) + '</b><small>' + t(L('Batalkan pickup yang sudah diajukan', 'Cancel a pickup already requested')) + '</small></span>' + ic('chevr') + '</button></div>', { icon: 'more' });
+      /* NP-JFRESH-CLIENT-UX-002 §14: this screen is for a new pickup. Ubah Jadwal and Batalkan live on the order and
+         request they belong to (order detail, tracking, Permintaan); Pickup Tambahan stays here whenever a recurring
+         schedule exists (in the schedule card and the request type). */
       return hero(t(L('Buat Penjemputan', 'Request Pickup')), '', { sel: false }) +
-        '<div class="cp11-main"><div class="cp11-col cpr" id="cp11-pk">' + pkBody(o) + '</div><aside class="cp11-col cp11-side"' + ((PK.stage || 1) > 1 ? ' hidden' : '') + '>' + sch + more + xsec(L('Informasi Penting', 'Important'), 'bulb', '<ul class="cp11-list">' + o.info.map(function (x) { return '<li>' + ic('bulb') + '<span>' + t(x) + '</span></li>'; }).join('') + '</ul>', false) + '</aside></div>';
+        '<div class="cp11-main"><div class="cp11-col cpr" id="cp11-pk">' + pkBody(o) + '</div><aside class="cp11-col cp11-side">' + (o.schedules.length ? sch : '') + xsec(L('Informasi Penting', 'Important'), 'bulb', '<ul class="cp11-list">' + o.info.map(function (x) { return '<li>' + ic('bulb') + '<span>' + t(x) + '</span></li>'; }).join('') + '</ul>', false) + '</aside></div>';
     },
     act: acts({
-      pkStage: function (el) { if (!PK) return; pkCollect(); var n = +el.getAttribute('data-val'); if (n >= 1 && n < (PK.stage || 1)) { PK.stage = n; PK.err = {}; A.rerender(); setTimeout(pkTop, 50); } },
-      pkNext: function (el) {
-        if (!PK) return; pkCollect(); var n = +el.getAttribute('data-val'), bad0 = pkCheck(n);
-        if (bad0) { var mv = bad0.stage !== PK.stage; PK.stage = bad0.stage; PK.err = bad0.errors; if (mv) A.rerender(); else pkPaint(false); setTimeout(pkFirstErr, 50); return fail({ errors: bad0.errors }); }
-        PK.stage = n; PK.err = {}; A.rerender(); setTimeout(pkTop, 50);
+      // Ubah in the summary: open that part of the page for editing and bring it into view (values stay).
+      pkEdit: function (el) {
+        if (!PK) return; pkCollect(); var k = el.getAttribute('data-val'); if (k !== 'svc') PK.ui[k] = true; pkPaint();
+        setTimeout(function () {
+          var tg = k === 'svc' ? document.getElementById('pk-gb') : document.querySelector('#cp11-pk ' + ({ loc: '.cpr-loc', contact: 'input[name=pic]', date: 'input[name=date]', notes: 'textarea[name=notes]' }[k] || '.cpr-loc'));
+          if (!tg) return; if (tg.scrollIntoView) tg.scrollIntoView({ block: k === 'svc' ? 'start' : 'center' });
+          var f = tg.matches('input,textarea') ? tg : tg.querySelector('input:checked,input,button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+        }, 30);
       },
+      pkFresh: function () { PK = null; location.hash = '#/' + cx().exp + '/CLP-003?fresh=1'; },
+      pkNoteReuse: function () { if (!PK) return; pkCollect(); PK.f.notes = PK.prevNotes || ''; PK.ui.notes = true; pkPaint(); },
       pkMenu: function (el) { pkCollect(); var k = el.getAttribute('data-val'); PK.m[k].on = !PK.m[k].on; delete PK.err.menus; pkPaint(); },
       pkQty: function (el) {
-        pkCollect(); var a = el.getAttribute('data-val').split('|'), list = a[0] === 'soil' ? PK.m.kiloan.soil : PK.m[a[0]].lines, l = list[+a[1]]; if (!l) return;
-        l.qty = Math.max(1, Math.min(9999, (Math.floor(+l.qty) || 0) + +a[2])); pkPaint();
+        if (!PK) return; pkCollect(); var a = el.getAttribute('data-val').split('|'), list = a[0] === 'soil' ? PK.m.kiloan.soil : PK.m[a[0]].lines, l;
+        if (a[1].charAt(0) === '@') { var code = a[1].slice(1); l = list.filter(function (x) { return x.item === code && !x.speed; })[0]; if (!l) { if (+a[2] < 0) return; l = { item: code, qty: 0 }; list.push(l); } }
+        else l = list[+a[1]];
+        if (!l) return;
+        l.qty = Math.max(1, Math.min(9999, (Math.floor(+l.qty) || 0) + +a[2])); delete PK.err[a[0] === 'soil' ? 'kiloan.soil' : a[0] + '.lines']; pkPaint();
       },
       pkDel: function (el) { pkCollect(); var a = el.getAttribute('data-val').split('|'), list = a[0] === 'soil' ? PK.m.kiloan.soil : PK.m[a[0]].lines; list.splice(+a[1], 1); PK.err = {}; pkPaint(); },
       pkAddrDel: function (el) {
@@ -840,7 +1005,12 @@
           sub: t(L('Alamat ini tidak muncul lagi di pilihan. Permintaan lama yang memakai alamat ini tidak berubah.', 'This address no longer appears as a choice. Past requests that used it do not change.')),
           onOk: function () { var r = K.archiveAddress(cx(), id); if (!r.ok) return errMsg(r); PK.f.loc.addrId = null; PK.f.loc.kind = 'main'; PK.f.prop = PK.main; A.rerender(); A.toast(L('Alamat tersimpan dihapus.', 'Saved address removed.')); return true; } });
       },
-      pkDate: function (el) { pkCollect(); PK.f.date = el.getAttribute('data-val'); PK.f.win = null; pkPaint(); },
+      pkDate: function (el) { pkCollect(); var d = el.getAttribute('data-val'); if (PK.f.date !== d) PK.f.win = null; PK.f.date = d; PK.ui.date = false; pkPaint(); },
+      // NP-JFRESH-CLIENT-UX-002: open a compact part (address, contact, date, notes, item search) for editing; values stay.
+      pkOpen: function (el) { if (!PK) return; pkCollect(); var k = el.getAttribute('data-val'); PK.ui[k] = true; pkPaint(); setTimeout(function () { var x = document.querySelector('#cp11-pk ' + ({ contact: 'input[name=pic]', date: 'input[name=date]', notes: 'textarea[name=notes]' }[k] || (k.indexOf('add_') === 0 ? 'input[data-cpr-q="' + k.slice(4) + '"]' : 'input[name=loc_kind]:checked'))); if (x) try { x.focus(); } catch (e) {} }, 30); },
+      // Estimated weight +/-0.5 kg; the field keeps its own 0.1 kg step and the engine validates the value as before.
+      pkKg: function (el) { if (!PK) return; pkCollect(); var cur = +PK.m.kiloan.kg || 0, d = +el.getAttribute('data-val'), n = Math.round((cur + d) * 10) / 10;
+        PK.m.kiloan.kg = n < 0.1 ? (cur > 0 && d < 0 ? 0.1 : '') : Math.min(n, 2000); delete PK.err['kiloan.kg']; pkPaint(); },
       pkExtra: function (el) {
         if (!PK) return; pkCollect(); var id = el.getAttribute('data-val'), o = pkOpts();
         if (!o.schedules.length) { A.toast(L('Lokasi ini belum punya jadwal rutin.', 'This location has no recurring schedule.'), 'warn'); return; }
@@ -849,7 +1019,8 @@
       pkSend: function () {
         if (!PK || PK.busy) return;               // double-click guard (the engine also refuses a repeated key)
         pkCollect();
-        if (PK.mode === 'extra' && !PK.sch) { PK.err = { sch: L('Pilih jadwal rutin.', 'Choose a recurring schedule.') }; PK.stage = 1; pkPaint(); return fail({ errors: PK.err }); }
+        var e0 = pkErrors();
+        if (Object.keys(e0).length) { PK.err = e0; pkPaint(); setTimeout(pkFirstErr, 40); return fail({ errors: e0 }); }
         PK.busy = true;
         var r = pkSend(false);
         if (!r.ok && r.code === 'dup') {
@@ -861,7 +1032,7 @@
           return;
         }
         if (!r.ok && r.code === 'dupkey' && r.request) { pkDone(r); return; }
-        if (!r.ok) { PK.busy = false; PK.err = r.errors || {}; if (Object.keys(PK.err).length) PK.stage = pkStageOf(PK.err); pkPaint(); pkFirstErr(); return fail(r); }
+        if (!r.ok) { PK.busy = false; PK.err = r.errors || {}; pkPaint(); setTimeout(pkFirstErr, 40); return fail(r); }
         pkDone(r);                                 // success shown only after the engine saved the request
       }
     })
@@ -870,7 +1041,12 @@
     var el = e.target.closest && e.target.closest('#cp11-pk');
     if (!el || !PK) return;
     var add = e.target.getAttribute && e.target.getAttribute('data-cpr-add');
-    if (add) { pkCollect(); var code = e.target.value; if (code) { (add === 'soil' ? PK.m.kiloan.soil : PK.m[add].lines).push({ item: code, qty: 1 }); } pkPaint(); return; }
+    if (add) {
+      // + Tambah Item: the picker stays open for the next item; the new row gets an empty quantity with the cursor in it.
+      pkCollect(); var code = e.target.value, list = add === 'soil' ? PK.m.kiloan.soil : PK.m[add].lines, at = -1;
+      if (code) { list.forEach(function (l, i) { if (l.item === code && !l.speed) at = i; }); if (at < 0) { list.push({ item: code, qty: '' }); at = list.length - 1; } delete PK.err[add === 'soil' ? 'kiloan.soil' : add + '.lines']; }
+      pkPaint(); if (at >= 0) pkFocus('input[name="q_' + add + '_' + at + '"]'); return;
+    }
     if (e.target.getAttribute && e.target.getAttribute('data-cpr-q')) return;
     if (e.target.name === 'prop') { pkCollect(); PK.sch = null; PK.mode = 'pickup'; var o = K.pickupOptions(cx(), PK.f.prop); if (o) PK.f.instr = o.defaults.instr; A.rerender(); return; }
     if (e.target.name === 'loc_saved') {
@@ -887,11 +1063,25 @@
       pkPaint(); return;
     }
     if (e.target.name === 'mode' || e.target.name === 'date') { pkCollect(); if (e.target.name === 'mode') PK.mode = e.target.value; else PK.f.win = null; pkPaint(); return; }
-    if (/^(sp_|kil_|q_|ls_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
-    pkCollect();                                 // keep jam pickup, PIC, phone and notes when the app re-renders (e.g. on resize)
+    if (/^(q_|qq_)/.test(e.target.name || '') || e.target.name === 'kil_kg') { pkQtyOk(e.target); pkLive(); return; }
+    if (/^(sp_|kil_|ls_)/.test(e.target.name || '')) { pkCollect(); pkPaint(); return; }
+    pkCollect(); pkLive();                                 // keep jam pickup, PIC, phone and notes when the app re-renders (e.g. on resize)
     // A field the customer has just corrected no longer shows its old error (re-checked by the engine on send).
     var ek = { loc_name: 'locName', loc_addr: 'locAddr', loc_maps: 'locMaps', loc_notes: 'locNotes', pic: 'pic', phone: 'phone', win: 'win', notes: 'notes' }[e.target.name];
     if (ek && PK.err[ek]) { delete PK.err[ek]; var fl = e.target.closest('.has-err'); if (fl) { fl.classList.remove('has-err'); var fe = fl.querySelector('.cp11-ferr'); if (fe) fe.remove(); } }
+  });
+  // A quantity or weight that is now valid drops its red mark (the engine checks it again on send).
+  function pkQtyOk(el) {
+    var v = +el.value, ok = el.name === 'kil_kg' ? v > 0 : v > 0 && v % 1 === 0; if (!ok || !PK) return;
+    var m = /^q_(linen|garment|soil)_(\d+)$/.exec(el.name);
+    if (el.name === 'kil_kg') delete PK.err['kiloan.kg']; else if (m) delete PK.err[m[1] === 'soil' ? 'kiloan.soilQty.' + m[2] : m[1] + '.qty.' + m[2]];
+    if (/^qq_/.test(el.name)) { var k0 = el.name.split('_')[1]; delete PK.err[k0 === 'soil' ? 'kiloan.soil' : k0 + '.lines']; }
+    var fl = el.closest('.has-err'); if (fl && !fl.querySelector('.cux-ie')) { fl.classList.remove('has-err'); Array.prototype.forEach.call(fl.querySelectorAll('.cp11-ferr'), function (x) { x.remove(); }); }
+  }
+  var pkLiveT = null;
+  document.addEventListener('input', function (e) {
+    var n = e.target && e.target.name; if (!PK || !n || !e.target.closest || !e.target.closest('#cp11-pk')) return;
+    if (/^(q_|qq_)/.test(n) || n === 'kil_kg') { clearTimeout(pkLiveT); pkLiveT = setTimeout(pkLive, 250); }
   });
   // Item search: filters the add-item list of that menu without repainting the form.
   document.addEventListener('input', function (e) {
@@ -918,7 +1108,7 @@
       });
       if (F.est) out.push([L('Estimasi total', 'Estimated total'), '<b>' + (F.est.total == null ? t(JFCPR.MSG.noprice) : esc(rp(F.est.total))) + '</b><br><small>' + esc(F.est.phys + ' pcs') + ' · ' + esc(F.est.pcsBill + ' pcs') + ' ' + t(L('ditagih per pcs', 'billed per piece')) + ' · ' + esc(F.est.kgBill + ' kg') + ' ' + t(L('ditagih per kg', 'billed per kg')) + '</small>']);
     }
-    if (F.loc) out.push([L('Lokasi pickup', 'Pickup location'), '<b>' + esc(F.loc.name) + '</b> · ' + t(K.LOC_KIND[F.loc.kind] || K.LOC_KIND.main) + '<br><small>' + esc([F.loc.addr, F.loc.city].filter(Boolean).join(', ')) + '</small>' +
+    if (F.loc) out.push([L('Lokasi pickup', 'Pickup location'), '<b>' + esc(F.loc.name) + '</b> · ' + t(lk(F.loc.kind)) + '<br><small>' + esc([F.loc.addr, F.loc.city].filter(Boolean).join(', ')) + '</small>' +
       (F.loc.maps ? '<br><a href="' + esc(F.loc.maps) + '" target="_blank" rel="noopener noreferrer">' + t(L('Buka di Google Maps', 'Open in Google Maps')) + '</a>' : '') + (F.loc.notes ? '<br><small>' + esc(F.loc.notes) + '</small>' : '')]);
     if (F.pic) out.push([L('PIC', 'PIC'), esc(F.pic) + (F.phone ? ' · ' + esc(F.phone) : '')]);
     if (F.notes) out.push([L('Catatan', 'Notes'), tx(F.notes)]);
@@ -1048,6 +1238,8 @@
       } else if (tab === 'history') {
         var svcs = {}; K.history(c0, {}).forEach(function (r) { if (r.svc) svcs[r.svc] = r.svcName; });
         out += '<div class="cp11-filters">' + dateF('from', L('Dari', 'From'), q.from) + dateF('to', L('Sampai', 'To'), q.to) + selF('svc', L('Layanan', 'Service'), Object.keys(svcs).map(function (k) { return [k, svcs[k]]; }), q.svc) + selF('st', L('Status', 'Status'), ST_OPTS, q.st) + '</div>';
+        var agl = againList(c0, 3);
+        if (agl.length) out += card(L('Pesan Lagi', 'Order Again'), againRows(agl), { icon: 'refresh' });
         out += card(L('Riwayat Pesanan', 'Order History'), A.list(hist, [
           { h: L('Order', 'Order'), v: function (r) { return mono(r.ord || r.id); } }, { h: L('Property', 'Property'), v: function (r) { return esc(r.propName); } }, { h: L('Layanan', 'Service'), v: function (r) { return t(r.svcName); } },
           { h: L('Qty', 'Qty'), cls: 'r num', v: function (r) { return r.kg ? esc(kg(r.kg)) : r.pcs ? esc(r.pcs + ' pcs') : r.bags ? esc(r.bags + ' bag') : '—'; } }, { h: L('Status', 'Status'), v: function (r) { return stChip(r); } }, { h: L('Tanggal', 'Date'), v: function (r) { return esc(day(r.date)); } }
