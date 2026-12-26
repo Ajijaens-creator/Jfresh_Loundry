@@ -140,7 +140,7 @@
       : '<section class="card pu-empty">' + ic(TABS.filter(function (x) { return x[0] === tab; })[0][2]) + '<h2>' + t(L('Tidak Ada Pekerjaan', 'No Tasks Available')) + '</h2><p>' + t(empty[tab]) + '</p></section>';
     var more = E.driverHome && E.driverHome(c0) ? '<p class="pu-more"><a href="' + href('DRIVER-MOB-001', null, { view: 'today' }) + '">' + ic('route') + t(L('Semua stop & trip hari ini (termasuk pengiriman, selesai shift)', 'All stops & today\'s trip (incl. deliveries, end shift)')) + '</a>' +
       (open('PROD-HIS-001') ? ' · <a href="' + href('PROD-HIS-001') + '">' + ic('history') + t(L('Riwayat pekerjaan', 'Work history')) + '</a>' : '') + '</p>' : (open('PROD-HIS-001') ? '<p class="pu-more"><a href="' + href('PROD-HIS-001') + '">' + ic('history') + t(L('Riwayat pekerjaan', 'Work history')) + '</a></p>' : '');
-    return '<div class="pu">' + (pws() ? '' : A.pageHead(L('Penjemputan', 'Pickup'), t(L('Pengambilan cucian pelanggan', 'Collecting customer laundry')))) + clockBar(c0) + clockGuard(c0) + tabs + search + cards + more + '</div>';
+    return '<div class="pu">' + A.pageHead(L('Penjemputan', 'Pickup'), t(L('Pengambilan cucian pelanggan', 'Collecting customer laundry'))) + clockBar(c0) + clockGuard(c0) + tabs + search + cards + more + '</div>';
   }
 
   /* ---------- Level 02 · Focus Mode ---------- */

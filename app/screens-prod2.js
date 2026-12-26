@@ -537,7 +537,8 @@
         if (u.racks.length) meta.push('<span>' + ic('layers') + t(L('Rak ', 'Rack ')) + '<b>' + u.racks.map(rackName).map(esc).join(', ') + '</b>' + (u.retrieved ? ' · ' + u.retrieved + ' ' + t(L('diambil dari rak', 'retrieved')) : '') + '</span>');
         else if (u.retrieved) meta.push('<span>' + ic('layers') + u.retrieved + ' ' + t(L('paket diambil dari rak (Ambil dari Rak)', 'packages retrieved from the rack')) + '</span>');
         meta.push('<span>' + ic('user') + (u.exec ? t(L('Pelaksana: ', 'Executor: ')) + '<b>' + esc(P.empFull(u.exec)) + '</b>' + (u.veh ? ' · ' + esc(LG.vehName ? LG.vehName(u.veh) : u.veh) : '') : '<i>' + t(L('Belum ada pelaksana', 'No executor yet')) + '</i>') + '</span>');
-        var chip = A.chip(si[3], si[1], si[2]);
+        // NP-JFRESH-PROD-UX-003 v1.2 §3.1: in the workspace a row inside its own stage card does not repeat the stage name as a chip.
+        var chip = pw && row.inStage ? '' : A.chip(si[3], si[1], si[2]);
         if (u.custody === 'direct') chip += ' ' + A.chip('appr', L('Paket belum diterima pelaksana', 'Packages not yet accepted'), 'package');
         var rl = b && window.JFDLV && window.JFDLV.relOfBatch ? window.JFDLV.relOfBatch(b.id) : null;
         if (u.custody && rl && rl.st !== 'released') chip += ' ' + A.chip('mute', L('Menunggu Rilis Pengiriman (Supervisor)', 'Waiting for Delivery Release (supervisor)'), 'lock');
@@ -565,7 +566,8 @@
       var cards = E.DLV_STAGES.map(function (x) {
         var list = units.filter(function (u) { return u.st === x[0] && !(pw && mine.indexOf(u) >= 0); });
         if (!list.length && x[0] !== 'waiting') return '';
-        return card(x[1], qlist(list.map(row), L('Tidak ada paket menunggu pengiriman.', 'No packages waiting for delivery.')), { icon: x[2], count: list.length });
+        row.inStage = true; var rows = list.map(row); row.inStage = false;
+        return card(x[1], qlist(rows, L('Tidak ada paket menunggu pengiriman.', 'No packages waiting for delivery.')), { icon: x[2], count: list.length });
       }).join('');
       // NP-JFRESH-PROD-NAV-STORAGE-001: a route with a batch or an order opens that unit only (Direct Task Navigation).
       var rec0 = A.S.rec;

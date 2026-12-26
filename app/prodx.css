@@ -160,3 +160,10 @@ body[data-pws] #view .pw-st4 li.now > span { color: var(--blue); }
 body[data-pws] #view .wd-seg > a, body[data-pws] #view .wd-seg > button { min-height: 48px; }
 body[data-pws] #view .stg-nav > a, body[data-pws] #view .stg-more > summary { min-height: 48px; min-width: 48px; }
 body[data-pws] #view .stg-more-m a { min-height: 48px; }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §3.1 · one title per screen =====
+   In the Production workspace the global header already names the menu. A page heading without its own actions
+   repeats it, with a description line staff do not need at work: from 1024 px (header shows the full title) it is
+   left out; on phones the header truncates the title, so the heading stays and only the description goes. */
+body[data-pws] #view .ph:not(:has(.ph-a)) .ph-s { display: none; }
+@media (min-width: 1024px) { body[data-pws] #view .ph:not(:has(.ph-a)) { display: none; } }
