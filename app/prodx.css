@@ -162,8 +162,8 @@ body[data-pws] #view .stg-nav > a, body[data-pws] #view .stg-more > summary { mi
 body[data-pws] #view .stg-more-m a { min-height: 48px; }
 
 /* ===== NP-JFRESH-PROD-UX-003 v1.2 §3.1 · one title per screen =====
-   In the Production workspace the global header already names the menu. A page heading without its own actions
+   In the Production workspace the global header already names the menu. A page heading that only repeats the screen title (.ph-dup, set by A.pageHead) and has no actions
    repeats it, with a description line staff do not need at work: from 1024 px (header shows the full title) it is
    left out; on phones the header truncates the title, so the heading stays and only the description goes. */
-body[data-pws] #view .ph:not(:has(.ph-a)) .ph-s { display: none; }
-@media (min-width: 1024px) { body[data-pws] #view .ph:not(:has(.ph-a)) { display: none; } }
+body[data-pws] #view .ph.ph-dup:not(:has(.ph-a)) .ph-s { display: none; }
+@media (min-width: 1024px) { body[data-pws] #view .ph.ph-dup:not(:has(.ph-a)) { display: none; } }

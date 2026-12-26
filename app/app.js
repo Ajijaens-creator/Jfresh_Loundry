@@ -602,8 +602,10 @@
   function pbtn(perm, kind, label, icon, o) { return can(perm) ? btn(kind, label, icon, o) : ''; }
   function backBtn(kind) { var p = parentOf(S.screen) || R().nav[0].s; return btn(kind || 'blue', L('Kembali', 'Back'), 'arrowl', { go: p }); }
   function pageHead(title, sub, actions, opts) {
-    var s = C.screen(S.screen);
-    return '<div class="ph' + (opts && opts.hideM ? ' ph-hm' : '') + '"><div class="ph-t"><h1>' + t(title || cur().title || s.n) + '</h1>' + (sub ? '<p class="ph-s">' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="ph-a">' + actions + '</div>' : '') + '</div>';
+    var s = C.screen(S.screen), h = t(title || cur().title || s.n);
+    // NP-JFRESH-PROD-UX-003 v1.2: mark a heading that only repeats the screen title (the Production workspace hides it, prodx.css).
+    var dup = h === t(cur().title || s.n);
+    return '<div class="ph' + (opts && opts.hideM ? ' ph-hm' : '') + (dup ? ' ph-dup' : '') + '"><div class="ph-t"><h1>' + h + '</h1>' + (sub ? '<p class="ph-s">' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="ph-a">' + actions + '</div>' : '') + '</div>';
   }
   function attn(items) {
     return '<div class="attn">' + items.map(function (x) {
