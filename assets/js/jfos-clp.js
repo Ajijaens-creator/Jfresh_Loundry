@@ -353,12 +353,56 @@
       var row = mkRow({ id: d.id, kind: 'delivery', cl: cl, prop: d.prop, svc: d.svc, date: d.date, win: d.win, bags: d.pkgs, kg: d.kg, pcs: d.qty, st: x, ord: d.ord || null, batch: d.batch || null, dlv: d.id, pod: d.pod ? d.pod.id : null,
         at: { pickup: pickAt(po), proc: procAt(b), pack: packAt(b) || (d.created && d.created[0]) || null, dlv: evAt('ontheway'), done: d.pod ? d.pod.at : null }, eta: ['dassigned', 'dotw', 'darrived'].indexOf(x) >= 0 ? etaOf(o) : null,
         upd: (d.ev[d.ev.length - 1] || [])[1] || null, step: d.pod ? 4 : 3 });
+      if (d.rec && d.rec.acc === 'partial') row.part = true;   // partial acceptance stays visible to the customer (NP-JFRESH-CLIENT-UX-001 §11.4)
       if (['done', 'returned', 'cancelled'].indexOf(x) >= 0 || (x === 'delivered' && d.date < today) || (x === 'issue' && d.pod && d.date < today)) row.active = false;
       rows.push(row);
     });
+    rows.forEach(function (r) { r.ms = M.milestone(r); });
     return rows.sort(function (a, b) { return (b.active - a.active) || PRIO.indexOf(a.st) - PRIO.indexOf(b.st) || String(b.date).localeCompare(String(a.date)) || String(a.id).localeCompare(String(b.id)); });
   }
   M._jobs = buildJobs;
+
+  /* ---------- NP-JFRESH-CLIENT-UX-001 §11: five customer-facing milestones ----------
+     A read-only projection over the client status above (row.st / row.step). Nothing here changes an order, a batch,
+     a delivery or their state machines; no new lifecycle state is stored. Siap Dikirim is a sub-status of
+     Dalam Pengerjaan, not a sixth milestone. Internal production stages (washing, finishing & QC, packing, machines)
+     are never named: the customer reads "Dalam Pengerjaan". Pickup, delivery, partial and exception states stay visible. */
+  /* Shareable Client Tracking Link (NP §12–§13): concept approved, technical security policy NOT approved yet
+     (NB-JFRESH-CLIENT-TRACKING-SECURITY-001 PROPOSED). Beta has no server that can issue and verify tokens across devices,
+     so no link, token or public route exists in this build. Kept OFF; the portal shows no share action while it is off. */
+  M.TRACK_SHARE = { on: false, status: 'PENDING SECURITY APPROVAL — DISABLED', policy: 'NB-JFRESH-CLIENT-TRACKING-SECURITY-001' };
+  M.MILESTONES = [['pickup', L('Penjemputan', 'Pickup'), 'truck'], ['rcv', L('Diterima Laundry', 'Received at Laundry'), 'inbox'], ['work', L('Dalam Pengerjaan', 'In Progress'), 'sparkles'],
+    ['dlv', L('Pengiriman', 'Delivery'), 'route'], ['done', L('Selesai', 'Completed'), 'flag']];
+  M.MS_SUB = { picked: L('Sudah dijemput · menuju laundry', 'Picked up · on the way to the laundry'), ready: L('Siap Dikirim', 'Ready for Delivery'), delivered: L('Terkirim', 'Delivered'),
+    partial: L('Diterima sebagian', 'Partly accepted') };
+  M.MS_MSG = [L('Penjemputan cucian Anda sedang diatur.', 'The pickup of your laundry is being arranged.'), L('Cucian Anda sudah diterima di laundry JFRESH.', 'Your laundry has been received at the JFRESH laundry.'),
+    L('Cucian Anda sedang dikerjakan oleh tim JFRESH.', 'The JFRESH team is working on your laundry.'), L('Cucian Anda sedang dalam pengiriman.', 'Your laundry is on its way.'), L('Pesanan selesai.', 'The order is complete.')];
+  var MS_OF = { requested: 0, sched: 0, assigned: 0, otw: 0, arrived: 0, process: 2, washing: 2, finishing: 2, packing: 2, ready: 2, dassigned: 3, dotw: 3, darrived: 3, delivered: 4, done: 5 };
+  var MS_STEP = [0, 2, 2, 3, 4, 5];   // last reached client step (row.step 0..5) → milestone, for issue / returned / cancelled rows
+  function rcvOfOrd(ord) { if (!ord || !PR || !PR.state) return null; var l = PR.state().rcv || []; for (var i = l.length - 1; i >= 0; i--) if (l[i].ord === ord) return l[i]; return null; }
+  M.milestone = function (row) {
+    if (!row) return null;
+    var st = row.st, exc = ['issue', 'returned', 'cancelled'].indexOf(st) >= 0 ? st : null, m = exc ? MS_STEP[row.step || 0] : MS_OF[st], sub = null, c = M.CST[st] || M.CST.process;
+    if (m == null) m = 2;
+    // A pickup that left the customer but has no production batch yet: picked up → Penjemputan, at the plant / in receiving → Diterima Laundry,
+    // sorting after receipt → Dalam Pengerjaan (validated against JFPROD receiving records, never assumed).
+    if (!exc && row.kind === 'pickup' && st === 'process') {
+      var o = row.ord && LG && LG.order ? LG.order(row.ord) : null, rc = rcvOfOrd(row.ord);
+      if (rc && ['sort', 'batch'].indexOf(rc.stage) >= 0) m = 2;
+      else if (rc || (o && ['atplant', 'received'].indexOf(o.st) >= 0)) m = 1;
+      else { m = 0; sub = M.MS_SUB.picked; }
+    }
+    if (!exc && m === 0 && !sub) sub = c[0];                     // Menunggu Konfirmasi / Pickup Dijadwalkan / Driver Ditugaskan / Dalam Perjalanan / Driver Tiba
+    if (!exc && st === 'ready') sub = M.MS_SUB.ready;
+    if (!exc && m === 3) sub = c[0];                             // Driver Ditugaskan / Dalam Pengiriman / Driver Tiba
+    if (!exc && st === 'delivered') sub = M.MS_SUB.delivered;
+    var done = m >= 5, cur = Math.min(m, 4);
+    var label = exc ? c[0] : sub && m !== 2 ? sub : st === 'ready' ? sub : M.MILESTONES[cur][1];
+    var tone = exc ? c[1] : done ? 'ok' : m === 2 ? (st === 'ready' ? 'appr' : 'ok') : c[1];
+    return { m: cur, n: 5, done: done, k: M.MILESTONES[cur][0], name: M.MILESTONES[cur][1], sub: exc ? null : sub, label: label, tone: tone, exc: exc, part: !!row.part,
+      msg: exc ? null : done ? M.MS_MSG[4] : M.MS_MSG[cur],
+      steps: M.MILESTONES.map(function (x, i) { return { k: x[0], l: x[1], i: x[2], st: done || i < cur ? 'done' : i === cur ? (exc ? 'bad' : 'cur') : 'todo' }; }) };
+  };
   function jobsCtx(ctx, prop) { var s = M.scope(ctx); if (!s || s.blocked) return { s: s, rows: [] }; if (!s.client) return { s: s, rows: [] }; return { s: s, rows: buildJobs(s.cl, propsFor(s, prop)) }; }
   M.active = function (ctx, prop) {
     var g = gate(ctx, 'order', 'ACTIVE'); if (g.e) return [];

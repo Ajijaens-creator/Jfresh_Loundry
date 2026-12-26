@@ -1,0 +1,123 @@
+/* JFRESH OS — NP-JFRESH-CLIENT-UX-001 v1.0: Client Portal simplification (Beta).
+   Scoped to Client Portal classes only (.cux-*, .cp11-*, .cod-*, .cpr-*); Production, Cashier and Management screens are untouched.
+   Button Precision (§5.3): primary 48px, secondary 44–48px, inputs 48px, 8–12px gaps, 12–16px card padding, radius 10px. */
+
+/* ---------- Compact page header: the big hero banner becomes a slim title row (§5.1) ---------- */
+.cp11-hero { padding: 12px 16px; border-radius: 14px; background: var(--white); border-color: var(--line); align-items: center; }
+.cp11-hero h1 { font-size: 20px; }
+.cp11-hero p { font-size: 14px; }
+.cp11-hero .cp11-deco { display: none; }
+
+/* ---------- Beranda (§8) ---------- */
+.cux-home { display: flex; flex-direction: column; gap: 12px; }
+.cux-id { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 12px 16px; border-radius: 14px; background: var(--white); border: 1px solid var(--line); }
+.cux-id .cp11-av { width: 44px; height: 44px; }
+.cux-id-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; }
+.cux-id-t b { font-size: 17px; color: var(--blue-ink); overflow-wrap: anywhere; line-height: 1.25; }
+.cux-id-t small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.cux-id .cp11-ps { flex: 0 1 300px; min-width: 0; }
+.cux-cta { display: flex; }
+.cux-cta .btn { flex: 1; min-height: 52px; font-size: 17px; border-radius: 10px; }
+.cux-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 16px; color: var(--blue-ink); }
+.cux-h .i { width: 18px; height: 18px; color: var(--blue); }
+.cux-att { padding: 12px 16px; }
+.cux-att ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cux-att-i { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); border-left-width: 4px; color: var(--ink); text-decoration: none; }
+.cux-att-i > .i:first-child { width: 20px; height: 20px; }
+.cux-att-i span { display: flex; flex-direction: column; min-width: 0; }
+.cux-att-i b { font-size: 15px; line-height: 1.3; }
+.cux-att-i small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.cux-t-crit { border-left-color: var(--crit); } .cux-t-crit > .i:first-child { color: var(--crit); }
+.cux-t-warn { border-left-color: var(--warn); } .cux-t-warn > .i:first-child { color: var(--warn); }
+.cux-t-appr { border-left-color: var(--orange, #F7931E); } .cux-t-appr > .i:first-child { color: var(--orange, #F7931E); }
+.cux-t-info { border-left-color: var(--blue); } .cux-t-info > .i:first-child { color: var(--blue); }
+.cux-tiles .cp11-tile { padding: 10px 12px; box-shadow: none; }
+
+/* ---------- Five customer milestones (§11) ---------- */
+.cux-ms { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 8px 0 4px; padding: 0; list-style: none; }
+.cux-ms li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--muted); min-width: 0; }
+.cux-ms li::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.cux-ms li:first-child::before { display: none; }
+.cux-ms li.is-done::before, .cux-ms li.is-cur::before, .cux-ms li.is-bad::before { background: var(--blue); }
+.cux-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--white); font-size: 12px; }
+.cux-dot svg { width: 15px; height: 15px; }
+.cux-dot b { font-weight: 700; }
+.cux-ms .is-done .cux-dot { border-color: var(--blue); background: var(--blue); color: var(--white); }
+.cux-ms .is-cur .cux-dot { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 4px var(--blue-100); }
+.cux-ms .is-bad .cux-dot { border-color: var(--crit); background: var(--crit); color: var(--white); }
+.cux-ms .is-done, .cux-ms .is-cur { color: var(--ink); }
+.cux-ms .is-cur, .cux-ms .is-bad { font-weight: 700; }
+.cux-ms .is-bad { color: var(--crit); }
+.cux-sl { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.cux-ms small { font-size: 11px; color: var(--muted); font-weight: 400; }
+/* List cards carry the current stage only (no repeated timeline, §11.2) */
+.cux-mc { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; padding-top: 4px; }
+.cux-mc i { flex: 1; max-width: 44px; height: 4px; border-radius: 2px; background: var(--line); }
+.cux-mc i.is-done, .cux-mc i.is-cur { background: var(--blue); }
+.cux-mc i.is-bad { background: var(--crit); }
+.cux-mc small { margin-left: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- Buat Penjemputan: three visual stages (§9) ---------- */
+.cux-stp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.cux-stp li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--white); color: var(--muted); font-size: 14px; line-height: 1.25; }
+.cux-stp li > b { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid currentColor; font-size: 13px; }
+.cux-stp li.is-cur { border-color: var(--blue); color: var(--blue-ink); font-weight: 700; box-shadow: 0 0 0 3px var(--blue-100); }
+.cux-stp li.is-cur > b { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.cux-stp li.is-done { color: var(--ink); }
+.cux-stp li.is-done > b { background: var(--blue-100); border-color: var(--blue); color: var(--blue); }
+.cux-stp button { all: unset; display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; min-height: 44px; flex: 1; }
+.cux-stp button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+.cux-nav { display: flex; gap: 10px; margin-top: 4px; }
+.cux-nav .btn { min-height: 48px; border-radius: 10px; font-size: 16px; }
+.cux-nav .btn-primary { flex: 1; }
+.cux-nav .btn-outline { flex: 0 0 auto; }
+.cux-rv { display: flex; flex-direction: column; gap: 0; }
+.cux-rv-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cux-rv-r:last-child { border-bottom: 0; }
+.cux-rv-r small { display: block; font-size: 12.5px; color: var(--muted); }
+.cux-rv-r b { font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
+.cux-rv-r span { min-width: 0; }
+.cux-edit { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; color: var(--blue); font-weight: 700; font-size: 14px; border-radius: 8px; }
+.cux-edit:focus-visible { outline: 3px solid var(--blue); }
+.cux-edit .i { width: 16px; height: 16px; }
+
+/* ---------- Button Precision inside the Client Portal content (§5.3) ---------- */
+.cp11-acts .btn, .cod-btns .btn, .cp11-row .btn, .cp11-empty-a .btn, .cp11-bar .btn { min-height: 48px; border-radius: 10px; font-size: 16px; }
+.cp11-acts .btn-sm, .cod-btns .btn-sm, .cp11-row .btn-sm, .cod-feeb .btn-sm { min-height: 44px; }
+.cp11-form input:not([type=radio]):not([type=checkbox]), .cp11-form select, .cp11-form textarea, .cpr input:not([type=radio]):not([type=checkbox]):not([type=date]), .cpr select { min-height: 48px; }
+.cpr .cp11-fbar .btn { min-height: 52px; border-radius: 10px; font-size: 17px; }
+
+/* Tracking link: the share entry stays hidden while the feature flag is off (NB-JFRESH-CLIENT-TRACKING-SECURITY-001). */
+.cux-share[hidden] { display: none !important; }
+
+@media (max-width: 767px) {
+  .cux-id { padding: 10px 12px; }
+  .cux-id .cp11-ps { flex: 1 1 100%; }
+  .cux-stp li { flex-direction: column; justify-content: center; text-align: center; gap: 4px; padding: 6px 4px; font-size: 12.5px; }
+  .cux-stp button { flex-direction: column; gap: 4px; }
+  .cux-nav { flex-direction: column-reverse; }
+  .cux-nav .btn { width: 100%; }
+  .cux-ms li { font-size: 11px; }
+  .cux-dot { width: 26px; height: 26px; }
+}
+@media (max-width: 359px) {
+  .cux-ms .cux-sl { font-size: 10.5px; }
+  .cux-stp li { font-size: 11.5px; }
+}
+.cux-nav.cp11-fbar { flex-wrap: nowrap; justify-content: stretch; padding-top: 0; }
+.cpr-go .btn.is-busy { opacity: .6; pointer-events: none; }
+.cux-tot { margin: 0 0 12px; }
+@media (max-width: 767px) { .cux-nav.cp11-fbar { flex-direction: column-reverse; } }
+.cp11-side[hidden] { display: none !important; }
+@media (max-width: 767px) {
+  .cp11-tiles .cp11-tile { align-items: center; padding: 8px 10px; gap: 8px; }
+  .cp11-tiles .cp11-tile-ic { width: 32px; height: 32px; }
+  .cp11-tiles .cp11-tile-b b { font-size: 18px; }
+  .cp11-tiles .cp11-tile-b > span { font-size: 12.5px; line-height: 1.25; }
+}
+/* Touch targets the baseline measured under 44px (property selector, search, tabs, filters) */
+.cp11-ps select { min-height: 44px; }
+.cp11-q { min-height: 48px; }
+.cp11-q input { min-height: 44px; }
+.cp11-f select, .cp11-fd input { min-height: 48px; }
+:is(.cp11-hero, .cp11-bar, .cp11-notice) ~ .tabs5 a { min-height: 44px; }
