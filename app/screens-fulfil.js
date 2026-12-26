@@ -44,7 +44,7 @@
     var tr = E.tripOf(o), ct = G.contactOf(o), c0 = G.cx(), pos = E.canSeeLocation(c0, tr) ? E.position(tr) : null;
     var mk = pos ? [{ trip: tr, p: pos, st: E.liveStatus(tr), n: T(L('Saya', 'Me')) }] : [];
     var eta = ['ontheway', 'assigned', 'ready'].indexOf(o.st) >= 0 ? '<div id="dm2-eta">' + G.etaBox(o) + '</div>' : '<div id="dm2-eta"></div>';
-    var head = '<section class="card pw-jr-h"><div class="nx7-h">' + G.kindC(o.kind) + G.stC(o) + (o.pri !== 'normal' ? G.priC(o.pri) : '') + '</div>' +
+    var head = '<section class="card pw-jr-h">' + (A.DLV4 ? A.DLV4(o.st) : '') + '<div class="nx7-h">' + G.kindC(o.kind) + G.stC(o) + (o.pri !== 'normal' ? G.priC(o.pri) : '') + '</div>' +
       '<h1>' + G.locName(o) + '</h1><p class="sub5">' + G.cname(o.cl) + '</p>' +
       '<ul class="pw-jr-f"><li>' + ic('pin') + '<span>' + G.locAddr(o) + '</span></li><li>' + ic('clock') + '<span>' + t(L('Jadwal ', 'Schedule ')) + '<b class="num">' + esc(o.win.join('–')) + '</b></span></li><li>' + ic('package') + '<span>' + G.bagsTxt(o) + '</span></li></ul></section>';
     var details = '<details class="pw-x"><summary>' + ic('list') + '<span>' + t(L('Detail perjalanan', 'Trip details')) + '</span></summary><div class="pw-x-b">' +

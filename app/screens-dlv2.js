@@ -16,6 +16,18 @@
   var KEEP = { POD: 1, QC: 1, PIC: 1 }, SMALL = { DI: 1, KE: 1, DAN: 1, TO: 1, THE: 1, AT: 1, OF: 1 };
   function tc(x) { return /[a-z]/.test(x) || !/[A-Z]{3}/.test(x) ? x : x.split(' ').map(function (w, i) { return KEEP[w] ? w : i && SMALL[w] ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase(); }).join(' '); }
   function L(id, en) { var x = L0(id, en); return document.body && document.body.hasAttribute('data-pws') ? [tc(x[0]), tc(x[1])] : x; }
+  /* NP-JFRESH-PROD-UX-003 v1.1 §12 (OD-17, OD-18): in the Production workspace one label per transaction and four visual
+     stages Persiapan → Perjalanan → Serah Terima → Selesai over the existing statuses (no status is added or changed).
+     Other portals keep their labels. */
+  function pw() { return !!(document.body && document.body.hasAttribute('data-pws')); }
+  function PL(pwId, pwEn, id, en) { return pw() ? L0(pwId, pwEn) : L(id, en); }
+  var ST4 = [L0('Persiapan', 'Preparation'), L0('Perjalanan', 'On the Way'), L0('Serah Terima', 'Handover'), L0('Selesai', 'Done')];
+  function stage4i(st, done) { return done || ['completed', 'delivered', 'closed'].indexOf(st) >= 0 ? 3 : st === 'ontheway' ? 1 : ['arrived', 'inprogress', 'issue'].indexOf(st) >= 0 ? 2 : 0; }
+  function stage4(st, done) {
+    var cur = stage4i(st, done);
+    return '<ol class="pw-st4" aria-label="' + esc(T(L0('Tahap pengiriman', 'Delivery stage'))) + '">' + ST4.map(function (x, i) { return '<li class="' + (i < cur || cur === 3 ? 'done' : i === cur ? 'now' : '') + '"' + (i === cur ? ' aria-current="step"' : '') + '><span>' + (i < cur || cur === 3 ? ic('check') : i + 1) + '</span><b>' + t(x) + '</b></li>'; }).join('') + '</ol>';
+  }
+  A.DLV4 = stage4;
   function me() { return E.empId(cx()); }
   function cta(btn) { return '<div class="dm7-cta abar7">' + btn + '</div>'; }
   function steps3(cur) {
@@ -23,7 +35,8 @@
     return '<ol class="stp6 stp7 st9">' + list.map(function (x, i) { return '<li class="' + (i < cur ? 'done' : i === cur ? 'now' : '') + '"><span class="stp6-n">' + (i < cur ? ic('check') : i + 1) + '</span><span>' + t(x) + '</span></li>'; }).join('') + '</ol>';
   }
   function mhead(d, extra) {
-    return '<section class="card dm7-h dh9"><div class="nx7-h"><span class="mono6">' + esc(d.id) + '</span>' + stC(d) + P.priC(d.pri) + '</div><h1>' + pname(d.prop) + '</h1><p class="sub5">' + cname(d.cl) + ' · ' + win(d) + '</p>' +
+    var o4 = pw() ? E.order(d.ord) : null;
+    return '<section class="card dm7-h dh9">' + (o4 ? stage4(o4.st, !!d.pod) : '') + '<div class="nx7-h"><span class="mono6">' + esc(d.id) + '</span>' + stC(d) + P.priC(d.pri) + '</div><h1>' + pname(d.prop) + '</h1><p class="sub5">' + cname(d.cl) + ' · ' + win(d) + '</p>' +
       '<div class="dh9-f"><div><span>' + t(L('Pesanan', 'Order')) + '</span><b class="mono6">' + esc(d.ord || d.oref || '—') + '</b></div><div><span>' + t(L('Paket', 'Packages')) + '</span><b class="num">' + d.pkgs + '</b></div><div><span>' + t(L('Berat', 'Weight')) + '</span><b class="num">' + kg(d.kg) + '</b></div><div><span>' + t(L('Jumlah', 'Quantity')) + '</span><b class="num">' + pcs(d.qty) + '</b></div></div>' + (extra || '') + '</section>';
   }
   function secBtns(d) {
@@ -40,8 +53,8 @@
     var o = E.order(d.ord), s0 = E.status(d);
     if (d.pod) return null;
     if (!o) return { l: L('Menunggu penyerahan', 'Waiting for dispatch'), i: 'clock' };
-    if (['assigned', 'ready'].indexOf(o.st) >= 0) return { l: L('MULAI PENGIRIMAN', 'START DELIVERY'), i: 'play' };
-    if (o.st === 'ontheway') return { l: L('SAYA SUDAH TIBA', 'I HAVE ARRIVED'), i: 'pin' };
+    if (['assigned', 'ready'].indexOf(o.st) >= 0) return { l: PL('Mulai Perjalanan', 'Start Trip', 'MULAI PENGIRIMAN', 'START DELIVERY'), i: 'play' };
+    if (o.st === 'ontheway') return { l: PL('Saya Sudah Tiba', 'I Have Arrived', 'SAYA SUDAH TIBA', 'I HAVE ARRIVED'), i: 'pin' };
     if (['arrived', 'inprogress'].indexOf(o.st) >= 0) return { l: d.ho && d.ho.verified ? L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIPT') : L('SERAH TERIMA', 'HANDOVER'), i: 'filecheck' };
     return { l: T(E.DLV_ST[s0][0]), i: 'info' };
   }
@@ -69,15 +82,15 @@
       var gate = E.gate(d.ord);
       if (['assigned', 'ready'].indexOf(o.st) >= 0) {
         return '<div class="dm7">' + mhead(d, gate ? note(t(gate), 'lock', 'crit') : '') + card(L('Sebelum berangkat', 'Before you leave'), kv([[L('Instruksi', 'Instructions'), esc(T(d.instr) || '—')], [L('Kontak', 'Contact'), esc((E.contact(d.ct) || {}).n || '—')], [L('Kendaraan', 'Vehicle'), esc(E.vehOf(d) || '—')]]), { icon: 'clipboard' }) +
-          cta(gate ? A.btn('primary', L('MULAI PENGIRIMAN', 'START DELIVERY'), 'lock', { act: 'start', val: d.id, cls: 'btn-xl is-off' }) : A.btn('primary', L('MULAI PENGIRIMAN', 'START DELIVERY'), 'play', { act: 'start', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
+          cta(gate ? A.btn('primary', PL('Mulai Perjalanan', 'Start Trip', 'MULAI PENGIRIMAN', 'START DELIVERY'), 'lock', { act: 'start', val: d.id, cls: 'btn-xl is-off' }) : A.btn('primary', PL('Mulai Perjalanan', 'Start Trip', 'MULAI PENGIRIMAN', 'START DELIVERY'), 'play', { act: 'start', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
       }
       if (o.st === 'ontheway') {
-        return '<div class="dm7">' + G.trackBanner(E.tripOf(d)) + mhead(d) + '<div id="eta9d">' + G.etaBox(o, { big: true }) + '</div>' + cta(A.btn('primary', L('SAYA SUDAH TIBA', 'I HAVE ARRIVED'), 'pin', { act: 'arrive', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
+        return '<div class="dm7">' + G.trackBanner(E.tripOf(d)) + mhead(d) + '<div id="eta9d">' + G.etaBox(o, { big: true }) + '</div>' + cta(A.btn('primary', PL('Saya Sudah Tiba', 'I Have Arrived', 'SAYA SUDAH TIBA', 'I HAVE ARRIVED'), 'pin', { act: 'arrive', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
       }
       if (o.st === 'issue') return '<div class="dm7">' + mhead(d) + note(t(L('Menunggu keputusan supervisor. Lihat chat untuk instruksi.', 'Waiting for the supervisor\'s decision. See chat for instructions.')), 'hourglass', 'warn') + secBtns(d) + '</div>';
       if (['arrived', 'inprogress'].indexOf(o.st) < 0) return A.stateCard('warning', E.DLV_ST[s0][0], A.backBtn());
       if (!d.ho || !d.ho.start) {
-        return '<div class="dm7">' + mhead(d, '<p class="ok9">' + ic('flag') + t(L('Anda sudah tiba di lokasi', 'You have arrived at the site')) + ' · ' + esc(P.hm(LG.evAt(o, 'arrived'))) + '</p>') + cta(A.btn('primary', L('TIBA DI LOKASI · MULAI SERAH TERIMA', 'AT SITE · START HANDOVER'), 'filecheck', { act: 'hostart', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
+        return '<div class="dm7">' + mhead(d, '<p class="ok9">' + ic('flag') + t(L('Anda sudah tiba di lokasi', 'You have arrived at the site')) + ' · ' + esc(P.hm(LG.evAt(o, 'arrived'))) + '</p>') + cta(A.btn('primary', PL('Mulai Serah Terima', 'Start Handover', 'TIBA DI LOKASI · MULAI SERAH TERIMA', 'AT SITE · START HANDOVER'), 'filecheck', { act: 'hostart', val: d.id, cls: 'btn-xl' })) + secBtns(d) + '</div>';
       }
       if (d.ho.verified) return '<div class="dm7">' + mhead(d, steps3(2)) + note(t(L('Verifikasi selesai. Lanjut ke tanda tangan penerima.', 'Verification done. Continue to the recipient signature.')), 'checkc', 'ok') + cta(A.btn('primary', L('LANJUT KE KONFIRMASI', 'CONTINUE TO CONFIRM'), 'arrow', { go: 'DLV-POD-001', rec: d.id, cls: 'btn-xl' })) + '<div class="dm7-sec">' + A.btn('ghost', L('Ubah Verifikasi', 'Edit Verification'), 'edit', { act: 'reverify', val: d.id }) + '</div></div>';
       var ct = E.contact(d.ct), ho = d.ho;
@@ -126,7 +139,7 @@
       return '<div class="dm7">' + mhead(d, steps3(2)) + sum + rec +
         '<section class="card"><h2 class="h5">' + ic('sign') + t(L('Tanda tangan penerima', 'Recipient signature')) + ' <i class="req9">*</i></h2>' + sigPad('sg9') + '</section>' +
         '<section class="card"><h2 class="h5">' + ic('camera') + t(L('Foto serah terima', 'Handover photo')) + ' <i class="req9">*</i></h2>' + photoIn('pod9', L('Ambil Foto', 'Take Photo'), { big: true, multi: false }) + '<label class="cb9"><input type="checkbox" name="loc" checked><span>' + t(L('Catat lokasi serah terima (jika diizinkan)', 'Record the handover location (if permitted)')) + '</span></label></section>' +
-        '<p class="dlg5-e" role="alert" id="f9p-e"></p>' + cta(A.btn(diff ? 'primary' : 'ok', L('KONFIRMASI PENERIMAAN', 'CONFIRM RECEIPT'), 'checkc', { act: 'confirm', val: d.id, cls: 'btn-xl btn-ok9' })) +
+        '<p class="dlg5-e" role="alert" id="f9p-e"></p>' + cta(A.btn(diff ? 'primary' : 'ok', PL('Konfirmasi Penyerahan', 'Confirm Handover', 'KONFIRMASI PENERIMAAN', 'CONFIRM RECEIPT'), 'checkc', { act: 'confirm', val: d.id, cls: 'btn-xl btn-ok9' })) +
         '<div class="dm7-sec">' + A.btn('ghost', L('Kembali ke Verifikasi', 'Back to Verification'), 'arrowl', { act: 'back', val: d.id }) + A.btn('danger', L('ADA MASALAH', 'REPORT ISSUE'), 'alert', { go: 'DLV-ISSUE-001', rec: d.id }) + '</div></div>';
     },
     after: function () {

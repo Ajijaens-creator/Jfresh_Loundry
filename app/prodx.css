@@ -139,3 +139,18 @@ body[data-pws] #view .rs-ab { position: static; background: none; }
 @container wd (max-width: 799px) {
   body[data-pws] #view .wd-ab { position: static; box-shadow: none; }
 }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.1 §12 · Dispatch four visual stages (Persiapan → Perjalanan → Serah Terima → Selesai) ===== */
+body[data-pws] #view .pw-st4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+body[data-pws] #view .pw-st4 li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--bg-2); color: var(--muted); font-weight: 700; font-size: 13.5px; }
+body[data-pws] #view .pw-st4 li > span { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--white); font-size: 12.5px; }
+body[data-pws] #view .pw-st4 li > span .i { width: 14px; height: 14px; }
+body[data-pws] #view .pw-st4 li b { min-width: 0; line-height: 1.2; overflow-wrap: normal; }
+body[data-pws] #view .pw-st4 li.done { background: var(--ok-50); color: var(--ok); }
+body[data-pws] #view .pw-st4 li.done > span { background: var(--ok); color: var(--white); }
+body[data-pws] #view .pw-st4 li.now { background: var(--blue); color: var(--white); }
+body[data-pws] #view .pw-st4 li.now > span { color: var(--blue); }
+@media (max-width: 520px) {
+  body[data-pws] #view .pw-st4 li { justify-content: center; text-align: center; padding: 6px 4px; font-size: 12.5px; }
+  body[data-pws] #view .pw-st4 li > span { display: none; }
+}
