@@ -129,3 +129,18 @@ details[open] > summary .fw-chev { transform: rotate(180deg); }
   .fw-st li { padding: 0 8px; font-size: 13px; }
 }
 body.off8 .fw [data-tact] { pointer-events: none; opacity: .45; }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.1 §11 · inline actual quantity (replaces the completion dialog) ===== */
+.fw-d { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--blue-100); border-radius: 12px; background: var(--white); min-width: 0; }
+.fw-d-k { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.fw-d-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fw-d-r .st7 { flex: 0 1 220px; min-width: 0; }
+.fw-d-r .fw-all { min-height: 48px; white-space: nowrap; }
+.fw-d .fw-short { display: grid; gap: 8px; }
+.fw-d .fw-short[hidden] { display: none; }
+.fw-d .dlg5-e { margin: 0; color: var(--crit); font-size: 14px; font-weight: 600; }
+.fw-d .dlg5-e:empty { display: none; }
+.fw-d .fw-hint { display: flex; align-items: center; gap: 8px; margin: 0; }
+.fw-d .st7 { align-items: stretch; }
+.fw-d .st7 > button { min-width: 48px; min-height: 48px; }
+.fw-d .st7 input { min-height: 48px; font-size: 18px; }
