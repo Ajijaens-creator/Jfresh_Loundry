@@ -266,3 +266,33 @@
   .rs-ab:has(> .btn + .btn) { flex-direction: column; gap: 8px; }
   .rs-ab:has(> .btn + .btn) > .btn-ghost { min-height: 48px; font-size: 16px; }
 }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.1 §10 · four visual stages (Terima → Timbang → Hitung → Pilah & Batch) =====
+   Four stages fit in one row, so every stage keeps its label; the current sub-step of stage 4 shows under it. */
+ol.sp8.rs-sp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; width: 100%; }
+.rs-sp li, .rs-sp li.now { min-width: 0; flex: none; padding: 8px 10px; }
+.rs-sp li:not(.now) b { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+.rs-sp li b { min-width: 0; white-space: normal; overflow-wrap: normal; line-height: 1.2; }
+.rs-sp li a { min-width: 0; }
+.rs-sp-sub { display: block; font-size: 12px; font-weight: 600; opacity: .9; line-height: 1.2; }
+@container rs (max-width: 520px) {
+  .rs-sp li { padding: 6px; justify-content: center; text-align: center; }
+  .rs-sp li > span, .rs-sp li a > span { display: none; }
+  .rs-sp li b { font-size: 12.5px; }
+  .rs-sp-sub { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .rs-sp li { padding: 6px; justify-content: center; text-align: center; }
+  .rs-sp li > span, .rs-sp li a > span { display: none; }
+  .rs-sp li b { font-size: 12.5px; }
+  .rs-sp-sub { font-size: 11px; }
+}
+/* Handover 1 / Receiving summary on a phone: long status chips and names wrap instead of pushing the page sideways. */
+.rs-f .kv5 > div { min-width: 0; }
+.rs-f .kv5 dt { flex: none; }
+.rs-f .kv5 dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
+.rs-f .kv5 dd .chip, .rs-f .kv5 dd [class*="chip"] { white-space: normal; max-width: 100%; height: auto; text-align: left; }
+/* Scale card header on a 360 px phone: the demo-device chip wraps instead of widening the card. */
+.rs-ds-h, .rs-ds-h h3 { min-width: 0; }
+.rs-ds-h .chip { white-space: normal; height: auto; max-width: 100%; }
+.rs-sp-sub { overflow-wrap: anywhere; }
