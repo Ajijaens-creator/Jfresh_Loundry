@@ -183,8 +183,12 @@
     var facts = r.src === 'manifest' ? [[L('Nomor manifest', 'Manifest number'), '<span class="mono6">' + esc(r.mf || '—') + '</span>'], [L('Nomor pickup / order', 'Pickup / order number'), '<span class="mono6">' + esc(r.ord || '—') + '</span>'],
       [L('Bag di manifest', 'Bags on the manifest'), '<b class="num">' + r.bags + '</b>'], [L('Diserahkan oleh', 'Handed over by'), r.drv ? P.emp(r.drv) : '—'], [L('Waktu penyerahan', 'Handover time'), '<span class="num">' + hm(r.arrAt) + '</span>']]
       : [[L('Sumber', 'Source'), P.srcC(r.src)], [L('Diantar oleh', 'Brought by'), r.dropBy ? t(r.dropBy) : '—'], [L('Bag tercatat', 'Recorded bags'), '<b class="num">' + r.bags + '</b>'], [L('Waktu', 'Time'), '<span class="num">' + hm(r.arrAt) + '</span>'], [L('Nota', 'Nota'), '<span class="mono6">' + esc(r.ord || '—') + '</span>']];
-    return card(r.src === 'manifest' ? L('Data Pickup (otomatis)', 'Pickup data (automatic)') : L('Data penerimaan (otomatis)', 'Receiving data (automatic)'), kv(facts) +
-      (T(r.special) ? note(t(r.special), 'info', 'warn') : '') + (ph.length ? '<div class="ev8 rs-ph">' + ph.map(function (e) { return img(e.img, T(L('Foto Pickup', 'Pickup photo'))); }).join('') + '</div>' : ''), { icon: r.src === 'manifest' ? 'truck' : 'user' });
+    // NP-JFRESH-PROD-UX-003 v1.2 §5.2: the automatic record data is not typed again and is not needed to tick the physical
+    // check (the recorded bag count stays under the bag stepper), so it is one closed line; a special note stays visible.
+    return (T(r.special) ? note(t(r.special), 'info', 'warn') : '') +
+      '<details class="card rs-md"><summary>' + ic(r.src === 'manifest' ? 'truck' : 'user') + '<span>' + t(r.src === 'manifest' ? L('Data Pickup (otomatis)', 'Pickup data (automatic)') : L('Data penerimaan (otomatis)', 'Receiving data (automatic)')) + '</span>' +
+      '<small>' + (r.src === 'manifest' ? esc(r.mf || '') + ' · ' : '') + r.bags + ' bag · <span class="num">' + hm(r.arrAt) + '</span>' + (ph.length ? ' · ' + ph.length + ' ' + t(L('foto', 'photo')) : '') + '</small>' + ic('chevd', 'rs-md-c') + '</summary>' +
+      '<div class="rs-md-b">' + kv(facts) + (ph.length ? '<div class="ev8 rs-ph">' + ph.map(function (e) { return img(e.img, T(L('Foto Pickup', 'Pickup photo'))); }).join('') + '</div>' : '') + '</div></details>';
   }
   function reviewNeeded(r, bags, reasons) { var c = E.cfg(), gap = bags - r.bags; return Math.abs(gap) >= c.bagReview || (c.missingReview && gap < 0) || reasons.indexOf('damaged') >= 0; }
   function receiveStage(r) {

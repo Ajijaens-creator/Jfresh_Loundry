@@ -126,3 +126,9 @@
   .pu-cta { bottom: calc(70px + env(safe-area-inset-bottom)); }
   body.focus .pu-cta { bottom: 0; }
 }
+
+/* ===== NP-JFRESH-PROD-UX-003 v1.2 §5.1 · compact Clock In notice (Production workspace) ===== */
+.pu-guard.pu-guard-s { align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 12px 16px; }
+.pu-guard.pu-guard-s > .i { width: 22px; height: 22px; }
+.pu-guard.pu-guard-s p { flex: 1 1 220px; margin: 0; font-size: 16px; color: var(--ink); }
+.pu-guard.pu-guard-s .pu-guard-b { flex: none; width: auto; min-height: 48px; padding: 0 18px; }
