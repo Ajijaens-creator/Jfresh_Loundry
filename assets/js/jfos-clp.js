@@ -353,12 +353,56 @@
       var row = mkRow({ id: d.id, kind: 'delivery', cl: cl, prop: d.prop, svc: d.svc, date: d.date, win: d.win, bags: d.pkgs, kg: d.kg, pcs: d.qty, st: x, ord: d.ord || null, batch: d.batch || null, dlv: d.id, pod: d.pod ? d.pod.id : null,
         at: { pickup: pickAt(po), proc: procAt(b), pack: packAt(b) || (d.created && d.created[0]) || null, dlv: evAt('ontheway'), done: d.pod ? d.pod.at : null }, eta: ['dassigned', 'dotw', 'darrived'].indexOf(x) >= 0 ? etaOf(o) : null,
         upd: (d.ev[d.ev.length - 1] || [])[1] || null, step: d.pod ? 4 : 3 });
+      if (d.rec && d.rec.acc === 'partial') row.part = true;   // partial acceptance stays visible to the customer (NP-JFRESH-CLIENT-UX-001 §11.4)
       if (['done', 'returned', 'cancelled'].indexOf(x) >= 0 || (x === 'delivered' && d.date < today) || (x === 'issue' && d.pod && d.date < today)) row.active = false;
       rows.push(row);
     });
+    rows.forEach(function (r) { r.ms = M.milestone(r); });
     return rows.sort(function (a, b) { return (b.active - a.active) || PRIO.indexOf(a.st) - PRIO.indexOf(b.st) || String(b.date).localeCompare(String(a.date)) || String(a.id).localeCompare(String(b.id)); });
   }
   M._jobs = buildJobs;
+
+  /* ---------- NP-JFRESH-CLIENT-UX-001 §11: five customer-facing milestones ----------
+     A read-only projection over the client status above (row.st / row.step). Nothing here changes an order, a batch,
+     a delivery or their state machines; no new lifecycle state is stored. Siap Dikirim is a sub-status of
+     Dalam Pengerjaan, not a sixth milestone. Internal production stages (washing, finishing & QC, packing, machines)
+     are never named: the customer reads "Dalam Pengerjaan". Pickup, delivery, partial and exception states stay visible. */
+  /* Shareable Client Tracking Link (NP §12–§13): concept approved, technical security policy NOT approved yet
+     (NB-JFRESH-CLIENT-TRACKING-SECURITY-001 PROPOSED). Beta has no server that can issue and verify tokens across devices,
+     so no link, token or public route exists in this build. Kept OFF; the portal shows no share action while it is off. */
+  M.TRACK_SHARE = { on: false, status: 'PENDING SECURITY APPROVAL — DISABLED', policy: 'NB-JFRESH-CLIENT-TRACKING-SECURITY-001' };
+  M.MILESTONES = [['pickup', L('Penjemputan', 'Pickup'), 'truck'], ['rcv', L('Diterima Laundry', 'Received at Laundry'), 'inbox'], ['work', L('Dalam Pengerjaan', 'In Progress'), 'sparkles'],
+    ['dlv', L('Pengiriman', 'Delivery'), 'route'], ['done', L('Selesai', 'Completed'), 'flag']];
+  M.MS_SUB = { picked: L('Sudah dijemput · menuju laundry', 'Picked up · on the way to the laundry'), ready: L('Siap Dikirim', 'Ready for Delivery'), delivered: L('Terkirim', 'Delivered'),
+    partial: L('Diterima sebagian', 'Partly accepted') };
+  M.MS_MSG = [L('Penjemputan cucian Anda sedang diatur.', 'The pickup of your laundry is being arranged.'), L('Cucian Anda sudah diterima di laundry JFRESH.', 'Your laundry has been received at the JFRESH laundry.'),
+    L('Cucian Anda sedang dikerjakan oleh tim JFRESH.', 'The JFRESH team is working on your laundry.'), L('Cucian Anda sedang dalam pengiriman.', 'Your laundry is on its way.'), L('Pesanan selesai.', 'The order is complete.')];
+  var MS_OF = { requested: 0, sched: 0, assigned: 0, otw: 0, arrived: 0, process: 2, washing: 2, finishing: 2, packing: 2, ready: 2, dassigned: 3, dotw: 3, darrived: 3, delivered: 4, done: 5 };
+  var MS_STEP = [0, 2, 2, 3, 4, 5];   // last reached client step (row.step 0..5) → milestone, for issue / returned / cancelled rows
+  function rcvOfOrd(ord) { if (!ord || !PR || !PR.state) return null; var l = PR.state().rcv || []; for (var i = l.length - 1; i >= 0; i--) if (l[i].ord === ord) return l[i]; return null; }
+  M.milestone = function (row) {
+    if (!row) return null;
+    var st = row.st, exc = ['issue', 'returned', 'cancelled'].indexOf(st) >= 0 ? st : null, m = exc ? MS_STEP[row.step || 0] : MS_OF[st], sub = null, c = M.CST[st] || M.CST.process;
+    if (m == null) m = 2;
+    // A pickup that left the customer but has no production batch yet: picked up → Penjemputan, at the plant / in receiving → Diterima Laundry,
+    // sorting after receipt → Dalam Pengerjaan (validated against JFPROD receiving records, never assumed).
+    if (!exc && row.kind === 'pickup' && st === 'process') {
+      var o = row.ord && LG && LG.order ? LG.order(row.ord) : null, rc = rcvOfOrd(row.ord);
+      if (rc && ['sort', 'batch'].indexOf(rc.stage) >= 0) m = 2;
+      else if (rc || (o && ['atplant', 'received'].indexOf(o.st) >= 0)) m = 1;
+      else { m = 0; sub = M.MS_SUB.picked; }
+    }
+    if (!exc && m === 0 && !sub) sub = c[0];                     // Menunggu Konfirmasi / Pickup Dijadwalkan / Driver Ditugaskan / Dalam Perjalanan / Driver Tiba
+    if (!exc && st === 'ready') sub = M.MS_SUB.ready;
+    if (!exc && m === 3) sub = c[0];                             // Driver Ditugaskan / Dalam Pengiriman / Driver Tiba
+    if (!exc && st === 'delivered') sub = M.MS_SUB.delivered;
+    var done = m >= 5, cur = Math.min(m, 4);
+    var label = exc ? c[0] : sub && m !== 2 ? sub : st === 'ready' ? sub : M.MILESTONES[cur][1];
+    var tone = exc ? c[1] : done ? 'ok' : m === 2 ? (st === 'ready' ? 'appr' : 'ok') : c[1];
+    return { m: cur, n: 5, done: done, k: M.MILESTONES[cur][0], name: M.MILESTONES[cur][1], sub: exc ? null : sub, label: label, tone: tone, exc: exc, part: !!row.part,
+      msg: exc ? null : done ? M.MS_MSG[4] : M.MS_MSG[cur],
+      steps: M.MILESTONES.map(function (x, i) { return { k: x[0], l: x[1], i: x[2], st: done || i < cur ? 'done' : i === cur ? (exc ? 'bad' : 'cur') : 'todo' }; }) };
+  };
   function jobsCtx(ctx, prop) { var s = M.scope(ctx); if (!s || s.blocked) return { s: s, rows: [] }; if (!s.client) return { s: s, rows: [] }; return { s: s, rows: buildJobs(s.cl, propsFor(s, prop)) }; }
   M.active = function (ctx, prop) {
     var g = gate(ctx, 'order', 'ACTIVE'); if (g.e) return [];
@@ -1452,14 +1496,29 @@
   // The home nav item points at HOM-CLT-001 (the landing) with CLP-001 in `also`, so the app shell does not add a second landing entry.
   M.ALIAS = { 'HOM-CLT-001': 'CLP-001', 'CLT-ORD-001': 'CLP-006', 'CLT-ORD-002': 'CLP-005', 'CLT-INV-001': 'CLP-008', 'CLT-CMP-001': 'CLP-010', 'CLT-DOC-001': 'CLP-007' };
   function N(k, l, i, s, x) { return Object.assign({ k: k, l: l, i: i, s: s }, x || {}); }
+  /* NP-JFRESH-CLIENT-COMPLETE-001 §9 Adaptive Compact Sidebar: five primary items, Bantuan & Masalah as the one help entry
+     for support cases, and an expandable LAINNYA group for the secondary menus. Same screens, routes and `also` deep links
+     as before; X.nav still filters every item by permission (a group without allowed items disappears). Hide is not delete. */
   M.NAV = {
-    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('pickup', L('Buat Penjemputan', 'Request Pickup'), 'plus', 'CLP-003'),
-      N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }), N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }),
-      N('help', L('Bantuan', 'Help'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] }),
-      N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] })],
+    nav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('pickup', L('Buat Penjemputan', 'Request Pickup'), 'plus', 'CLP-003'),
+      N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-004', 'CLT-ORD-001'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001', 'CLT-ORD-002'] }),
+      N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }), N('help', L('Bantuan & Masalah', 'Help & Issues'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }),
+      { k: 'more', l: L('Lainnya', 'More'), i: 'more', sub: [N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }),
+        N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] })] }],
     mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001'] }),
       N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user' }]
   };
+  /* Role-adaptive priority (§9.5), presentation only, on the menu X.nav already filtered by permission:
+     Finance keeps Dokumen next to Tagihan; a LAINNYA group left with a single allowed item shows that item directly. */
+  M.adaptNav = function (nav, role) {
+    var out = (nav || []).map(function (n) { return n.sub ? Object.assign({}, n, { sub: n.sub.slice() }) : n; });
+    var g = out.filter(function (n) { return n.k === 'more' && n.sub; })[0];
+    if (g && role === 'finance') { var d = g.sub.filter(function (x) { return x.k === 'docs'; })[0]; if (d) { g.sub.splice(g.sub.indexOf(d), 1); var bi = out.map(function (n) { return n.k; }).indexOf('bill'); out.splice(bi >= 0 ? bi + 1 : out.length, 0, d); } }
+    if (g && g.sub.length === 1) out.splice(out.indexOf(g), 1, g.sub[0]);
+    if (g && !g.sub.length) out.splice(out.indexOf(g), 1);
+    return out;
+  };
+
 
   /* Keep the access accounts in step with the client-user store (status §27; suspended / inactive users cannot sign in). */
   function regX(r) {
@@ -1516,7 +1575,7 @@
         ctx.perms = ctx.perms.filter(function (x) { return drop.indexOf(x) < 0; });
         addP(ctx.perms, ['clp.portal'].concat(M.CP_KEYS.filter(function (k) { return p.perms[k]; }).map(function (k) { return M.CP[k]; })));
         ctx.clp = { cl: p.cl || ctx.client, role: p.role, roleName: (M.CROLES[p.role] || {}).n, scope: p.scope, props: p.props.slice(), perms: p.perms, implicit: p.implicit };
-        ctx.nav = X.nav(ctx, 'd'); ctx.mnav = X.nav(ctx, 'm'); ctx.landing = X.landing(ctx);
+        ctx.nav = M.adaptNav(X.nav(ctx, 'd'), p.role); ctx.mnav = X.nav(ctx, 'm'); ctx.landing = X.landing(ctx);
         return ctx;
       };
       // authorize(): a client record that names a property must also be inside the user's property scope.
