@@ -56,8 +56,13 @@
     o = o || {};
     // NP-JFRESH-CLIENT-UX-002 §9: the page title already sits in the header bar, so the hero keeps it for screen readers
     // only and shows just what adds context (short description, property). Nothing left → no hero block at all.
-    var rest = (sub ? '<p>' + sub + '</p>' : '') + (o.sel === false ? '' : propSel()) + (o.extra || '');
+    // NP 29 Dec (NV v1.3) P1: a plain-text subtitle only describes the page (.cp11-hdesc, hidden on phones by cux.css);
+    // a subtitle with markup carries data (property · order ID) and always shows. A hero left with only a description
+    // gets .cp11-hero-d so phones drop the whole empty card. Desktop unchanged.
+    var desc = sub && sub.indexOf('<') < 0, sel = o.sel === false ? '' : propSel();
+    var rest = (sub ? '<p' + (desc ? ' class="cp11-hdesc"' : '') + '>' + sub + '</p>' : '') + sel + (o.extra || '');
     if (!rest) return '<h1 class="sr">' + title + '</h1>';
+    if (desc && !sel && !o.extra) o.cls = (o.cls ? o.cls + ' ' : '') + 'cp11-hero-d';
     return '<section class="cp11-hero' + (o.cls ? ' ' + o.cls : '') + '"><div class="cp11-hero-t"><h1 class="sr">' + title + '</h1>' + rest + '</div>' + deco() + '</section>';
   }
   function tile(o) {
@@ -1191,16 +1196,16 @@
 
   /* ================= CLP-005 Tracking (NP-03 §12, §13) ================= */
   V['CLP-005'] = {
-    title: function (rec) { return rec ? L('Tracking ' + rec, 'Tracking ' + rec) : L('Tracking', 'Tracking'); },
+    title: function (rec) { return rec ? L('Pelacakan ' + rec, 'Tracking ' + rec) : L('Pelacakan', 'Tracking'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), s = sc();
       if (c.rec) {
         var tr = K.track(c0, c.rec); if (!tr) return noAccess('CLP-005');
-        return hero(t(L('Tracking', 'Tracking')), esc(tr.row.propName) + ' · ' + mono(tr.row.ord || tr.row.id), { sel: false }) + jobDetail(tr.row, tr) + '<div class="cp11-row">' + back('CLP-005', L('Semua Tracking', 'All Tracking')) + '</div>';
+        return hero(t(L('Pelacakan', 'Tracking')), esc(tr.row.propName) + ' · ' + mono(tr.row.ord || tr.row.id), { sel: false }) + jobDetail(tr.row, tr) + '<div class="cp11-row">' + back('CLP-005', L('Semua Tracking', 'All Tracking')) + '</div>';
       }
       var st = K.trackStats(c0) || {}, list = K.active(c0);
-      return hero(t(L('Tracking', 'Tracking')), t(L('Status setiap pesanan dalam 5 tahap: Penjemputan, Diterima Laundry, Dalam Pengerjaan, Pengiriman, Selesai.', 'Every order in 5 stages: Pickup, Received at Laundry, In Progress, Delivery, Completed.'))) +
+      return hero(t(L('Pelacakan', 'Tracking')), t(L('Status setiap pesanan dalam 5 tahap: Penjemputan, Diterima Laundry, Dalam Pengerjaan, Pengiriman, Selesai.', 'Every order in 5 stages: Pickup, Received at Laundry, In Progress, Delivery, Completed.'))) +
         tiles([{ k: L('Pesanan Aktif', 'Active Orders'), v: esc(st.active || 0), icon: 'list', tone: 'info' }, { k: L('Selesai Bulan Ini', 'Completed This Month'), v: esc(st.doneMonth || 0), icon: 'checkc', tone: 'ok' },
           { k: L('Tepat Waktu', 'On Time'), v: st.ontime == null ? '—' : esc(fmt.num(st.ontime, 1) + '%'), icon: 'clock', tone: 'ok' }, { k: L('Perlu Perhatian', 'Needs Attention'), v: esc(st.attention || 0), icon: 'alert', tone: st.attention ? 'crit' : 'ok', go: st.attention ? 'CLP-010' : null }], 'cp11-tiles-4') +
         card(L('Sedang Berjalan', 'In Progress'), list.length ? '<div class="cp11-jobs">' + list.map(function (r) { return jobCard(r); }).join('') + '</div>' : emptyBox(K.MSG.emptyActive, s.perms.pickup ? A.btn('primary', L('Buat Pickup', 'Create Pickup'), 'plus', { go: 'CLP-003' }) : ''), { icon: 'pin', count: list.length }) +
@@ -1212,7 +1217,7 @@
   /* ================= CLP-006 Orders & History (NP-03 §11, §15) ================= */
   var ST_OPTS = [['done', L('Selesai', 'Completed')], ['issue', L('Ada Kendala', 'Issue')], ['cancelled', L('Dibatalkan', 'Cancelled')]];
   V['CLP-006'] = {
-    title: function (rec) { return rec ? L('Pesanan ' + rec, 'Order ' + rec) : L('Pesanan & Riwayat', 'Orders & History'); },
+    title: function (rec) { return rec ? L('Pesanan ' + rec, 'Order ' + rec) : L('Pesanan', 'Orders'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), s = sc(), q = c.q;
@@ -1223,7 +1228,7 @@
         return hero(t(L('Detail Pesanan', 'Order Detail')), esc(r0.propName) + ' · ' + mono(r0.ord || r0.id), { sel: false }) + jobDetail(r0, null) + '<div class="cp11-row">' + back('CLP-006', L('Semua Pesanan', 'All Orders')) + '</div>'; }
       var tab = q.tab === 'history' || q.tab === 'docs' ? q.tab : 'active';
       var act = K.active(c0), hist = K.history(c0, { from: q.from, to: q.to, svc: q.svc, st: q.st, q: tab === 'history' ? q.q : '' }), docs = K.docs(c0, {});
-      var out = hero(t(L('Pesanan & Riwayat', 'Orders & History')), t(L('Pesanan aktif, riwayat dan dokumen dalam satu tempat.', 'Active orders, history and documents in one place.')));
+      var out = hero(t(L('Pesanan', 'Orders')), t(L('Pesanan aktif, riwayat dan dokumen dalam satu tempat.', 'Active orders, history and documents in one place.')));
       out += '<div class="cp11-bar">' + search(L('Cari order, POD, invoice…', 'Search order, POD, invoice…'), q.q) + (s.perms.pickup ? A.btn('primary', L('Buat Pickup', 'Create Pickup'), 'plus', { go: 'CLP-003' }) : '') + '</div>';
       if (q.q && tab !== 'history') {
         var sr = K.search(c0, q.q);
@@ -1254,12 +1259,12 @@
 
   /* ================= CLP-007 Document Center (NP-03 §14) ================= */
   V['CLP-007'] = {
-    title: function () { return L('Pusat Dokumen', 'Document Center'); },
+    title: function () { return L('Dokumen', 'Documents'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), q = c.q, all = K.docs(c0, { q: q.q, ref: q.ref }), list = all.filter(function (d) { return !q.type || d.type === q.type; });
       var types = Object.keys(K.DOC_TYPES).filter(function (k) { return all.some(function (d) { return d.type === k; }); });
-      return hero(t(L('Pusat Dokumen', 'Document Center')), t(L('POD, delivery note, service completion, invoice dan dokumen lainnya.', 'POD, delivery notes, service completion, invoices and more.'))) +
+      return hero(t(L('Dokumen', 'Documents')), t(L('POD, delivery note, service completion, invoice dan dokumen lainnya.', 'POD, delivery notes, service completion, invoices and more.'))) +
         '<div class="cp11-bar">' + search(L('Cari nomor dokumen, order, property…', 'Search document, order, property…'), q.q) + '</div>' +
         (types.length ? H.tabs([['', L('Semua', 'All'), 'layers', all.length]].concat(types.map(function (k) { return [k, K.DOC_TYPES[k][0], K.DOC_TYPES[k][1], all.filter(function (d) { return d.type === k; }).length]; })), q.type || '', 'type', { def: '' }) : '') +
         (q.ref ? note(t(L('Dokumen untuk ', 'Documents for ')) + mono(q.ref) + ' · <a class="lnk5" href="' + href('CLP-007') + '">' + t(L('Tampilkan semua', 'Show all')) + '</a>', 'filter', 'info') : '') +
@@ -1295,12 +1300,12 @@
   }
   var BILL_ACT = { stmt: function () { stmtDlg(); }, finance: function (el) { financeDlg(el.getAttribute('data-val') || null); } };
   V['CLP-008'] = {
-    title: function () { return L('Billing & Invoice', 'Billing & Invoice'); },
+    title: function () { return L('Tagihan', 'Billing'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), b = K.billing(c0); if (!b) return loadErr();
       var q = c.q, stv = ['open', 'paid', 'overdue'].indexOf(q.st) >= 0 ? q.st : '', list = K.invoices(c0, { st: stv, q: q.q }), S0 = b.summary;
-      return hero(t(L('Billing & Invoice', 'Billing & Invoice')), t(L('Semua tagihan Anda dalam satu tempat.', 'All your invoices in one place.'))) +
+      return hero(t(L('Tagihan', 'Billing')), t(L('Semua tagihan Anda dalam satu tempat.', 'All your invoices in one place.'))) +
         tiles([{ k: L('Total Tagihan', 'Outstanding'), v: esc(rp(S0.outstanding.amt)), s: esc(S0.outstanding.count) + ' invoice', icon: 'file', tone: 'info', go: 'CLP-008', q: { st: 'open' } },
           { k: L('Jatuh Tempo Bulan Ini', 'Due This Month'), v: esc(rp(S0.dueMonth.amt)), s: esc(S0.dueMonth.count) + ' invoice', icon: 'hourglass', tone: 'appr' },
           { k: L('Terlambat Bayar', 'Overdue'), v: esc(rp(S0.overdue.amt)), s: esc(S0.overdue.count) + ' invoice', icon: 'alert', tone: S0.overdue.count ? 'crit' : 'ok', go: 'CLP-008', q: { st: 'overdue' } },

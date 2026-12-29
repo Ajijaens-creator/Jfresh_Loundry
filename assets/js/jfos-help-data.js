@@ -296,7 +296,7 @@
       kw: 'lacak tracking driver posisi eta pesanan status' }),
     H({ id: 'HLP-102', mod: 'client', s: 'CLP-008', roles: ['client'], perm: 'clp.invoice.view', feat: 'invoice', kind: 'howto', img: 'invoice', vid: 35,
       t: L('Cara Melihat Invoice & Tagihan', 'How to View Invoices & Bills'), d: L('Lihat invoice terbit, jatuh tempo, pembayaran dan statement akun Anda.', 'See issued invoices, due dates, payments and your account statement.'),
-      st: [L('Buka Billing & Invoice.', 'Open Billing & Invoices.'), L('Pilih invoice untuk detail dan dokumen pendukung.', 'Pick an invoice for detail and support documents.'), L('Unduh statement bila perlu.', 'Download the statement if needed.')],
+      st: [L('Buka Tagihan.', 'Open Billing.'), L('Pilih invoice untuk detail dan dokumen pendukung.', 'Pick an invoice for detail and support documents.'), L('Unduh statement bila perlu.', 'Download the statement if needed.')],
       kw: 'invoice tagihan lihat klien statement jatuh tempo bayar' }),
     H({ id: 'HLP-103', mod: 'client', s: 'CLP-011', roles: ['client'], perm: 'clp.complaint.create', feat: 'complaint', kind: 'howto', img: 'message', vid: 40,
       t: L('Cara Laporkan Masalah / Komplain', 'How to Report a Problem / Complaint'), d: L('Laporkan noda, kerusakan, kehilangan atau keterlambatan; tim J\'Fresh menindaklanjuti dan Anda bisa memantau.', 'Report stains, damage, missing items or delays; the J\'Fresh team follows up and you can track it.'),
