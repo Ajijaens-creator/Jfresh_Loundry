@@ -371,6 +371,9 @@
      (NB-JFRESH-CLIENT-TRACKING-SECURITY-001 PROPOSED). Beta has no server that can issue and verify tokens across devices,
      so no link, token or public route exists in this build. Kept OFF; the portal shows no share action while it is off. */
   M.TRACK_SHARE = { on: false, status: 'PENDING SECURITY APPROVAL — DISABLED', policy: 'NB-JFRESH-CLIENT-TRACKING-SECURITY-001' };
+  /* NP-JFRESH-CLIENT-UX-003 §13/§30: Pesan Lagi (repeat order) switch. on:false hides every Pesan Lagi entry and makes the
+     booking page ignore ?again=. It only fills a booking draft from JFCLP.orderSnap; nothing is stored for it. */
+  M.REORDER = { on: true };
   M.MILESTONES = [['pickup', L('Penjemputan', 'Pickup'), 'truck'], ['rcv', L('Diterima Laundry', 'Received at Laundry'), 'inbox'], ['work', L('Dalam Pengerjaan', 'In Progress'), 'sparkles'],
     ['dlv', L('Pengiriman', 'Delivery'), 'route'], ['done', L('Selesai', 'Completed'), 'flag']];
   M.MS_SUB = { picked: L('Sudah dijemput · menuju laundry', 'Picked up · on the way to the laundry'), ready: L('Siap Dikirim', 'Ready for Delivery'), delivered: L('Terkirim', 'Delivered'),
