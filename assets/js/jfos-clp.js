@@ -76,7 +76,7 @@
   /* ---------- Permissions (§28): client permission = what a client user may do in the portal ---------- */
   M.CP = { order: 'clp.order.view', pickup: 'clp.pickup.create', track: 'clp.track.view', pod: 'clp.pod.view', invoice: 'clp.invoice.view', payment: 'clp.payment.view', complaint: 'clp.complaint.create', users: 'clp.users.manage' };
   M.CP_KEYS = ['order', 'pickup', 'track', 'pod', 'invoice', 'payment', 'complaint', 'users'];
-  M.CP_LABEL = { order: L('Lihat Pesanan', 'View Order'), pickup: L('Buat Pickup', 'Create Pickup'), track: L('Lihat Tracking', 'View Tracking'), pod: L('Lihat POD', 'View POD'), invoice: L('Lihat Invoice', 'View Invoice'),
+  M.CP_LABEL = { order: L('Lihat Pesanan', 'View Order'), pickup: L('Buat Penjemputan', 'Create Pickup'), track: L('Lihat Pelacakan', 'View Tracking'), pod: L('Lihat POD', 'View POD'), invoice: L('Lihat Invoice', 'View Invoice'),
     payment: L('Lihat Pembayaran', 'View Payment'), complaint: L('Buat Komplain', 'Create Complaint'), users: L('Kelola User Klien', 'Manage Client Users') };
   // Phase 4–9 permissions a client user loses together with the portal permission that covers them (defence in depth).
   var UNDER = { pickup: ['lg.order.create', 'clt.pickup'], track: ['lg.track.own', 'dlv.track.own'], invoice: ['clt.invoice'], complaint: ['clt.complaint', 'dlv.issue.report'] };
@@ -104,7 +104,7 @@
     opsmgr: { n: L('Operations Manager', 'Operations Manager'), rank: 4, perms: OPS, contract: false },
     supervisor: { n: L('Supervisor', 'Supervisor'), rank: 3, perms: OPS, contract: false },
     fo: { n: L('Front Office', 'Front Office'), rank: 2, perms: OPS, contract: false },
-    viewonly: { n: L('View Only', 'View Only'), rank: 1, perms: ['order', 'track', 'pod'], contract: false }
+    viewonly: { n: L('Hanya Lihat', 'View Only'), rank: 1, perms: ['order', 'track', 'pod'], contract: false }
   };
   M.CROLE_ORDER = ['owner', 'director', 'gm', 'finance', 'opsmgr', 'supervisor', 'fo', 'viewonly'];
   M.SCOPES = { all: L('Semua Property', 'All Properties'), sel: L('Property Terpilih', 'Selected Properties'), single: L('Satu Property', 'Single Property') };
@@ -113,7 +113,7 @@
 
   /* ---------- Client statuses (§12): internal complexity collapsed into a few plain steps ---------- */
   M.CST = {
-    requested: [L('Menunggu Konfirmasi', 'Awaiting Confirmation'), 'appr', 'clock', 0], sched: [L('Pickup Dijadwalkan', 'Pickup Scheduled'), 'info', 'calendar', 0],
+    requested: [L('Menunggu Konfirmasi', 'Awaiting Confirmation'), 'appr', 'clock', 0], sched: [L('Penjemputan Dijadwalkan', 'Pickup Scheduled'), 'info', 'calendar', 0],
     assigned: [L('Driver Ditugaskan', 'Driver Assigned'), 'info', 'user', 0], otw: [L('Dalam Perjalanan', 'On The Way'), 'info', 'truck', 0], arrived: [L('Driver Tiba', 'Driver Arrived'), 'info', 'pin', 0],
     process: [L('Dalam Proses', 'In Process'), 'ok', 'factory', 1], washing: [L('Dicuci', 'Washing'), 'ok', 'washer', 1], finishing: [L('Finishing & QC', 'Finishing & QC'), 'ok', 'shirt', 1],
     packing: [L('Packing', 'Packing'), 'ok', 'package', 2], ready: [L('Siap Dikirim', 'Ready to Deliver'), 'appr', 'package', 3],
@@ -127,12 +127,12 @@
   function stageSt(stage) { if (!stage) return 'process'; if (WASH.indexOf(stage) >= 0) return 'washing'; if (FINI.indexOf(stage) >= 0) return 'finishing'; if (PACK.indexOf(stage) >= 0) return 'packing'; if (RTD.indexOf(stage) >= 0) return 'ready'; if (stage === 'hold') return 'process'; return 'process'; }
 
   /* ---------- Requests (§7–§10) and cases (§20–§23) ---------- */
-  M.REQ_TYPES = { pickup: L('Pickup Baru', 'New Pickup'), extra: L('Extra Pickup', 'Extra Pickup'), reschedule: L('Reschedule', 'Reschedule'), cancel: L('Batalkan', 'Cancel'), schedule: L('Ubah Jadwal Rutin', 'Change Recurring Schedule') };
+  M.REQ_TYPES = { pickup: L('Penjemputan Baru', 'New Pickup'), extra: L('Penjemputan Tambahan', 'Extra Pickup'), reschedule: L('Reschedule', 'Reschedule'), cancel: L('Batalkan', 'Cancel'), schedule: L('Ubah Jadwal Rutin', 'Change Recurring Schedule') };
   M.REQ_ST = { submitted: [L('Terkirim', 'Submitted'), 'appr'], approved: [L('Disetujui', 'Approved'), 'info'], done: [L('Selesai', 'Done'), 'ok'], rejected: [L('Ditolak', 'Rejected'), 'crit'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute'] };
   M.CATS = {
     missing: [L('Barang Kurang', 'Missing Item'), 'box', 'high'], wrongqty: [L('Jumlah Tidak Sesuai', 'Wrong Quantity'), 'hash', 'normal'], stain: [L('Noda', 'Stain'), 'droplet', 'normal'],
-    smell: [L('Bau', 'Smell'), 'wind', 'normal'], damage: [L('Rusak', 'Damage'), 'alert', 'high'], latepickup: [L('Pickup Terlambat', 'Late Pickup'), 'truck', 'normal'],
-    latedelivery: [L('Delivery Terlambat', 'Late Delivery'), 'clock', 'normal'], invoice: [L('Masalah Invoice', 'Invoice Issue'), 'invoice', 'normal'], quality: [L('Kualitas Cucian', 'Quality Issue'), 'star', 'normal'],
+    smell: [L('Bau', 'Smell'), 'wind', 'normal'], damage: [L('Rusak', 'Damage'), 'alert', 'high'], latepickup: [L('Penjemputan Terlambat', 'Late Pickup'), 'truck', 'normal'],
+    latedelivery: [L('Pengiriman Terlambat', 'Late Delivery'), 'clock', 'normal'], invoice: [L('Masalah Invoice', 'Invoice Issue'), 'invoice', 'normal'], quality: [L('Kualitas Cucian', 'Quality Issue'), 'star', 'normal'],
     other: [L('Lainnya', 'Other'), 'message', 'low']
   };
   M.CATS.missing[1] = 'package';
@@ -455,12 +455,12 @@
       greet: gr.l, part: gr.k, name: name, title: L(T(gr.l) + ', ' + name, E(gr.l) + ', ' + name), user: ctx.fullName || ctx.name, client: { id: s.cl, n: c ? c.n : s.cl, group: !!(c && c.group) },
       props: M.props(ctx), sel: s.sel, scope: s.scope, role: s.role, roleName: s.roleName, unread: unread,
       cards: {
-        pickupToday: { n: pickToday.length, l: L('Pickup Hari Ini', 'Pickups Today'), i: 'truck', link: { s: 'CLP-006', q: { tab: 'active' } } },
+        pickupToday: { n: pickToday.length, l: L('Penjemputan Hari Ini', 'Pickups Today'), i: 'truck', link: { s: 'CLP-006', q: { tab: 'active' } } },
         deliveryOnTheWay: { n: otw.length, l: L('Delivery Dalam Perjalanan', 'Deliveries On The Way'), i: 'truck', link: { s: 'CLP-005' } },
         openIssues: { n: open.length, l: L('Issue Terbuka', 'Open Issues'), i: 'alert', link: { s: 'CLP-010' } },
         outstandingInvoice: inv ? { amt: sum(inv.map(function (iv) { return iv.open; })), count: inv.length, l: L('Outstanding Invoice', 'Outstanding Invoice'), i: 'invoice', link: { s: 'CLP-008' } } : null
       },
-      quick: [Q('pickup', L('Buat Pickup', 'Create Pickup'), 'plus', 'CLP-003', 'pickup'), Q('track', L('Track Delivery', 'Track Delivery'), 'pin', 'CLP-005', 'track'), Q('invoice', L('Lihat Invoice', 'View Invoice'), 'invoice', 'CLP-008', 'invoice'),
+      quick: [Q('pickup', L('Buat Penjemputan', 'Create Pickup'), 'plus', 'CLP-003', 'pickup'), Q('track', L('Lacak Pengiriman', 'Track Delivery'), 'pin', 'CLP-005', 'track'), Q('invoice', L('Lihat Invoice', 'View Invoice'), 'invoice', 'CLP-008', 'invoice'),
         Q('issue', L('Laporkan Masalah', 'Report a Problem'), 'alert', 'CLP-011', 'complaint')].filter(function (q) { return q.on; }),
       activity: act, activeCount: rows.filter(function (r) { return r.active; }).length,
       empty: rows.filter(function (r) { return r.active; }).length ? null : M.MSG.emptyActive
