@@ -1508,8 +1508,10 @@
       N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009', 'CLT-INV-001'] }), N('help', L('Bantuan & Masalah', 'Help & Issues'), 'headset', 'CLP-010', { also: ['CLP-011', 'CLP-012', 'CLT-CMP-001'] }),
       { k: 'more', l: L('Lainnya', 'More'), i: 'more', sub: [N('del', L('Pengiriman', 'Deliveries'), 'truck', 'CLIENT-DEL-001', { also: ['FEEDBACK-001', 'DLV-ISSUE-001'] }), N('docs', L('Dokumen', 'Documents'), 'file', 'CLP-007', { also: ['CLT-DOC-001'] }),
         N('acct', L('Layanan & Kontrak', 'Services & Contract'), 'contract', 'CLT-COM-001'), N('users', L('Pengguna & Akses', 'Users & Access'), 'users', 'CLP-013', { also: ['CLP-014', 'CLP-015'] })] }],
-    mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }), N('track', L('Pelacakan', 'Tracking'), 'pin', 'CLP-005', { also: ['TRACK-003', 'CHAT-001'] }),
-      N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user' }]
+    /* NP 29 Dec (NV v1.3) §4.1: exactly four mobile items. Pelacakan leaves the bar only: tracking stays on the order
+       detail, its deep links, the desktop sidebar and the Akun sheet. `keep` keeps the Akun label (the shell renames others). */
+    mnav: [N('home', L('Beranda', 'Home'), 'home', 'HOM-CLT-001', { also: ['CLP-001'] }), N('orders', L('Pesanan', 'Orders'), 'list', 'CLP-006', { also: ['CLP-003', 'CLP-004'] }),
+      N('bill', L('Tagihan', 'Billing'), 'invoice', 'CLP-008', { also: ['CLP-009'] }), { k: 'menu', l: L('Akun', 'Account'), i: 'user', keep: true }]
   };
   /* Role-adaptive priority (§9.5), presentation only, on the menu X.nav already filtered by permission:
      Finance keeps Dokumen next to Tagihan; a LAINNYA group left with a single allowed item shows that item directly. */
