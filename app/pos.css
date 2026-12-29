@@ -113,3 +113,106 @@ span.psp-st { cursor: default; }
 .pos-props { border: 1px solid var(--line, #DCE3EC); border-radius: 10px; padding: 8px 12px; margin: 8px 0; display: grid; gap: 4px; }
 .pos-props legend { font-size: 13px; padding: 0 4px; }
 .pos-catlog li small { display: block; }
+
+/* ==========================================================================
+   NP-JFRESH-CASHIER-UX-001 · Unified Cashier Workspace (Beta). Prefix cws-.
+   Display only: workspace tabs, action homepage, button precision, no wrapping money.
+   ========================================================================== */
+/* The header already names the screen: a page heading that only repeats it is hidden (subtitle and actions stay). */
+body.cws #view .ph.ph-dup h1 { display: none; }
+body.cws #view .ph.ph-dup:not(:has(.ph-a, .ph-s)) { display: none; }
+body.cws #view .pg { gap: 14px; }
+body.cws #view .pg > .ph, body.cws #view .pg > .cws-tabs, body.cws #view .pg > .cws-act, body.cws #view .pg > .cws-bal, body.cws #view .pg > .pos-bar { margin: 0; }
+/* Money and order numbers never break across lines. */
+body.cws #view .num, body.cws #view .mono6, .pos-sum dd { white-space: nowrap; }
+.pos-card-b b { overflow-wrap: normal; white-space: nowrap; }
+
+/* Workspace tabs (shared by the six workspaces) */
+.cws-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 2px; -webkit-overflow-scrolling: touch; }
+.cws-tabs::-webkit-scrollbar { display: none; }
+.cws-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.cws-tabs a:hover, .cws-tabs a:focus-visible { border-color: var(--blue); }
+.cws-tabs a.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
+
+/* Button precision inside the Cashier workspace: 48 px primary, 44 px minimum, 8–12 px gaps, no truncation. */
+body.cws #view .btn { min-height: 44px; white-space: nowrap; }
+body.cws #view .btn-primary { min-height: 48px; }
+body.cws #view .ph-a, body.cws #view .pos-bar { gap: 10px; }
+
+/* Beranda */
+.cws-act { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; margin-bottom: 20px; }
+.cws-new { flex: 1 1 260px; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 0 24px; border-radius: var(--r-lg); background: linear-gradient(180deg, var(--orange-2), var(--orange)); color: #3A1D00; font-size: 19px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px rgba(247,147,30,.32); }
+.cws-new .i { width: 24px; height: 24px; }
+.cws-new:hover, .cws-new:focus-visible { box-shadow: 0 12px 28px rgba(247,147,30,.45); }
+.cws-qs { flex: 2 1 420px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cws-q { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; padding: 0 12px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--white); color: var(--blue-ink); font-weight: 700; text-decoration: none; text-align: center; }
+.cws-q .i { width: 20px; height: 20px; color: var(--blue); flex: none; }
+.cws-q:hover, .cws-q:focus-visible { border-color: var(--blue); }
+.cws-home { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.cws-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 1023px) { .cws-home { grid-template-columns: minmax(0, 1fr); } }
+.cws-todo { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 4px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.cws-todo:last-child { border-bottom: 0; }
+.cws-todo-ic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--blue-50); color: var(--blue); }
+.cws-todo-ic .i { width: 22px; height: 22px; }
+.cws-todo.t-ok .cws-todo-ic { background: var(--ok-50); color: var(--ok); }
+.cws-todo.t-warn .cws-todo-ic { background: var(--warn-50); color: var(--warn); }
+.cws-todo.t-crit .cws-todo-ic { background: var(--crit-50); color: var(--crit); }
+.cws-todo-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cws-todo-t b { font-size: 16px; }
+.cws-todo-t small { color: var(--muted); font-size: 13px; }
+.cws-todo-n { flex: none; min-width: 40px; text-align: right; font-size: 22px; font-weight: 800; color: var(--blue-ink); }
+.cws-go { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.cws-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cws-sum a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--r); background: var(--bg-2); color: var(--ink); text-decoration: none; min-width: 0; }
+.cws-sum span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.cws-sum b { font-size: 20px; color: var(--blue-ink); }
+.cws-sum small { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 699px) {
+  .cws-qs { grid-template-columns: repeat(3, minmax(0, 1fr)); flex-basis: 100%; }
+  .cws-q { flex-direction: column; gap: 4px; min-height: 64px; font-size: 13px; padding: 6px; }
+  .cws-sum b { font-size: 18px; }
+}
+
+/* Kas Harian */
+.cws-bal { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 16px 18px; border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); margin-bottom: 12px; }
+.cws-bal span { color: var(--muted); font-weight: 600; }
+.cws-bal b { font-size: 26px; color: var(--blue-ink); }
+.cws-bar { margin: 0 0 20px; }
+/* Quick views inside a workspace (lighter than the workspace tabs) */
+.cws-seg a { font-size: 14px; background: transparent; }
+.cws-seg a.on { background: var(--blue-50); border-color: var(--blue); color: var(--blue-ink); }
+
+/* Single Page POS (POS-ORD-002): split view on tablet landscape / desktop, one column on phones */
+.pos-split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.pos-split-l, .pos-split-r { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 1024px) {
+  .pos-split { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); }
+  .pos-split-r { position: sticky; top: 12px; }
+}
+.pos-save .btn-primary { flex: 1 1 200px; justify-content: center; }
+.pos-cuscard { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r); background: var(--bg-2); }
+.pos-cuscard-t { flex: 1 1 160px; display: flex; flex-direction: column; min-width: 0; }
+.pos-cuscard-t b { font-size: 16px; }
+.pos-cuscard-t small { color: var(--muted); }
+.pos-chg { margin-left: auto; }
+.pos-cq { display: flex; margin-bottom: 10px; max-width: none; }
+.pos-vcat { margin-bottom: 4px; }
+.pos-vcat button { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.pos-vcat button.on { background: var(--blue-50); border-color: var(--blue); color: var(--blue-ink); }
+.pos-stepper { display: flex; align-items: stretch; gap: 6px; }
+.pos-stepper input { flex: 1; min-width: 56px; text-align: center; }
+.pos-stp { flex: none; width: 48px; min-width: 48px; padding: 0; justify-content: center; }
+.pos-stp span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pos-rm { margin-bottom: 2px; }
+.pos-note { margin-top: 12px; }
+.pos-note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--blue-ink); }
+.pos-note input { width: 100%; }
+/* Item on its own row; quantity (with stepper), speed and remove below it: nothing overlaps at any width. */
+.pos-split .pos-line { grid-template-columns: minmax(176px, 1fr) minmax(0, 1fr) auto; }
+.pos-split .pos-line > .f5:first-child { grid-column: 1 / -1; }
+@media (max-width: 699px) {
+  .pos-line { grid-template-columns: minmax(0, 1fr); }
+  /* Save stays reachable above the bottom navigation, without covering the form (safe area aware). */
+  body.cws .pos-save { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; background: var(--white); padding: 10px 0 4px; margin: 0; box-shadow: 0 -8px 12px -8px rgba(11,61,120,.12); }
+}

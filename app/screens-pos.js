@@ -374,11 +374,30 @@
       (shown ? '<div class="psp">' + body + '</div>' : A.stateCard('empty', L('Tidak ada baris yang cocok dengan filter.', 'No rows match the filter.'))) +
       note(t(L('Default SHOW untuk mitra baru masih TBC; di Beta dipakai sebagai nilai uji (provisional).', 'Default SHOW for new partners is TBC; Beta uses it as a provisional test value.')), 'alert', 'warn') + demoNote();
   }
+  function pspLookup(ctx, m, ms) {
+    var SP = POS.D.SPEEDS, f = q().vis || '', qq = String(q().q || '').toLowerCase();
+    var pick = A.filters([{ k: 'm', l: L('Mitra', 'Partner'), opts: ms.map(function (x) { return [x.id, [x.n, x.n]]; }), fn: function () { return true; } }, { k: 'cat', l: L('Kategori', 'Category'), opts: CAT_TABS, fn: function () { return true; } },
+      { k: 'vis', l: L('Tampilkan', 'Show'), opts: [['show', L('Tersedia', 'Available')], ['hide', L('Tidak tersedia', 'Not available')]], fn: function () { return true; } }], { force: true, search: L('Cari item', 'Search item') });
+    var rows = [];
+    POS.items({}).forEach(function (it) {
+      if (it.code === POS.D.STAFF_ITEM || (q().cat && it.cat !== q().cat) || (qq && (it.n + ' ' + it.code).toLowerCase().indexOf(qq) < 0)) return;
+      Object.keys(SP).forEach(function (sp) { if (!(it.rates[sp] > 0)) return; var p = POS.priceFor(m, it.code, sp); if (!f || (f === 'hide' ? !p.ok : p.ok)) rows.push({ i: it, k: sp, p: p }); });
+    });
+    var unit = function (it) { return it.unit === 'kg' ? '/kg' : '/pcs'; };
+    return A.pageHead(null, esc(m.n) + ' · ' + t(L('Partner Khusus', 'Partner Khusus'))) + pick +
+      A.list(rows, [{ h: L('Item', 'Item'), v: function (r) { return '<b>' + esc(r.i.n) + '</b><small class="sub5">' + t(POS.D.CATS[r.i.cat].n) + '</small>'; } }, { h: L('Pengerjaan', 'Speed'), v: function (r) { return t(SP[r.k].n); } },
+        { h: L('Harga untuk mitra', 'Partner price'), cls: 'r num', v: function (r) { return r.p.ok ? '<b>' + rp(r.p.price) + '</b> <small class="sub5">' + unit(r.i) + '</small>' : A.chip('mute', L('Tidak tersedia', 'Not available')); } }],
+        function (r) { return { t: esc(r.i.n), r: r.p.ok ? rp(r.p.price) + ' ' + unit(r.i) : t(L('Tidak tersedia', 'Not available')), s: t(SP[r.k].n) }; }, null,
+        { empty: L('Tidak ada harga yang cocok dengan filter.', 'No prices match the filter.') }) +
+      note(t(L('Harga khusus adalah harga akhir tanpa diskon. Yang tidak tersedia (HIDE atau tanpa harga) tidak bisa dipesan. Perubahan harga dan SHOW/HIDE dilakukan oleh pemegang izin ubah tarif.', 'The special price is final, no discount. Unavailable lines (HIDE or no price) cannot be ordered. Prices and SHOW/HIDE are changed by holders of the tariff permission.')), 'tag');
+  }
   V['POS-SVC-003'] = {
     render: function (ctx) {
       var ms = POS.customers({ type: 'mitra' }), mid = q().m || (ms[0] && ms[0].id), m = POS.customer(mid), edit = can('pos.price.edit'), SP = POS.D.SPEEDS;
       if (!m) return A.pageHead(null, t(ctx.s.pur)) + A.stateCard('empty', L('Belum ada mitra.', 'No partners yet.'));
-      if (POS.isKhusus(m)) return pspView(ctx, m, ms, edit);
+      // NP-JFRESH-CASHIER-UX-001 §12.3: the cashier only views effective Partner pricing. The editing grid (SHOW / HIDE,
+      // special price inputs) stays exactly as it is for accounts with pos.price.edit; without it, a compact read-only lookup.
+      if (POS.isKhusus(m)) return edit ? pspView(ctx, m, ms, edit) : pspLookup(ctx, m, ms);
       var items = POS.items({ all: false }).filter(function (i) { return i.code !== POS.D.STAFF_ITEM && (!q().cat || i.cat === q().cat); });
       var rows = []; items.forEach(function (i) { Object.keys(SP).forEach(function (k) { rows.push({ i: i, k: k, p: POS.priceFor(m, i.code, k) }); }); });
       if (q().only === '1') rows = rows.filter(function (r) { return r.p.rule === 'mitra-rate'; });
