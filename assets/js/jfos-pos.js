@@ -905,7 +905,11 @@
     sc('POS-FIN-004', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests'), 'T05', 'pos.fin.view', 'swap', L('Setoran kas ke pusat dan permintaan kas outlet.', 'Cash deposits to head office and outlet cash requests.'), L('Belum ada data.', 'No data yet.')),
     sc('POS-FIN-005', L('Tutup Kas Harian', 'Daily Cash Closing'), 'T03', 'pos.fin.view', 'lock', L('Bandingkan tunai fisik dengan saldo POS; catat selisih.', 'Compare physical cash with the POS balance; record the difference.')),
     sc('POS-FIN-006', L('Pengeluaran Biaya', 'Expenses'), 'T05', 'pos.fin.view', 'file', L('Biaya outlet dan Pembelian BHP.', 'Outlet expenses and consumables purchases.'), L('Belum ada pengeluaran.', 'No expenses yet.')),
-    sc('POS-FIN-007', L('Komisi Mitra', 'Partner Commission'), 'T05', 'pos.fin.view', 'percent', L('Komisi terbentuk saat pesanan lunas; saldo dan pembayaran.', 'Commission formed when orders are paid; balance and payouts.'))
+    sc('POS-FIN-007', L('Komisi Mitra', 'Partner Commission'), 'T05', 'pos.fin.view', 'percent', L('Komisi terbentuk saat pesanan lunas; saldo dan pembayaran.', 'Commission formed when orders are paid; balance and payouts.')),
+    // NP-JFRESH-CASHIER-UX-001 §11 / §16: two read-only workspace landings. They read existing data only (POS.customers,
+    // POS.drawer); every transaction stays on its own screen (POS-CUS-001…004, POS-FIN-004/005/006).
+    sc('POS-CUS-000', L('Pelanggan', 'Customers'), 'T05', 'pos.cust.view', 'users', L('Semua pelanggan: konsumen, member, mitra dan staf internal.', 'All customers: consumers, members, partners and internal staff.'), L('Belum ada pelanggan yang cocok.', 'No matching customer.')),
+    sc('POS-CASH-001', L('Kas Harian', 'Daily Cash'), 'T05', 'pos.fin.view', 'lock', L('Saldo laci hari ini, pengeluaran, setoran & permintaan kas, tutup kas.', 'Today\'s drawer balance, expenses, deposits & cash requests, cash closing.'))
   ];
   M.screen = function (id) { return by(M.SCREENS, 'id', id); };
   M.PARENTS = { 'POS-ORD-002': ['POS-ORD-001'], 'POS-ORD-003': ['POS-ORD-001'] };
@@ -920,11 +924,26 @@
     m05: G('g-pos-m05', L('Keuangan', 'Finance'), 'coins', [N('fin1', L('Ringkasan Keuangan', 'Finance Summary'), 'chart', 'POS-FIN-001'), N('fin2', L('Penerimaan Pembayaran', 'Payments Received'), 'coins', 'POS-FIN-002'), N('fin3', L('Tagihan & Invoice', 'Bills & Invoices'), 'invoice', 'POS-FIN-003'),
       N('fin4', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests'), 'swap', 'POS-FIN-004'), N('fin5', L('Tutup Kas Harian', 'Daily Cash Closing'), 'lock', 'POS-FIN-005'), N('fin6', L('Pengeluaran Biaya', 'Expenses'), 'file', 'POS-FIN-006'), N('fin7', L('Komisi Mitra', 'Partner Commission'), 'percent', 'POS-FIN-007')])
   };
+  /* NP-JFRESH-CASHIER-UX-001 §6: Beranda + six shared workspaces. Visual and navigation grouping only: every existing
+     screen, route, deep link and permission stays; a workspace entry is active on all of its tabs (`also`).
+     Tabs a user cannot open are dropped where they are drawn (screens-posws.js). Pickup & Delivery keeps k 'g-cfa' so the
+     CFA engine does not add its own group a second time (jfos-cfa.js applyRoles). */
+  M.WS = [
+    { k: 'ws-ord', l: L('Pesanan', 'Orders'), i: 'clipboard', tabs: [['POS-ORD-001', L('Daftar Pesanan', 'Order List')]], also: ['POS-ORD-002'] },
+    { k: 'ws-cus', l: L('Pelanggan', 'Customers'), i: 'users', tabs: [['POS-CUS-000', L('Semua', 'All')], ['POS-CUS-001', L('Konsumen', 'Consumers')], ['POS-CUS-002', L('Member', 'Members')], ['POS-CUS-003', L('Mitra', 'Partners')], ['POS-CUS-004', L('Staf Internal', 'Internal Staff')]] },
+    { k: 'ws-svc', l: L('Layanan & Harga', 'Services & Prices'), i: 'tag', tabs: [['POS-SVC-001', L('Katalog', 'Catalog')], ['POS-SVC-002', L('Tarif & Estimasi', 'Tariffs & Estimates')], ['POS-SVC-003', L('Harga Khusus Mitra', 'Partner Special Rates')]] },
+    { k: 'g-cfa', l: L('Pickup & Delivery', 'Pickup & Delivery'), i: 'truck', tabs: [['CFA-001', L('Persetujuan', 'Approval')], ['CFA-002', L('Kebijakan', 'Policy')]] },
+    { k: 'ws-fin', l: L('Keuangan', 'Finance'), i: 'coins', tabs: [['POS-FIN-001', L('Ringkasan', 'Summary')], ['POS-FIN-002', L('Pembayaran', 'Payments')], ['POS-FIN-003', L('Tagihan & Invoice', 'Bills & Invoices')], ['POS-FIN-007', L('Komisi', 'Commission')]] },
+    { k: 'ws-cash', l: L('Kas Harian', 'Daily Cash'), i: 'lock', tabs: [['POS-CASH-001', L('Ringkasan Kas', 'Cash Summary')], ['POS-FIN-006', L('Pengeluaran Biaya', 'Expenses')], ['POS-FIN-004', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests')], ['POS-FIN-005', L('Tutup Kas Harian', 'Daily Cash Closing')]] }
+  ];
+  M.wsOf = function (id) { for (var i = 0; i < M.WS.length; i++) if (M.WS[i].tabs.some(function (x) { return x[0] === id; }) || (M.WS[i].also || []).indexOf(id) >= 0) return M.WS[i]; return null; };
+  function wsNav(w) { var tabs = w.tabs.map(function (x) { return x[0]; }); return { k: w.k, l: w.l, i: w.i, s: tabs[0], also: tabs.slice(1).concat(w.also || []) }; }
+  M.wsNav = function () { return [N('home', L('Beranda', 'Home'), 'home', 'POS-HOM-001')].concat(M.WS.map(wsNav)); };
   function roleDef() {
-    var nv = M.NAV;
+    var nv = M.NAV, ws = M.wsNav();
     return { n: M.ROLE.n, person: M.PERSON.emp.n, title: L('Kasir · Main Plant Ubud', 'Cashier · Main Plant Ubud'), group: 'frontline', device: 'mobile', site: L('Outlet · counter kasir', 'Outlet · cashier counter'),
       q: L('Pesanan apa yang harus diterima, dibayar, dan diserahkan hari ini?', 'Which orders must be received, paid and handed over today?'), feel: L('Cepat di counter, rapi di kas.', 'Fast at the counter, tidy in the cash drawer.'),
-      nav: [nv.home, nv.m03, nv.m01, nv.m02, nv.m05], mnav: [nv.home, nv.newo, N('mord', L('Pesanan', 'Orders'), 'clipboard', 'POS-ORD-001'), N('mcash', L('Tutup Kas', 'Close Cash'), 'lock', 'POS-FIN-005'), { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }],
+      nav: ws, mnav: [ws[0], nv.newo, ws[1], Object.assign({}, ws[6], { k: 'mcash' }), { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }],
       extra: [], hide: [L('Rekening bank, jurnal, HPP, harga pokok & margin', 'Bank accounts, journals, COGS, cost & margin')], levels: [1, 2, 3], perms: M.ROLE_PERMS.kasir.slice() };
   }
   function addP(list, extra) { if (!Array.isArray(list)) return; extra.forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); }); }

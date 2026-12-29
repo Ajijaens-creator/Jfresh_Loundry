@@ -14,36 +14,48 @@
     render: function (ctx) {
       var c0 = cx(), pr = U.per('all');
       var rows = POS.orders(c0, { q: q().q, st: q().st, pay: q().pay, outlet: U.curOutlet(), from: pr.from, to: pr.to });
+      // NP-JFRESH-CASHIER-UX-001 §9.1: visual quick views over the existing work statuses (no status is created or changed).
+      var vw = q().v === 'aktif' || q().v === 'riwayat' ? q().v : '';
+      if (vw === 'aktif') rows = rows.filter(function (o) { return o.st !== 'diserahkan'; });
+      if (vw === 'riwayat') rows = rows.filter(function (o) { return o.st === 'diserahkan'; });
+      function qv(v, st) { var x = Object.assign({}, q()); delete x.v; delete x.st; delete x.state; if (v) x.v = v; if (st) x.st = st; return href('POS-ORD-001', null, x); }
+      var cur = vw || (q().st === 'siap' ? 'siap' : !q().st ? 'all' : '');
+      var views = '<nav class="cws-tabs cws-seg" aria-label="' + esc(T(L('Tampilan cepat', 'Quick views'))) + '">' + [['all', L('Semua', 'All'), qv()], ['aktif', L('Aktif', 'Active'), qv('aktif')], ['siap', L('Siap Diserahkan', 'Ready for Handover'), qv(null, 'siap')], ['riwayat', L('Riwayat', 'History'), qv('riwayat')]].map(function (x) {
+        return '<a href="' + x[2] + '"' + (x[0] === cur ? ' class="on" aria-current="true"' : '') + '>' + t(x[1]) + '</a>'; }).join('') + '</nav>';
+      var multi = U.outlets().length > 1;
       var defs = [{ k: 'st', l: L('Pengerjaan', 'Work'), opts: POS.ST_ORDER.map(function (k) { return [k, POS.ST[k][0]]; }), fn: function () { return true; } },
         { k: 'pay', l: L('Pembayaran', 'Payment'), opts: Object.keys(POS.PAY_ST).map(function (k) { return [k, POS.PAY_ST[k][0]]; }), fn: function () { return true; } },
         { k: 'per', l: L('Periode', 'Period'), opts: U.PER_OPTS.filter(function (x) { return x[0] !== 'all'; }), fn: function () { return true; } }];
-      var filtered = q().q || q().st || q().pay || (q().per && q().per !== 'all') || q().outlet;
+      var filtered = q().q || q().st || q().pay || vw || (q().per && q().per !== 'all') || q().outlet;
       var body = rows.length ? A.list(rows, [
         { h: L('No. Pesanan', 'Order No.'), v: function (o) { return mono(o.id); } },
         { h: L('Tanggal', 'Date'), v: function (o) { return esc(dtt(o.at)); } },
         { h: L('Pelanggan', 'Customer'), v: function (o) { var c = POS.customer(o.cus); return '<b>' + cname(o.cus) + '</b>' + (c ? '<small class="sub5">' + t(POS.TYPES[c.type]) + '</small>' : ''); } },
-        { h: L('Outlet', 'Outlet'), v: function (o) { return U.outletN(o.outlet); } },
+        multi ? { h: L('Outlet', 'Outlet'), v: function (o) { return U.outletN(o.outlet); } } : null,
         { h: L('Total', 'Total'), cls: 'r num', v: function (o) { return rp(o.total); } },
         { h: L('Sisa', 'Balance'), cls: 'r num', v: function (o) { var r = POS.payInfo(o).rest; return r ? '<b>' + rp(r) + '</b>' : '—'; } },
         { h: L('Pengerjaan', 'Work'), v: U.stChip }, { h: L('Pembayaran', 'Payment'), v: U.payChip }
-      ], function (o) { var pi = POS.payInfo(o); return { t: esc(o.id) + ' · ' + cname(o.cus), r: rp(o.total), s: esc(dtt(o.at)) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : ''), chip: U.stChip(o) + ' ' + U.payChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
+      ].filter(Boolean), function (o) { var pi = POS.payInfo(o); return { t: esc(o.id) + ' · ' + cname(o.cus), r: rp(o.total), s: esc(dtt(o.at)) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : ''), chip: U.stChip(o) + ' ' + U.payChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
         : A.stateCard('empty', filtered ? L('Tidak ada pesanan yang cocok dengan filter.', 'No orders match the filters.') : ctx.s.emp, (filtered ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-ORD-001' }) : '') + A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002' }));
-      return A.pageHead(null, U.outletLine() + ' · ' + t(L(rows.length + ' pesanan', rows.length + ' orders')), A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002' })) +
-        U.filters(defs, { search: L('Cari nomor pesanan, nama, atau WhatsApp', 'Search order no., name or WhatsApp') }) + body;
+      return A.pageHead(null, t(L(rows.length + ' pesanan', rows.length + ' orders')), A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002' })) +
+        U.filters(defs, { search: L('Cari nomor pesanan, nama, atau WhatsApp', 'Search order no., name or WhatsApp') }) + views + body;
     }
   };
 
   /* ================= POS-ORD-002 Buat Pesanan ================= */
   var draft = null;
-  function fresh(cus) { return { cus: cus || '', outlet: '', lines: [{ item: '', qty: '', speed: 'reg' }], mode: 'lunas', method: 'cash', amt: '', note: '', key: U.key() }; }
+  function fresh(cus) { return { cus: cus || '', vcat: '', cq: '', outlet: '', lines: [{ item: '', qty: '', speed: 'reg' }], mode: 'lunas', method: 'cash', amt: '', note: '', key: U.key() }; }
   function readForm(root) {
     var v = U.vals(root); draft.cus = v.cus || ''; draft.outlet = v.outlet || draft.outlet; draft.mode = v.mode || draft.mode; draft.method = v.method || draft.method; draft.amt = v.amt || ''; draft.note = v.note || '';
     draft.lines = draft.lines.map(function (l, i) { return { item: v['item' + i] || '', qty: (v['qty' + i] || '').replace(',', '.'), speed: v['speed' + i] || 'reg' }; });
   }
-  function itemOpts(c) {
+  // NP-JFRESH-CASHIER-UX-001 §9.4: simple visual category labels mapped to the canonical master categories (names and codes unchanged).
+  var VCAT = [['', L('Semua', 'All')], ['kiloan', L('Kiloan', 'Kilo')], ['garment', L('Pakaian', 'Clothing')], ['linen', L('Linen', 'Linen')]];
+  function itemOpts(c, vcat, keep) {
     var out = [['', L('— pilih item / layanan —', '— choose item / service —')]];
     Object.keys(POS.D.CATS).forEach(function (cat) {
       POS.items({ cat: cat }).forEach(function (it) {
+        if (vcat && cat !== vcat && it.code !== keep) return;
         if (it.code === POS.D.STAFF_ITEM && !POS.staffActive(c)) return;
         // JF-FIX-CUST-005: Partner Khusus — only items with at least one SHOW service and a valid special price.
         if (POS.isKhusus && POS.isKhusus(c) && !Object.keys(POS.D.SPEEDS).some(function (sp) { return POS.available(c, it.code, sp); })) return;
@@ -74,47 +86,74 @@
       Q.lines.map(function (l) { return '<tr><td>' + esc(l.n) + ' · ' + t(POS.D.SPEEDS[l.speed].n) + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + (l.price !== l.base ? '<small class="sub5"><s>' + rp(l.base) + '</s></small>' : '') + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       U.sumRows([[L('Subtotal', 'Subtotal'), rp(Q.subtotal)], Q.discount ? [L('Diskon', 'Discount'), '−' + rp(Q.discount)] : null, [L('Total', 'Total'), '<b>' + rp(Q.total) + '</b>', 'pos-sum-t'], [L('Tenggat', 'Deadline'), esc(dtt(Q.due))]]);
   }
+  // Plus / minus on a pieces line: changes only the typed quantity; price still comes from POS.quote (engine).
+  function step(el, d) {
+    var f = document.getElementById('pos-form'); readForm(f);
+    var i = Number(el.getAttribute('data-val')), l = draft.lines[i]; if (!l) return;
+    var n = Math.max(0, Math.round((Number(l.qty) || 0) + d)); l.qty = n ? String(n) : ''; draft.touched = true;
+    var x = f.querySelector('[name="qty' + i + '"]'); if (x) x.value = l.qty;
+    var s0 = document.getElementById('pos-sum'); if (s0) s0.innerHTML = summary();
+  }
   V['POS-ORD-002'] = {
     render: function (ctx) {
       // Full-access roles (owner) can open every screen, but taking orders is the cashier's job: the engine refuses without pos.order.create.
       if (!POS.outletsOf(U.cx()).length || (U.cx().perms || []).indexOf('pos.order.create') < 0) return A.stateCard('noperm', L('Pesanan dibuat oleh kasir outlet. Akun ini bisa melihat pesanan di Daftar Pesanan.', 'Orders are taken by the outlet cashier. This account can view orders in the Order List.'), A.btn('ghost', L('Daftar Pesanan', 'Order List'), 'clipboard', { go: 'POS-ORD-001' }));
       if (!draft || (q().cus && draft.cus !== q().cus && !draft.touched)) draft = fresh(q().cus);
-      var c = POS.customer(draft.cus), outs = U.outlets(), SP = POS.D.SPEEDS, opts = itemOpts(c);
+      var c = POS.customer(draft.cus), outs = U.outlets(), SP = POS.D.SPEEDS;
       var lines = draft.lines.map(function (l, i) {
-        var it = POS.item(l.item);
-        return '<div class="pos-line">' + fld(L('Item / layanan', 'Item / service'), sel('item' + i, opts, l.item) + err('item' + i), { req: true }) +
-          fld(it && it.unit === 'kg' ? L('Berat (kg)', 'Weight (kg)') : L('Jumlah (pcs)', 'Qty (pcs)'), inp('qty' + i, l.qty, { num: true, ph: it && it.unit === 'kg' ? L('0,0', '0.0') : L('0', '0') }) + err('qty' + i), { req: true }) +
+        var it = POS.item(l.item), kg = it && it.unit === 'kg';
+        var qtyIn = inp('qty' + i, l.qty, { num: true, ph: kg ? L('0,0', '0.0') : L('0', '0') });
+        // Plus / minus for pieces only; weight is always typed (mandatory Kiloan weight, §9.5).
+        var qtyCtl = it && !kg ? '<span class="pos-stepper">' + A.btn('ghost', L('Kurangi', 'Less'), 'minus', { act: 'qdec', val: String(i), cls: 'pos-stp' }) + qtyIn + A.btn('ghost', L('Tambah', 'More'), 'plus', { act: 'qinc', val: String(i), cls: 'pos-stp' }) + '</span>' : qtyIn;
+        return '<div class="pos-line">' + fld(L('Item / layanan', 'Item / service'), sel('item' + i, itemOpts(c, draft.vcat, l.item), l.item) + err('item' + i), { req: true }) +
+          fld(kg ? L('Berat (kg)', 'Weight (kg)') : L('Jumlah (pcs)', 'Qty (pcs)'), qtyCtl + err('qty' + i), { req: true }) +
           fld(L('Pengerjaan', 'Speed'), sel('speed' + i, Object.keys(SP).filter(function (k) { return !(it && POS.isKhusus && POS.isKhusus(c)) || POS.available(c, it.code, k); }).map(function (k) { return [k, SP[k].n]; }), l.speed)) +
-          (draft.lines.length > 1 ? A.btn('ghost', L('Hapus', 'Remove'), 'trash', { act: 'rmline', val: String(i), cls: 'btn-sm pos-rm' }) : '') + '</div>';
+          (draft.lines.length > 1 ? A.btn('ghost', L('Hapus', 'Remove'), 'trash', { act: 'rmline', val: String(i), cls: 'pos-rm' }) : '') + '</div>';
       }).join('');
+      var cats = '<div class="cws-tabs cws-seg pos-vcat" role="group" aria-label="' + esc(T(L('Kategori', 'Category'))) + '">' + VCAT.map(function (x) {
+        return '<button type="button" data-act="vcat" data-val="' + x[0] + '"' + (draft.vcat === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t(x[1]) + '</button>'; }).join('') + '</div>';
       var canPay = can('pos.pay');
       var payModes = [['lunas', L('Bayar Lunas', 'Pay in Full')], ['dp', L('Bayar DP', 'Pay Deposit')], ['nanti', L('Bayar Nanti', 'Pay Later')]].filter(function (m) { return canPay || m[0] === 'nanti'; });
       var pay = '<div class="pos-modes" role="radiogroup">' + payModes.map(function (m) { return '<label class="pos-mode"><input type="radio" name="mode" value="' + m[0] + '"' + (draft.mode === m[0] ? ' checked' : '') + '><span>' + t(m[1]) + '</span></label>'; }).join('') + '</div>' + err('mode') +
         (draft.mode !== 'nanti' ? '<div class="fgrid f2">' + fld(L('Metode', 'Method'), sel('method', Object.keys(POS.METHODS).map(function (k) { return [k, POS.METHODS[k]]; }), draft.method) + err('method')) +
           (draft.mode === 'dp' ? fld(L('Nominal DP (Rp)', 'Deposit amount (Rp)'), inp('amt', draft.amt, { num: true, ph: L('mis. 50000', 'e.g. 50000') }) + err('amt'), { req: true }) : '') + '</div>' :
           note(t(c && c.type === 'mitra' ? L('Masuk tagihan mitra. Bisa diserahkan sebelum lunas dan ditagih lewat invoice.', 'Goes to the partner bill. Can be handed over before payment and billed by invoice.') : L('Tidak ada penerimaan sekarang. Pelanggan melunasi saat mengambil cucian.', 'No receipt now. The customer pays when collecting the laundry.')), 'clock'));
-      return '<div class="pos-form" id="pos-form" data-key="' + esc(draft.key) + '">' + A.pageHead(null, U.outletLine()) +
-        (outs.length > 1 ? A.section(L('Outlet penerima', 'Receiving outlet'), fld(L('Outlet', 'Outlet'), sel('outlet', [['', L('— pilih outlet —', '— choose outlet —')]].concat(U.outletOpts()), draft.outlet || U.curOutlet() || '') + err('outlet'), { req: true }), { icon: 'building' }) : '') +
-        A.section(L('1 · Pelanggan', '1 · Customer'), fld(L('Pelanggan', 'Customer'), custSelect(draft.cus) + err('cus'), { req: true }) + custNote(c) +
-          (can('pos.cust.edit') ? '<p class="pos-inline">' + A.btn('ghost', L('+ Konsumen baru', '+ New consumer'), 'user', { act: 'newcus', cls: 'btn-sm' }) + '</p>' : ''), { icon: 'user' }) +
-        A.section(L('2 · Item & layanan', '2 · Items & services'), lines + err('lines') + '<p class="pos-inline">' + A.btn('ghost', L('Tambah baris', 'Add line'), 'plus', { act: 'addline', cls: 'btn-sm' }) + '</p>' +
-          fld(L('Catatan', 'Note'), inp('note', draft.note, { ph: L('Mis. noda di kerah, lipat terpisah', 'E.g. collar stain, fold separately') })), { icon: 'list' }) +
-        A.section(L('3 · Ringkasan harga', '3 · Price summary'), '<div id="pos-sum">' + summary() + '</div>', { icon: 'coins' }) +
-        A.section(L('4 · Pembayaran', '4 · Payment'), pay, { icon: 'coins' }) +
-        '<p class="pos-err" id="pos-err" role="alert"></p>' +
-        '<div class="pos-bar">' + A.btn('primary', L('Simpan Pesanan', 'Save Order'), 'checkc', { act: 'save', id: 'pos-save' }) + A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'cancel' }) + '</div></div>';
+      // §9.3: a chosen customer is shown as one compact card (no re-entry); Ubah opens the list again.
+      var cus = c && !draft.pickCus ? '<div class="pos-cuscard"><span class="av">' + esc(c.n.charAt(0)) + '</span><span class="pos-cuscard-t"><b>' + esc(c.n) + '</b><small>' + esc(c.wa || '') + '</small></span>' + U.typeChip(c) +
+          A.btn('ghost', L('Ubah', 'Change'), 'edit', { act: 'chcus', cls: 'pos-chg' }) + '<input type="hidden" name="cus" value="' + esc(c.id) + '"></div>' + custNote(c)
+        : '<label class="fb-s pos-cq">' + ic('search') + '<input type="search" id="pos-cq" value="' + esc(draft.cq || '') + '" placeholder="' + esc(T(L('Cari nama atau WhatsApp', 'Search name or WhatsApp'))) + '" aria-label="' + esc(T(L('Cari pelanggan', 'Search customer'))) + '"></label>' +
+          fld(L('Pelanggan', 'Customer'), custSelect(draft.cus) + err('cus'), { req: true }) +
+          (can('pos.cust.edit') ? '<p class="pos-inline">' + A.btn('ghost', L('+ Konsumen baru', '+ New consumer'), 'user', { act: 'newcus' }) + '</p>' : '');
+      var left = (outs.length > 1 ? A.section(L('Outlet penerima', 'Receiving outlet'), fld(L('Outlet', 'Outlet'), sel('outlet', [['', L('— pilih outlet —', '— choose outlet —')]].concat(U.outletOpts()), draft.outlet || U.curOutlet() || '') + err('outlet'), { req: true }), { icon: 'building' }) : '') +
+        A.section(L('Pelanggan', 'Customer'), cus, { icon: 'user' }) +
+        A.section(L('Item & layanan', 'Items & services'), cats + lines + err('lines') + '<p class="pos-inline">' + A.btn('ghost', L('Tambah item', 'Add item'), 'plus', { act: 'addline' }) + '</p>' +
+          '<details class="pos-note"' + (draft.note ? ' open' : '') + '><summary>' + t(L('Catatan (opsional)', 'Note (optional)')) + '</summary>' + inp('note', draft.note, { ph: L('Mis. noda di kerah, lipat terpisah', 'E.g. collar stain, fold separately') }) + '</details>', { icon: 'list' });
+      var right = A.section(L('Ringkasan', 'Summary'), '<div id="pos-sum">' + summary() + '</div>', { icon: 'coins' }) +
+        A.section(L('Pembayaran', 'Payment'), pay + '<p class="pos-err" id="pos-err" role="alert"></p>' +
+          '<div class="pos-bar pos-save">' + A.btn('primary', L('Simpan Pesanan', 'Save Order'), 'checkc', { act: 'save', id: 'pos-save' }) + A.btn('ghost', L('Batal', 'Cancel'), 'x', { act: 'cancel' }) + '</div>', { icon: 'coins' });
+      return '<div class="pos-form" id="pos-form" data-key="' + esc(draft.key) + '">' + (outs.length > 1 ? A.pageHead(null, U.outletLine()) : '') +
+        '<div class="pos-split"><div class="pos-split-l">' + left + '</div><div class="pos-split-r">' + right + '</div></div></div>';
     },
     after: function () {
       var f = document.getElementById('pos-form'); if (!f) return;
       f.addEventListener('change', function (e) {
+        if (!draft) return;   // the form was just saved or cancelled (a late blur/change must not touch the cleared draft)
         draft.touched = true; readForm(f);
         var n = e.target.name || '';
+        if (n === 'cus') draft.pickCus = false;
         if (n === 'cus' || n === 'mode' || /^item\d+$/.test(n)) { A.rerender(); return; }
         var s = document.getElementById('pos-sum'); if (s) s.innerHTML = summary();
       });
-      f.addEventListener('input', function (e) { if (/^qty\d+$/.test(e.target.name || '')) { readForm(f); var s = document.getElementById('pos-sum'); if (s) s.innerHTML = summary(); } });
+      var cq = document.getElementById('pos-cq'), cs = document.getElementById('pos-cus');
+      function filt() { if (!draft) return; var v = (cq.value || '').toLowerCase().replace(/\s/g, ''); draft.cq = cq.value; Array.prototype.forEach.call(cs.options, function (o) { if (!o.value) return; o.hidden = !!v && o.textContent.toLowerCase().replace(/\s/g, '').indexOf(v) < 0; }); }
+      if (cq && cs) { cq.addEventListener('input', filt); if (cq.value) filt(); }
+      f.addEventListener('input', function (e) { if (draft && /^qty\d+$/.test(e.target.name || '')) { readForm(f); var s = document.getElementById('pos-sum'); if (s) s.innerHTML = summary(); } });
     },
     act: {
+      vcat: function (el) { var f = document.getElementById('pos-form'); readForm(f); draft.vcat = el.getAttribute('data-val') || ''; A.rerender(); },
+      chcus: function () { var f = document.getElementById('pos-form'); readForm(f); draft.pickCus = true; draft.touched = true; A.rerender(); },
+      qinc: function (el) { step(el, 1); },
+      qdec: function (el) { step(el, -1); },
       addline: function () { var f = document.getElementById('pos-form'); readForm(f); draft.touched = true; draft.lines.push({ item: '', qty: '', speed: 'reg' }); A.rerender(); },
       rmline: function (el) { var f = document.getElementById('pos-form'); readForm(f); draft.lines.splice(Number(el.getAttribute('data-val')), 1); A.rerender(); },
       cancel: function () { draft = null; A.go('POS-ORD-001'); },
