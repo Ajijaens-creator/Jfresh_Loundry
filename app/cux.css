@@ -235,5 +235,26 @@
    Scoped by body.cpx (set in app.js only for the Customer Portal), so Production, Cashier and Management keep their sizes. */
 body.cpx main :is(.btn, .tabs a, .seg-a, .card-l, .cp11-back, .cux-edit, .cp11-dbtn, .cux-addb, select, textarea, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not(.sr)) { min-height: 48px; }
 body.cpx main :is(.btn-sm, select, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not(.sr)) { height: auto; min-height: 48px; }
-body.cpx main :is(small, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-tile-b > span) { font-size: 13px; }
+body.cpx main :is(small, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-tile-b > span, .nt-m > span, .cp11-utabs a > span) { font-size: 13px; }
 @media (max-width: 699px) { body.cpx .bn-a { font-size: 13px; } body.cpx .bn-a .nl { font-size: 13px; } }
+
+/* NP 29 Dec 2026 (NV v1.3) P1 — phones only, Customer Portal only: the list (orders, invoices, documents, cases) starts higher.
+   Page descriptions repeat the header title, stat tiles drop their decorative icon, tab rows of up to three fit without
+   sideways scrolling, and a page heading that only repeats the header title hides (its actions stay). Nothing is removed on desktop. */
+@media (max-width: 699px) {
+  body.cpx .cp11-hero .cp11-hdesc, body.cpx .cp11-hero-d { display: none; }
+  body.cpx .cp11-hero { padding: 8px; }
+  body.cpx .cp11-tiles .cp11-tile-ic { display: none; }
+  body.cpx .cp11-tiles .cp11-tile { padding: 10px 12px; align-items: flex-start; }
+  body.cpx .cp11-tiles { gap: 8px; }
+  body.cpx .tabs5:not(:has(> a:nth-child(4))) > a { flex: 1 1 0; justify-content: center; padding: 0 6px; min-width: 0; }
+  body.cpx .tabs5:not(:has(> a:nth-child(4))) > a .i { display: none; }
+  body.cpx #view .ph.ph-dup h1 { display: none; }
+  body.cpx #view .ph.ph-dup:not(:has(.ph-a, .ph-s)) { display: none; }
+  /* Notifikasi rows: title, time + category, then text, all beside the icon (the title was pushed to a narrow right column). */
+  body.cpx .nt { grid-template-columns: auto minmax(0, 1fr); }
+  body.cpx .nt > .nt-ic { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+  body.cpx .nt > .nt-t { grid-column: 2; grid-row: 1; }
+  body.cpx .nt > .nt-m { grid-column: 2; grid-row: 2; }
+  body.cpx .nt > .nt-c { grid-column: 2; grid-row: 3; }
+}
