@@ -89,17 +89,17 @@
   function clockBar(c0) {
     var s = attOpen(c0), cr = E.driver(me(c0)), sk = cr && cr.shiftKey;
     var shift = sk && sk !== 'libur' ? ' · ' + t(L('Shift ', 'Shift ')) + esc(sk.charAt(0).toUpperCase() + sk.slice(1)) : '';
-    if (s) return '<p class="pu-clk is-on">' + ic('checkc') + '<span><b>' + t(L('Sudah Clock In', 'Clocked In')) + '</b> · ' + esc(c0.name || '') + shift + ' · ' + t(L('sejak ', 'since ')) + esc(hm(s.inAt)) + '</span></p>';
+    if (s) return '<p class="pu-clk is-on">' + ic('checkc') + '<span><b>' + t(L('Sudah Mulai Operasional', 'Checked In')) + '</b> · ' + esc(c0.name || '') + shift + ' · ' + t(L('sejak ', 'since ')) + esc(hm(s.inAt)) + '</span></p>';
     return '';
   }
   function pws() { return !!(document.body && document.body.hasAttribute('data-pws')); }
   function clockGuard(c0) {
     if (attOpen(c0)) return '';
     // NP-JFRESH-PROD-UX-003 v1.2 §5.1: in the Production workspace the same blocker as one compact line with its action.
-    if (pws()) return '<section class="card pu-guard pu-guard-s" role="alert">' + ic('clock') + '<p><b>' + t(L('Belum Clock In', 'Not clocked in')) + '</b> · ' + t(L('Ambil Tugas belum bisa dipakai.', 'Claim Task is not available yet.')) + '</p>' +
-      (open('ATT-001') ? A.btn('primary', L('Clock In', 'Clock In'), 'clock', { go: 'ATT-001', cls: 'pu-btn pu-guard-b' }) : '') + '</section>';
-    return '<section class="card pu-guard" role="alert">' + ic('clock') + '<div><h2>' + t(L('Anda belum Clock In', 'You have not clocked in')) + '</h2><p>' + t(L('Lakukan Clock In sebelum mengambil pekerjaan Penjemputan. Ambil Tugas belum bisa dipakai.', 'Clock in before taking a Pickup task. Claim Task is not available yet.')) + '</p>' +
-      (open('ATT-001') ? A.btn('primary', L('Clock In Sekarang', 'Clock In Now'), 'clock', { go: 'ATT-001', cls: 'pu-btn' }) : '') + '</div></section>';
+    if (pws()) return '<section class="card pu-guard pu-guard-s" role="alert">' + ic('clock') + '<p><b>' + t(L('Belum Mulai Operasional', 'Not checked in')) + '</b> · ' + t(L('Ambil Tugas belum bisa dipakai.', 'Claim Task is not available yet.')) + '</p>' +
+      (open('ATT-001') ? A.btn('primary', L('Mulai Operasional', 'Operational Check In'), 'clock', { go: 'ATT-001', cls: 'pu-btn pu-guard-b' }) : '') + '</section>';
+    return '<section class="card pu-guard" role="alert">' + ic('clock') + '<div><h2>' + t(L('Anda belum Mulai Operasional', 'You have not checked in')) + '</h2><p>' + t(L('Lakukan Mulai Operasional sebelum mengambil pekerjaan Penjemputan. Ambil Tugas belum bisa dipakai.', 'Clock in before taking a Pickup task. Claim Task is not available yet.')) + '</p>' +
+      (open('ATT-001') ? A.btn('primary', L('Mulai Operasional Sekarang', 'Check In Now'), 'clock', { go: 'ATT-001', cls: 'pu-btn' }) : '') + '</div></section>';
   }
 
   // NP v1.2 §3.1: one status per context. "Terjadwal" as order source next to a "Terjadwal" status chip says it twice.
@@ -112,7 +112,7 @@
     var bag = g === 'wait' || act == null ? (est != null ? t(L('Estimasi: ', 'Estimate: ')) + '<b class="num">' + est + '</b> bag' : t(E.bagsLabel(o))) : t(L('Aktual: ', 'Actual: ')) + '<b class="num">' + esc(act) + '</b>';
     var btn;
     if (g === 'wait') btn = gate ? '<p class="pu-hint">' + ic('lock') + t(gate) + '</p>' + A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { cls: 'pu-btn', act: 'noop' }).replace('<button', '<button disabled')
-      : !clk ? A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { cls: 'pu-btn', act: 'noop' }).replace('<button', '<button disabled title="' + esc(T(L('Clock In dulu', 'Clock in first'))) + '"')
+      : !clk ? A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { cls: 'pu-btn', act: 'noop' }).replace('<button', '<button disabled title="' + esc(T(L('Mulai Operasional dulu', 'Check in first'))) + '"')
       : A.btn('primary', L('Ambil Tugas', 'Claim Task'), 'user', { go: 'DRIVER-MOB-001', rec: o.id, cls: 'pu-btn' });
     else if (!mine) btn = '<p class="pu-hint">' + ic('user') + t(L('Dikerjakan oleh ', 'Handled by ')) + '<b>' + esc(tr ? E.empName(tr.drv) : '—') + '</b></p>' + (g === 'done' && open('EVIDENCE-001') ? A.btn('ghost', L('Lihat Detail', 'View Details'), 'eye', { go: 'EVIDENCE-001', rec: o.id, cls: 'pu-btn2' }) : '');
     else btn = A.btn(g === 'run' ? 'primary' : 'ghost', g === 'run' ? L('Lanjutkan Penjemputan', 'Resume Pickup') : g === 'ho' ? L('Lihat Status Serah Terima', 'View Handover Status') : L('Lihat Detail', 'View Details'), g === 'run' ? 'arrow' : 'eye', { go: 'DRIVER-MOB-001', rec: o.id, cls: g === 'run' ? 'pu-btn' : 'pu-btn2' });
@@ -162,7 +162,7 @@
     }).join('');
     cards += '<label class="pu-v pu-v-pv"><input type="radio" name="vk" value="pv"><span class="pu-v-i">' + ic('user') + '</span><b>' + t(L('Motor Pribadi', 'Personal Motorcycle')) + '</b><small>' + t(L('Pilih pemilik dan alasan', 'Choose owner and reason')) + '</small></label>';
     var pv = '<div id="pu-pv" class="pu-pv" hidden>' +
-      fld(L('Motor milik', 'Motorcycle owner'), pvs.length ? sel('owner', [['', L('— Pilih pemilik motor —', '— Choose the owner —')]].concat(pvs.map(function (x) { return [x.owner, [x.n, x.n]]; })), '') : '<span class="pu-hint">' + t(L('Tidak ada staf yang sedang bekerja (Clock In) dengan motor yang bisa dipilih.', 'No working staff (Clock In) with a motorcycle to choose.')) + '</span>', { req: true, wide: true }) +
+      fld(L('Motor milik', 'Motorcycle owner'), pvs.length ? sel('owner', [['', L('— Pilih pemilik motor —', '— Choose the owner —')]].concat(pvs.map(function (x) { return [x.owner, [x.n, x.n]]; })), '') : '<span class="pu-hint">' + t(L('Tidak ada staf yang sedang bekerja (sudah Mulai Operasional) dengan motor yang bisa dipilih.', 'No working staff (Clock In) with a motorcycle to choose.')) + '</span>', { req: true, wide: true }) +
       fld(L('Alasan menggunakan motor pribadi', 'Reason for using a personal motorcycle'), choice('pvr', Object.keys(E.PV_REASONS).map(function (k) { return [k, E.PV_REASONS[k]]; }), '', { cls: 'ch7-w' }), { req: true, wide: true }) + '</div>';
     return '<section class="card pu-box"><h2>' + ic('truck') + t(L('Pilih Kendaraan', 'Select Vehicle')) + '</h2><div class="pu-veh" role="radiogroup">' + cards + '</div>' + pv + '</section>';
   }

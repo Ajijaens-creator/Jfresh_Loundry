@@ -51,16 +51,17 @@
   }
   // NP-JFRESH-CASHIER-UX-001 §9.4: simple visual category labels mapped to the canonical master categories (names and codes unchanged).
   // v1.1 CR-04: the chips carry the canonical master category names (Hospitality Linen Care, Guest Garment Care, Signature Kiloan Service).
-  var VCAT = [['', L('Semua', 'All')]].concat(Object.keys(POS.D.CATS).map(function (k) { return [k, POS.D.CATS[k].n]; }));
+  // FIX-01: no mixed 'all items' list as the main flow: pick a master category first, then speed and item (search stays, per category).
+  var VCAT = Object.keys(POS.D.CATS).map(function (k) { return [k, POS.D.CATS[k].n]; });
   function itemOpts(c, vcat, keep) {
-    var out = [['', L('— pilih item / layanan —', '— choose item / service —')]];
+    var out = [['', vcat ? L('— pilih item / layanan —', '— choose item / service —') : L('— pilih kategori dulu —', '— choose a category first —')]];
     Object.keys(POS.D.CATS).forEach(function (cat) {
       POS.items({ cat: cat }).forEach(function (it) {
-        if (vcat && cat !== vcat && it.code !== keep) return;
+        if (cat !== vcat && it.code !== keep) return;
         if (it.code === POS.D.STAFF_ITEM && !POS.staffActive(c)) return;
         // JF-FIX-CUST-005: Partner Khusus — only items with at least one SHOW service and a valid special price.
         if (POS.isKhusus && POS.isKhusus(c) && !Object.keys(POS.D.SPEEDS).some(function (sp) { return POS.available(c, it.code, sp); })) return;
-        out.push([it.code, [T(POS.D.CATS[cat].n).split(' ')[0] + ' · ' + it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')', POS.D.CATS[cat].n[1].split(' ')[0] + ' · ' + it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')']]);
+        out.push([it.code, [it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')', it.n + ' (' + (it.unit === 'kg' ? '/kg' : '/pcs') + ')']]);
       });
     });
     return out;
@@ -80,12 +81,32 @@
     if (c.type === 'staf') return note(t(L('Staf aktif: pilih "Layanan Staff" Rp15.000/kg untuk kiloan.', 'Active staff: choose "Layanan Staff" Rp15,000/kg for kilo laundry.')), 'idcard', 'ok');
     return '';
   }
+  /* NP-JFRESH-CASHIER-FIX-001 FIX-01/05/06: order lines as one card per master category (no table, no sideways scroll).
+     Display only: every amount comes from POS.quote / the saved order (engine unchanged). */
+  function lineCards(lines, soilFor) {
+    var by = {}, order = [];
+    lines.forEach(function (l, i) { var k = l.cat || ''; if (!by[k]) { by[k] = []; order.push(k); } by[k].push([l, i]); });
+    return '<div class="pos-lc">' + order.map(function (k) {
+      var cat = POS.D.CATS[k];
+      return '<div class="pos-lc-g">' + (cat ? '<p class="pos-lc-h">' + t(cat.n) + '</p>' : '') + by[k].map(function (x) {
+        var l = x[0], adj = l.price !== l.base;
+        return '<div class="pos-lc-r"><div class="pos-lc-t"><b>' + esc(l.n) + '</b><small class="sub5">' + t(POS.D.SPEEDS[l.speed].n) +
+          (l.rule !== 'std' ? ' · ' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') : '') + '</small>' + (soilFor ? soilFor(l, x[1]) : '') + '</div>' +
+          '<div class="pos-lc-n"><span class="num">' + U.qty(l) + ' × ' + rp(l.price) + '</span>' + (adj ? '<small class="sub5 num">' + t(l.rule === 'mitra-rate' ? L('Harga master ', 'Master price ') : L('Harga umum ', 'Standard ')) + rp(l.base) + '</small>' : '') + '<b class="num">' + rp(l.amount) + '</b></div></div>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+  // FIX-05: the Partner special-price difference is not a discount; it is shown as its own adjustment row (amounts unchanged).
+  function adjRows(lines, discount) {
+    var psp = lines.reduce(function (a, l) { return a + (l.rule === 'mitra-rate' ? (l.gross - l.amount) : 0); }, 0), other = discount - psp;
+    return [psp ? [L('Penyesuaian Harga Khusus Mitra', 'Partner Special Price Adjustment'), '−' + rp(psp)] : null, other ? [L('Diskon', 'Discount'), '−' + rp(other)] : null];
+  }
   function summary() {
     var Q = draft.cus ? POS.quote(draft.cus, draft.lines.filter(function (l) { return l.item; }).map(function (l) { return { item: l.item, qty: Number(l.qty) || 0, speed: l.speed }; })) : null;
     if (!Q || !Q.lines.length) return '<p class="sub5">' + t(L('Pilih pelanggan dan isi baris untuk melihat total.', 'Choose a customer and fill a line to see the total.')) + '</p>';
-    return '<div class="tblw"><table class="tbl dense"><thead><tr><th>' + t(L('Item', 'Item')) + '</th><th class="r">' + t(L('Jumlah', 'Qty')) + '</th><th class="r">' + t(L('Harga', 'Price')) + '</th><th class="r">' + t(L('Subtotal', 'Subtotal')) + '</th></tr></thead><tbody>' +
-      Q.lines.map(function (l, i) { var fl = draft.lines.filter(function (x) { return x.item; }), dl = fl.length === Q.lines.length ? fl[i] : null; return '<tr><td>' + esc(l.n) + ' · ' + t(POS.D.SPEEDS[l.speed].n) + (l.unit === 'kg' && dl ? soilTxt({ soil: POS.soilOf(dl.soil) }) : '') + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + (l.price !== l.base ? '<small class="sub5"><s>' + rp(l.base) + '</s></small>' : '') + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
-      U.sumRows([[L('Subtotal', 'Subtotal'), rp(Q.subtotal)], Q.discount ? [L('Diskon', 'Discount'), '−' + rp(Q.discount)] : null, [L('Total', 'Total'), '<b>' + rp(Q.total) + '</b>', 'pos-sum-t'], [L('Tenggat', 'Deadline'), esc(dtt(Q.due))]]);
+    var fl = draft.lines.filter(function (x) { return x.item; });
+    return lineCards(Q.lines, function (l, i) { var dl = fl.length === Q.lines.length ? fl[i] : null; if (l.unit !== 'kg' || !dl) return ''; var sl = POS.soilOf(dl.soil); return sl.length ? soilTxt({ soil: sl }) : '<small class="sub5 pos-soil-t">' + t(L('Daftar cucian belum lengkap · bisa dilengkapi sekarang atau saat Receiving', 'Laundry list not complete yet · add it now or at Receiving')) + '</small>'; }) +
+      U.sumRows([[L('Subtotal', 'Subtotal'), rp(Q.subtotal)]].concat(adjRows(Q.lines, Q.discount)).concat([ [L('Total', 'Total'), '<b>' + rp(Q.total) + '</b>', 'pos-sum-t'], [L('Tenggat', 'Deadline'), esc(dtt(Q.due))]]));
   }
   // Plus / minus on a pieces line: changes only the typed quantity; price still comes from POS.quote (engine).
   function step(el, d) {
@@ -236,9 +257,8 @@
         [L('Tenggat', 'Deadline'), esc(dtt(o.due))], [L('Lokasi serah terima', 'Handover location'), o.handover ? U.outletN(o.outlet) + ' · ' + t(L('diterima ', 'received by ')) + esc(o.handover.recv) + ' · ' + esc(dtt(o.handover.at)) : t(L('Counter ', 'Counter ')) + U.outletN(o.outlet)],
         [L('Cara bayar', 'Payment terms'), t(o.terms === 'termin' ? L('Termin mitra (invoice)', 'Partner terms (invoice)') : o.terms === 'pickup' ? L('Bayar saat ambil', 'Pay at pickup') : L('Bayar di depan', 'Paid upfront'))],
         [L('Dicatat oleh', 'Recorded by'), esc(POS.whoName(o.by))], o.note ? [L('Catatan', 'Note'), esc(o.note)] : null]);
-      var lines = '<div class="tblw"><table class="tbl dense"><thead><tr><th>' + t(L('Item', 'Item')) + '</th><th>' + t(L('Pengerjaan', 'Speed')) + '</th><th class="r">' + t(L('Jumlah', 'Qty')) + '</th><th class="r">' + t(L('Harga', 'Price')) + '</th><th class="r">' + t(L('Subtotal', 'Subtotal')) + '</th></tr></thead><tbody>' +
-        o.lines.map(function (l) { return '<tr><td><b>' + esc(l.n) + '</b>' + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + soilTxt(l) + '</td><td>' + t(POS.D.SPEEDS[l.speed].n) + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
-        U.sumRows([[L('Subtotal', 'Subtotal'), rp(o.subtotal)], o.discount ? [L('Diskon', 'Discount'), '−' + rp(o.discount)] : null, [L('Total', 'Total'), '<b>' + rp(o.total) + '</b>', 'pos-sum-t'], [L('Sudah dibayar', 'Paid'), rp(pi.paid)], [L('Sisa', 'Balance'), '<b>' + rp(pi.rest) + '</b>', 'pos-sum-t']]);
+      var lines = lineCards(o.lines.map(function (l) { return l.cat ? l : Object.assign({ cat: (POS.item(l.item) || {}).cat }, l); }), function (l) { return soilTxt(l); }) +
+        U.sumRows([[L('Subtotal', 'Subtotal'), rp(o.subtotal)]].concat(adjRows(o.lines.map(function (l) { return l.gross == null ? Object.assign({ gross: l.base * l.qty }, l) : l; }), o.discount)).concat([[L('Total', 'Total'), '<b>' + rp(o.total) + '</b>', 'pos-sum-t'], [L('Sudah dibayar', 'Paid'), rp(pi.paid)], [L('Sisa', 'Balance'), '<b>' + rp(pi.rest) + '</b>', 'pos-sum-t']]));
       var hist = rc.length ? A.list(rc, [
         { h: L('Ref', 'Ref'), v: function (r) { return mono(r.id); } }, { h: L('Waktu', 'Time'), v: function (r) { return esc(dtt(r.at)); } }, { h: L('Jenis', 'Type'), v: function (r) { return t(POS.RCP_KIND[r.kind]); } },
         { h: L('Metode', 'Method'), v: function (r) { return t(POS.METHODS[r.method]); } }, { h: L('Asal transaksi', 'Source'), v: function (r) { return r.inv ? U.lnk('POS-FIN-003', r.inv, mono(r.inv)) : t(L('Counter · pesanan ini', 'Counter · this order')); } },

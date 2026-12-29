@@ -34,7 +34,9 @@
   M.PERMS = {
     'pos.view': L('Buka Portal Kasir', 'Open the Cashier Portal'),
     'pos.cust.view': L('Lihat pelanggan POS', 'View POS customers'),
-    'pos.cust.edit': L('Tambah & ubah konsumen, member, staf', 'Add & edit consumers, members, staff'),
+    'pos.cust.edit': L('Tambah & ubah konsumen dan staf', 'Add & edit consumers and staff'),
+    // NP-JFRESH-CASHIER-FIX-001 FIX-02 (Aji, GATE A 29 Dec 2026): activating / extending a membership is an Admin action, not the cashier's.
+    'pos.member.edit': L('Aktifkan & perpanjang member', 'Activate & extend memberships'),
     'pos.price.view': L('Lihat katalog & tarif POS', 'View the POS catalog & tariffs'),
     'pos.price.edit': L('Ubah tarif, status item & kesepakatan mitra', 'Change tariffs, item status & partner terms'),
     'pos.order.view': L('Lihat pesanan POS', 'View POS orders'),
@@ -50,7 +52,7 @@
   M.ROLE_PERMS = {
     kasir: ['pos.view', 'pos.cust.view', 'pos.cust.edit', 'pos.price.view', 'pos.order.view', 'pos.order.create', 'pos.pay', 'pos.handover', 'pos.fin.view', 'pos.invoice', 'pos.cash', 'help.view'],
     // Owner keeps every POS screen and the approvals the cashier must not do alone (additive only).
-    owner: ['pos.view', 'pos.cust.view', 'pos.cust.edit', 'pos.price.view', 'pos.price.edit', 'pos.order.view', 'pos.fin.view', 'pos.cash.approve', 'pos.comm.pay']
+    owner: ['pos.view', 'pos.cust.view', 'pos.cust.edit', 'pos.member.edit', 'pos.price.view', 'pos.price.edit', 'pos.order.view', 'pos.fin.view', 'pos.cash.approve', 'pos.comm.pay']
   };
   M.ROLE = { exp: 'kasir', n: L('Kasir / POS', 'Cashier / POS'), landing: 'POS-HOM-001', land: 'LAND-001', group: 'frontline' };
   M.PERSON = {
@@ -168,6 +170,13 @@
   M.normWa = normWa;
   M.findByWa = function (wa, exceptId) { var n = normWa(wa); return n ? load().customers.filter(function (c) { return c.wa === n && c.id !== exceptId; })[0] || null : null; };
   // saveCustomer: add or edit consumen / member / staf (pos.cust.edit) and mitra (pos.price.edit).
+  // FIX-03: the Enterprise employee list (JFACCESS employees) is the identity source for Staff profiles.
+  M.staffSource = function (emp) { var X = M.X; return emp && X && X.employee ? X.employee(String(emp).toUpperCase()) || null : null; };
+  M.staffUnit = function (e) { return e.unit || ('Jaens Enterprises · ' + (Array.isArray(e.dept) ? e.dept[0] : e.dept || '—')); };
+  M.staffCandidates = function () {
+    var X = M.X, taken = {}; load().customers.forEach(function (c) { if (c.type === 'staf' && c.emp) taken[c.emp] = true; });
+    return (X && X.EMPLOYEES || []).filter(function (e) { return e.status === 'active' && !taken[e.id]; });
+  };
   M.saveCustomer = function (ctx, o, key) {
     o = o || {};
     var cur = o.id ? M.customer(o.id) : null, type = cur ? cur.type : o.type;
@@ -176,6 +185,17 @@
     if (o.id && !cur) return bad('notfound', M.MSG.notfound);
     if (used(key)) return bad('dup', M.MSG.dup, { ref: used(key) });
     var errors = {}, n = String(o.n || '').trim(), wa = normWa(o.wa);
+    // NP-JFRESH-CASHIER-FIX-001 FIX-03 (Aji, GATE A): a Staff profile links an employee of the Enterprise employee list.
+    // Name, unit and active status are read from that list, never typed; HG Core verification is still HOLD (no source on Beta).
+    var src = null;
+    if (type === 'staf') {
+      var empIn = String(o.emp || (cur && cur.emp) || '').trim().toUpperCase();
+      if (cur && cur.emp && empIn !== cur.emp) return bad('emp', L('ID karyawan tidak bisa diganti.', 'The employee ID cannot be changed.'), { errors: { emp: L('Tidak bisa diganti.', 'Cannot be changed.') } });
+      src = M.staffSource(empIn);
+      if (!cur && !src) return bad('emp', L('Pilih karyawan dari daftar karyawan Jaens Enterprises.', 'Choose an employee from the Jaens Enterprises employee list.'), { errors: { emp: L('Pilih karyawan.', 'Choose an employee.') } });
+      if (!cur && src.status !== 'active') return bad('emp', L(src.n + ' tidak aktif di daftar karyawan.', src.n + ' is not active in the employee list.'), { errors: { emp: L('Karyawan tidak aktif.', 'Employee not active.') } });
+      if (src) { n = src.n; o.emp = src.id; o.unit = cur && cur.unit ? cur.unit : M.staffUnit(src); o.status = src.status === 'active' ? 'active' : 'inactive'; }
+    }
     if (n.length < 2) errors.n = L('Isi nama.', 'Enter the name.');
     if (!/^0\d{8,13}$/.test(wa)) errors.wa = L('Isi nomor WhatsApp yang benar, mis. 0812xxxxxxx.', 'Enter a valid WhatsApp number, e.g. 0812xxxxxxx.');
     var match = !errors.wa && M.findByWa(wa, cur && cur.id);
@@ -213,7 +233,7 @@
   };
   // setMember: activate or extend a membership (umum → member, or member extend).
   M.setMember = function (ctx, id, o, key) {
-    if (!can(ctx, 'pos.cust.edit')) return deny();
+    if (!can(ctx, 'pos.member.edit')) return deny();
     var c = M.customer(id); if (!c) return bad('notfound', M.MSG.notfound);
     if (c.type !== 'umum' && c.type !== 'member') return bad('type', L('Hanya konsumen umum atau member yang bisa jadi member.', 'Only general customers or members can become members.'));
     if (!D.TIERS[o.tier]) return bad('tier', L('Pilih tier.', 'Choose a tier.'), { errors: { tier: L('Pilih tier.', 'Choose a tier.') } });
@@ -949,7 +969,7 @@
     { k: 'ws-ord', l: L('Pesanan', 'Orders'), i: 'clipboard', tabs: [['POS-ORD-001', L('Daftar Pesanan', 'Order List')]], also: ['POS-ORD-002'] },
     { k: 'ws-cus', l: L('Pelanggan', 'Customers'), i: 'users', tabs: [['POS-CUS-000', L('Semua', 'All')], ['POS-CUS-001', L('Konsumen', 'Consumers')], ['POS-CUS-002', L('Member', 'Members')], ['POS-CUS-003', L('Mitra', 'Partners')], ['POS-CUS-004', L('Staf Internal', 'Internal Staff')]] },
     { k: 'ws-svc', l: L('Layanan & Harga', 'Services & Prices'), i: 'tag', tabs: [['POS-SVC-001', L('Katalog', 'Catalog')], ['POS-SVC-002', L('Tarif & Estimasi', 'Tariffs & Estimates')], ['POS-SVC-003', L('Harga Khusus Mitra', 'Partner Special Rates')]] },
-    { k: 'g-cfa', l: L('Pickup & Delivery', 'Pickup & Delivery'), i: 'truck', tabs: [['CFA-001', L('Persetujuan', 'Approval')], ['CFA-002', L('Kebijakan', 'Policy')]] },
+    { k: 'g-cfa', l: L('Antar-Jemput', 'Pickup & Delivery'), i: 'truck', tabs: [['CFA-001', L('Persetujuan', 'Approval')], ['CFA-002', L('Kebijakan', 'Policy')]] },
     { k: 'ws-fin', l: L('Keuangan', 'Finance'), i: 'coins', tabs: [['POS-FIN-001', L('Ringkasan', 'Summary')], ['POS-FIN-002', L('Pembayaran', 'Payments')], ['POS-FIN-003', L('Tagihan & Invoice', 'Bills & Invoices')], ['POS-FIN-007', L('Komisi', 'Commission')]] },
     { k: 'ws-cash', l: L('Kas Harian', 'Daily Cash'), i: 'lock', tabs: [['POS-CASH-001', L('Ringkasan Kas', 'Cash Summary')], ['POS-FIN-006', L('Pengeluaran Biaya', 'Expenses')], ['POS-FIN-004', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests')], ['POS-FIN-005', L('Tutup Kas Harian', 'Daily Cash Closing')]] }
   ];

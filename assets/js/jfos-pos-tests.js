@@ -248,6 +248,33 @@
     var q = P.quote('CUS-002', [L1('SKS-01', 2), L1(it[0].code, 2)]); eq(o.total, q.total, 'total = quote');
   });
 
+  // NP-JFRESH-CASHIER-FIX-001 (GATE A 29 Dec 2026)
+  add('F', 'POS-F04', ['Member: Kasir hanya melihat, Owner mengaktifkan (FIX-02)', 'Member: cashier views only, Owner activates (FIX-02)'], function (P) {
+    var k = as('kasir'), o = as('aji');
+    ok(k.perms.indexOf('pos.member.edit') < 0, 'kasir has no pos.member.edit'); ok(o.perms.indexOf('pos.member.edit') >= 0, 'owner has pos.member.edit');
+    var before = JSON.stringify(P.customer('CUS-002'));
+    no(P.setMember(k, 'CUS-002', { tier: 'silver', months: 12, reason: 'uji' }, 'f04-k'), 'perm', 'kasir activation');
+    eq(JSON.stringify(P.customer('CUS-002')), before, 'denied: no mutation');
+    var r = yes(P.setMember(o, 'CUS-002', { tier: 'silver', months: 12, reason: 'uji' }, 'f04-o'), 'owner activation'); eq(r.customer.type, 'member', 'now member');
+    ok(P.priceFor(P.customer('CUS-002'), 'HLC-01', 'reg').rule === 'member', 'member price applies for the cashier order');
+  });
+  add('F', 'POS-F05', ['Staf dipilih dari daftar karyawan, data tidak diketik (FIX-03)', 'Staff linked from the employee list, data not typed (FIX-03)'], function (P) {
+    var k = as('kasir'), cand = P.staffCandidates(); ok(cand.length > 0, 'has candidates');
+    ok(cand.every(function (e) { return e.status === 'active'; }), 'only active employees');
+    ok(!cand.some(function (e) { return e.id === 'EMP-061'; }), 'already registered employee not offered');
+    no(P.saveCustomer(k, { type: 'staf', n: 'Orang Baru', wa: '081299900001', emp: 'EMP-999', unit: 'x' }, 'f05-a'), 'emp', 'unknown employee');
+    no(P.saveCustomer(k, { type: 'staf', n: 'Nyoman', wa: '081299900002', emp: 'EMP-060' }, 'f05-b'), 'emp', 'resigned employee');
+    var e = cand[0], r = yes(P.saveCustomer(k, { type: 'staf', n: 'Nama Salah', wa: '081299900003', emp: e.id, unit: 'ketik', status: 'inactive' }, 'f05-c'), 'link employee');
+    eq(r.customer.n, e.n, 'name from the list'); eq(r.customer.emp, e.id, 'emp id'); eq(r.customer.status, 'active', 'status from the list'); ok(r.customer.unit !== 'ketik', 'unit not typed');
+    no(P.saveCustomer(k, { id: r.customer.id, wa: '081299900003', emp: e.id === 'EMP-002' ? 'EMP-001' : 'EMP-002' }, 'f05-d'), 'emp', 'employee id cannot change');
+    eq(P.priceFor(r.customer, P.D.STAFF_ITEM, 'reg').price, P.D.STAFF_RATE, 'existing staff rate');
+  });
+  add('F', 'POS-F06', ['Selisih Harga Khusus Mitra tetap sama, total tidak berubah (FIX-05)', 'Partner special price difference unchanged, total unchanged (FIX-05)'], function (P) {
+    var c = P.customers({ type: 'mitra' }).filter(function (x) { return P.isKhusus(x) && Object.keys(x.rates || {}).length; })[0]; ok(c, 'a Partner Khusus with rates');
+    var kk = Object.keys(c.rates)[0].split('|'), q = P.quote(c.id, [{ item: kk[0], qty: 2, speed: kk[1] }]), l = q.lines[0];
+    eq(l.rule, 'mitra-rate', 'special rate'); eq(q.total, l.price * 2, 'total = special x qty'); eq(q.discount, (l.base - l.price) * 2, 'difference = master - special');
+  });
+
   function run(P, C, X, snap) {
     E.P = P; E.C = C; E.X = X;
     var NOW = new Date(2026, 11, 1, 10, 30).getTime();

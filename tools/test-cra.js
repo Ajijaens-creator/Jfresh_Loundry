@@ -90,24 +90,28 @@ add('CRA-AC-08', 'CRA-AC-08: a self-registered customer is refused every interna
 /* ---------- Member ---------- */
 add('TEST-02', 'CRA-AC-09/11/13/16 TEST-02: Admin activates Member 15 %; same Customer ID, same account, audited prev/new/actor/time/source', () => {
   fresh(); const v = register(), kasir = login('kasir');
-  eq(POS.setMember(kasir, v.cus, { tier: 'gold', months: 12 }, key()).code, 'reason', 'reason required');
-  const r = POS.setMember(kasir, v.cus, { tier: 'gold', months: 12, reason: 'Pelanggan rutin' }, key()); ok(r.ok, 'activated');
+  // NP-JFRESH-CASHIER-FIX-001 FIX-02 (Aji, GATE A): an ordinary cashier cannot activate; the Admin (Owner) can.
+  eq(POS.setMember(kasir, v.cus, { tier: 'gold', months: 12, reason: 'Pelanggan rutin' }, key()).code, 'perm', 'cashier cannot activate (FIX-02)');
+  eq(POS.customer(v.cus).type, 'umum', 'denied: no mutation'); X.logout('user');
+  const adm = login('aji');
+  eq(POS.setMember(adm, v.cus, { tier: 'gold', months: 12 }, key()).code, 'reason', 'reason required');
+  const r = POS.setMember(adm, v.cus, { tier: 'gold', months: 12, reason: 'Pelanggan rutin' }, key()); ok(r.ok, 'activated');
   const pc = POS.customer(v.cus); eq(pc.id, v.cus, 'same Customer ID'); eq(POS.categoryOf(pc).k, 'member15'); eq(POS.categoryOf(pc).n[0], 'Member 15%');
   eq(POS.priceFor(pc, 'HLC-01', 'reg').price, POS.item('HLC-01').rates.reg * 0.85, '15 % off');
-  const lg = POS.categoryLog(v.cus)[0]; eq([lg.from, lg.to, lg.src, lg.by, lg.reason], ['direct', 'member15', 'manual', 'EMP-140', 'Pelanggan rutin']); ok(lg.at, 'time');
+  const lg = POS.categoryLog(v.cus)[0]; eq([lg.from, lg.to, lg.src, lg.by, lg.reason], ['direct', 'member15', 'manual', adm.employee.id, 'Pelanggan rutin']); ok(lg.at, 'time');
   eq(POS.audit(v.cus)[0].ev, 'CUST.CATEGORY_CHANGE'); X.logout('user');
   const c = login(FORM.wa, 'rahasia123'); eq(c.uid, v.uid, 'same User ID'); eq(CPR.profile(c).catLabel[0], 'Member 15%', 'Customer Portal shows the new category');
   eq(CRA.state().regs.length, 1, 'no new account');
 });
 add('CRA-AC-10/12', 'CRA-AC-10/12: Member 10 % and 20 % discounts; Member labels never Silver/Gold/Platinum', () => {
-  fresh(); const k = login('kasir');
+  fresh(); const k = login('aji');
   ok(POS.setMember(k, 'CUS-002', { tier: 'silver', months: 1, reason: 'uji' }, key()).ok); ok(POS.setMember(k, 'CUS-003', { tier: 'platinum', months: 1, reason: 'uji' }, key()).ok);
   eq(POS.priceFor(POS.customer('CUS-002'), 'HLC-01', 'reg').pct, 10); eq(POS.priceFor(POS.customer('CUS-003'), 'HLC-01', 'reg').pct, 20);
   POS.CATEGORY_ORDER.forEach(x => ok(!/Silver|Gold|Platinum|Umum/.test(POS.CATEGORIES[x].n.join(' ')), x));
   eq(POS.CATEGORY_ORDER.length, 9, 'nine categories'); eq(Object.keys(POS.CUST_TYPES).length, 4, 'four types');
 });
 add('TEST-09', 'CRA-AC-15/46 TEST-09: a category change never re-prices recorded orders', () => {
-  fresh(); const k = login('kasir'); const before = POS.state().orders.filter(o => o.cus === 'CUS-001').map(o => o.id + ':' + o.total).join(',');
+  fresh(); const k = login('aji'); const before = POS.state().orders.filter(o => o.cus === 'CUS-001').map(o => o.id + ':' + o.total).join(',');
   ok(before, 'seed orders'); ok(POS.setMember(k, 'CUS-001', { tier: 'platinum', months: 3, reason: 'uji' }, key()).ok);
   eq(POS.state().orders.filter(o => o.cus === 'CUS-001').map(o => o.id + ':' + o.total).join(','), before, 'history unchanged');
   const aji = login('aji'); const old = POS.state().orders.filter(o => o.cus === 'MTR-002').map(o => o.total).join(',');

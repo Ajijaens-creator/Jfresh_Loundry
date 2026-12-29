@@ -59,7 +59,7 @@
         '<label class="f5 att-reason" id="att-reasonw" hidden><span>' + t(L('Alasan', 'Reason')) + ' <i>*</i></span><textarea id="att-reason" rows="2" placeholder="' + esc(t(L('Wajib bila di luar radius atau koordinat lokasi belum ada', 'Required when outside the radius or the location has no coordinates'))) + '"></textarea></label>' +
         '<div id="att-tasks"></div>' +
         '<p class="att-err" id="att-err" role="alert" hidden></p>' +
-        A.btn('primary', mode === 'in' ? L('Clock In', 'Clock In') : L('Clock Out', 'Clock Out'), mode === 'in' ? 'clock' : 'logout', { id: 'att-submit', cls: 'att-go' }) +
+        A.btn('primary', mode === 'in' ? L('Mulai Operasional', 'Operational Check In') : L('Akhiri Operasional', 'Operational Check Out'), mode === 'in' ? 'clock' : 'logout', { id: 'att-submit', cls: 'att-go' }) +
       '</div></div></div>';
   }
   function tasksHtml(list) {
@@ -71,21 +71,21 @@
   /* ---------- ATT-001 Absensi Saya ---------- */
   function statusCard(s) {
     var o = s.open, now = J.nowS();
-    var big = s.state === 'working' ? t(L('Sedang bekerja', 'Working')) : s.state === 'out' ? t(L('Sudah Clock Out', 'Clocked out')) : t(L('Belum Clock In', 'Not clocked in'));
+    var big = s.state === 'working' ? t(L('Sedang bekerja', 'Working')) : s.state === 'out' ? t(L('Operasional sudah diakhiri', 'Checked out')) : t(L('Belum Mulai Operasional', 'Not checked in'));
     var sub = o ? t(L('Sejak ', 'Since ')) + hm(o.inAt) + ' · ' + locName(o.in.loc) + ' · ' + dur(s.mins) : t(L('Jam plant sekarang ', 'Plant time now ')) + hm(now);
     return '<div class="att-st att-' + s.state + '">' + ic(s.state === 'working' ? 'clock' : s.state === 'out' ? 'checkc' : 'alert') + '<div><b>' + big + '</b><span>' + sub + '</span></div></div>';
   }
   function sessTable(list, own) {
     return A.list(list, [
       { h: L('Tanggal', 'Date'), v: function (x) { return esc(x.inAt.slice(0, 10)); } },
-      { h: L('Clock In', 'Clock In'), v: function (x) { return '<b>' + hm(x.inAt) + '</b> · ' + esc(x.in.locN) + '<br>' + flags(x.in); } },
-      { h: L('Clock Out', 'Clock Out'), v: function (x) { return x.out ? '<b>' + hm(x.outAt) + '</b> · ' + esc(x.out.locN) + '<br>' + flags(x.out) : '—'; } },
+      { h: L('Mulai', 'Check In'), v: function (x) { return '<b>' + hm(x.inAt) + '</b> · ' + esc(x.in.locN) + '<br>' + flags(x.in); } },
+      { h: L('Akhir', 'Check Out'), v: function (x) { return x.out ? '<b>' + hm(x.outAt) + '</b> · ' + esc(x.out.locN) + '<br>' + flags(x.out) : '—'; } },
       { h: L('Durasi', 'Duration'), cls: 'r num', v: function (x) { return x.dur != null ? dur(x.dur) : '—'; } },
       { h: L('Status', 'Status'), v: function (x) { return stChip(x) + (x.corr.length ? ' ' + A.chip('mute', L('Dikoreksi', 'Corrected'), 'edit') : ''); } }
     ], function (x) { return { t: x.inAt.slice(0, 10) + ' · ' + hm(x.inAt) + '–' + (x.outAt ? hm(x.outAt) : '…'), s: x.in.locN + (x.dur != null ? ' · ' + dur(x.dur) : ''), chip: stChip(x) }; }, null, { dense: true, empty: L('Belum ada sesi kerja.', 'No working sessions yet.') });
   }
   V['ATT-001'] = {
-    title: function () { return L('Absensi Saya', 'My Attendance'); },
+    title: function () { return L('Check In Operasional', 'Operational Check In'); },
     render: function () {
       var c = cx(); if (!J.eligible(c)) return A.empty(T(J.MSG.noemp));
       var s = J.status(c), locs = J.locations(c), mode = s.state === 'working' ? 'out' : 'in';
@@ -93,9 +93,9 @@
       var from = J.nowS().slice(0, 10), hist = J.mine(c).filter(function (x) { return x.inAt.slice(0, 10) !== from; }).slice(0, 30);
       var act = can('att.view.team') ? A.btn('ghost', L('Absensi Karyawan', 'Employee Attendance'), 'users', { go: 'ATT-ADM-001' }) : '';
       var hrs = J.hours(c.employee.id, from, from);
-      return A.pageHead(L('Absensi Saya', 'My Attendance'), t(L('Clock In sebelum mulai tugas, Clock Out setelah tugas aktif selesai. Foto langsung dari kamera dan GPS wajib.', 'Clock in before starting a task, clock out after active tasks end. A live camera photo and GPS are required.')), act) +
+      return A.pageHead(L('Check In Operasional', 'Operational Check In'), t(L('Mulai Operasional sebelum mulai tugas, Akhiri Operasional setelah tugas aktif selesai. Terpisah dari login; cuti, sakit dan payroll tetap di HG Core. Foto langsung dari kamera dan GPS wajib.', 'Do the Operational Check In before starting a task and the Operational Check Out after active tasks end. Separate from login; leave, sick days and payroll stay in HG Core. A live camera photo and GPS are required.')), act) +
         demoNote() + statusCard(s) +
-        (locs.length ? card(mode === 'in' ? L('Clock In', 'Clock In') : L('Clock Out', 'Clock Out'), capturePanel(mode, locs), { icon: mode === 'in' ? 'clock' : 'logout' })
+        (locs.length ? card(mode === 'in' ? L('Mulai Operasional', 'Operational Check In') : L('Akhiri Operasional', 'Operational Check Out'), capturePanel(mode, locs), { icon: mode === 'in' ? 'clock' : 'logout' })
           : card(L('Lokasi kerja', 'Work location'), note(t(J.MSG.noloc), 'alert', 'warn'), { icon: 'pin' })) +
         card(L('Sesi hari ini', 'Today\'s sessions'), kv([[L('Jam hadir (sesi selesai)', 'Attendance hours (closed sessions)'), '<b class="num">' + hrs.attendanceHours + ' ' + t(L('jam', 'h')) + '</b>'], [L('Sesi kerja', 'Working sessions'), String(hrs.sessions)]]) + sessTable(s.today, true), { icon: 'calendar', count: s.today.length }) +
         card(L('Riwayat', 'History'), sessTable(hist, true), { icon: 'history', count: hist.length });
@@ -176,7 +176,7 @@
     // NP-JFRESH-PROD-NAV-STORAGE-001 §13: Check In opened from a selected task returns to that same task (never starts it).
     var tn = window.JFTSKNAV, back = mode === 'in' && tn && A.S.q && A.S.q.ret === 'task' && tn.ctx() ? tn.hash() : null;
     if (back) setTimeout(function () { location.hash = back; }, 900);
-    setTimeout(function () { A.toast(mode === 'in' ? L('Clock In tersimpan ' + hm(r.session.inAt) + '.', 'Clocked in at ' + hm(r.session.inAt) + '.') : L('Clock Out tersimpan ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.', 'Clocked out at ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.'), r.outside || r.noCoord ? 'warn' : 'ok'); }, 250);
+    setTimeout(function () { A.toast(mode === 'in' ? L('Mulai Operasional tersimpan ' + hm(r.session.inAt) + '.', 'Operational Check In at ' + hm(r.session.inAt) + '.') : L('Akhiri Operasional tersimpan ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.', 'Operational Check Out at ' + hm(r.session.outAt) + ' · ' + dur(r.session.dur) + '.'), r.outside || r.noCoord ? 'warn' : 'ok'); }, 250);
   }
   function bindCapture() {
     if (!el('att-cap')) return;

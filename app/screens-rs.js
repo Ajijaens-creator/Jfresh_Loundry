@@ -83,7 +83,7 @@
   /* ================= LEVEL 01 · Work Queue ================= */
   function attLine() {
     var c = cx(), X = window.JFATT, st = X && X.status ? X.status(c) : null, name = esc(String(c && c.name || '').split(' ')[0]);
-    var chip = !st ? '' : st.state === 'working' ? A.chip('ok', L('Sudah Clock In · ' + hm(st.open.inAt), 'Clocked In · ' + hm(st.open.inAt)), 'checkc') : A.chip('warn', L('Belum Clock In', 'Not Clocked In'), 'clock');
+    var chip = !st ? '' : st.state === 'working' ? A.chip('ok', L('Sudah Mulai Operasional · ' + hm(st.open.inAt), 'Checked In · ' + hm(st.open.inAt)), 'checkc') : A.chip('warn', L('Belum Mulai Operasional', 'Not Checked In'), 'clock');
     return '<div class="rs-att">' + ic('user') + '<b>' + name + '</b>' + chip + '</div>';
   }
   function qHref(tab, rec, q) { var o = { tab: tab }; if (q) o.q = q; return href(SCR, rec, o); }
