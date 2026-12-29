@@ -50,30 +50,53 @@
     return '<a class="cws-todo' + (o.tone ? ' t-' + o.tone : '') + '" href="' + o.href + '"><span class="cws-todo-ic">' + ic(o.icon) + '</span><span class="cws-todo-t"><b>' + t(o.t) + '</b>' + (o.s ? '<small>' + o.s + '</small>' : '') + '</span>' +
       (o.n != null ? '<span class="cws-todo-n num">' + o.n + '</span>' : '') + ic('chevr', 'cws-go') + '</a>';
   }
+  // v1.1 CR-01: KPI card. A count is shown only when its source screen is permitted; every value comes from the engines.
+  function kpi(o) {
+    return '<a class="cws-kpi' + (o.tone ? ' t-' + o.tone : '') + '" href="' + o.href + '"><span class="cws-kpi-k">' + ic(o.icon) + t(o.k) + '</span><b class="num">' + o.v + '</b>' + (o.s ? '<small>' + o.s + '</small>' : '') + '</a>';
+  }
+  function clientName(cl) { var CM = window.JFCOMM, c = CM && CM.client && CM.client(cl); return c ? c.n : (cl || '—'); }
   V['POS-HOM-001'] = {
     render: function () {
       var c0 = cx(), h = POS.home(c0), oq = U.curOutlet() ? { outlet: U.curOutlet() } : {};
       var primary = can('pos.order.create') ? '<a class="cws-new" href="' + href('POS-ORD-002') + '">' + ic('plus') + '<span>' + t(L('Buat Pesanan', 'New Order')) + '</span></a>' : '';
-      var quick = [
-        canOpen('POS-ORD-001') ? ['POS-ORD-001', L('Pesanan', 'Orders'), 'clipboard'] : null,
-        canOpen('POS-FIN-002') ? ['POS-FIN-002', L('Pembayaran', 'Payments'), 'coins'] : null,
-        canOpen('CFA-001') ? ['CFA-001', L('Pickup & Delivery', 'Pickup & Delivery'), 'truck'] : null
-      ].filter(Boolean).map(function (x) { return '<a class="cws-q" href="' + href(x[0], null, oq) + '">' + ic(x[2]) + '<span>' + t(x[1]) + '</span></a>'; }).join('');
-      var cf = cfaCounts(), rows = [];
-      if (canOpen('POS-ORD-001')) rows.push(todo({ t: L('Siap Diserahkan', 'Ready for Handover'), s: h.ready ? (h.readyUnpaid ? t(L(h.readyUnpaid + ' belum lunas', h.readyUnpaid + ' not paid')) : t(L('semua lunas', 'all paid'))) : t(L('tidak ada yang menunggu', 'nothing waiting')), n: h.ready, icon: 'package', tone: h.ready ? 'ok' : '', href: href('POS-ORD-001', null, Object.assign({ st: 'siap', per: 'all' }, oq)) }));
-      if (cf) rows.push(todo({ t: L('Persetujuan Pickup & Delivery', 'Pickup & Delivery Approval'), s: cf.review ? t(L(cf.review + ' perlu review', cf.review + ' need review')) : t(L('menunggu keputusan', 'waiting for a decision')), n: cf.pending, icon: 'truck', tone: cf.review ? 'crit' : cf.pending ? 'warn' : '', href: href('CFA-001', null, cf.review && !cf.pending ? { tab: 'review' } : null) }));
-      if (canOpen('POS-FIN-003')) rows.push(todo({ t: L('Tagihan Terbuka', 'Open Bills'), s: rp(h.openAmt), n: h.open, icon: 'invoice', tone: h.open ? 'warn' : '', href: href('POS-FIN-003', null, oq) }));
-      if (canOpen('POS-FIN-005')) rows.push(todo({ t: L('Tutup Kas Harian', 'Daily Cash Closing'), s: h.closed ? t(L('sudah ditutup hari ini', 'closed today')) : t(L('belum ditutup', 'not closed yet')), icon: h.closed ? 'checkc' : 'lock', tone: h.closed ? 'ok' : 'info', href: href(h.closed ? 'POS-CASH-001' : 'POS-FIN-005', null, oq) }));
-      var sum = '<div class="cws-sum">' +
-        (canOpen('POS-ORD-001') ? '<a href="' + href('POS-ORD-001', null, Object.assign({ per: 'today' }, oq)) + '"><span>' + t(L('Pesanan Hari Ini', 'Today\'s Orders')) + '</span><b class="num">' + h.todays + '</b><small class="num">' + rp(h.todayTotal) + '</small></a>' : '') +
-        (canOpen('POS-CASH-001') ? '<a href="' + href('POS-CASH-001', null, oq) + '"><span>' + t(L('Saldo Kas (laci)', 'Cash Balance (drawer)')) + '</span><b class="num">' + rp(h.cash) + '</b><small>' + t(h.closed ? L('sudah ditutup', 'closed') : L('belum ditutup', 'not closed')) + '</small></a>' : '') + '</div>';
-      var recent = POS.orders(c0, { outlet: U.curOutlet() }).slice(0, 5);
-      function row(o) { var pi = POS.payInfo(o); return '<a class="rl pos-rl" href="' + href('POS-ORD-003', o.id) + '"><span class="rl-t"><b>' + U.cname(o.cus) + ' <span class="mono6">' + esc(o.id) + '</span></b><span class="num">' + rp(o.total) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : '') + '</span><span class="pos-rlc">' + U.stChip(o) + U.payChip(o) + '</span></span>' + ic('chevr', 'rl-go') + '</a>'; }
+      var cf = cfaCounts(), E = window.JFCFA;
+      // 4 KPI (Pesanan Hari Ini, Siap Diserahkan, Tagihan Terbuka, Menunggu Persetujuan): 2×2 on phones, one row on desktop.
+      var k = [];
+      if (canOpen('POS-ORD-001')) {
+        k.push(kpi({ k: L('Pesanan Hari Ini', 'Today\'s Orders'), v: h.todays, s: '<span class="num">' + rp(h.todayTotal) + '</span>', icon: 'clipboard', href: href('POS-ORD-001', null, Object.assign({ per: 'today' }, oq)) }));
+        k.push(kpi({ k: L('Siap Diserahkan', 'Ready for Handover'), v: h.ready, s: h.ready ? (h.readyUnpaid ? t(L(h.readyUnpaid + ' belum lunas', h.readyUnpaid + ' not paid')) : t(L('semua lunas', 'all paid'))) : t(L('tidak ada', 'none')), icon: 'package', tone: h.ready ? 'ok' : '', href: href('POS-ORD-001', null, Object.assign({ st: 'siap' }, oq)) }));
+      }
+      if (canOpen('POS-FIN-003')) k.push(kpi({ k: L('Tagihan Terbuka', 'Open Bills'), v: h.open, s: '<span class="num">' + rp(h.openAmt) + '</span>', icon: 'invoice', tone: h.open ? 'warn' : '', href: href('POS-FIN-003', null, oq) }));
+      if (cf) k.push(kpi({ k: L('Menunggu Persetujuan', 'Awaiting Approval'), v: cf.pending, s: cf.review ? t(L(cf.review + ' perlu review', cf.review + ' need review')) : t(L('Pickup & Delivery', 'Pickup & Delivery')), icon: 'truck', tone: cf.review ? 'crit' : cf.pending ? 'warn' : '', href: href('CFA-001') }));
+      // Drawer balance and closing status, separate from the KPIs (formula: POS.drawer, unchanged).
+      var bal = '';
+      if (canOpen('POS-CASH-001')) {
+        var closeBtn = !h.closed && can('pos.cash') && canOpen('POS-FIN-005') ? A.btn('primary', L('Tutup Kas Harian', 'Close Daily Cash'), 'lock', { go: 'POS-FIN-005', cls: 'btn-sm' }) : '';
+        bal = '<section class="card cws-drw"><a class="cws-drw-t" href="' + href('POS-CASH-001', null, oq) + '"><span>' + ic('lock') + t(L('Saldo Laci', 'Drawer Balance')) + '</span><b class="num">' + rp(h.cash) + '</b></a>' +
+          '<div class="cws-drw-s">' + A.chip(h.closed ? 'ok' : 'info', h.closed ? L('Kas sudah ditutup', 'Cash closed') : L('Kas belum ditutup', 'Cash not closed'), h.closed ? 'checkc' : 'clock') + closeBtn + '</div></section>';
+      }
+      // Perlu Tindakan: one row per order/action pair from existing state (ready orders, pending P&D approvals). No duplicates.
+      var acts = [], seen = {};
+      if (canOpen('POS-ORD-003')) POS.orders(c0, { outlet: U.curOutlet() }).filter(function (o) { return o.st === 'siap'; }).forEach(function (o) {
+        var pi = POS.payInfo(o), ok = POS.canHandover(o); seen[o.id] = 1;
+        acts.push({ n: (POS.customer(o.cus) || {}).n || '—', id: o.id, a: ok ? L('Serahkan pesanan', 'Hand over') : L('Terima pelunasan, lalu serahkan', 'Take settlement, then hand over'), s: pi.rest ? t(L('sisa ', 'balance ')) + rp(pi.rest) : t(L('lunas', 'paid')), icon: ok ? 'package' : 'coins', tone: ok ? 'ok' : 'warn', href: href('POS-ORD-003', o.id) });
+      });
+      if (cf && cf.pending && E && E.list) E.list(c0, { only: 'pending' }).forEach(function (v) {
+        var rv = v.review && v.review.st === 'required';
+        acts.push({ n: clientName(v.cl), id: v.ord, a: rv ? L('Review nilai aktual', 'Review actual amount') : L('Putuskan Pickup & Delivery', 'Decide Pickup & Delivery'), s: t(L('estimasi net ', 'est. net ')) + rp(v.est && v.est.net), icon: 'truck', tone: rv ? 'crit' : 'warn', href: href('CFA-001', v.ord) });
+      });
+      var MAX = 6, more = acts.length > MAX;
+      function arow(x) { return '<a class="cws-todo t-' + x.tone + '" href="' + x.href + '"><span class="cws-todo-ic">' + ic(x.icon) + '</span><span class="cws-todo-t"><b>' + esc(x.n) + '</b><small>' + t(x.a) + ' · <span class="num">' + x.s + '</span> · <span class="mono6">' + esc(x.id) + '</span></small></span>' + ic('chevr', 'cws-go') + '</a>'; }
+      var todoBody = acts.length ? acts.slice(0, MAX).map(arow).join('') + (more ? '<p class="cws-more">' + t(L('dan ' + (acts.length - MAX) + ' lainnya: buka kartu di atas.', 'and ' + (acts.length - MAX) + ' more: open the cards above.')) + '</p>' : '') : A.empty(L('Tidak ada yang perlu ditindaklanjuti.', 'Nothing needs action.'));
+      // Latest orders, excluding any already listed in Perlu Tindakan.
+      var recent = POS.orders(c0, { outlet: U.curOutlet() }).filter(function (o) { return !seen[o.id]; }).slice(0, 5);
+      function row(o) { var pi = POS.payInfo(o); return '<a class="rl pos-rl" href="' + href('POS-ORD-003', o.id) + '"><span class="rl-t"><b>' + U.cname(o.cus) + '</b><small class="mono6">' + esc(o.id) + '</small><span class="num">' + rp(o.total) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : '') + '</span><span class="pos-rlc">' + U.stChip(o) + U.payChip(o) + '</span></span>' + ic('chevr', 'rl-go') + '</a>'; }
       return A.pageHead(null, esc(dk(h.today))) +
-        '<div class="cws-act">' + primary + (quick ? '<div class="cws-qs">' + quick + '</div>' : '') + '</div>' +
-        '<div class="cws-home">' + A.section(L('Perlu Dikerjakan', 'To Do'), rows.join('') || A.empty(L('Tidak ada yang perlu dikerjakan.', 'Nothing to do.')), { icon: 'checkc' }) +
-        '<div class="cws-side">' + A.section(L('Ringkasan Hari Ini', 'Today'), sum, { icon: 'chart' }) +
-        A.section(L('Pesanan Terbaru', 'Latest Orders'), recent.length ? recent.map(row).join('') : A.empty(L('Belum ada pesanan.', 'No orders yet.')), { icon: 'clipboard', link: canOpen('POS-ORD-001') ? ['POS-ORD-001', L('Semua', 'All')] : null }) + '</div></div>' +
+        (primary ? '<div class="cws-act">' + primary + '</div>' : '') +
+        (k.length ? '<div class="cws-kpis">' + k.join('') + '</div>' : '') +
+        '<div class="cws-home">' + A.section(L('Perlu Tindakan', 'Needs Action'), todoBody, { icon: 'checkc' }) +
+        '<div class="cws-side">' + bal +
+        A.section(L('Pesanan Terbaru', 'Latest Orders'), recent.length ? recent.map(row).join('') : A.empty(L('Belum ada pesanan lain.', 'No other orders.')), { icon: 'clipboard', link: canOpen('POS-ORD-001') ? ['POS-ORD-001', L('Semua', 'All')] : null }) + '</div></div>' +
         U.demoNote();
     }
   };

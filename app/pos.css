@@ -130,13 +130,14 @@ body.cws #view .num, body.cws #view .mono6, .pos-sum dd { white-space: nowrap; }
 /* Workspace tabs (shared by the six workspaces) */
 .cws-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 2px; -webkit-overflow-scrolling: touch; }
 .cws-tabs::-webkit-scrollbar { display: none; }
-.cws-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.cws-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--white); color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
 .cws-tabs a:hover, .cws-tabs a:focus-visible { border-color: var(--blue); }
 .cws-tabs a.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
 
 /* Button precision inside the Cashier workspace: 48 px primary, 44 px minimum, 8–12 px gaps, no truncation. */
-body.cws #view .btn { min-height: 44px; white-space: nowrap; }
+body.cws #view .btn { min-height: 48px; white-space: nowrap; }
 body.cws #view .btn-primary { min-height: 48px; }
+body.cws #view .btn-sm { min-height: 48px; }
 body.cws #view .ph-a, body.cws #view .pos-bar { gap: 10px; }
 
 /* Beranda */
@@ -216,3 +217,70 @@ body.cws #view .ph-a, body.cws #view .pos-bar { gap: 10px; }
   /* Save stays reachable above the bottom navigation, without covering the form (safe area aware). */
   body.cws .pos-save { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; background: var(--white); padding: 10px 0 4px; margin: 0; box-shadow: 0 -8px 12px -8px rgba(11,61,120,.12); }
 }
+
+/* ---------------------------------------------------------------------------------
+   NP-JFRESH-CASHIER-001 v1.1 (Beta): Beranda KPI grid, drawer card, compact lists.
+   --------------------------------------------------------------------------------- */
+.cws-act { margin-bottom: 0; }
+.cws-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cws-kpi { display: flex; flex-direction: column; gap: 4px; min-height: 104px; padding: 14px 16px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--white); color: var(--ink); text-decoration: none; min-width: 0; }
+.cws-kpi:hover, .cws-kpi:focus-visible { border-color: var(--blue); }
+.cws-kpi-k { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.25; }
+.cws-kpi-k .i { width: 18px; height: 18px; flex: none; color: var(--blue); }
+.cws-kpi b { font-size: 26px; line-height: 1.15; color: var(--blue-ink); }
+.cws-kpi small { color: var(--muted); font-size: 13px; }
+.cws-kpi.t-ok { border-left: 4px solid var(--ok); }
+.cws-kpi.t-warn { border-left: 4px solid var(--warn); }
+.cws-kpi.t-crit { border-left: 4px solid var(--crit); }
+@media (max-width: 1023px) { .cws-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 339px) { .cws-kpis { grid-template-columns: minmax(0, 1fr); } }
+.cws-drw { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.cws-drw-t { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--ink); text-decoration: none; }
+.cws-drw-t span { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; }
+.cws-drw-t span .i { width: 18px; height: 18px; color: var(--blue); }
+.cws-drw-t b { font-size: 24px; color: var(--blue-ink); }
+.cws-drw-s { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cws-more { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.pos-rl .rl-t > small.mono6 { color: var(--muted); font-size: 12.5px; }
+@media (min-width: 1024px) { .cws-act .cws-new { flex: 0 1 420px; } }
+/* v1.1 CR-03: folded filters on phones (Cashier portal) */
+.pos-fx { display: flex; flex-direction: column; gap: 10px; }
+.pos-fx > .fb { margin: 0; }
+.pos-fmore { border: 1px solid var(--line); border-radius: var(--r); background: var(--white); }
+.pos-fmore > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; cursor: pointer; font-weight: 700; color: var(--blue-ink); list-style: none; }
+.pos-fmore > summary::-webkit-details-marker { display: none; }
+.pos-fmore > summary .i { width: 18px; height: 18px; color: var(--blue); }
+.pos-fn { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--blue); color: var(--white); font-size: 12.5px; }
+.pos-fmore > .fb { margin: 0; padding: 0 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.pos-fmore > .fb .fb-f, .pos-fmore > .fb select { width: 100%; min-height: 48px; }
+.pos-freset { display: inline-flex; align-items: center; min-height: 48px; padding: 0 14px 4px; font-weight: 600; }
+.pos-dt { display: flex; flex-direction: column; white-space: nowrap; }
+/* v1.1 CR-05: Daftar cucian under a Signature Kiloan line */
+.pos-soil { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: var(--r); padding: 0 12px; background: var(--bg-2); }
+.pos-soil > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 600; color: var(--blue-ink); list-style: none; }
+.pos-soil > summary::-webkit-details-marker { display: none; }
+.pos-soil > summary .i { width: 18px; height: 18px; color: var(--blue); }
+.pos-soil-l { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pos-soil-l li { display: flex; align-items: center; gap: 10px; }
+.pos-soil-l li span { flex: 1; min-width: 0; }
+.pos-soil-a { display: grid; grid-template-columns: minmax(0, 1fr) 88px auto; gap: 8px; align-items: center; }
+.pos-soil-a select, .pos-soil-a input { min-height: 48px; }
+.pos-soil p { margin: 8px 0 12px; }
+.pos-soil-t { display: block; }
+.pos-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--blue); font-weight: 600; }
+/* v1.1 CR-10: compact finance cards in the Cashier workspace; amounts never collide with the chevron. */
+body.cws .pos-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 0; }
+body.cws .pos-card { align-items: center; padding: 14px 16px; text-align: left; }
+body.cws .pos-card-b { min-width: 0; flex: 1; text-align: left; }
+body.cws .pos-card-b b { font-size: 22px; }
+body.cws .pos-card .i:last-child { flex: none; }
+@media (max-width: 699px) { body.cws .pos-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } body.cws .pos-card { padding: 12px; } body.cws .pos-card-ic { display: none; } body.cws .pos-card-b b { font-size: 18px; } }
+@media (max-width: 359px) { body.cws .pos-cards { grid-template-columns: minmax(0, 1fr); } }
+/* v1.1 §6.1: partner onboarding steps (same fields, grouped) */
+.pos-step { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; margin: 0 0 12px; }
+.pos-step legend { display: flex; align-items: center; gap: 8px; padding: 0 6px; font-weight: 700; color: var(--blue-ink); }
+.pos-step-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--blue); color: var(--white); font-size: 13px; }
+/* v1.1: master category chips wrap instead of scrolling under the summary column; 48px touch. */
+.pos-vcat { flex-wrap: wrap; overflow: visible; }
+.pos-vcat button { min-height: 48px; white-space: normal; text-align: left; }
+.pos-split-l { min-width: 0; }

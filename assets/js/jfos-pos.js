@@ -448,6 +448,22 @@
     return { ok: !Object.keys(errors).length && out.length > 0, lines: out, subtotal: sub, discount: sub - total, total: total, errors: errors, due: out.reduce(function (a, l) { return Math.max(a, l.due); }, 0) };
   };
 
+  /* NP-JFRESH-CASHIER-001 v1.1 CR-05: Signature Kiloan "Daftar Cucian" (Listing Soil) at the counter. Pieces are only
+     listed (item + qty), never priced, never a minimum, and never change the order total. Eligible items follow the
+     existing soil rule (active linen & garment, or D.SOIL_ELIGIBLE once the PIC sets it — CD-10). Optional at the
+     counter: Receiving & Sorting stays the step where the listing is completed. */
+  M.soilItems = function () {
+    var el = D.SOIL_ELIGIBLE, items = load().items;
+    return Object.keys(items).map(function (k) { return items[k]; }).filter(function (it) { return it.active && !it.legacy && (it.cat === 'linen' || it.cat === 'garment') && (!el || el.indexOf(it.code) >= 0); });
+  };
+  function soilOf(list) {
+    var ok = {}; M.soilItems().forEach(function (it) { ok[it.code] = it; });
+    var by = {};
+    (Array.isArray(list) ? list : []).forEach(function (x) { var it = x && ok[x.item], n = Math.round(Number(x && x.qty)); if (it && n > 0) by[it.code] = (by[it.code] || 0) + n; });
+    return Object.keys(by).map(function (k) { return { item: k, n: ok[k].n, qty: by[k] }; });
+  }
+  M.soilOf = soilOf;
+
   /* ---------- Orders & payments ---------- */
   M.receiptsOf = function (orderId) { return load().receipts.filter(function (r) { return r.order === orderId; }); };
   M.paidOf = function (o) { return M.receiptsOf(o.id).reduce(function (a, r) { return a + r.amt; }, 0); };
@@ -501,6 +517,7 @@
     if (pay.mode === 'dp' && q && !(amt > 0 && amt < q.total && amt % 1 === 0)) errors.amt = L('DP harus lebih dari 0 dan kurang dari total.', 'The deposit must be above 0 and below the total.');
     if (['lunas', 'dp', 'nanti'].indexOf(pay.mode) < 0) errors.mode = L('Pilih cara bayar.', 'Choose how to pay.');
     if (Object.keys(errors).length) return bad('invalid', M.MSG.invalid, { errors: errors });
+    q.lines.forEach(function (l, i) { if (l.unit !== 'kg') return; var sl = soilOf((o.lines[i] || {}).soil); if (sl.length) l.soil = sl; });
     var ord = { id: newOrderNo(outlet), outlet: outlet, cus: c.id, ctype: c.type, at: clock(), by: who(ctx), lines: q.lines, subtotal: q.subtotal, discount: q.discount, total: q.total,
       due: q.due, note: String(o.note || '').trim(), st: 'diterima', terms: pay.mode === 'nanti' ? (c.type === 'mitra' ? 'termin' : 'pickup') : 'now', hist: [{ st: 'diterima', at: clock(), by: who(ctx) }] };
     load().orders.push(ord);
@@ -943,7 +960,9 @@
     var nv = M.NAV, ws = M.wsNav();
     return { n: M.ROLE.n, person: M.PERSON.emp.n, title: L('Kasir · Main Plant Ubud', 'Cashier · Main Plant Ubud'), group: 'frontline', device: 'mobile', site: L('Outlet · counter kasir', 'Outlet · cashier counter'),
       q: L('Pesanan apa yang harus diterima, dibayar, dan diserahkan hari ini?', 'Which orders must be received, paid and handed over today?'), feel: L('Cepat di counter, rapi di kas.', 'Fast at the counter, tidy in the cash drawer.'),
-      nav: ws, mnav: [ws[0], nv.newo, ws[1], Object.assign({}, ws[6], { k: 'mcash' }), { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }],
+      // NP-JFRESH-CASHIER-001 v1.1 §4.1: phone bottom nav Beranda / Pesanan / Buat Baru / Pelanggan / Lainnya.
+      // Kas Harian, Keuangan, Pickup & Delivery and Layanan & Harga stay reachable from Lainnya and the Beranda shortcuts.
+      nav: ws, mnav: [ws[0], ws[1], Object.assign({}, nv.newo, { l: L('Buat Baru', 'New') }), ws[2], { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }],
       extra: [], hide: [L('Rekening bank, jurnal, HPP, harga pokok & margin', 'Bank accounts, journals, COGS, cost & margin')], levels: [1, 2, 3], perms: M.ROLE_PERMS.kasir.slice() };
   }
   function addP(list, extra) { if (!Array.isArray(list)) return; extra.forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); }); }

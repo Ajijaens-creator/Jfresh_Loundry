@@ -172,6 +172,12 @@
       mnav = tasks.slice(0, 4).concat(menu);
     }
     var site = ctx.client ? cname(ctx.client) : ctx.exp === 'driver' && ctx.employee && ctx.employee.vehicle ? 'Armada ' + ctx.employee.vehicle : T(X.plantName(ctx.plant));
+    // NP-JFRESH-CASHIER-001 v1.1 CR-02: the Cashier portal names its canonical outlet ("J Fresh Laundry · Outlet 1"),
+    // not the production plant. Display only; plant scope and data are unchanged. Other portals keep the plant name.
+    if (!ctx.client && (ctx.exp === 'kasir' || ctx.portal === 'cashier') && window.JFORG && window.JFORG.activeContext) {
+      var oc0 = window.JFORG.activeContext(ctx);
+      if (oc0 && oc0.type === 'outlet' && oc0.outlet) site = T(window.JFORG.outletLabel(oc0.outlet));
+    }
     AX.R = Object.assign({}, base, {
       nav: nav, mnav: mnav, extra: (base.extra || []).filter(function (n) { return X.canScreen(ctx, n.s); }),
       person: ctx.name, title: ctx.role.n, site: site, clientId: ctx.client, perms: ctx.perms, roleKey: ctx.roleKey

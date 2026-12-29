@@ -28,7 +28,16 @@
   function catOf(c) { return POS.categoryOf ? POS.categoryOf(c) : { n: POS.TYPES[c.type], type: c.type }; }
   function typeChip(c) { var k = catOf(c), tone = { direct: 'mute', member: 'info', partner: 'appr', staff: 'ok' }[k.type] || 'mute'; return A.chip(tone, k.n); }
   function cname(id) { var c = POS.customer(id); return c ? esc(c.n) : '—'; }
-  function outletN(id) { return t(POS.outletName(id)); }
+  // v1.1 CR-02: in the Cashier portal the counter's plant is named by its canonical outlet ("J Fresh Laundry · Outlet 1")
+  // when it is the plant of the active outlet context. Display only; ids, scope and data are unchanged.
+  function outletN(id) {
+    var c = A.ctx(), O = window.JFORG;
+    if (c && (c.exp === 'kasir' || c.portal === 'cashier') && O && O.activeContext && O.outlet) {
+      var a = O.activeContext(c), o = a && a.type === 'outlet' ? O.outlet(a.outlet) : null;
+      if (o && o.plant === id) return t(O.outletLabel(o.id));
+    }
+    return t(POS.outletName(id));
+  }
   function mono(s) { return '<span class="mono6">' + esc(s) + '</span>'; }
   function lnk(id, rec, label, q) { return can(((window.JFOS || {}).screen(id) || {}).p) ? '<a class="lnk5" href="' + href(id, rec, q) + '">' + label + '</a>' : label; }
   function q() { return A.S.q || {}; }
@@ -41,7 +50,20 @@
     var o = outlets(), cur = curOutlet();
     return '<span class="pos-out">' + ic('building') + '<span>' + (cur ? outletN(cur) : o.length === 1 ? outletN(o[0]) : t(L('Semua outlet', 'All outlets'))) + '</span></span>';
   }
-  function filters(defs, o) { return A.filters(outletFilter().concat(defs || []), Object.assign({ force: true }, o || {})); }
+  function filters(defs, o) {
+    var all = outletFilter().concat(defs || []), c = A.ctx();
+    // NP-JFRESH-CASHIER-001 v1.1 §4.3: in the Cashier portal on phones the filters fold behind one "Filter" toggle with
+    // an active-count and a reset; the search stays visible. Same data-f selects, so filtering behaves exactly as before.
+    if (c && (c.exp === 'kasir' || c.portal === 'cashier') && window.innerWidth < 768 && all.length) {
+      var Q = A.S.q || {}, n = all.filter(function (d) { return !!Q[d.k]; }).length;
+      var keep = {}; if (Q.q) keep.q = Q.q;
+      var srch = o && o.search ? A.filters([], { force: true, search: o.search }) : '';
+      return '<div class="pos-fx">' + srch + '<details class="pos-fmore"' + (n ? ' open' : '') + '><summary>' + A.ic('filter') + '<span>' + A.t(A.L('Filter', 'Filters')) + '</span>' +
+        (n ? '<b class="pos-fn">' + n + '</b>' : '') + '</summary>' + A.filters(all, { force: true }) +
+        (n ? '<a class="pos-freset" href="' + A.href(A.S.screen, A.S.rec, keep) + '">' + A.t(A.L('Reset filter', 'Reset filters')) + '</a>' : '') + '</details></div>';
+    }
+    return A.filters(all, Object.assign({ force: true }, o || {}));
+  }
   function vals(root) { var v = {}; (root || document).querySelectorAll('[name]').forEach(function (f) { v[f.name] = f.type === 'checkbox' ? f.checked : f.type === 'radio' ? (f.checked ? f.value : (v[f.name] || '')) : String(f.value).trim(); }); return v; }
   function showErrors(root, errors) {
     (root || document).querySelectorAll('[data-e]').forEach(function (e) { e.textContent = ''; });
@@ -100,11 +122,23 @@
       fld(L('Nilai termin (hari, atau tanggal 1–28)', 'Terms value (days, or day 1–28)'), inp('terminV', (c.termin || {}).v == null ? 14 : c.termin.v, { num: true })) +
       '<label class="pos-chk"><input type="checkbox" name="remind"' + (c.remind ? ' checked' : '') + '><span>' + t(L('Aktifkan pengingat jatuh tempo', 'Turn on due-date reminders')) + '</span></label>';
     if (type !== 'mitra') body += fld(L('Catatan', 'Note'), inp('note', c.note, { ph: L('Opsional', 'Optional') }));
+    // NP-JFRESH-CASHIER-001 v1.1 §6.1: new partner onboarding grouped into steps over the same fields and the same
+    // POS.saveCustomer handler. Step 3 (PICs, personal accounts, location scope) uses the existing Organisasi & PIC
+    // section on the partner profile, opened right after saving. No field, default or validator is added.
+    var wiz = type === 'mitra' && !edit;
+    if (wiz) {
+      var parts = body.split('<div class="fgrid f2">');   // [ '', name+wa, pic+category, commission+terms ... ]
+      var stp = function (n, h, html) { return '<fieldset class="pos-step"><legend><span class="pos-step-n">' + n + '</span>' + t(h) + '</legend>' + html + '</fieldset>'; };
+      body = stp(1, L('Profil organisasi', 'Organization profile'), '<div class="fgrid f2">' + parts[1] + '<div class="fgrid f2">' + parts[2]) +
+        stp(2, L('Ketentuan kerja sama', 'Partnership terms'), '<div class="fgrid f2">' + parts.slice(3).join('<div class="fgrid f2">')) +
+        stp(3, L('Pengguna & Akses', 'Users & Access'), note(t(L('Setelah disimpan, profil mitra terbuka di bagian Organisasi & PIC: buat atau hubungkan organisasi, lalu undang PIC dengan akun personal masing-masing dan cakupan lokasinya. Undangan hanya tampil di Beta.', 'After saving, the partner profile opens at Organisation & PICs: create or link the organisation, then invite each PIC with a personal account and location scope. Invitations only show on Beta.')), 'users', 'info'));
+    }
     dlg({ title: edit ? L('Ubah ' + T(POS.TYPES[type]), 'Edit ' + POS.TYPES[type][1]) : L('Tambah ' + T(POS.TYPES[type]), 'Add ' + POS.TYPES[type][1]), icon: 'check', body: body,
       onOk: function (v) {
         var r = POS.saveCustomer(cx(), Object.assign({ id: c.id, type: type }, v), k);
         if (r.code === 'wa_dup' && r.match) { setTimeout(function () { var m = POS.customer(r.match); A.go(m.type === 'staf' ? 'POS-CUS-004' : m.type === 'mitra' ? 'POS-CUS-003' : 'POS-CUS-001', m.id); setTimeout(function () { A.toast(L('Nomor sudah terdaftar. Ini profil yang cocok.', 'Number already registered. Here is the matching profile.'), 'warn'); }, 350); }, 10); return true; }
         if (!r.ok) return emsg(r);
+        if (wiz && !after) { var nc = r.customer; setTimeout(function () { A.go('POS-CUS-003', nc.id); setTimeout(function () { var el = document.querySelector('.pos-pics, [data-org]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); A.toast(L('Mitra ' + nc.n + ' tersimpan. Langkah 3: Organisasi & PIC.', 'Partner ' + nc.n + ' saved. Step 3: Organisation & PICs.')); }, 450); }, 50); return true; }
         if (after) after(r.customer); else done(L((edit ? 'Perubahan disimpan: ' : 'Ditambahkan: ') + r.customer.n, (edit ? 'Saved: ' : 'Added: ') + r.customer.n));
         return true;
       } });
@@ -261,7 +295,9 @@
       var addBtn = A.pbtn(type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit', 'primary', opt.add, 'plus', { act: 'add' });
       var body = rows.length ? A.list(rows, opt.cols, opt.card, function (c) { return href(ctx.s.id, c.id); }) :
         A.stateCard('empty', q().q ? L('Tidak ada yang cocok dengan "' + q().q + '".', 'Nothing matches "' + q().q + '".') : ctx.s.emp, (q().q || st ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: ctx.s.id }) : '') + addBtn);
-      return A.pageHead(null, t(ctx.s.pur), (opt.head || '') + addBtn) + A.filters(opt.filters || [], { force: true, search: L('Cari nama atau WhatsApp', 'Search name or WhatsApp') }) + body;
+      // v1.1 §6: an ordinary cashier gets a short pointer instead of a create button (no disabled fake action).
+      var adminRef = type === 'mitra' && !can('pos.price.edit') ? note(t(L('Mitra baru didaftarkan oleh Admin. Hubungi Admin untuk menambah mitra atau PIC.', 'New partners are registered by an Admin. Contact an Admin to add a partner or PIC.')), 'info', 'info') : '';
+      return A.pageHead(null, t(ctx.s.pur), (opt.head || '') + addBtn) + A.filters(opt.filters || [], { force: true, search: L('Cari nama atau WhatsApp', 'Search name or WhatsApp') }) + adminRef + body;
     };
   }
   V['POS-CUS-001'] = {

@@ -39,8 +39,8 @@
     belowMin: 'review',        // Below Minimum: Manual Review
     actualBelow: 'review'      // Actual Below Minimum: Manual Review
   };
-  M.SVC = { pickup: L('Pickup', 'Pickup'), delivery: L('Delivery', 'Delivery'), self: L('Self Collection', 'Self Collection') };
-  M.RET = { tbd: L('Belum ditentukan', 'Not decided yet'), delivery: L('Delivery (diantar)', 'Delivery'), self: L('Self Collection (ambil sendiri)', 'Self Collection') };
+  M.SVC = { pickup: L('Pickup', 'Pickup'), delivery: L('Delivery', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
+  M.RET = { tbd: L('Belum ditentukan', 'Not decided yet'), delivery: L('Delivery (diantar)', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
   M.ST = {
     pending: [L('Menunggu Persetujuan', 'Pending Approval'), 'appr'],
     free: [L('Disetujui · Gratis', 'Approved · Free'), 'ok'],
@@ -48,11 +48,11 @@
     rejected: [L('Ditolak', 'Rejected'), 'crit']
   };
   M.CONFIRM = { pending: [L('Menunggu konfirmasi pelanggan', 'Waiting for customer confirmation'), 'appr'], confirmed: [L('Dikonfirmasi pelanggan', 'Confirmed by customer'), 'ok'], declined: [L('Ditolak pelanggan', 'Declined by customer'), 'crit'] };
-  M.ELIG = { eligible: [L('Eligible Free Service', 'Eligible Free Service'), 'ok'], review: [L('Manual Review', 'Manual Review'), 'appr'], na: [L('Tidak perlu syarat', 'No requirement'), 'mute'] };
+  M.ELIG = { eligible: [L('Memenuhi syarat gratis', 'Eligible Free Service'), 'ok'], review: [L('Manual Review', 'Manual Review'), 'appr'], na: [L('Tidak perlu syarat', 'No requirement'), 'mute'] };
   M.REASON = {
     dist_over: L('Jarak jalan lebih dari batas gratis', 'Road distance above the free limit'),
     dist_unknown: L('Jarak jalan belum diverifikasi', 'Road distance not verified yet'),
-    min_below: L('Net Laundry Amount kurang dari minimum', 'Net Laundry Amount below the minimum'),
+    min_below: L('Nilai laundry net kurang dari minimum', 'Net Laundry Amount below the minimum'),
     price_unknown: L('Harga laundry belum tersedia', 'Laundry price not available'),
     actual_below: L('Estimasi memenuhi minimum, tetapi nilai aktual di bawah minimum', 'Estimate met the minimum, but the actual amount is below it')
   };
@@ -66,7 +66,7 @@
     note: L('Isi catatan / alasan.', 'Enter a note / reason.'),
     locked: L('Layanan ini sudah berjalan atau selesai. Perubahan setelah eksekusi masih menunggu kebijakan (CFA-D08).', 'This service has started or is done. Changes after execution still wait for a policy (CFA-D08).'),
     doneFee: L('Biaya untuk layanan yang sudah selesai masih menunggu kebijakan. Tidak ada biaya ditambahkan.', 'Fees for a service already done still wait for a policy. No fee was added.'),
-    selfPaid: L('Self Collection hanya bisa Disetujui atau Ditolak.', 'Self Collection can only be Approved or Rejected.'),
+    selfPaid: L('Ambil Sendiri hanya bisa Disetujui atau Ditolak.', 'Self Collection can only be Approved or Rejected.'),
     noSvc: L('Layanan ini tidak diminta untuk order ini.', 'This service was not requested for this order.'),
     ret: L('Pilih Delivery, Self Collection atau Tentukan nanti.', 'Choose Delivery, Self Collection or Decide later.'),
     noConfirm: L('Tidak ada biaya yang menunggu konfirmasi.', 'No fee is waiting for confirmation.'),
