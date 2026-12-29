@@ -74,9 +74,9 @@
     'fin.gl.view': L('Lihat COA, jurnal dan laporan keuangan', 'View the COA, journals and financial reports'), 'fin.gl.post': L('Buat & posting jurnal', 'Create & post journals'),
     'fin.gl.reverse': L('Jurnal balik & penyesuaian', 'Reversals & adjustments'), 'fin.period': L('Soft close & kunci periode', 'Soft close & lock periods'), 'fin.close': L('CLOSE PERIOD', 'CLOSE PERIOD'),
     'cash.view': L('Lihat kas, bank & treasury', 'View cash, bank & treasury'), 'cash.tx': L('Catat transaksi kas', 'Record cash transactions'), 'cash.approve': L('Setujui transaksi kas besar', 'Approve large cash transactions'),
-    'ar.view': L('Lihat billing, invoice & AR', 'View billing, invoices & AR'), 'ar.build': L('Buat draft invoice dari Billing Ready', 'Build draft invoices from Billing Ready'), 'ar.approve': L('Setujui invoice', 'Approve invoices'),
-    'ar.issue': L('Terbitkan & batalkan invoice', 'Issue & cancel invoices'), 'ar.pay': L('Catat pembayaran klien', 'Record client payments'), 'ar.collect': L('Kelola collection', 'Manage collection'),
-    'ap.view': L('Lihat biaya & AP', 'View expenses & AP'), 'ap.enter': L('Input biaya & invoice supplier', 'Enter expenses & supplier invoices'), 'ap.verify': L('Verifikasi & three-way match', 'Verify & three-way match'),
+    'ar.view': L('Lihat billing, tagihan & AR', 'View billing, invoices & AR'), 'ar.build': L('Buat draft tagihan dari Billing Ready', 'Build draft invoices from Billing Ready'), 'ar.approve': L('Setujui tagihan', 'Approve invoices'),
+    'ar.issue': L('Terbitkan & batalkan tagihan', 'Issue & cancel invoices'), 'ar.pay': L('Catat pembayaran klien', 'Record client payments'), 'ar.collect': L('Kelola collection', 'Manage collection'),
+    'ap.view': L('Lihat biaya & AP', 'View expenses & AP'), 'ap.enter': L('Input biaya & tagihan supplier', 'Enter expenses & supplier invoices'), 'ap.verify': L('Verifikasi & three-way match', 'Verify & three-way match'),
     'ap.approve': L('Setujui biaya / AP', 'Approve expenses / AP'), 'ap.pay': L('Jadwalkan & bayar AP', 'Schedule & pay AP'), 'ap.override': L('Override peringatan pembayaran ganda', 'Override the duplicate payment warning'),
     'hpp.view': L('Lihat HPP & komposisinya', 'View HPP & its composition'), 'hpp.calc': L('Hitung & simpan versi HPP', 'Calculate & store HPP versions'),
     'item.view': L('Lihat item master & berat standar', 'View the item master & standard weights'), 'item.edit': L('Ajukan perubahan berat / item', 'Propose weight / item changes'), 'item.approve': L('Setujui perubahan berat', 'Approve weight changes'),
@@ -111,15 +111,15 @@
   M.TYPES = { asset: L('Aset', 'Assets'), liab: L('Liabilitas', 'Liabilities'), eq: L('Ekuitas', 'Equity'), rev: L('Pendapatan', 'Revenue'), cogs: L('HPP / COGS', 'COGS'), opex: L('Beban Operasional', 'Operating Expenses'), other: L('Lain-lain', 'Other'), tax: L('Pajak', 'Tax') };
   M.PER_ST = { open: [L('Open', 'Open'), 'ok'], soft: [L('Soft Close', 'Soft Close'), 'appr'], closed: [L('Closed', 'Closed'), 'info'], locked: [L('Locked', 'Locked'), 'mute'] };
   M.JV_ST = { draft: [L('Draft', 'Draft'), 'mute'], posted: [L('Posted', 'Posted'), 'ok'], reversed: [L('Reversed', 'Reversed'), 'warn'], adjust: [L('Adjustment', 'Adjustment'), 'appr'] };
-  M.JV_SRC = { open: L('Saldo awal migrasi', 'Migration opening balance'), sum: L('Ringkasan bulanan migrasi', 'Monthly migration summary'), inv: L('Invoice', 'Invoice'), br: L('Billing Ready', 'Billing Ready'), pay: L('Pembayaran klien', 'Client payment'),
-    ap: L('Invoice supplier / biaya', 'Supplier invoice / expense'), apay: L('Pembayaran AP', 'AP payment'), grn: L('Penerimaan barang', 'Goods receipt'), mv: L('Mutasi stok', 'Stock movement'), dep: L('Penyusutan', 'Depreciation'), cash: L('Transaksi kas', 'Cash transaction'),
+  M.JV_SRC = { open: L('Saldo awal migrasi', 'Migration opening balance'), sum: L('Ringkasan bulanan migrasi', 'Monthly migration summary'), inv: L('Tagihan', 'Invoice'), br: L('Billing Ready', 'Billing Ready'), pay: L('Pembayaran klien', 'Client payment'),
+    ap: L('Tagihan supplier / biaya', 'Supplier invoice / expense'), apay: L('Pembayaran AP', 'AP payment'), grn: L('Penerimaan barang', 'Goods receipt'), mv: L('Mutasi stok', 'Stock movement'), dep: L('Penyusutan', 'Depreciation'), cash: L('Transaksi kas', 'Cash transaction'),
     manual: L('Jurnal manual', 'Manual journal'), rev: L('Jurnal balik', 'Reversal'), adj: L('Penyesuaian', 'Adjustment'), ast: L('Aset', 'Asset') };
   M.CASH_TYPES = { petty: L('Petty Cash', 'Petty Cash'), ops: L('Kas Operasional', 'Operational Cash'), cashier: L('Kas Kasir', 'Cashier Cash'), bank: L('Rekening Bank', 'Bank Account'), payroll: L('Rekening Payroll', 'Payroll Account'), restricted: L('Rekening Dibatasi', 'Restricted Account') };
   M.TX_TYPES = { in: [L('Kas Masuk', 'Cash In'), 'ok', 'arrowdn'], out: [L('Kas Keluar', 'Cash Out'), 'crit', 'arrowup'], transfer: [L('Transfer', 'Transfer'), 'info', 'swap'], deposit: [L('Setoran', 'Deposit'), 'info', 'download'], withdraw: [L('Penarikan', 'Withdrawal'), 'warn', 'upload'], adjust: [L('Penyesuaian', 'Adjustment'), 'appr', 'edit'] };
   M.TX_ST = { pending: [L('Menunggu Persetujuan', 'Pending Approval'), 'appr'], posted: [L('Diposting', 'Posted'), 'ok'], rejected: [L('Ditolak', 'Rejected'), 'crit'] };
   M.INV_ST = { draft: [L('Draft', 'Draft'), 'mute'], review: [L('Review', 'Review'), 'appr'], approved: [L('Disetujui', 'Approved'), 'info'], issued: [L('Terbit', 'Issued'), 'info'], partial: [L('Dibayar Sebagian', 'Partial'), 'warn'],
     paid: [L('Lunas', 'Paid'), 'ok'], overdue: [L('Jatuh Tempo Lewat', 'Overdue'), 'crit'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute'] };
-  M.BR_ST = { unbilled: [L('Siap Ditagih', 'Ready to Invoice'), 'appr'], drafted: [L('Di Draft Invoice', 'In Draft Invoice'), 'info'], invoiced: [L('Sudah Ditagih', 'Invoiced'), 'ok'] };
+  M.BR_ST = { unbilled: [L('Siap Ditagih', 'Ready to Invoice'), 'appr'], drafted: [L('Di Draft Tagihan', 'In Draft Invoice'), 'info'], invoiced: [L('Sudah Ditagih', 'Invoiced'), 'ok'] };
   M.AGING = [['current', L('Belum Jatuh Tempo', 'Current'), 'ok'], ['b30', L('1–30 hari', '1–30 days'), 'info'], ['b60', L('31–60 hari', '31–60 days'), 'warn'], ['b90', L('61–90 hari', '61–90 days'), 'crit'], ['b90p', L('> 90 hari', '> 90 days'), 'crit']];
   M.OUTCOME = { contacted: L('Sudah dihubungi', 'Contacted'), ptp: L('Janji bayar', 'Promise to pay'), partial: L('Bayar sebagian', 'Partial payment'), dispute: L('Sengketa', 'Dispute'), noreply: L('Tidak ada respon', 'No reply'), paid: L('Lunas', 'Paid') };
   M.EXP_ST = { received: [L('Diterima', 'Received'), 'appr'], verify: [L('Verifikasi', 'Verification'), 'appr'], approved: [L('Disetujui', 'Approved'), 'info'], scheduled: [L('Terjadwal', 'Scheduled'), 'info'], paid: [L('Lunas', 'Paid'), 'ok'],
@@ -171,7 +171,7 @@
   }
 
   /* ---------- Audit (§98) and notifications ---------- */
-  M.AUDIT = { 'JOURNAL.POST': L('Jurnal diposting', 'Journal Posted'), 'JOURNAL.REVERSE': L('Jurnal dibalik', 'Journal Reversed'), 'INVOICE.APPROVE': L('Invoice disetujui', 'Invoice Approved'), 'INVOICE.ISSUE': L('Invoice diterbitkan', 'Invoice Issued'),
+  M.AUDIT = { 'JOURNAL.POST': L('Jurnal diposting', 'Journal Posted'), 'JOURNAL.REVERSE': L('Jurnal dibalik', 'Journal Reversed'), 'INVOICE.APPROVE': L('Tagihan disetujui', 'Invoice Approved'), 'INVOICE.ISSUE': L('Tagihan diterbitkan', 'Invoice Issued'),
     'PAYMENT.RECORD': L('Pembayaran dicatat', 'Payment Recorded'), 'EXPENSE.APPROVE': L('Biaya disetujui', 'Expense Approved'), 'PAYMENT.APPROVE': L('Pembayaran disetujui', 'Payment Approved'), 'HPP.VERSION': L('Versi HPP dibuat', 'HPP Version Created'),
     'PRICE.CHANGE': L('Harga diubah', 'Price Changed'), 'STOCK.ADJUST': L('Stok disesuaikan', 'Stock Adjusted'), 'PR.APPROVE': L('PR disetujui', 'PR Approved'), 'SUPPLIER.SELECT': L('Supplier dipilih', 'Supplier Selected'), 'PO.APPROVE': L('PO disetujui', 'PO Approved'),
     'ASSET.ADD': L('Aset ditambahkan', 'Asset Added'), 'ASSET.TRANSFER': L('Aset dipindahkan', 'Asset Transferred'), 'DEPRECIATION.POST': L('Penyusutan diposting', 'Depreciation Posted'), 'BUDGET.CHANGE': L('Budget diubah', 'Budget Changed'),
@@ -379,10 +379,10 @@
     var out = [{ k: 'jv', id: j.id, n: j.desc }], s = j.src || {};
     function add(k, rid, n, x) { if (rid) out.push(Object.assign({ k: k, id: rid, n: n || null }, x || {})); }
     function brChain(b) { if (!b) return; add('br', b.id, L('Billing Ready', 'Billing Ready')); if (b.bil) add('bil', b.bil, L('Billing Fase 9', 'Phase 9 billing')); if (b.dlv) add('dlv', b.dlv, L('Delivery & POD', 'Delivery & POD')); if (b.ord) add('ord', b.ord, L('Order', 'Order')); add('cl', b.cl, M.clientName(b.cl)); }
-    if (s.t === 'inv') { var iv = M.invoice(s.id); add('inv', s.id, L('Invoice', 'Invoice')); if (iv) { var brs = iv.lines.map(function (l) { return l.br && M.brRec(l.br); }).filter(Boolean); if (brs.length) brChain(brs[0]); else add('cl', iv.cl, M.clientName(iv.cl)); if (brs.length > 1) out.push({ k: 'more', id: null, n: L('+' + (brs.length - 1) + ' baris Billing Ready lain', '+' + (brs.length - 1) + ' more Billing Ready lines') }); } }
+    if (s.t === 'inv') { var iv = M.invoice(s.id); add('inv', s.id, L('Tagihan', 'Invoice')); if (iv) { var brs = iv.lines.map(function (l) { return l.br && M.brRec(l.br); }).filter(Boolean); if (brs.length) brChain(brs[0]); else add('cl', iv.cl, M.clientName(iv.cl)); if (brs.length > 1) out.push({ k: 'more', id: null, n: L('+' + (brs.length - 1) + ' baris Billing Ready lain', '+' + (brs.length - 1) + ' more Billing Ready lines') }); } }
     else if (s.t === 'br') brChain(M.brRec(s.id));
-    else if (s.t === 'pay') { var py = by(S().pays, 'id', s.id); add('pay', s.id, L('Pembayaran klien', 'Client payment')); if (py) { add('inv', py.inv, L('Invoice', 'Invoice')); var iv2 = M.invoice(py.inv); if (iv2) add('cl', iv2.cl, M.clientName(iv2.cl)); } }
-    else if (s.t === 'ap' || s.t === 'apay') { var ex = M.expense(s.t === 'ap' ? s.id : (by(S().apays, 'id', s.id) || {}).exp); if (s.t === 'apay') add('apay', s.id, L('Pembayaran AP', 'AP payment')); if (ex) { add('exp', ex.id, L('Biaya / invoice supplier', 'Expense / supplier invoice'), { ref: ex.sinv }); if (ex.po) add('po', ex.po, 'PO'); if (ex.grn) add('grn', ex.grn, L('Penerimaan barang', 'Goods receipt')); if (ex.sup) add('sup', ex.sup, M.supName ? M.supName(ex.sup) : ex.sup); } }
+    else if (s.t === 'pay') { var py = by(S().pays, 'id', s.id); add('pay', s.id, L('Pembayaran klien', 'Client payment')); if (py) { add('inv', py.inv, L('Tagihan', 'Invoice')); var iv2 = M.invoice(py.inv); if (iv2) add('cl', iv2.cl, M.clientName(iv2.cl)); } }
+    else if (s.t === 'ap' || s.t === 'apay') { var ex = M.expense(s.t === 'ap' ? s.id : (by(S().apays, 'id', s.id) || {}).exp); if (s.t === 'apay') add('apay', s.id, L('Pembayaran AP', 'AP payment')); if (ex) { add('exp', ex.id, L('Biaya / tagihan supplier', 'Expense / supplier invoice'), { ref: ex.sinv }); if (ex.po) add('po', ex.po, 'PO'); if (ex.grn) add('grn', ex.grn, L('Penerimaan barang', 'Goods receipt')); if (ex.sup) add('sup', ex.sup, M.supName ? M.supName(ex.sup) : ex.sup); } }
     else if (s.t === 'grn') { var g = M.grn && M.grn(s.id); add('grn', s.id, L('Penerimaan barang', 'Goods receipt')); if (g) { add('po', g.po, 'PO'); var po = M.po && M.po(g.po); if (po) add('sup', po.sup, M.supName(po.sup)); } }
     else if (s.t === 'mv') { var mv = M.move && M.move(s.id); add('mv', s.id, L('Mutasi stok', 'Stock movement')); if (mv) { if (/^B-/.test(mv.src)) add('batch', mv.src, L('Batch produksi', 'Production batch')); else if (/^WO-/.test(mv.src)) add('wo', mv.src, L('Work order', 'Work order')); else add('doc', mv.src, null); add('stock', mv.item, M.stockName ? M.stockName(mv.item) : mv.item); } }
     else if (s.t === 'dep') { add('dep', s.id, L('Penyusutan periode ' + s.id, 'Depreciation period ' + s.id)); add('ast', null, L(j.lines.length - 1 + ' aset di register', j.lines.length - 1 + ' assets in the register')); }
@@ -450,7 +450,7 @@
     // Depreciation per month from the asset register (§55).
     if (M.depRun) ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'].forEach(function (m) { var d = M.depRun(m); J({ date: mEnd(m), desc: L('Penyusutan aset ' + m, 'Asset depreciation ' + m), src: { t: 'dep', id: m }, kind: 'auto', lines: d.lines }); s.depPosted = s.depPosted || {}; s.depPosted[m] = true; });
     // October detail: invoices issued 1 Oct (September service), Billing Ready accruals, payments, cash, AP, receipts, stock.
-    oct1.forEach(function (iv) { iv.jv = J({ date: iv.issued, desc: L('Invoice ' + iv.id + ' · ' + M.clientName(iv.cl), 'Invoice ' + iv.id + ' · ' + M.clientName(iv.cl)), src: { t: 'inv', id: iv.id }, ref: iv.id, lines: [{ a: '1200', d: iv.total }, { a: '1210', c: iv.sub }, { a: '2210', c: iv.tax }] }).id; });
+    oct1.forEach(function (iv) { iv.jv = J({ date: iv.issued, desc: L('Tagihan ' + iv.id + ' · ' + M.clientName(iv.cl), 'Invoice ' + iv.id + ' · ' + M.clientName(iv.cl)), src: { t: 'inv', id: iv.id }, ref: iv.id, lines: [{ a: '1200', d: iv.total }, { a: '1210', c: iv.sub }, { a: '2210', c: iv.tax }] }).id; });
     s.br.forEach(function (b) { if (b.date < '2026-10-01') return; b.jv = J(brJournal(b)).id; });
     var sepPay = 0;
     s.inv.filter(function (iv) { return iv.paidSeed; }).sort(function (a, b) { return a.paidSeed[1] < b.paidSeed[1] ? -1 : a.paidSeed[1] > b.paidSeed[1] ? 1 : a.paidSeed[0] - b.paidSeed[0]; }).forEach(function (iv) {
@@ -584,7 +584,7 @@
     var brs = (brIds || []).map(M.brRec).filter(Boolean);
     if (!brs.length) return bad(L('Pilih transaksi Billing Ready.', 'Choose Billing Ready transactions.'));
     if (brs.some(function (b) { return b.st !== 'unbilled'; })) return bad(L('Ada transaksi yang sudah ditagih.', 'Some transactions are already invoiced.'), 'billed');
-    var cl = brs[0].cl; if (brs.some(function (b) { return b.cl !== cl; })) return bad(L('Satu invoice untuk satu klien.', 'One invoice per client.'), 'client');
+    var cl = brs[0].cl; if (brs.some(function (b) { return b.cl !== cl; })) return bad(L('Satu tagihan untuk satu klien.', 'One invoice per client.'), 'client');
     var props = brs.map(function (b) { return b.prop; }).filter(function (p, i, a) { return a.indexOf(p) === i; });
     var c = CM && CM.client(cl), terms = c && c.terms || 30, dates = brs.map(function (b) { return b.date; }).sort();
     var iv = { id: nid('inv', 'INV-' + M.today().slice(2, 4) + M.today().slice(5, 7) + '-1', 2), cl: cl, prop: props.length === 1 ? props[0] : null, props: props, period: dates[0] === dates[dates.length - 1] ? dates[0] : dates[0] + ' – ' + dates[dates.length - 1],
@@ -633,7 +633,7 @@
     var iv = M.invoice(id); if (!iv) return bad(M.MSG.notfound, 'notfound'); if (iv.st !== 'approved') return bad(M.MSG.jump, 'jump');
     date = date || M.today();
     var lines = [{ a: '1200', d: iv.total }, { a: '1210', c: iv.sub + iv.sur - iv.disc }].concat(iv.tax ? [{ a: '2210', c: iv.tax }] : []);
-    var r = postJ({ date: date, desc: L('Invoice ' + iv.id + ' · ' + M.clientName(iv.cl), 'Invoice ' + iv.id + ' · ' + M.clientName(iv.cl)), src: { t: 'inv', id: iv.id }, ref: iv.id, by: empId(ctx), appr: iv.appr, lines: lines }, ctx);
+    var r = postJ({ date: date, desc: L('Tagihan ' + iv.id + ' · ' + M.clientName(iv.cl), 'Invoice ' + iv.id + ' · ' + M.clientName(iv.cl)), src: { t: 'inv', id: iv.id }, ref: iv.id, by: empId(ctx), appr: iv.appr, lines: lines }, ctx);
     if (!r.ok) return r;
     iv.jv = r.jv.id; iv.st = 'issued'; iv.issued = date; iv.due = addDays(date, iv.terms);
     iv.lines.forEach(function (l) { var b = l.br && M.brRec(l.br); if (b) b.st = 'invoiced'; });
@@ -645,7 +645,7 @@
     if (!can(ctx, 'ar.issue')) return deny(ctx, id);
     var iv = M.invoice(id); if (!iv) return bad(M.MSG.notfound, 'notfound'); if (!str(reason)) return bad(M.MSG.reason, 'reason');
     if (iv.st === 'cancelled') return bad(M.MSG.jump, 'jump');
-    if (M.paidOf(iv) > 0) return bad(L('Invoice sudah dibayar sebagian. Buat nota kredit.', 'The invoice is partly paid. Create a credit note.'), 'paid');
+    if (M.paidOf(iv) > 0) return bad(L('Tagihan sudah dibayar sebagian. Buat nota kredit.', 'The invoice is partly paid. Create a credit note.'), 'paid');
     if (iv.jv) { var j = M.jv(iv.jv); var rr = M.reverse(Object.assign({}, ctx, { perms: (ctx.perms || []).concat(['fin.gl.reverse']) }), iv.jv, reason); if (!rr.ok) return rr; }
     iv.lines.forEach(function (l) { var b = l.br && M.brRec(l.br); if (b) { b.st = 'unbilled'; b.inv = null; } });
     var from = M.invSt(iv); iv.st = 'cancelled'; iv.cancelWhy = reason; iv.log.push({ at: nowS(), by: empId(ctx), to: 'cancelled', reason: reason });
@@ -876,7 +876,7 @@
     S().exp.forEach(function (e) {
       if (e.id === selfId || e.st === 'rejected') return;
       var why = [];
-      if (o.sup && e.sup === o.sup && str(o.sinv) && str(e.sinv).toLowerCase() === str(o.sinv).toLowerCase()) why.push(L('Nomor invoice sama', 'Same invoice number'));
+      if (o.sup && e.sup === o.sup && str(o.sinv) && str(e.sinv).toLowerCase() === str(o.sinv).toLowerCase()) why.push(L('Nomor tagihan sama', 'Same invoice number'));
       if (o.sup && e.sup === o.sup && Math.round(o.amt) === e.amt && Math.abs(dayDiff(e.date, o.date || M.today())) <= S().cfg.dupDays) why.push(L('Supplier & nilai sama dalam ' + S().cfg.dupDays + ' hari', 'Same supplier & amount within ' + S().cfg.dupDays + ' days'));
       if (o.po && e.po === o.po && e.amt === Math.round(o.amt)) why.push(L('PO dan nilai sama', 'Same PO and amount'));
       if (o.ref && e.sinv && str(o.ref) === str(e.sinv) && e.sup === o.sup) why.push(L('Referensi sama', 'Same reference'));
@@ -968,7 +968,7 @@
     var acc = M.cashAcc(o.acc || (e.sched && e.sched.acc) || 'ACC-01'); if (!acc) return bad(M.MSG.invalid);
     if (M.accBal(acc.id) < amt) return bad(M.MSG.funds, 'funds');
     var paidDup = S().exp.filter(function (x) { return x.id !== e.id && x.sup && x.sup === e.sup && x.sinv && e.sinv && str(x.sinv).toLowerCase() === str(e.sinv).toLowerCase() && x.paid > 0; });
-    if (paidDup.length && !o.override) return bad(M.MSG.dup, 'dup', { dup: paidDup.map(function (x) { return { exp: x, why: [L('Invoice ini sudah pernah dibayar', 'This invoice was already paid')] }; }) });
+    if (paidDup.length && !o.override) return bad(M.MSG.dup, 'dup', { dup: paidDup.map(function (x) { return { exp: x, why: [L('Tagihan ini sudah pernah dibayar', 'This invoice was already paid')] }; }) });
     if (paidDup.length) { if (!can(ctx, 'ap.override')) return deny(ctx, 'dup-override'); if (!str(o.reason)) return bad(M.MSG.reason, 'reason'); M.audit('AP.DUP.OVERRIDE', ctx, { rec: id, reason: o.reason }); }
     var date = o.date || M.today(), p = { id: nid('apay', 'APAY-' + date.slice(2, 4) + date.slice(5, 7) + '-', 3), exp: id, date: date, amt: amt, acc: acc.id, by: empId(ctx), at: nowS(), jv: null };
     var debit = isLiabCoa(e.coa) ? e.coa : '2100';
@@ -1047,7 +1047,7 @@
   };
 
   /* ---------- Notifications for finance (§96 mobile alerts) ---------- */
-  M.NOTIF = { invappr: L('Invoice Menunggu Persetujuan', 'Invoice Waiting for Approval'), cashappr: L('Kas Keluar Menunggu Persetujuan', 'Cash Out Waiting for Approval'), aresc: L('Eskalasi AR', 'AR Escalation'), stock: L('Stok Kritis', 'Critical Stock'),
+  M.NOTIF = { invappr: L('Tagihan Menunggu Persetujuan', 'Invoice Waiting for Approval'), cashappr: L('Kas Keluar Menunggu Persetujuan', 'Cash Out Waiting for Approval'), aresc: L('Eskalasi AR', 'AR Escalation'), stock: L('Stok Kritis', 'Critical Stock'),
     prappr: L('PR Menunggu Persetujuan', 'PR Waiting for Approval'), poappr: L('PO Menunggu Persetujuan', 'PO Waiting for Approval'), wtappr: L('Perubahan Berat Menunggu Persetujuan', 'Weight Change Waiting for Approval'), adjappr: L('Penyesuaian Stok Menunggu Persetujuan', 'Stock Adjustment Waiting for Approval'),
     decision: L('Keputusan Baru', 'New Decision'), close: L('Closing Bulanan', 'Monthly Close') };
   M.notifs = function (ctx) { return S().notifs.filter(function (n) { return n.to === empId(ctx) || (M.PERMS[n.to] && can(ctx, n.to)); }); };

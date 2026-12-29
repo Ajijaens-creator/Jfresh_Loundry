@@ -191,7 +191,7 @@
   ];
   D.EXP_CATS = { supplier: L('Supplier', 'Supplier'), chemical: L('Bahan kimia', 'Chemicals'), packaging: L('Kemasan', 'Packaging'), maintenance: L('Maintenance', 'Maintenance'), fuel: L('BBM', 'Fuel'), payroll: L('Gaji & BPJS', 'Payroll & BPJS'),
     tax: L('Pajak', 'Tax'), utility: L('Utilitas', 'Utilities'), rent: L('Sewa', 'Rent'), opex: L('Operasional', 'Operating'), capex: L('Capex', 'Capex') };
-  D.EXP_SRC = { supinv: L('Invoice supplier', 'Supplier invoice'), po: 'PO', utility: L('Utilitas', 'Utility'), payroll: L('Payroll', 'Payroll'), maintenance: L('Maintenance', 'Maintenance'), rent: L('Sewa', 'Rent'), tax: L('Pajak', 'Tax'), reimb: L('Reimburse', 'Reimbursement'), opex: L('Biaya operasional', 'Operational expense') };
+  D.EXP_SRC = { supinv: L('Tagihan supplier', 'Supplier invoice'), po: 'PO', utility: L('Utilitas', 'Utility'), payroll: L('Payroll', 'Payroll'), maintenance: L('Maintenance', 'Maintenance'), rent: L('Sewa', 'Rent'), tax: L('Pajak', 'Tax'), reimb: L('Reimburse', 'Reimbursement'), opex: L('Biaya operasional', 'Operational expense') };
   // Recurring obligations for the cash forecast (§11): [key, label, day of month, amount JT, account]
   D.RECURRING = [['payroll', L('Gaji karyawan', 'Employee payroll'), 28, 385, 'ACC-02'], ['bpjs', L('BPJS', 'BPJS'), 10, 28, 'ACC-01'], ['tax', L('PPN & PPh', 'VAT & income tax'), 15, 76, 'ACC-01'],
     ['elec', L('Listrik PLN', 'PLN electricity'), 20, 50, 'ACC-01'], ['water', L('Air PDAM', 'PDAM water'), 20, 9, 'ACC-01'], ['rent', L('Sewa plant Gianyar', 'Gianyar plant rent'), 1, 120, 'ACC-03'],

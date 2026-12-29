@@ -71,7 +71,7 @@
       return A.pageHead(L('Finance Hari Ini', 'Finance Today'), esc(fmt.date(A.now())) + ' · ' + esc(A.R().site), A.pbtn('fin.bill', 'primary', L('Buat Tagihan', 'Create Bills'), 'file', { go: 'FIN-BIL-001' }) + A.pbtn('fin.payment', 'ghost', L('Catat Pembayaran', 'Record Payment'), 'card', { go: 'FIN-PAY-001' })) +
         A.attn([
           { v: rb.length, k: L('Siap Ditagih', 'Ready to Bill'), icon: 'file', tone: rb.length ? 'warn' : 'ok', d: fmt.rpShort(sum(rb, orderValue)), go: 'FIN-BIL-001' },
-          { v: open.length, k: L('Invoice Terbuka', 'Open Invoices'), icon: 'invoice', tone: 'info', d: fmt.rpShort(sum(open, function (i) { return inv(i).bal; })), go: 'FIN-INV-001' },
+          { v: open.length, k: L('Tagihan Terbuka', 'Open Invoices'), icon: 'invoice', tone: 'info', d: fmt.rpShort(sum(open, function (i) { return inv(i).bal; })), go: 'FIN-INV-001' },
           { v: dueWeek.length, k: L('Jatuh Tempo Minggu Ini', 'Due This Week'), icon: 'calendar', tone: dueWeek.length ? 'warn' : 'ok', go: 'FIN-INV-001', qs: { st: 'open' } },
           { v: late.length, k: L('Terlambat Bayar', 'Overdue'), icon: 'alert', tone: late.length ? 'crit' : 'ok', d: fmt.rpShort(sum(late, function (i) { return inv(i).bal; })), go: 'FIN-INV-001', qs: { st: 'late' } }
         ].map(function (x) { if (x.qs) { x.qs = x.qs; } return x; })) +
@@ -148,7 +148,7 @@
         A.attn([
           { v: act.length, k: L('Pesanan Berjalan', 'Orders in Progress'), icon: 'washer', tone: 'info', go: 'CLT-ORD-001' },
           { v: nextD ? fmt.time(nextD.deliverAt) : '—', k: L('Pengiriman Berikutnya', 'Next Delivery'), icon: 'truck', tone: 'info', go: 'CLT-DLV-001' },
-          { v: invs.length, k: L('Invoice Belum Dibayar', 'Unpaid Invoices'), icon: 'invoice', tone: invs.some(function (i) { return inv(i).st === 'late'; }) ? 'warn' : 'info', go: 'CLT-INV-001' },
+          { v: invs.length, k: L('Tagihan Belum Dibayar', 'Unpaid Invoices'), icon: 'invoice', tone: invs.some(function (i) { return inv(i).st === 'late'; }) ? 'warn' : 'info', go: 'CLT-INV-001' },
           { v: '96%', k: L('SLA Bulan Ini', 'SLA This Month'), icon: 'clock', tone: 'ok' }
         ]) +
         '<a class="cta" href="' + href('CLT-PKP-001') + '"><span class="cta-ic">' + ic('truck') + '</span><span class="cta-t"><b>' + t(L('Minta Pickup', 'Request Pickup')) + '</b><small>' + t(L('Di luar jadwal rutin', 'Outside the regular schedule')) + '</small></span>' + ic('arrow') + '</a>' +
@@ -159,7 +159,7 @@
   };
 
   /* ================= T07 Approvals ================= */
-  var APR_T = { weight: [L('Selisih berat', 'Weight difference'), 'scale'], rate: [L('Perubahan harga', 'Price change'), 'tag'], cn: [L('Credit note', 'Credit note'), 'filecheck'], claim: [L('Klaim', 'Claim'), 'alert'], stock: [L('Penyesuaian stok', 'Stock adjustment'), 'package'], invfix: [L('Koreksi invoice', 'Invoice correction'), 'invoice'] };
+  var APR_T = { weight: [L('Selisih berat', 'Weight difference'), 'scale'], rate: [L('Perubahan harga', 'Price change'), 'tag'], cn: [L('Credit note', 'Credit note'), 'filecheck'], claim: [L('Klaim', 'Claim'), 'alert'], stock: [L('Penyesuaian stok', 'Stock adjustment'), 'package'], invfix: [L('Koreksi tagihan', 'Invoice correction'), 'invoice'] };
   V['APR-INB-001'] = {
     render: function () {
       var tab = A.S.q.tab || 'wait';
@@ -244,7 +244,7 @@
     kpis: function () { var b = arBuckets(); return [{ v: fmt.rpShort(b[0] + b[1] + b[2] + b[3]), k: L('Total Piutang', 'Total AR'), icon: 'coins', tone: 'info' }, { v: fmt.rpShort(b[0]), k: L('Belum Jatuh Tempo', 'Not Due'), icon: 'clock', tone: 'ok' }, { v: fmt.rpShort(b[1] + b[2]), k: L('1–60 Hari', '1–60 Days'), icon: 'hourglass', tone: 'warn' }, { v: fmt.rpShort(b[3]), k: L('> 60 Hari', '> 60 Days'), icon: 'alert', tone: b[3] ? 'crit' : 'ok' }]; },
     table: function () {
       var rows = DB.CLIENTS.map(function (c) { var is = d().invoices.filter(function (i) { return i.cl === c.id && inv(i).bal > 0; }); return { c: c, n: is.length, bal: sum(is, function (i) { return inv(i).bal; }), oldest: is.length ? Math.max.apply(null, is.map(function (i) { return (A.now() - i.due) / DAY; })) : null }; }).filter(function (r) { return r.bal > 0; }).sort(function (a, b) { return b.bal - a.bal; });
-      return A.section(L('Saldo per Klien', 'Balance by Client'), A.list(rows, [{ h: L('Klien', 'Client'), v: function (r) { return '<b>' + esc(r.c.n) + '</b>'; } }, { h: L('Invoice', 'Invoices'), cls: 'r', v: function (r) { return '<span class="num">' + r.n + '</span>'; } }, { h: L('Saldo', 'Balance'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.rp(r.bal) + '</span>'; } }, { h: L('Tertua', 'Oldest'), v: function (r) { return r.oldest > 0 ? A.chip(r.oldest > 60 ? 'crit' : 'warn', L(Math.round(r.oldest) + ' hari lewat', Math.round(r.oldest) + ' days overdue'), 'alert') : A.chip('ok', L('Belum jatuh tempo', 'Not due'), 'clock'); } }],
+      return A.section(L('Saldo per Klien', 'Balance by Client'), A.list(rows, [{ h: L('Klien', 'Client'), v: function (r) { return '<b>' + esc(r.c.n) + '</b>'; } }, { h: L('Tagihan', 'Invoices'), cls: 'r', v: function (r) { return '<span class="num">' + r.n + '</span>'; } }, { h: L('Saldo', 'Balance'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.rp(r.bal) + '</span>'; } }, { h: L('Tertua', 'Oldest'), v: function (r) { return r.oldest > 0 ? A.chip(r.oldest > 60 ? 'crit' : 'warn', L(Math.round(r.oldest) + ' hari lewat', Math.round(r.oldest) + ' days overdue'), 'alert') : A.chip('ok', L('Belum jatuh tempo', 'Not due'), 'clock'); } }],
         function (r) { return { t: esc(r.c.n), r: fmt.rpShort(r.bal), s: r.n + ' invoice', chip: r.oldest > 0 ? A.chip(r.oldest > 60 ? 'crit' : 'warn', L(Math.round(r.oldest) + ' hari lewat', Math.round(r.oldest) + ' days overdue'), 'alert') : '' }; }, function (r) { return href('FIN-INV-001', null, { cl: r.c.id }); }), { icon: 'coins' });
     }
   });
@@ -312,22 +312,22 @@
     rows: function () { var g = {}; readyToBill().forEach(function (o) { (g[o.cl] = g[o.cl] || []).push(o); }); return Object.keys(g).map(function (k) { return { cl: k, os: g[k], kg: sum(g[k], function (o) { return o.kg; }), val: sum(g[k], orderValue), nopod: g[k].filter(function (o) { return !o.pod; }).length }; }); },
     sub: function (rows) { return t(L(sum(rows, function (r) { return r.os.length; }) + ' order siap ditagih · ', sum(rows, function (r) { return r.os.length; }) + ' orders ready · ')) + fmt.rp(sum(rows, function (r) { return r.val; })); },
     top: function () { return '<p class="hint">' + ic('lock') + t(L('Nilai dihitung otomatis dari kontrak + rate card. Harga tidak bisa diubah di sini.', 'Values come from contract + rate card. Prices cannot be changed here.')) + '</p>'; },
-    cols: function () { return [{ h: L('Klien', 'Client'), v: function (r) { return '<b>' + esc(A.cname(r.cl)) + '</b>'; } }, { h: L('Order', 'Orders'), cls: 'r', v: function (r) { return '<span class="num">' + r.os.length + '</span>'; } }, { h: L('Berat', 'Weight'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.kg(r.kg) + '</span>'; } }, { h: L('Nilai', 'Value'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.rp(r.val) + '</span>'; } }, { h: '', v: function (r) { return A.pbtn('fin.bill', 'primary', L('Buat Invoice', 'Create Invoice'), 'file', { act: 'bill', val: r.cl, cls: 'btn-sm' }); } }]; },
-    card: function (r) { return { t: esc(A.cname(r.cl)), r: fmt.rpShort(r.val), s: r.os.length + ' order · ' + fmt.kg(r.kg), chip: A.pbtn('fin.bill', 'primary', L('Buat Invoice', 'Create Invoice'), 'file', { act: 'bill', val: r.cl, cls: 'btn-sm' }) }; },
+    cols: function () { return [{ h: L('Klien', 'Client'), v: function (r) { return '<b>' + esc(A.cname(r.cl)) + '</b>'; } }, { h: L('Order', 'Orders'), cls: 'r', v: function (r) { return '<span class="num">' + r.os.length + '</span>'; } }, { h: L('Berat', 'Weight'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.kg(r.kg) + '</span>'; } }, { h: L('Nilai', 'Value'), cls: 'r', v: function (r) { return '<span class="num">' + fmt.rp(r.val) + '</span>'; } }, { h: '', v: function (r) { return A.pbtn('fin.bill', 'primary', L('Buat Tagihan', 'Create Invoice'), 'file', { act: 'bill', val: r.cl, cls: 'btn-sm' }); } }]; },
+    card: function (r) { return { t: esc(A.cname(r.cl)), r: fmt.rpShort(r.val), s: r.os.length + ' order · ' + fmt.kg(r.kg), chip: A.pbtn('fin.bill', 'primary', L('Buat Tagihan', 'Create Invoice'), 'file', { act: 'bill', val: r.cl, cls: 'btn-sm' }) }; },
     act: { bill: function (el) {
       var cl = el.getAttribute('data-val'), os = readyToBill().filter(function (o) { return o.cl === cl; });
       A.submit('bill:' + cl + ':' + os.map(function (o) { return o.id; }).join(','), el, function () {
         var id = 'INV-2610-0' + (24 + d().invoices.length - 10), amt = sum(os, orderValue);
         d().invoices.unshift({ id: id, cl: cl, date: A.now(), due: A.now() + 14 * DAY, amt: amt, paid: 0 }); os.forEach(function (o) { o.billed = id; });
         A.audit('BILL.CHANGE', id, null, fmt.rp(amt) + ' · ' + os.length + ' order');
-        A.success(L('Invoice dibuat.', 'Invoice created.'), { l: L('Buka invoice', 'Open invoice'), go: 'FIN-INV-002', rec: id, icon: 'invoice' }, { l: L('Kembali ke Billing', 'Back to Billing'), go: 'FIN-BIL-001' }, esc(id) + ' · ' + esc(A.cname(cl)) + ' · ' + fmt.rp(amt));
+        A.success(L('Tagihan dibuat.', 'Invoice created.'), { l: L('Buka tagihan', 'Open invoice'), go: 'FIN-INV-002', rec: id, icon: 'invoice' }, { l: L('Kembali ke Billing', 'Back to Billing'), go: 'FIN-BIL-001' }, esc(id) + ' · ' + esc(A.cname(cl)) + ' · ' + fmt.rp(amt));
       });
     } }
   });
   listScreen('FIN-INV-001', {
     rows: function () { return d().invoices.slice().sort(function (a, b) { return b.date - a.date; }); }, export: true,
     filters: function () { return [{ k: 'st', l: L('Status', 'Status'), opts: Object.keys(INV_ST).map(function (k) { return [k, INV_ST[k][1]]; }), fn: function (r, v) { return inv(r).st === v || (v === 'open' && inv(r).st === 'part'); } }, { k: 'cl', l: L('Klien', 'Client'), opts: DB.CLIENTS.map(function (c) { return [c.id, [c.n, c.n]]; }), fn: function (r, v) { return r.cl === v; } }]; },
-    search: function (r) { return r.id + ' ' + A.cname(r.cl); }, ph: L('Cari nomor invoice, klien…', 'Search invoice number, client…'),
+    search: function (r) { return r.id + ' ' + A.cname(r.cl); }, ph: L('Cari nomor tagihan, klien…', 'Search invoice number, client…'),
     cols: function () { return [{ h: L('Nomor', 'Number'), v: function (i) { return '<b>' + esc(i.id) + '</b>'; } }, { h: L('Klien', 'Client'), v: function (i) { return esc(A.cname(i.cl)); } }, { h: L('Tanggal', 'Date'), v: function (i) { return esc(fmt.date(i.date)); } }, { h: L('Jatuh tempo', 'Due'), v: function (i) { return esc(fmt.date(i.due)); } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (i) { return '<span class="num">' + fmt.rp(i.amt) + '</span>'; } }, { h: L('Sisa', 'Balance'), cls: 'r', v: function (i) { return '<span class="num">' + fmt.rp(inv(i).bal) + '</span>'; } }, { h: L('Status', 'Status'), v: invChip }]; },
     card: function (i) { return { t: esc(A.cname(i.cl)), r: fmt.rpShort(inv(i).bal || i.amt), s: esc(i.id) + ' · ' + t(L('jatuh tempo', 'due')) + ' ' + esc(fmt.date(i.due)), chip: invChip(i) }; },
     go: function (i) { return href('FIN-INV-002', i.id); }
@@ -339,7 +339,7 @@
       var x = inv(i), os = d().orders.filter(function (o) { return o.billed === i.id; }), ps = d().payments.filter(function (p) { return p.inv === i.id; });
       return A.pageHead([i.id, i.id], esc(A.cname(i.cl)) + ' · ' + esc(fmt.date(i.date)), invChip(i)) +
         A.attn([{ v: fmt.rpShort(i.amt), k: L('Nilai', 'Amount'), icon: 'invoice', tone: 'info' }, { v: fmt.rpShort(i.paid), k: L('Dibayar', 'Paid'), icon: 'checkc', tone: 'ok' }, { v: fmt.rpShort(x.bal), k: L('Sisa', 'Balance'), icon: 'coins', tone: x.st === 'late' ? 'crit' : x.bal ? 'warn' : 'ok' }, { v: fmt.date(i.due), k: L('Jatuh Tempo', 'Due'), icon: 'calendar', tone: x.st === 'late' ? 'crit' : 'info' }]) +
-        '<div class="grid2">' + A.section(L('Rincian', 'Lines'), os.length ? A.list(os, [{ h: L('Order', 'Order'), v: function (o) { return '#' + esc(o.id); } }, { h: L('Jenis', 'Type'), v: function (o) { return t(A.typeL(o.type)); } }, { h: L('Berat', 'Weight'), cls: 'r', v: function (o) { return fmt.kg(o.kg); } }, { h: L('Harga/kg', 'Price/kg'), cls: 'r', v: function (o) { return ic('lock') + ' ' + fmt.rp(DB.RATES[o.type]); } }, { h: L('Jumlah', 'Amount'), cls: 'r', v: function (o) { return fmt.rp(orderValue(o)); } }], function (o) { return { t: '#' + esc(o.id), r: fmt.rp(orderValue(o)), s: fmt.kg(o.kg) + ' × ' + fmt.rp(DB.RATES[o.type]) }; }) : '<p class="hint">' + t(L('Invoice periode: rincian per order tersedia di file PDF.', 'Period invoice: per-order lines are in the PDF.')) + '</p>', { icon: 'list' }) +
+        '<div class="grid2">' + A.section(L('Rincian', 'Lines'), os.length ? A.list(os, [{ h: L('Order', 'Order'), v: function (o) { return '#' + esc(o.id); } }, { h: L('Jenis', 'Type'), v: function (o) { return t(A.typeL(o.type)); } }, { h: L('Berat', 'Weight'), cls: 'r', v: function (o) { return fmt.kg(o.kg); } }, { h: L('Harga/kg', 'Price/kg'), cls: 'r', v: function (o) { return ic('lock') + ' ' + fmt.rp(DB.RATES[o.type]); } }, { h: L('Jumlah', 'Amount'), cls: 'r', v: function (o) { return fmt.rp(orderValue(o)); } }], function (o) { return { t: '#' + esc(o.id), r: fmt.rp(orderValue(o)), s: fmt.kg(o.kg) + ' × ' + fmt.rp(DB.RATES[o.type]) }; }) : '<p class="hint">' + t(L('Tagihan periode: rincian per order tersedia di file PDF.', 'Period invoice: per-order lines are in the PDF.')) + '</p>', { icon: 'list' }) +
         A.section(L('Pembayaran', 'Payments'), ps.length ? '<div class="rls">' + ps.map(function (p) { return A.rowLink({ href: '#', icon: 'card', t: fmt.rp(p.amt), s: esc(p.method + ' · ' + p.ref + ' · ' + fmt.when(p.at)) }); }).join('') + '</div>' : A.empty(L('Belum ada pembayaran.', 'No payments yet.')), { icon: 'card' }) + '</div>' +
         actionBar(x.bal > 0 ? A.pbtn('fin.payment', 'primary', L('Catat Pembayaran', 'Record Payment'), 'card', { go: 'FIN-PAY-001', qs: 'inv=' + i.id }) : '', A.pbtn('fin.cn.request', 'outline', L('Ajukan Credit Note', 'Request Credit Note'), 'filecheck', { go: 'FIN-CN-002', qs: 'inv=' + i.id }));
     }
@@ -347,8 +347,8 @@
   listScreen('FIN-PAY-002', {
     rows: function () { return d().payments; }, export: true, add: [L('Catat Pembayaran', 'Record Payment'), 'fin.payment', 'FIN-PAY-001'],
     sub: function (rows) { return t(L('Diterima: ', 'Received: ')) + fmt.rp(sum(rows, function (p) { return p.amt; })); },
-    search: function (p) { return p.id + ' ' + p.inv + ' ' + A.cname(p.cl) + ' ' + p.ref; }, ph: L('Cari referensi, invoice…', 'Search reference, invoice…'),
-    cols: function () { return [{ h: L('Tanggal', 'Date'), v: function (p) { return esc(fmt.when(p.at)); } }, { h: L('Klien', 'Client'), v: function (p) { return '<b>' + esc(A.cname(p.cl)) + '</b>'; } }, { h: L('Invoice', 'Invoice'), v: function (p) { return esc(p.inv); } }, { h: L('Metode', 'Method'), v: function (p) { return esc(p.method) + '<small class="sub">' + esc(p.ref) + '</small>'; } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (p) { return '<span class="num">' + fmt.rp(p.amt) + '</span>'; } }]; },
+    search: function (p) { return p.id + ' ' + p.inv + ' ' + A.cname(p.cl) + ' ' + p.ref; }, ph: L('Cari referensi, tagihan…', 'Search reference, invoice…'),
+    cols: function () { return [{ h: L('Tanggal', 'Date'), v: function (p) { return esc(fmt.when(p.at)); } }, { h: L('Klien', 'Client'), v: function (p) { return '<b>' + esc(A.cname(p.cl)) + '</b>'; } }, { h: L('Tagihan', 'Invoice'), v: function (p) { return esc(p.inv); } }, { h: L('Metode', 'Method'), v: function (p) { return esc(p.method) + '<small class="sub">' + esc(p.ref) + '</small>'; } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (p) { return '<span class="num">' + fmt.rp(p.amt) + '</span>'; } }]; },
     card: function (p) { return { t: esc(A.cname(p.cl)), r: fmt.rpShort(p.amt), s: esc(p.inv + ' · ' + p.method + ' · ' + fmt.when(p.at)) }; },
     go: function (p) { return href('FIN-INV-002', p.inv); }
   });
@@ -358,7 +358,7 @@
     top: function (ctx) { var i = DB.invoice(ctx.q.inv); return i ? '<div class="bnr info">' + ic('invoice') + '<span>' + esc(i.id) + ' · ' + esc(A.cname(i.cl)) + ' · ' + t(L('Sisa tagihan', 'Balance')) + ' <b>' + fmt.rp(inv(i).bal) + '</b></span></div>' : ''; },
     fields: function (ctx) {
       var s = C.screen('FIN-PAY-001');
-      return [{ k: 'inv', l: L('Invoice', 'Invoice'), type: 'sel', req: true, reqMsg: L('Pilih invoice.', 'Choose an invoice.'), v: ctx.q.inv || '', from: ctx.q.inv ? L('dari invoice', 'from invoice') : null, opts: [['', L('Pilih', 'Choose')]].concat(d().invoices.filter(function (i) { return inv(i).bal > 0; }).map(function (i) { return [i.id, [i.id + ' · ' + A.cname(i.cl) + ' · ' + fmt.rp(inv(i).bal), i.id + ' · ' + A.cname(i.cl) + ' · ' + fmt.rp(inv(i).bal)]]; })) },
+      return [{ k: 'inv', l: L('Tagihan', 'Invoice'), type: 'sel', req: true, reqMsg: L('Pilih tagihan.', 'Choose an invoice.'), v: ctx.q.inv || '', from: ctx.q.inv ? L('dari tagihan', 'from invoice') : null, opts: [['', L('Pilih', 'Choose')]].concat(d().invoices.filter(function (i) { return inv(i).bal > 0; }).map(function (i) { return [i.id, [i.id + ' · ' + A.cname(i.cl) + ' · ' + fmt.rp(inv(i).bal), i.id + ' · ' + A.cname(i.cl) + ' · ' + fmt.rp(inv(i).bal)]]; })) },
         { k: 'dt', l: L('Tanggal bayar', 'Payment date'), type: 'date', req: true, reqMsg: L('Isi tanggal bayar.', 'Enter the payment date.'), v: new Date().toISOString().slice(0, 10) },
         { k: 'm', l: L('Metode', 'Method'), type: 'sel', req: true, reqMsg: s.v[2], opts: [['', L('Pilih', 'Choose')], ['Transfer BCA', L('Transfer BCA', 'BCA transfer')], ['Transfer Mandiri', L('Transfer Mandiri', 'Mandiri transfer')], ['Transfer BNI', L('Transfer BNI', 'BNI transfer')], ['Giro', L('Giro', 'Giro')]] },
         { k: 'amt', l: L('Nilai (Rp)', 'Amount (Rp)'), type: 'num', int: true, req: true, reqMsg: s.v[0], check: function (v, all) { var i = DB.invoice(all.inv); var n = parseInt(String(v).replace(/\D/g, ''), 10); if (!(n > 0)) return s.v[0]; if (i && n > inv(i).bal) return s.v[1]; return null; } },
@@ -368,14 +368,14 @@
       var i = DB.invoice(v.inv), n = parseInt(String(v.amt).replace(/\D/g, ''), 10), prev = T(INV_ST[inv(i).st][1]);
       i.paid += n; d().payments.unshift({ id: 'PAY-' + (1102 + d().payments.length), inv: i.id, cl: i.cl, at: A.now(), method: v.m, amt: n, ref: v.ref || '—' });
       A.audit('PAY.RECORD', i.id, null, fmt.rp(n)); A.audit('BILL.CHANGE', i.id, prev, T(INV_ST[inv(i).st][1]));
-      return { msg: inv(i).bal > 0 ? L('Pembayaran sebagian tersimpan. Sisa tetap tercatat.', 'Partial payment saved. Balance stays open.') : L('Pembayaran tersimpan. Invoice lunas.', 'Payment saved. Invoice paid.'), back: { l: L('Kembali ke Pembayaran', 'Back to Payments'), go: 'FIN-PAY-002' }, next: { l: L('Buka invoice', 'Open invoice'), go: 'FIN-INV-002', rec: i.id, icon: 'invoice' }, extra: esc(i.id) + ' · ' + fmt.rp(n) };
+      return { msg: inv(i).bal > 0 ? L('Pembayaran sebagian tersimpan. Sisa tetap tercatat.', 'Partial payment saved. Balance stays open.') : L('Pembayaran tersimpan. Tagihan lunas.', 'Payment saved. Invoice paid.'), back: { l: L('Kembali ke Pembayaran', 'Back to Payments'), go: 'FIN-PAY-002' }, next: { l: L('Buka tagihan', 'Open invoice'), go: 'FIN-INV-002', rec: i.id, icon: 'invoice' }, extra: esc(i.id) + ' · ' + fmt.rp(n) };
     }
   });
   var CN_ST = { wait: ['warn', L('Menunggu persetujuan', 'Awaiting approval'), 'clock'], ok: ['ok', L('Disetujui', 'Approved'), 'checkc'], no: ['crit', L('Ditolak', 'Rejected'), 'xc'] };
   listScreen('FIN-CN-001', {
     rows: function () { return d().cns; }, add: [L('Ajukan Credit Note', 'Request Credit Note'), 'fin.cn.request', 'FIN-CN-002'],
     top: function () { return '<p class="hint">' + ic('users') + t(L('Finance mengajukan, owner menyetujui. Tombol setujui tidak tampil untuk pengaju.', 'Finance requests, the owner approves. Approve is not shown to the requester.')) + '</p>'; },
-    cols: function () { return [{ h: L('Nomor', 'Number'), v: function (c) { return '<b>' + esc(c.id) + '</b>'; } }, { h: L('Invoice', 'Invoice'), v: function (c) { return esc(c.inv); } }, { h: L('Klien', 'Client'), v: function (c) { return esc(A.cname(c.cl)); } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (c) { return '<span class="num">' + fmt.rp(c.amt) + '</span>'; } }, { h: L('Alasan', 'Reason'), v: function (c) { return t(A.rsnL(c.reason)); } }, { h: L('Status', 'Status'), v: function (c) { var x = CN_ST[c.status]; return A.chip(x[0], x[1], x[2]); } }]; },
+    cols: function () { return [{ h: L('Nomor', 'Number'), v: function (c) { return '<b>' + esc(c.id) + '</b>'; } }, { h: L('Tagihan', 'Invoice'), v: function (c) { return esc(c.inv); } }, { h: L('Klien', 'Client'), v: function (c) { return esc(A.cname(c.cl)); } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (c) { return '<span class="num">' + fmt.rp(c.amt) + '</span>'; } }, { h: L('Alasan', 'Reason'), v: function (c) { return t(A.rsnL(c.reason)); } }, { h: L('Status', 'Status'), v: function (c) { var x = CN_ST[c.status]; return A.chip(x[0], x[1], x[2]); } }]; },
     card: function (c) { var x = CN_ST[c.status]; return { t: esc(c.id) + ' · ' + esc(A.cname(c.cl)), r: fmt.rpShort(c.amt), s: esc(c.inv) + ' · ' + t(A.rsnL(c.reason)), chip: A.chip(x[0], x[1], x[2]) }; },
     go: function (c) { return href('FIN-INV-002', c.inv); }
   });
@@ -384,7 +384,7 @@
     sub: function () { return t(L('Masuk antrian persetujuan owner.', 'Goes to owner approval.')); },
     fields: function (ctx) {
       var s = C.screen('FIN-CN-002');
-      return [{ k: 'inv', l: L('Invoice', 'Invoice'), type: 'sel', req: true, reqMsg: L('Pilih invoice.', 'Choose an invoice.'), v: ctx.q.inv || '', opts: [['', L('Pilih', 'Choose')]].concat(d().invoices.map(function (i) { return [i.id, [i.id + ' · ' + A.cname(i.cl), i.id + ' · ' + A.cname(i.cl)]]; })) },
+      return [{ k: 'inv', l: L('Tagihan', 'Invoice'), type: 'sel', req: true, reqMsg: L('Pilih tagihan.', 'Choose an invoice.'), v: ctx.q.inv || '', opts: [['', L('Pilih', 'Choose')]].concat(d().invoices.map(function (i) { return [i.id, [i.id + ' · ' + A.cname(i.cl), i.id + ' · ' + A.cname(i.cl)]]; })) },
         { k: 'amt', l: L('Nilai (Rp)', 'Amount (Rp)'), type: 'num', int: true, req: true, reqMsg: s.v[0], check: function (v, all) { var i = DB.invoice(all.inv); var n = parseInt(String(v).replace(/\D/g, ''), 10); if (!(n > 0)) return s.v[0]; if (i && n > i.amt) return s.v[1]; return null; } },
         { k: 'rs', l: L('Alasan', 'Reason'), type: 'sel', req: true, reqMsg: L('Pilih alasan.', 'Choose a reason.'), opts: [['', L('Pilih', 'Choose')]].concat(C.ISSUE_REASONS.map(function (r) { return [r.k, r.l]; })) },
         { k: 'nt', l: L('Catatan', 'Note'), type: 'area' }];
@@ -621,7 +621,7 @@
   });
   listScreen('CLT-INV-001', {
     rows: function () { return d().invoices.filter(function (i) { return i.cl === A.R().clientId; }); },
-    top: function () { return '<div class="bnr info">' + ic('card') + '<span>' + t(L('Pembayaran: transfer ke BCA 123 456 7890 a.n. PT J\'Fresh Laundry. Cantumkan nomor invoice.', 'Payment: transfer to BCA 123 456 7890, PT J\'Fresh Laundry. Quote the invoice number.')) + '</span></div>'; },
+    top: function () { return '<div class="bnr info">' + ic('card') + '<span>' + t(L('Pembayaran: transfer ke BCA 123 456 7890 a.n. PT J\'Fresh Laundry. Cantumkan nomor tagihan.', 'Payment: transfer to BCA 123 456 7890, PT J\'Fresh Laundry. Quote the invoice number.')) + '</span></div>'; },
     cols: function () { return [{ h: L('Nomor', 'Number'), v: function (i) { return '<b>' + esc(i.id) + '</b>'; } }, { h: L('Tanggal', 'Date'), v: function (i) { return esc(fmt.date(i.date)); } }, { h: L('Nilai', 'Amount'), cls: 'r', v: function (i) { return '<span class="num">' + fmt.rp(i.amt) + '</span>'; } }, { h: L('Jatuh tempo', 'Due'), v: function (i) { return esc(fmt.date(i.due)); } }, { h: L('Status', 'Status'), v: invChip }, { h: '', v: function (i) { return A.btn('ghost', L('Unduh PDF', 'Download PDF'), 'download', { act: 'pdf', val: i.id, cls: 'btn-sm' }); } }]; },
     card: function (i) { return { t: esc(i.id), r: fmt.rpShort(i.amt), s: t(L('Jatuh tempo', 'Due')) + ' ' + esc(fmt.date(i.due)), chip: invChip(i) + A.btn('ghost', L('Unduh PDF', 'Download PDF'), 'download', { act: 'pdf', val: i.id, cls: 'btn-sm' }) }; },
     act: { pdf: function (el) { A.toast(L('PDF ' + el.getAttribute('data-val') + ' disiapkan.', 'PDF ' + el.getAttribute('data-val') + ' prepared.')); } }

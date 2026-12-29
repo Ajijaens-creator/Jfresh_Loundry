@@ -162,7 +162,7 @@
   var SOON = [
     [L('Order & Pickup', 'Orders & Pickup'), 'truck'],
     [L('Produksi Laundry', 'Laundry Production'), 'shirt'], [L('Pengiriman', 'Delivery'), 'route'],
-    [L('Invoice & Keuangan', 'Invoices & Finance'), 'coins'], [L('Laporan', 'Reports'), 'chart']
+    [L('Tagihan & Keuangan', 'Invoices & Finance'), 'coins'], [L('Laporan', 'Reports'), 'chart']
   ];
   V['USER-000'] = {
     title: function () { return L('Beranda', 'Home'); },
@@ -548,7 +548,7 @@
         '<div class="acc-2">' + field(L('Kode klien', 'Client code'), '<div class="ds-control"><input name="id" type="text" value="' + esc(c.id) + '"' + (isNew ? '' : ' readonly') + '></div>') +
           field(L('Jenis', 'Type'), select('client_type', TYPES, c.client_type)) + '</div>' +
         field(L('Nama klien', 'Client name'), input('name', 'text', c.name, L('cth. Jaens Spa Group', 'e.g. Jaens Spa Group'))) +
-        '<div class="acc-2">' + field(L('Nama badan usaha (untuk invoice)', 'Legal name (for invoices)'), input('legal_name', 'text', c.legal_name, L('cth. PT Jaens Spa Indonesia', 'e.g. PT Jaens Spa Indonesia'))) +
+        '<div class="acc-2">' + field(L('Nama badan usaha (untuk tagihan)', 'Legal name (for invoices)'), input('legal_name', 'text', c.legal_name, L('cth. PT Jaens Spa Indonesia', 'e.g. PT Jaens Spa Indonesia'))) +
           field(L('NPWP', 'Tax ID'), input('tax_id', 'text', c.tax_id, '00.000.000.0-000.000')) + '</div>' +
         field(L('Alamat penagihan', 'Billing address'), area('billing_address', c.billing_address)) +
         '<div class="acc-2">' + field(L('Kota / area', 'City / area'), input('city', 'text', c.city, L('cth. Ubud', 'e.g. Ubud'))) +

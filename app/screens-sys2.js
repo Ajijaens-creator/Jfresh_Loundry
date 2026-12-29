@@ -381,7 +381,7 @@
   // §50: what an integration problem means for the business, and what to do.
   var IMPACT = {
     wa: [L('Notifikasi WhatsApp ke klien & driver bisa tertunda; In-App & email tetap jalan.', 'WhatsApp notifications to clients & drivers may be delayed; In-App & email still work.'), L('Cek template yang belum disetujui, lalu Retry. Perpanjang API key sebelum kedaluwarsa.', 'Check unapproved templates, then Retry. Renew the API key before it expires.')],
-    email: [L('Invoice, statement & reset password lewat email tertunda.', 'Invoices, statements & password resets by email are delayed.'), L('Tes koneksi SMTP, cek kuota pengirim.', 'Test the SMTP connection, check the sender quota.')],
+    email: [L('Tagihan, statement & reset password lewat email tertunda.', 'Invoices, statements & password resets by email are delayed.'), L('Tes koneksi SMTP, cek kuota pengirim.', 'Test the SMTP connection, check the sender quota.')],
     maps: [L('Rute & ETA memakai perkiraan terakhir.', 'Routes & ETA fall back to the last estimate.'), L('Tes koneksi; cek kuota API.', 'Test the connection; check the API quota.')],
     pay: [L('Pembayaran online klien tidak masuk otomatis; finance mencatat manual dari mutasi bank.', 'Client online payments do not arrive automatically; finance records them manually from bank statements.'), L('Pasang kredensial baru dari kontrak penyedia, lalu aktifkan dan tes koneksi.', 'Install the new credentials from the provider contract, then enable and test the connection.')],
     bank: [L('Rekonsiliasi bank menunggu mutasi.', 'Bank reconciliation waits for statements.'), L('Tes koneksi; cek sertifikat.', 'Test the connection; check the certificate.')],
@@ -684,7 +684,7 @@
         { h: L('Record', 'Records'), cls: 'r num', v: function (x) { return n0(x.count); } },
         { h: L('Waktu', 'Time'), cls: 'nw', v: function (x) { return esc(x.at); } }
       ], function (x) { return { t: esc(x.module) + ' · ' + n0(x.count), r: esc(x.at.slice(5)), s: esc(x.byName || x.by) + ' · ' + esc(x.id) }; }, null, { dense: true, empty: L('Belum ada export.', 'No exports yet.') }), { icon: 'history', count: log.length });
-      return P.head(t(L('Export klien, order, invoice, stok, supplier, aset, audit dan user sesuai izin.', 'Export clients, orders, invoices, inventory, suppliers, assets, audit and users per permission.')),
+      return P.head(t(L('Export klien, order, tagihan, stok, supplier, aset, audit dan user sesuai izin.', 'Export clients, orders, invoices, inventory, suppliers, assets, audit and users per permission.')),
         H.open('INT-004') && can('sys11.import') ? A.btn('ghost', L('Import Center', 'Import Center'), 'upload', { go: 'INT-004' }) : '', fresh(L('izin export per modul', 'export permission per module'))) +
         deskNote(L('Export dilakukan di PC.', 'Exports are done on a PC.')) + noM(tcards + '<div class="g21-10 sg11-gap"><div class="col10">' + form + '</div><div class="col10">' + logT + '</div></div>');
     },

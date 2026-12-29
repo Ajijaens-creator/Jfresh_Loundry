@@ -143,7 +143,7 @@
   M.TL = {
     order: [L('Pesanan Dibuat', 'Order Created'), 'file', 1], pickup: [L('Penjemputan', 'Pickup'), 'truck', 1], plant: [L('Tiba di Plant', 'Arrived at Plant'), 'factory', 0], rcv: [L('Penerimaan', 'Receiving'), 'inbox', 0], sort: [L('Pemilahan', 'Sorting'), 'layers', 0],
     wash: [L('Pencucian', 'Washing'), 'washer', 0], dry: [L('Pengeringan', 'Drying'), 'wind', 0], fin: [L('Penyelesaian', 'Finishing'), 'iron', 0], qc: [L('QC', 'QC'), 'search', 0], pack: [L('Pengemasan', 'Packing'), 'package', 0], rtd: [L('Siap Dikirim', 'Ready to Deliver'), 'package', 1],
-    rel: [L('Dirilis', 'Released'), 'filecheck', 0], dispatch: [L('Penyerahan', 'Dispatched'), 'user', 0], otw: [L('Dalam Perjalanan', 'On The Way'), 'truck', 1], arr: [L('Sudah Tiba', 'Arrived'), 'flag', 1], pod: [L('POD', 'POD'), 'sign', 1],
+    rel: [L('Dirilis', 'Released'), 'filecheck', 0], dispatch: [L('Penyerahan', 'Dispatched'), 'user', 0], otw: [L('Dalam Perjalanan', 'On The Way'), 'truck', 1], arr: [L('Sudah Tiba', 'Arrived'), 'flag', 1], pod: [L('Bukti Pengiriman (POD)', 'POD'), 'sign', 1],
     delivered: [L('Diterima', 'Delivered'), 'checkc', 1], issue: [L('Ada Masalah', 'Issue'), 'alert', 1], ret: [L('Retur', 'Return'), 'arrowl', 1], redel: [L('Kirim Ulang', 'Redelivery'), 'refresh', 1], done: [L('Service Completed', 'Service Completed'), 'checkc', 1], bill: [L('Siap Ditagih', 'Billing Ready'), 'invoice', 0]
   };
 
@@ -1136,7 +1136,7 @@
   };
   // §70 reports, generated from the same records.
   M.REPORTS = [['daily', L('Laporan Pengiriman Harian', 'Delivery Daily Report')], ['sla', L('Laporan SLA Pengiriman', 'Delivery SLA Report')], ['ret', L('Laporan Retur', 'Return Report')], ['redel', L('Laporan Redelivery', 'Redelivery Report')],
-    ['pod', L('Laporan Kelengkapan POD', 'POD Completion Report')], ['cx', L('Laporan Pengalaman Klien', 'Client Experience Report')], ['comp', L('Laporan Service Completion', 'Service Completion Report')], ['bill', L('Laporan Siap Ditagih', 'Billing Ready Report')]];
+    ['pod', L('Laporan Kelengkapan POD', 'POD Completion Report')], ['cx', L('Laporan Pengalaman Klien', 'Client Experience Report')], ['comp', L('Laporan Penyelesaian Layanan', 'Service Completion Report')], ['bill', L('Laporan Siap Ditagih', 'Billing Ready Report')]];
   M.report = function (ctx, k) {
     if (!can(ctx, 'dlv.kpi') && !can(ctx, 'dlv.bill.view')) return null;
     var ds = M.deliveries(ctx, {}), H = [], R = [];
@@ -1227,7 +1227,7 @@
     sc('DLV-ISSUE-001', L('Masalah Pengiriman', 'Delivery Issue'), 'T06', 'dlv.issue.report', 'NP-07', 'NV-07', 'alert', L('ADA MASALAH: jenis, bukti, tindakan; daftar masalah dan keputusan supervisor.', 'REPORT ISSUE: type, evidence, action; issue list and supervisor decisions.'), L('Tidak ada masalah pengiriman terbuka.', 'No open delivery issue.'), { dev: 't' }),
     sc('RETURN-001', L('Detail Retur', 'Return Detail'), 'T05', 'dlv.return.receive', 'NP-07', 'NV-07', 'arrowl', L('Retur dari dibuat sampai siap kirim ulang; riwayat tidak pernah dihapus.', 'A return from created to ready for redelivery; history never deleted.'), L('Belum ada return.', 'No return yet.'), { dev: 't' }),
     sc('REDEL-001', L('Detail Redelivery', 'Redelivery Detail'), 'T03', 'dlv.view', 'NP-07', 'NV-07', 'refresh', L('Rantai pengiriman asli → return → redelivery; pengiriman asli tidak ditimpa.', 'Chain original delivery → return → redelivery; the original is never overwritten.'), L('Belum ada redelivery.', 'No redelivery yet.'), { dev: 't' }),
-    sc('COMP-001', L('Service Completion', 'Service Completion'), 'T05', 'dlv.view', 'NP-08', 'NV-08', 'checkc', L('Cek penyelesaian, SLA final, data beku berversi; amandemen dengan alasan.', 'Completion checks, final SLA, frozen versioned data; amendments with a reason.'), L('Belum ada pengiriman yang siap diselesaikan.', 'No delivery ready to complete yet.'), { lvl: 3, dev: 'd' }),
+    sc('COMP-001', L('Penyelesaian Layanan', 'Service Completion'), 'T05', 'dlv.view', 'NP-08', 'NV-08', 'checkc', L('Cek penyelesaian, SLA final, data beku berversi; amandemen dengan alasan.', 'Completion checks, final SLA, frozen versioned data; amendments with a reason.'), L('Belum ada pengiriman yang siap diselesaikan.', 'No delivery ready to complete yet.'), { lvl: 3, dev: 'd' }),
     sc('DLV-TIMELINE-001', L('Lini Waktu Layanan Lengkap', 'Full Service Timeline'), 'T03', 'dlv.timeline', 'NP-08', 'NV-08', 'history', L('Dari pesanan dibuat sampai Siap Ditagih; versi klien disederhanakan.', 'From order created to Billing Ready; the client version is simplified.'), null, { dev: 'd' }),
     sc('BILL-001', L('Antrean Siap Ditagih', 'Billing Ready Queue'), 'T05', 'dlv.bill.view', 'NP-09', 'NV-09', 'invoice', L('Transaksi selesai: Belum Siap, Perlu Validasi, Siap Ditagih, Terkirim, Ditahan, Masalah.', 'Completed transactions: Not Ready, Validation Required, Billing Ready, Sent, Hold, Issue.'), L('Belum ada transaksi Siap Ditagih.', 'No Billing Ready transaction yet.'), { lvl: 3, dev: 'd' }),
     sc('BILL-002', L('Validasi Tagihan', 'Billing Validation'), 'T04', 'dlv.bill.view', 'NP-09', 'NV-09', 'filecheck', L('Kontrak, rate card, tarif historis, qty, diskon, surcharge, pajak → TANDAI SIAP DITAGIH.', 'Contract, rate card, historical rate, qty, discount, surcharge, tax → MARK AS BILLING READY.'), null, { lvl: 3, dev: 'd' }),
@@ -1242,7 +1242,7 @@
   var DL = {
     rel: N('rel9', L('Siap Kirim', 'Ready Release'), 'package', 'REL-001', { also: ['REL-002'] }), disp: N('disp9', L('Penyerahan Pengiriman', 'Delivery Dispatch'), 'columns', 'DISP-001', { also: ['DISP-002', 'DLV-POD-002', 'DLV-TIMELINE-001'] }),
     rec: N('rec9', L('Rekonsiliasi', 'Reconciliation'), 'scale', 'REC-001'), ret: N('ret9', L('Retur & Kirim Ulang', 'Returns & Redelivery'), 'arrowl', 'RETURN-001', { also: ['REDEL-001'] }), iss: N('iss9', L('Masalah Pengiriman', 'Delivery Issues'), 'alert', 'DLV-ISSUE-001'),
-    comp: N('comp9', L('Service Completion', 'Service Completion'), 'checkc', 'COMP-001'), bill: N('bill9', L('Siap Ditagih', 'Billing Ready'), 'invoice', 'BILL-001', { also: ['BILL-002'] }), kpi: N('kpi9', L('Performa Pengiriman', 'Delivery Performance'), 'gauge', 'DLV-KPI-001'),
+    comp: N('comp9', L('Penyelesaian Layanan', 'Service Completion'), 'checkc', 'COMP-001'), bill: N('bill9', L('Siap Ditagih', 'Billing Ready'), 'invoice', 'BILL-001', { also: ['BILL-002'] }), kpi: N('kpi9', L('Performa Pengiriman', 'Delivery Performance'), 'gauge', 'DLV-KPI-001'),
     fb: N('fb9', L('Feedback Klien', 'Client Feedback'), 'star', 'FEEDBACK-001')
   };
   M.NAV = {

@@ -162,7 +162,7 @@
       function sumv(a, f) { return a.reduce(function (x, y) { return x + (f(y) || 0); }, 0); }
       var tiles = kpis([
         { k: L('Siap Ditagih', 'Ready to Invoice'), v: br.length, s: rpj(sumv(br, F.brAmount)), icon: 'inbox', tone: br.length ? 'appr' : 'ok', go: 'AR-001' },
-        { k: L('Invoice perlu tindakan', 'Invoices to act on'), v: toApprove.length, s: t(L('draft, review, siap terbit', 'draft, review, ready to issue')), icon: 'invoice', tone: toApprove.length ? 'appr' : 'ok', go: toApprove.length ? 'AR-002' : 'AR-001', rec: toApprove[0] && toApprove[0].id },
+        { k: L('Tagihan perlu tindakan', 'Invoices to act on'), v: toApprove.length, s: t(L('draft, review, siap terbit', 'draft, review, ready to issue')), icon: 'invoice', tone: toApprove.length ? 'appr' : 'ok', go: toApprove.length ? 'AR-002' : 'AR-001', rec: toApprove[0] && toApprove[0].id },
         { k: L('AR terlambat', 'Overdue AR'), v: over.length, s: rpj(sumv(over, F.openOf)), icon: 'alert', tone: over.length ? 'crit' : 'ok', go: 'AR-004' },
         { k: L('Biaya perlu verifikasi', 'Expenses to verify'), v: apOpen.length, s: rpj(sumv(apOpen, function (e) { return e.amt + e.tax; })), icon: 'file', tone: apOpen.length ? 'appr' : 'ok', go: 'AP-001' },
         { k: L('Bayar 7 hari', 'Payments in 7 days'), v: rpj(ps.total), s: t(L('jadwal pembayaran AP', 'AP payment schedule')), icon: 'calendar', go: 'AP-004' },
@@ -170,7 +170,7 @@
       ]);
       var alerts = card(L('Alert finansial', 'Financial alerts'), al.length ? '<div class="rls">' + al.slice(0, 6).map(function (a) { return A.rowLink({ href: open(a.s) ? href(a.s, a.rec) : '#', icon: a.sev === 'crit' ? 'alert' : 'bell', t: t(a.t), s: t(a.c), chip: A.chip(SEV_T[a.sev] || 'info', a.sev === 'crit' ? L('Kritis', 'Critical') : a.sev === 'appr' ? L('Perlu tindakan', 'Action needed') : L('Info', 'Info')) }); }).join('') + '</div>' : A.empty(L('Tidak ada alert.', 'No alerts.')), { icon: 'bell', count: al.length });
       var quick = card(L('Pintasan', 'Shortcuts'), '<div class="rls">' + [['ACC-001', 'grid', L('Dashboard Finance', 'Finance Dashboard')], ['ACC-003', 'list', L('Jurnal', 'Journals')], ['CASH-003', 'coins', L('Transaksi kas', 'Cash transactions')], ['BUD-004', 'checkc', L('Monthly close', 'Monthly close')], ['HPP-001', 'flask', L('Dashboard HPP', 'HPP dashboard')]].filter(function (x) { return open(x[0]); }).map(function (x) { return A.rowLink({ href: href(x[0]), icon: x[1], t: t(x[2]), s: esc(x[0]) }); }).join('') + '</div>', { icon: 'zap' });
-      return head(esc(H.dt(F.today())) + ' · ' + t(L('Semua plant', 'All plants')), A.pbtn('ar.build', 'primary', L('Buat Invoice', 'Build Invoice'), 'file', { go: 'AR-001' }) + A.pbtn('ap.enter', 'ghost', L('Catat Biaya', 'Enter Expense'), 'plus', { go: 'AP-001' }), fresh({ kind: 'live', src: L('ledger + Billing Ready Fase 9', 'ledger + Phase 9 Billing Ready') })) +
+      return head(esc(H.dt(F.today())) + ' · ' + t(L('Semua plant', 'All plants')), A.pbtn('ar.build', 'primary', L('Buat Tagihan', 'Build Invoice'), 'file', { go: 'AR-001' }) + A.pbtn('ap.enter', 'ghost', L('Catat Biaya', 'Enter Expense'), 'plus', { go: 'AP-001' }), fresh({ kind: 'live', src: L('ledger + Billing Ready Fase 9', 'ledger + Phase 9 Billing Ready') })) +
         tiles + '<div class="g21-10">' + alerts + quick + '</div>';
     },
     title: function () { return L('Finance Hari Ini', 'Finance Today'); }

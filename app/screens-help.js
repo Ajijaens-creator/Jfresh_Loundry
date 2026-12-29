@@ -671,7 +671,7 @@
         body = '<div class="hp12-g2">' + H.card(L('Sering dicari', 'Popular searches'), '<ul class="hp12-popl">' + (hm.popular || []).map(function (p) { return '<li><a href="' + href('HELP-004', null, { q: p.term }) + '">' + ic('search') + '<span>' + esc(p.term) + '</span></a><b class="num">' + esc(p.count) + '</b></li>'; }).join('') + '</ul>', { icon: 'trend' }) +
           H.card(L('Bantuan untuk peran Anda', 'Help for your role'), '<div class="hp12-rs">' + (hm.forMe || []).map(function (a) { return '<a class="hp12-res" href="' + href('HELP-004', a.id) + '"><span class="hp12-res-ic">' + ic('file') + '</span><span class="hp12-res-b"><b>' + tt(a.title) + '</b><small>' + tt(a.screenN) + '</small></span>' + ic('chevr', 'hp12-res-go') + '</a>'; }).join('') + '</div>', { icon: 'user' }) + '</div>';
       }
-      return P.head(t(L('Contoh: "cara buat invoice", "kenapa packing tidak bisa", "apa itu POD".', 'E.g. "cara buat invoice", "kenapa packing tidak bisa", "apa itu POD".'))) + searchBar(q, true) + body;
+      return P.head(t(L('Contoh: "cara buat tagihan", "kenapa packing tidak bisa", "apa itu POD".', 'E.g. "cara buat invoice", "kenapa packing tidak bisa", "apa itu POD".'))) + searchBar(q, true) + body;
     },
     after: bindSearch,
     act: acts()

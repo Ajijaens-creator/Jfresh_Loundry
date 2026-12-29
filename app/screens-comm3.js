@@ -154,7 +154,7 @@
         var title = { approve: L('Setujui permintaan', 'Approve request'), reject: L('Tolak permintaan', 'Reject request'), return: L('Kembalikan untuk revisi', 'Return for revision') }[d];
         dlg({ title: title, sub: esc(id) + ' · ' + t(M.APR_KINDS[a.kind].n) + ' · ' + cname(a.cl), icon: d === 'approve' ? 'check' : d === 'reject' ? 'xc' : 'arrowl', ok: title,
           body: fld(d === 'approve' ? L('Catatan (opsional)', 'Note (optional)') : L('Alasan', 'Reason'), area('note', '', d === 'approve' ? L('Contoh: disetujui selama volume ≥ 1.500 kg', 'Example: approved while volume ≥ 1,500 kg') : L('Wajib diisi', 'Required')), { req: d !== 'approve' }) +
-            (d === 'approve' ? note(t(L('Perubahan berlaku lewat versi baru. Data lama dan invoice lama tidak berubah.', 'The change takes effect as a new version. Old data and old invoices do not change.')), 'history') : ''),
+            (d === 'approve' ? note(t(L('Perubahan berlaku lewat versi baru. Data lama dan tagihan lama tidak berubah.', 'The change takes effect as a new version. Old data and old invoices do not change.')), 'history') : ''),
           onOk: function (v) { var r = M.decide(cx(), id, d, v.note); if (!r.ok) return r.msg; after(d === 'approve' ? L(id + ' disetujui.', id + ' approved.') : d === 'reject' ? L(id + ' ditolak.', id + ' rejected.') : L(id + ' dikembalikan ke pengaju.', id + ' returned to the requester.'), d === 'approve' ? 'ok' : 'warn'); return true; } });
       },
       resub: function (el) {

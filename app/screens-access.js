@@ -204,7 +204,7 @@
     ],
     client: [
       ['truck', L('Cara Minta Pickup', 'How to Request a Pickup'), [L('Tekan Minta Pickup di Beranda.', 'Tap Request Pickup on Home.'), L('Pilih lokasi, tanggal dan jumlah bag.', 'Choose location, date and bag count.'), L('Tekan Kirim.', 'Tap Send.')]],
-      ['invoice', L('Cara Melihat Invoice', 'How to View Invoices'), [L('Buka menu Invoice.', 'Open the Invoice menu.'), L('Pilih invoice untuk melihat detail.', 'Pick an invoice to see the detail.')]]
+      ['invoice', L('Cara Melihat Tagihan', 'How to View Invoices'), [L('Buka menu Tagihan.', 'Open the Invoice menu.'), L('Pilih tagihan untuk melihat detail.', 'Pick an invoice to see the detail.')]]
     ]
   };
   V['HELP-001'] = {

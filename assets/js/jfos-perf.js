@@ -53,7 +53,7 @@
     formula: { n: L('Formula sistem', 'System formula'), d: L('Dihitung sistem dari data sumber', 'Calculated by the system from source data'), ex: L('XScore, Teamwork Score', 'XScore, Teamwork Score'), icon: 'cog' }
   };
   P.SRC = {
-    billing: L('Billing & invoice', 'Billing & invoices'), finance: L('Buku besar finance', 'Finance ledger'), invoice: L('Invoice & pembayaran', 'Invoices & payments'),
+    billing: L('Tagihan', 'Billing & invoices'), finance: L('Buku besar finance', 'Finance ledger'), invoice: L('Tagihan & pembayaran', 'Invoices & payments'),
     delivery: L('Data pengiriman', 'Delivery data'), production: L('Produksi & jam kerja', 'Production & labour hours'), maintenance: L('Log maintenance', 'Maintenance log'),
     qc: L('QC & reproses', 'QC & reprocess'), crm: L('CRM & komplain', 'CRM & complaints'), survey: L('Survei klien', 'Client survey'), hr: L('HR & absensi', 'HR & attendance'),
     receiving: L('Receiving', 'Receiving'), system: L('Dihitung sistem', 'System calculated'), manual: L('Input manual', 'Manual input')
@@ -1053,7 +1053,7 @@
     pos: { n: L('Transaksi order & POS', 'Orders & POS'), off: 4, max: 60 },
     bank: { n: L('Saldo bank', 'Bank balances'), off: 35, max: 180 },
     gl: { n: L('Buku besar & P&L', 'Ledger & P&L'), off: 190, max: 1440 },
-    ar: { n: L('Invoice & AR', 'Invoices & AR'), off: 50, max: 240 },
+    ar: { n: L('Tagihan & AR', 'Invoices & AR'), off: 50, max: 240 },
     ops: { n: L('Produksi & SLA', 'Production & SLA'), off: 2, max: 30 },
     kpi: { n: L('Perhitungan KPI', 'KPI calculation'), off: 12, max: 60 },
     hr: { n: L('Absensi & HRIS', 'Attendance & HRIS'), off: 26 * 60, max: 24 * 60 },

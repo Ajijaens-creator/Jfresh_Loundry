@@ -120,7 +120,7 @@
       { code: 'IC-FLT', n: L('Kendaraan', 'Vehicle'), d: { map: ['vehicle'] } },
       { code: 'IC-MCH', n: L('Mesin & produksi', 'Machine & production'), d: { map: ['breakdown', 'chemical', 'staff'] } },
       { code: 'IC-OTH', n: L('Lainnya', 'Other'), d: { map: ['other', 'special'] } },
-      { code: 'IC-INV', n: L('Masalah invoice', 'Invoice issue'), d: { map: ['invoice'] } }
+      { code: 'IC-INV', n: L('Masalah tagihan', 'Invoice issue'), d: { map: ['invoice'] } }
     ],
     checklist: [
       { code: 'opening', n: L('Opening', 'Opening') }, { code: 'closing', n: L('Closing', 'Closing') }, { code: 'shift', n: L('Pergantian shift', 'Shift handover') },
@@ -189,7 +189,7 @@
   /* ---------- NP-11 integrations (§49–§51) ---------- */
   D.INTEGRATIONS = [
     { id: 'INT-WA', n: 'WhatsApp Business API', k: 'wa', st: 'warning', last: '2026-10-06 10:28', ok: '2026-10-06 10:12', errAt: '2026-10-06 09:40', err: L('3 pesan gagal dalam 4 jam (template belum disetujui / rate limit).', '3 messages failed in 4 hours (template not approved / rate limit).'), flow: L('JFRESH → WhatsApp: notifikasi klien & driver', 'JFRESH → WhatsApp: client & driver notifications'), dir: 'out', owner: L('System Admin', 'System Admin'), cred: { type: 'API Key', last4: '4821', exp: '2026-10-20' }, rate: 91.2 },
-    { id: 'INT-EMAIL', n: 'Email (SMTP)', k: 'email', st: 'healthy', last: '2026-10-06 10:20', ok: '2026-10-06 10:20', errAt: null, err: null, flow: L('JFRESH → Email: invoice, statement, reset password', 'JFRESH → Email: invoices, statements, password reset'), dir: 'out', owner: L('System Admin', 'System Admin'), cred: { type: 'SMTP', last4: '7710', exp: '2027-03-31' }, rate: 99.6 },
+    { id: 'INT-EMAIL', n: 'Email (SMTP)', k: 'email', st: 'healthy', last: '2026-10-06 10:20', ok: '2026-10-06 10:20', errAt: null, err: null, flow: L('JFRESH → Email: tagihan, statement, reset password', 'JFRESH → Email: invoices, statements, password reset'), dir: 'out', owner: L('System Admin', 'System Admin'), cred: { type: 'SMTP', last4: '7710', exp: '2027-03-31' }, rate: 99.6 },
     { id: 'INT-MAPS', n: 'Google Maps Platform', k: 'maps', st: 'healthy', last: '2026-10-06 10:29', ok: '2026-10-06 10:29', errAt: null, err: null, flow: L('Maps → JFRESH: rute, ETA, geocoding', 'Maps → JFRESH: routes, ETA, geocoding'), dir: 'in', owner: L('Logistik', 'Logistics'), cred: { type: 'API Key', last4: '0932', exp: '2027-01-15' }, rate: 99.9 },
     { id: 'INT-PAY', n: 'Payment Gateway', k: 'pay', st: 'disconnected', last: '2026-09-30 17:00', ok: '2026-09-30 16:58', errAt: '2026-09-30 17:00', err: L('Kredensial dicabut oleh penyedia; menunggu kontrak baru.', 'Credentials revoked by the provider; waiting for a new contract.'), flow: L('Gateway → JFRESH: pembayaran online klien', 'Gateway → JFRESH: client online payments'), dir: 'in', owner: L('Finance', 'Finance'), cred: { type: 'OAuth2', last4: '5520', exp: '2026-09-30' }, rate: 0 },
     { id: 'INT-BANK', n: 'Bank BCA (mutasi rekening)', k: 'bank', st: 'healthy', last: '2026-10-06 06:00', ok: '2026-10-06 06:00', errAt: null, err: null, flow: L('Bank → JFRESH: mutasi untuk rekonsiliasi', 'Bank → JFRESH: statements for reconciliation'), dir: 'in', owner: L('Finance', 'Finance'), cred: { type: 'Certificate', last4: '3307', exp: '2027-06-30' }, rate: 100 },

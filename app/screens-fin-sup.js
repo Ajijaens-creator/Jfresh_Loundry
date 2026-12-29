@@ -960,8 +960,8 @@
       var m3 = exps.length ? exps.map(function (e) {
         var m = F.match3(e);
         return '<div class="su10-m3"><div class="su10-m3-h">' + P.expLink(e.id) + ' <span class="sub5">' + esc(e.sinv || '') + ' · ' + esc(dt(e.date)) + '</span> ' + (m.ok ? A.chip('ok', L('Cocok', 'Matched'), 'checkc') : A.chip('crit', L('Tidak cocok', 'Mismatch'), 'alert')) + '</div>' +
-          '<div class="su10-m3-g"><div><span>' + t(L('PO (harga × qty)', 'PO (price × qty)')) + '</span><b class="num">' + rp(m.po) + '</b></div><div><span>' + t(L('Diterima (GRN)', 'Received (GRN)')) + '</span><b class="num">' + rp(m.grni) + '</b><small>' + (m.grns || []).join(', ') + '</small></div><div><span>' + t(L('Invoice supplier', 'Supplier invoice')) + '</span><b class="num">' + rp(m.inv) + '</b></div><div><span>' + t(L('Selisih', 'Difference')) + '</span><b class="num ' + (m.ok ? '' : 'su10-neg') + '">' + (m.ok ? '0' : sgn(m.diffAmt, rp)) + '</b><small>' + t(L('toleransi ', 'tolerance ')) + rp(m.tol) + '</small></div></div></div>';
-      }).join('') : A.empty(L('Belum ada invoice supplier untuk PO ini.', 'No supplier invoice for this PO yet.'));
+          '<div class="su10-m3-g"><div><span>' + t(L('PO (harga × qty)', 'PO (price × qty)')) + '</span><b class="num">' + rp(m.po) + '</b></div><div><span>' + t(L('Diterima (GRN)', 'Received (GRN)')) + '</span><b class="num">' + rp(m.grni) + '</b><small>' + (m.grns || []).join(', ') + '</small></div><div><span>' + t(L('Tagihan supplier', 'Supplier invoice')) + '</span><b class="num">' + rp(m.inv) + '</b></div><div><span>' + t(L('Selisih', 'Difference')) + '</span><b class="num ' + (m.ok ? '' : 'su10-neg') + '">' + (m.ok ? '0' : sgn(m.diffAmt, rp)) + '</b><small>' + t(L('toleransi ', 'tolerance ')) + rp(m.tol) + '</small></div></div></div>';
+      }).join('') : A.empty(L('Belum ada tagihan supplier untuk PO ini.', 'No supplier invoice for this PO yet.'));
       var main = '', side = '';
       if (p.st === 'draft' && can('pur.po.approve')) main = own ? '' : ownerOnly ? '' : A.btn('primary', L('Setujui PO', 'Approve PO'), 'checkc', { act: 'poOk', val: p.id, cls: 'btn-xl' });
       else if (p.st === 'approved' && can('pur.po')) main = A.btn('primary', L('Kirim ke supplier', 'Send to supplier'), 'upload', { act: 'poSend', val: p.id, cls: 'btn-xl' });
@@ -976,9 +976,9 @@
         (p.st === 'draft' && ownerOnly && can('pur.po.approve') ? note(t(L('Menunggu persetujuan Owner.', 'Waiting for Owner approval.')), 'shield', 'warn') : '') +
         card(L('Baris PO', 'PO lines'), lines, { icon: 'list', count: p.lines.length }) +
         card(L('Penerimaan (GRN)', 'Receipts (GRN)'), grnTbl, { icon: 'download', count: grns.length }) +
-        card(L('Three-way match', 'Three-way match'), m3 + sub(t(L('PO × qty diterima vs nilai GRN vs invoice supplier (sebelum PPN).', 'PO × received qty vs GRN value vs supplier invoice (before VAT).'))), { icon: 'scale', count: exps.length }) +
+        card(L('Three-way match', 'Three-way match'), m3 + sub(t(L('PO × qty diterima vs nilai GRN vs tagihan supplier (sebelum PPN).', 'PO × received qty vs GRN value vs supplier invoice (before VAT).'))), { icon: 'scale', count: exps.length }) +
         card(L('Jejak dokumen', 'Document trace'), flow([p.pr ? { i: 'file', l: 'PR', s: p.pr, go: 'PUR-002', rec: p.pr } : null, rfq ? { i: 'message', l: 'RFQ', s: rfq.id, go: 'PUR-004', rec: rfq.id } : null, rfq ? { i: 'columns', l: L('Perbandingan', 'Comparison'), s: T(rfq.awardWhy || ''), go: 'PUR-005', rec: rfq.id } : null,
-            { i: 'invoice', l: 'PO', s: p.id }].concat(grns.map(function (g) { return { i: 'package', l: 'GRN', s: g.id }; })).concat(exps.map(function (e) { return { i: 'file', l: L('Invoice supplier', 'Supplier invoice'), s: e.id, go: 'AP-002', rec: e.id }; })).concat(grns.filter(function (g) { return g.jv; }).map(function (g) { return { i: 'list', l: L('Jurnal', 'Journal'), s: g.jv, go: 'ACC-004', rec: g.jv }; }))) +
+            { i: 'invoice', l: 'PO', s: p.id }].concat(grns.map(function (g) { return { i: 'package', l: 'GRN', s: g.id }; })).concat(exps.map(function (e) { return { i: 'file', l: L('Tagihan supplier', 'Supplier invoice'), s: e.id, go: 'AP-002', rec: e.id }; })).concat(grns.filter(function (g) { return g.jv; }).map(function (g) { return { i: 'list', l: L('Jurnal', 'Journal'), s: g.jv, go: 'ACC-004', rec: g.jv }; }))) +
           (p.log && p.log.length ? '<h3 class="h5">' + t(L('Riwayat status', 'Status history')) + '</h3>' + logList(p.log) : '') + '<h3 class="h5">' + t(L('Jejak audit', 'Audit trail')) + '</h3>' + auditList(p.id), { icon: 'history' }) +
         (main || side ? P8.abar(main, side) : '');
     },
@@ -1017,7 +1017,7 @@
           { k: L('Order 12 bulan', 'Orders 12 months'), v: n0(pf.orders), icon: 'clipboard' },
           { k: L('Tepat waktu', 'On time'), v: pct(pf.otd), s: n0(pf.onTime) + ' / ' + n0(pf.orders), icon: 'truck', tone: pf.otd == null ? null : pf.otd >= 90 ? 'ok' : pf.otd >= 75 ? 'warn' : 'crit' },
           { k: L('Isu kualitas', 'Quality issues'), v: n0(pf.issues), icon: 'alert', tone: pf.issues ? 'warn' : 'ok' },
-          { k: L('Belanja', 'Spend'), v: rpj(pf.spend), s: t(L('invoice + PO aktif', 'invoices + active POs')), icon: 'coins' },
+          { k: L('Belanja', 'Spend'), v: rpj(pf.spend), s: t(L('tagihan + PO aktif', 'invoices + active POs')), icon: 'coins' },
           { k: L('AP terbuka', 'Open AP'), v: rpj(pf.openAp), icon: 'clock', go: P.open('AP-003') ? 'AP-003' : null }
         ]) +
         '<div class="g2-10">' + card(L('Riwayat harga', 'Price history'), P.table(ph, [
@@ -1028,13 +1028,13 @@
           ], function (x) { return { t: itemN(x.item), r: rp(x.price), s: esc(dt(x.date)) }; }, null, { empty: L('Belum ada riwayat harga.', 'No price history yet.') }), { icon: 'history', count: ph.length }) +
           card(L('Item yang dipasok', 'Items supplied'), items.length ? '<ul class="su10-ul">' + items.map(function (x) { return '<li>' + stockLink(x.code) + ' <span>' + t(x.n) + '</span> ' + stockSt(x) + '</li>'; }).join('') + '</ul>' : A.empty(L('Bukan supplier utama item stok.', 'Not the preferred supplier of any stock item.')), { icon: 'package', count: items.length }) + '</div>' +
         '<div class="g2-10">' + card(L('Purchase order', 'Purchase orders'), P.table(pos, [poCols()[0], poCols()[3], poCols()[4], poCols()[6]], poCard, function (p) { return href('PUR-006', p.id); }, { empty: L('Belum ada PO.', 'No PO yet.') }), { icon: 'invoice', count: pos.length }) +
-          card(L('Invoice supplier', 'Supplier invoices'), P.table(exps, [
-            { h: L('Invoice', 'Invoice'), v: function (e) { return P.expLink(e.id) + sub(esc(e.sinv || '')); } },
+          card(L('Tagihan supplier', 'Supplier invoices'), P.table(exps, [
+            { h: L('Tagihan', 'Invoice'), v: function (e) { return P.expLink(e.id) + sub(esc(e.sinv || '')); } },
             { h: L('Tanggal', 'Date'), v: function (e) { return esc(dt(e.date)); } },
             { h: L('Jumlah', 'Amount'), cls: 'r num', v: function (e) { return rpj(e.amt + e.tax); } },
             { h: 'PO', v: function (e) { return e.po ? poLink(e.po) : '—'; } },
             { h: L('Status', 'Status'), v: function (e) { return stc(F.EXP_ST, F.expSt(e)); } }
-          ], function (e) { return { t: esc(e.id), r: rpj(e.amt + e.tax), s: esc(e.sinv || '') + ' · ' + esc(dt(e.date)), chip: stc(F.EXP_ST, F.expSt(e)) }; }, null, { empty: L('Belum ada invoice.', 'No invoice yet.') }), { icon: 'file', count: exps.length }) + '</div>';
+          ], function (e) { return { t: esc(e.id), r: rpj(e.amt + e.tax), s: esc(e.sinv || '') + ' · ' + esc(dt(e.date)), chip: stc(F.EXP_ST, F.expSt(e)) }; }, null, { empty: L('Belum ada tagihan.', 'No invoice yet.') }), { icon: 'file', count: exps.length }) + '</div>';
     }
   };
   // One wrapper class per screen so the su10 styles never leak into other phases.

@@ -703,7 +703,7 @@
   /* §22 golden E2E: walk a REAL record chain through the owner engines, read-only */
   M.E2E_STEPS = [['request', L('Pickup Request', 'Pickup Request')], ['assign', L('Assign Driver', 'Driver Assignment')], ['pickup', L('Pickup', 'Pickup')], ['receiving', L('Receiving', 'Receiving')], ['weight', L('Timbang', 'Weight')],
     ['sorting', L('Sorting', 'Sorting')], ['batch', L('Batch', 'Batch')], ['washing', L('Cuci', 'Washing')], ['drying', L('Kering', 'Drying')], ['finishing', L('Finishing', 'Finishing')], ['qc', L('QC', 'QC')], ['packing', L('Packing', 'Packing')],
-    ['delivery', L('Delivery', 'Delivery')], ['pod', L('POD', 'POD')], ['completion', L('Service Completion', 'Service Completion')], ['billing', L('Billing Ready', 'Billing Ready')], ['invoice', L('Invoice', 'Invoice')], ['payment', L('Pembayaran', 'Payment')],
+    ['delivery', L('Delivery', 'Delivery')], ['pod', L('Bukti Pengiriman (POD)', 'POD')], ['completion', L('Penyelesaian Layanan', 'Service Completion')], ['billing', L('Billing Ready', 'Billing Ready')], ['invoice', L('Tagihan', 'Invoice')], ['payment', L('Pembayaran', 'Payment')],
     ['journal', L('Jurnal', 'Journal')], ['dashboard', L('Dashboard KPI', 'Dashboard KPI')]];
   function walk(start) {
     var LG = M.LG, PR = M.PR, DL = M.DL, FN = M.FN, c = { order: null, rcv: null, batch: null, dlv: null, br: null, inv: null, pay: null, jv: null };
@@ -766,7 +766,7 @@
   }
   M._sandbox = sandbox;
   function userCtx(u) { var X = M.X; if (!X) return null; var usr = X.USERS.filter(function (x) { return x.u === u; })[0]; if (!usr) return null; var c = X.resolve(usr.id); return c && c.ok ? c : null; }
-  M.RULES = [['TC-BR-01', L('Mesin overload → blokir', 'Machine overload → block')], ['TC-BR-02', L('QC gagal → tidak bisa packing normal', 'QC failed → cannot proceed to packing')], ['TC-BR-03', L('Invoice tanpa Billing Ready → diblokir', 'Invoice without Billing Ready → blocked')],
+  M.RULES = [['TC-BR-01', L('Mesin overload → blokir', 'Machine overload → block')], ['TC-BR-02', L('QC gagal → tidak bisa packing normal', 'QC failed → cannot proceed to packing')], ['TC-BR-03', L('Tagihan tanpa Billing Ready → diblokir', 'Invoice without Billing Ready → blocked')],
     ['TC-BR-04', L('Periode akuntansi tutup → tidak bisa diubah diam-diam', 'Closed accounting period → cannot silently edit')], ['TC-BR-05', L('Klien A akses Klien B → ditolak', 'Client A accessing Client B → denied')], ['TC-BR-06', L('Pembayaran ganda → peringatan / blokir', 'Duplicate payment → warning / block')]];
   function runRule(id) {
     var PR = M.PR, FN = M.FN, X = M.X, CLP = M.CLP, r = { id: id, n: by(M.RULES.map(function (x) { return { id: x[0], n: x[1] }; }), 'id', id).n, ok: false, how: 'live-readonly', evidence: null };
@@ -872,7 +872,7 @@
     var iso2 = liveNegatives().filter(function (n) { return n.kind === 'record'; }), isoOk = iso2.every(function (n) { return n.res === 'pass'; });
     it('isolation', 'Isolasi data klien', 'Client data isolation', isoOk && iso2.length > 0, L(iso2.filter(function (n) { return n.res === 'pass'; }).length + '/' + iso2.length + ' uji lintas klien ditolak', iso2.filter(function (n) { return n.res === 'pass'; }).length + '/' + iso2.length + ' cross-client tests denied'));
     var budi = userCtx('budi'), byp = budi ? budi.perms.indexOf('fin.invoice.fix.approve') < 0 : false;
-    it('bypass', 'Deny override tidak bisa dilewati', 'Deny override cannot be bypassed', byp, L('budi deny fin.invoice.fix.approve → ' + (byp ? 'tidak dimiliki' : 'DIMILIKI'), 'budi deny fin.invoice.fix.approve → ' + (byp ? 'not held' : 'HELD')));
+    it('bypass', 'Deny override tidak bisa dilewati', 'Deny override cannot be bypassed', byp, L('budi deny fin.tagihan.fix.approve → ' + (byp ? 'tidak dimiliki' : 'DIMILIKI'), 'budi deny fin.invoice.fix.approve → ' + (byp ? 'not held' : 'HELD')));
     var hook = !!(X && X.__p11sys), wf = SYS && SYS.accessWindow, exu = wf && X ? X.USERS.filter(function (u) { return wf(u.id).code === 'expired_access'; }) : [], rs = exu.length ? X.resolve(exu[0].id) : null, exp = !!(rs && !rs.ok);
     it('expiry', 'Masa akses berakhir ditolak', 'Expired access refused', hook && (exu.length ? exp : true), L('Hook masa akses ' + (hook ? 'aktif' : 'TIDAK ADA') + (exu.length ? ' · ' + exu[0].u + ' (berakhir ' + wf(exu[0].id).end + ') → ' + (rs.ok ? 'MASUK' : rs.code) : ' · tidak ada akun kedaluwarsa'), 'Access window hook ' + (hook ? 'active' : 'MISSING') + (exu.length ? ' · ' + exu[0].u + ' (ended ' + wf(exu[0].id).end + ') → ' + (rs.ok ? 'SIGNED IN' : rs.code) : ' · no expired account')));
     return out;
