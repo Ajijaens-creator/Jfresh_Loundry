@@ -35,8 +35,8 @@
     return kv([
       [L('Estimasi Nilai Laundry (harga standar)', 'Estimated Laundry Amount (standard price)'), rp(e.gross)],
       [L('Diskon / Harga Khusus', 'Discount / Special Price'), disc(e) + ' <small class="sub5">' + t(v.cat.n) + '</small>'],
-      [L('Estimasi Net Laundry Amount', 'Estimated Net Laundry Amount'), '<b>' + rp(e.net) + '</b>'],
-      a ? [L('Actual Net Laundry Amount', 'Actual Net Laundry Amount'), '<b>' + rp(a.net) + '</b> <small class="sub5">' + (a.kg != null ? esc(fmt.num(a.kg, 1) + ' kg · ') : '') + t(a.src === 'weigh' ? L('dari timbangan Production', 'from Production scale') : L('dicatat manual', 'recorded manually')) + (cust ? '' : ' · ' + esc(a.name || '') + ' · ' + dtt(a.at)) + '</small>'] : [L('Actual Net Laundry Amount', 'Actual Net Laundry Amount'), '<span class="sub5">' + t(L('Menunggu verifikasi berat & jumlah aktual', 'Waiting for actual weight & quantity')) + '</span>'],
+      [L('Estimasi nilai laundry net', 'Estimated Net Laundry Amount'), '<b>' + rp(e.net) + '</b>'],
+      a ? [L('Nilai laundry net aktual', 'Actual Net Laundry Amount'), '<b>' + rp(a.net) + '</b> <small class="sub5">' + (a.kg != null ? esc(fmt.num(a.kg, 1) + ' kg · ') : '') + t(a.src === 'weigh' ? L('dari timbangan Production', 'from Production scale') : L('dicatat manual', 'recorded manually')) + (cust ? '' : ' · ' + esc(a.name || '') + ' · ' + dtt(a.at)) + '</small>'] : [L('Nilai laundry net aktual', 'Actual Net Laundry Amount'), '<span class="sub5">' + t(L('Menunggu verifikasi berat & jumlah aktual', 'Waiting for actual weight & quantity')) + '</span>'],
       [L('Minimum Transaksi (per order)', 'Minimum Transaction (per order)'), '<b>' + rp(v.min) + '</b> <small class="sub5">' + t(L('setelah diskon / Harga Khusus · biaya Pickup & Delivery tidak dihitung', 'after discount / Special Price · Pickup & Delivery fees not counted')) + '</small>']
     ]);
   }
@@ -54,9 +54,9 @@
     var rows = all.filter(function (v) { return only === 'all' ? true : only === 'review' ? v.review && v.review.st === 'required' : v.pending > 0; });
     var pol = E.policy();
     return A.pageHead(null, t(ctx.s.pur)) +
-      tiles([tile({ k: L('Menunggu keputusan', 'Waiting for decision'), v: esc(c.pending), tone: c.pending ? 'warn' : 'ok' }), tile({ k: L('Review Required', 'Review Required'), v: esc(c.review), tone: c.review ? 'crit' : 'ok' }),
-        tile({ k: L('Minimum transaksi', 'Minimum transaction'), v: esc(rp(pol.minNet)), s: t(L('per order · Net Laundry Amount', 'per order · Net Laundry Amount')) }), tile({ k: L('Jarak gratis maks.', 'Free distance max.'), v: esc(km(pol.maxPickupKm)), s: t(L('Pickup · Delivery ' + km(pol.maxDeliveryKm), 'Pickup · Delivery ' + km(pol.maxDeliveryKm))) })], 'tls5-4') +
-      tabs([['pending', L('Menunggu', 'Waiting'), 'clock', c.pending], ['review', L('Review Required', 'Review Required'), 'alert', c.review], ['all', L('Semua', 'All'), 'list', all.length]], only, 'tab', { def: 'pending' }) +
+      tiles([tile({ k: L('Menunggu keputusan', 'Waiting for decision'), v: esc(c.pending), tone: c.pending ? 'warn' : 'ok' }), tile({ k: L('Perlu Review', 'Review Required'), v: esc(c.review), tone: c.review ? 'crit' : 'ok' }),
+        tile({ k: L('Minimum transaksi', 'Minimum transaction'), v: esc(rp(pol.minNet)), s: t(L('per order · nilai laundry net', 'per order · Net Laundry Amount')) }), tile({ k: L('Jarak gratis maks.', 'Free distance max.'), v: esc(km(pol.maxPickupKm)), s: t(L('Pickup · Delivery ' + km(pol.maxDeliveryKm), 'Pickup · Delivery ' + km(pol.maxDeliveryKm))) })], 'tls5-4') +
+      tabs([['pending', L('Menunggu', 'Waiting'), 'clock', c.pending], ['review', L('Perlu Review', 'Review Required'), 'alert', c.review], ['all', L('Semua', 'All'), 'list', all.length]], only, 'tab', { def: 'pending' }) +
       A.list(rows, [
         { h: L('Order', 'Order'), v: function (v) { return '<b>' + mono(v.ord) + '</b><small class="sub5">' + esc(v.req || '') + '</small>'; } },
         { h: L('Pelanggan', 'Customer'), v: function (v) { return '<b>' + esc(clientName(v.cl)) + '</b><small class="sub5">' + t(v.cat.n) + '</small>'; } },
@@ -64,8 +64,8 @@
         { h: L('Aktual Net', 'Actual Net'), cls: 'r num', v: function (v) { return v.act ? rp(v.act.net) : '—'; } },
         { h: L('Pickup', 'Pickup'), v: function (v) { var s = v.svc[0]; return stChip(s) + '<small class="sub5">' + (s.dist == null ? t(L('Jarak belum diverifikasi', 'Distance not verified')) : esc(km(s.dist))) + ' · ' + t(E.ELIG[s.cur.st][0]) + '</small>'; } },
         { h: L('Pengembalian', 'Return'), v: function (v) { var s = retSvc(v); return t(v.retLabel) + (s ? '<small class="sub5">' + t(E.ST[s.st][0]) + '</small>' : ''); } },
-        { h: L('Review', 'Review'), v: function (v) { return v.review && v.review.st === 'required' ? A.chip('crit', L('Review Required', 'Review Required'), 'alert') : '—'; } }
-      ], function (v) { return { t: mono(v.ord) + ' · ' + esc(clientName(v.cl)), r: rp(v.est.net), s: t(v.cat.n) + ' · ' + t(E.ST[v.svc[0].st][0]), chip: v.review && v.review.st === 'required' ? A.chip('crit', L('Review', 'Review')) : stChip(v.svc[0]) }; },
+        { h: L('Review', 'Review'), v: function (v) { return v.review && v.review.st === 'required' ? A.chip('crit', L('Perlu Review', 'Review Required'), 'alert') : '—'; } }
+      ], function (v) { return { t: esc(clientName(v.cl)), r: rp(v.est.net), s: mono(v.ord) + ' · ' + t(v.cat.n) + ' · ' + t(E.ST[v.svc[0].st][0]), chip: v.review && v.review.st === 'required' ? A.chip('crit', L('Review', 'Review')) : stChip(v.svc[0]) }; },
         function (v) { return href('CFA-001', v.ord); }, { empty: only === 'all' ? ctx.s.emp : L('Tidak ada yang menunggu.', 'Nothing is waiting.') }) +
       note(t(L('Data demo di Beta. Jarak jalan diisi petugas (penyedia rute belum ditetapkan, CFA-D07). Penempatan layar ini sementara (CFA-D10).', 'Demo data on Beta. Road distance is entered by staff (route provider not set yet, CFA-D07). Placement of this screen is provisional (CFA-D10).')), 'info');
   }
@@ -73,10 +73,10 @@
     var e = s.cur, isSelf = s.k === 'self', lock = s.started;
     var rows = [[L('Jenis layanan', 'Service type'), '<b>' + t(s.n) + '</b>']];
     if (!isSelf) {
-      rows.push([L('Jarak jalan (Road Distance)', 'Road Distance'), (s.dist == null ? A.chip('mute', L('Belum diverifikasi', 'Not verified'), 'minus') : '<b>' + esc(km(s.dist)) + '</b>') + ' <small class="sub5">' + t(L('maks. gratis ', 'free max. ')) + esc(km(e.max)) + '</small>']);
-      rows.push([L('Distance Eligibility', 'Distance Eligibility'), yn(e.distOk)]);
-      rows.push([L('Minimum Eligibility', 'Minimum Eligibility'), yn(e.minOk) + ' <small class="sub5">' + t(v.act ? L('berdasarkan nilai aktual', 'on the actual amount') : L('berdasarkan estimasi', 'on the estimate')) + '</small>']);
-      rows.push([L('Overall Eligibility', 'Overall Eligibility'), eligChip(e) + reasons(e)]);
+      rows.push([L('Jarak jalan', 'Road Distance'), (s.dist == null ? A.chip('mute', L('Belum diverifikasi', 'Not verified'), 'minus') : '<b>' + esc(km(s.dist)) + '</b>') + ' <small class="sub5">' + t(L('maks. gratis ', 'free max. ')) + esc(km(e.max)) + '</small>']);
+      rows.push([L('Syarat jarak', 'Distance Eligibility'), yn(e.distOk)]);
+      rows.push([L('Syarat minimum', 'Minimum Eligibility'), yn(e.minOk) + ' <small class="sub5">' + t(v.act ? L('berdasarkan nilai aktual', 'on the actual amount') : L('berdasarkan estimasi', 'on the estimate')) + '</small>']);
+      rows.push([L('Kelayakan gratis', 'Overall Eligibility'), eligChip(e) + reasons(e)]);
       if (s.act && s.est && s.est.st !== s.act.st) rows.push([L('Eligibility estimasi', 'Estimated eligibility'), eligChip(s.est)]);
     }
     rows.push([L('Keputusan', 'Approval Decision'), stChip(s) + (s.decAt ? '<small class="sub5">' + dtt(s.decAt) + '</small>' : '')]);
@@ -94,7 +94,7 @@
   }
   function histList(h) {
     var EV = { 'CFA.CREATE': L('Permintaan dibuat (estimasi disimpan)', 'Request created (estimate stored)'), 'CFA.DISTANCE': L('Jarak diverifikasi', 'Distance verified'), 'CFA.DECISION': L('Keputusan', 'Decision'), 'CFA.RETURN': L('Metode pengembalian', 'Return method'),
-      'CFA.CONFIRM': L('Konfirmasi pelanggan', 'Customer confirmation'), 'CFA.ACTUAL': L('Nilai aktual dicatat', 'Actual amount recorded'), 'CFA.REVIEW_REQUIRED': L('Review Required', 'Review Required'), 'CFA.REVIEW_RESOLVED': L('Review diputuskan', 'Review decided'), 'CFA.REVIEW_CLEARED': L('Review tidak diperlukan lagi', 'Review no longer needed') };
+      'CFA.CONFIRM': L('Konfirmasi pelanggan', 'Customer confirmation'), 'CFA.ACTUAL': L('Nilai aktual dicatat', 'Actual amount recorded'), 'CFA.REVIEW_REQUIRED': L('Perlu Review', 'Review Required'), 'CFA.REVIEW_RESOLVED': L('Review diputuskan', 'Review decided'), 'CFA.REVIEW_CLEARED': L('Review tidak diperlukan lagi', 'Review no longer needed') };
     function det(x) {
       var d = x.d || {};
       if (x.ev === 'CFA.DISTANCE') return t(E.SVC[d.svc]) + ': ' + (d.from == null ? '—' : km(d.from)) + ' → ' + km(d.to) + (d.note ? ' · ' + esc(d.note) : '');
@@ -113,15 +113,15 @@
     var v = E.view(cx(), ord); if (!v) return A.pageHead(null, '') + A.stateCard('empty', E.MSG.notfound);
     var decide = can('cfa.decide'), rv = v.review;
     var head = card(L('Ringkasan', 'Summary'), kv([
-      [L('Pelanggan', 'Customer'), '<b>' + esc(clientName(v.cl)) + '</b>'], [L('Customer Type & Category', 'Customer Type & Category'), A.chip('info', v.cat.n)],
-      [L('Request', 'Request'), v.req ? '<a class="lnk5" href="' + href('CLP-004', v.req) + '">' + mono(v.req) + '</a>' : '—'], [L('Order', 'Order'), mono(v.ord) + ' · ' + ordSt(v)],
-      [L('Serving Outlet', 'Serving Outlet'), outletName(v.ord)], [L('Jadwal pickup', 'Pickup schedule'), esc(v.date || '—') + (v.win ? ' · ' + esc(v.win.join('–')) : '')],
+      [L('Pelanggan', 'Customer'), '<b>' + esc(clientName(v.cl)) + '</b>'], [L('Tipe & kategori pelanggan', 'Customer Type & Category'), A.chip('info', v.cat.n)],
+      [L('Permintaan', 'Request'), v.req ? '<a class="lnk5" href="' + href('CLP-004', v.req) + '">' + mono(v.req) + '</a>' : '—'], [L('Order', 'Order'), mono(v.ord) + ' · ' + ordSt(v)],
+      [L('Outlet layanan', 'Serving Outlet'), outletName(v.ord)], [L('Jadwal pickup', 'Pickup schedule'), esc(v.date || '—') + (v.win ? ' · ' + esc(v.win.join('–')) : '')],
       v.loc ? [L('Lokasi pickup', 'Pickup location'), '<b>' + esc(v.loc.name || '') + '</b><small class="sub5">' + esc([v.loc.addr, v.loc.city].filter(Boolean).join(', ')) + '</small>' + (v.loc.maps ? ' <a class="lnk5" href="' + esc(v.loc.maps) + '" target="_blank" rel="noopener noreferrer">Maps</a>' : '')] : null,
       [L('Metode pengembalian', 'Return method'), '<b>' + t(v.retLabel) + '</b>' + (decide ? ' <span class="cp11-acts cfa-ret">' + ['delivery', 'self', 'tbd'].filter(function (k) { return k !== v.ret; }).map(function (k) { return A.btn('ghost', E.RET[k], k === 'delivery' ? 'truck' : k === 'self' ? 'user' : 'clock', { act: 'cfaRet', val: v.ord + '|' + k, cls: 'btn-sm' }); }).join('') + '</span>' : '')]
     ]), { icon: 'clipboard' });
     var amt = card(L('Nilai Laundry & Minimum', 'Laundry Amount & Minimum'), amountRows(v) + ((decide || can('prod.t1')) ? '<div class="cp11-acts">' + A.btn('ghost', L('Catat Nilai Aktual', 'Record Actual'), 'scale', { act: 'cfaAct', val: v.ord, cls: 'btn-sm' }) + '</div>' : ''), { icon: 'coins' });
     var rvc = '';
-    if (rv && rv.st === 'required') rvc = '<section class="card cfa-review">' + ic('alert') + '<div><b>' + t(L('Review Required', 'Review Required')) + '</b><span>' + t(E.REASON[rv.reasons[0]]) + ': ' + t(L('estimasi ', 'estimate ')) + rp(rv.est) + ' · ' + t(L('aktual ', 'actual ')) + rp(rv.act) + ' · ' + t(L('minimum ', 'minimum ')) + rp(v.min) + '. ' +
+    if (rv && rv.st === 'required') rvc = '<section class="card cfa-review">' + ic('alert') + '<div><b>' + t(L('Perlu Review', 'Review Required')) + '</b><span>' + t(E.REASON[rv.reasons[0]]) + ': ' + t(L('estimasi ', 'estimate ')) + rp(rv.est) + ' · ' + t(L('aktual ', 'actual ')) + rp(rv.act) + ' · ' + t(L('minimum ', 'minimum ')) + rp(v.min) + '. ' +
       t(L('Tidak ada biaya otomatis. Layanan yang sudah berjalan atau selesai tidak diubah.', 'No automatic fee. Services already running or done are not changed.')) + '</span>' +
       (decide ? '<div class="cp11-acts">' + A.btn('primary', E.REVIEW_OUT.keep_free, 'check', { act: 'cfaRev', val: v.ord + '|keep_free', cls: 'btn-sm' }) + A.btn('ghost', E.REVIEW_OUT.propose_paid, 'coins', { act: 'cfaRev', val: v.ord + '|propose_paid', cls: 'btn-sm' }) + A.btn('ghost', E.REVIEW_OUT.reject_pending, 'xc', { act: 'cfaRev', val: v.ord + '|reject_pending', cls: 'btn-sm' }) + '</div>' : '') + '</div></section>';
     else if (rv && rv.st === 'resolved') rvc = note(t(L('Review diputuskan: ', 'Review decided: ')) + t(E.REVIEW_OUT[rv.outcome]) + ' · ' + esc(rv.name || '') + ' · ' + dtt(rv.decAt) + (rv.note ? ' · ' + esc(rv.note) : ''), 'checkc', 'ok');
@@ -144,7 +144,7 @@
       },
       cfaDec: function (el) {
         var a = split(el), v = E.view(cx(), a[0]), s = v.svc.filter(function (x) { return x.k === a[1]; })[0], dec = a[2], review = s.cur && s.cur.st === 'review';
-        var title = dec === 'free' ? (a[1] === 'self' ? L('Setujui Self Collection', 'Approve Self Collection') : L('Setujui gratis', 'Approve free')) : dec === 'paid' ? L('Setujui berbayar', 'Approve paid') : L('Tolak layanan', 'Reject service');
+        var title = dec === 'free' ? (a[1] === 'self' ? L('Setujui Ambil Sendiri', 'Approve Self Collection') : L('Setujui gratis', 'Approve free')) : dec === 'paid' ? L('Setujui berbayar', 'Approve paid') : L('Tolak layanan', 'Reject service');
         dlg({ title: title, icon: dec === 'rejected' ? 'xc' : dec === 'paid' ? 'coins' : 'check', ok: L('Simpan keputusan', 'Save decision'),
           sub: mono(a[0]) + ' · ' + t(s.n) + (s.cur ? ' · ' + t(E.ELIG[s.cur.st][0]) : '') + (review ? '<br>' + reasons(s.cur) : ''),
           body: (dec === 'paid' ? fld(L('Biaya layanan (Rp)', 'Service fee (Rp)'), inp('fee', s.fee || '', { num: true }), { req: true, hint: t(L('Metode biaya belum ditetapkan (CFA-D05): isi nominal yang disepakati. Pelanggan harus mengonfirmasi.', 'Fee method not set yet (CFA-D05): enter the agreed amount. The customer must confirm.')) }) : '') +
@@ -180,10 +180,10 @@
   V['CFA-002'] = {
     render: function (ctx) {
       var p = E.policy(), edit = can('cfa.policy.edit'), lg = E.policyLog();
-      var M2 = { road: L('Road Distance (jarak jalan)', 'Road Distance'), net: L('Net Laundry Amount', 'Net Laundry Amount'), order: L('Per Order', 'Per Order'), all: L('Semua tipe pelanggan', 'All customer types'), review: L('Manual Review', 'Manual Review') };
+      var M2 = { road: L('Road Distance (jarak jalan)', 'Road Distance'), net: L('Nilai laundry net', 'Net Laundry Amount'), order: L('Per Order', 'Per Order'), all: L('Semua tipe pelanggan', 'All customer types'), review: L('Manual Review', 'Manual Review') };
       var rows = [[L('Distance Method', 'Distance Method'), t(M2[p.method])], [L('Free Pickup Maximum Distance', 'Free Pickup Maximum Distance'), '<b>' + esc(km(p.maxPickupKm)) + '</b>'], [L('Free Delivery Maximum Distance', 'Free Delivery Maximum Distance'), '<b>' + esc(km(p.maxDeliveryKm)) + '</b>'],
         [L('Minimum Transaction', 'Minimum Transaction'), '<b>' + rp(p.minNet) + '</b>'], [L('Calculation Basis', 'Calculation Basis'), t(M2[p.basis])], [L('Minimum Scope', 'Minimum Scope'), t(M2[p.scope])], [L('Applicable Customer Types', 'Applicable Customer Types'), t(M2[p.types])],
-        [L('Approval Required', 'Approval Required'), t(p.approval ? L('Ya · Kasir, Admin (Ops Manager / Owner), Supervisor', 'Yes · Cashier, Admin (Ops Manager / Owner), Supervisor') : L('Tidak', 'No'))],
+        [L('Wajib persetujuan', 'Approval Required'), t(p.approval ? L('Ya · Kasir, Admin (Ops Manager / Owner), Supervisor', 'Yes · Cashier, Admin (Ops Manager / Owner), Supervisor') : L('Tidak', 'No'))],
         [L('Above Distance', 'Above Distance'), t(M2[p.aboveDistance])], [L('Below Minimum', 'Below Minimum'), t(M2[p.belowMin])], [L('Actual Below Minimum', 'Actual Below Minimum'), t(M2[p.actualBelow])]];
       return A.pageHead(null, t(ctx.s.pur)) + card(L('Kebijakan Berlaku', 'Current Policy'), kv(rows) + (edit ? '<div class="cp11-acts">' + A.btn('primary', L('Ubah Nilai', 'Edit Values'), 'edit', { act: 'polEdit', cls: 'btn-sm' }) + '</div>' : note(t(L('Hanya Owner yang dapat mengubah kebijakan.', 'Only the Owner can change the policy.')), 'lock')), { icon: 'settings' }) +
         note(t(L('Masih TBC dan belum diputuskan sistem: metode biaya berbayar (CFA-D05), penyedia rute (D07), perubahan metode setelah eksekusi (D08), biaya beberapa perjalanan / partial delivery (D09), penempatan Approval Workspace (D10), detail konfirmasi pelanggan (D11), biaya layanan transport yang sudah selesai.', 'Still TBC and not decided by the system: paid fee method (CFA-D05), route provider (D07), method change after execution (D08), multi-trip / partial delivery fees (D09), Approval Workspace placement (D10), customer confirmation detail (D11), fees for transport already done.')), 'info', 'warn') +

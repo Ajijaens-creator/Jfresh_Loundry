@@ -28,14 +28,14 @@
         { k: 'per', l: L('Periode', 'Period'), opts: U.PER_OPTS.filter(function (x) { return x[0] !== 'all'; }), fn: function () { return true; } }];
       var filtered = q().q || q().st || q().pay || vw || (q().per && q().per !== 'all') || q().outlet;
       var body = rows.length ? A.list(rows, [
-        { h: L('No. Pesanan', 'Order No.'), v: function (o) { return mono(o.id); } },
-        { h: L('Tanggal', 'Date'), v: function (o) { return esc(dtt(o.at)); } },
-        { h: L('Pelanggan', 'Customer'), v: function (o) { var c = POS.customer(o.cus); return '<b>' + cname(o.cus) + '</b>' + (c ? '<small class="sub5">' + t(POS.TYPES[c.type]) + '</small>' : ''); } },
+        // v1.1 CR-03: customer name first; order number, type and date are secondary (no column or data removed).
+        { h: L('Pelanggan', 'Customer'), v: function (o) { var c = POS.customer(o.cus); return '<b>' + cname(o.cus) + '</b><small class="sub5">' + mono(o.id) + (c ? ' · ' + t(POS.TYPES[c.type]) : '') + '</small>'; } },
+        { h: L('Tanggal', 'Date'), v: function (o) { return '<span class="pos-dt">' + esc(dt(o.at)) + '<small class="sub5">' + esc(fmt.time(o.at)) + '</small></span>'; } },
         multi ? { h: L('Outlet', 'Outlet'), v: function (o) { return U.outletN(o.outlet); } } : null,
         { h: L('Total', 'Total'), cls: 'r num', v: function (o) { return rp(o.total); } },
         { h: L('Sisa', 'Balance'), cls: 'r num', v: function (o) { var r = POS.payInfo(o).rest; return r ? '<b>' + rp(r) + '</b>' : '—'; } },
         { h: L('Pengerjaan', 'Work'), v: U.stChip }, { h: L('Pembayaran', 'Payment'), v: U.payChip }
-      ].filter(Boolean), function (o) { var pi = POS.payInfo(o); return { t: esc(o.id) + ' · ' + cname(o.cus), r: rp(o.total), s: esc(dtt(o.at)) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : ''), chip: U.stChip(o) + ' ' + U.payChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
+      ].filter(Boolean), function (o) { var pi = POS.payInfo(o); return { t: cname(o.cus), r: rp(o.total), s: '<span class="mono6">' + esc(o.id) + '</span> · ' + esc(dtt(o.at)) + (pi.rest ? ' · ' + t(L('sisa ', 'balance ')) + rp(pi.rest) : ''), chip: U.stChip(o) + ' ' + U.payChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
         : A.stateCard('empty', filtered ? L('Tidak ada pesanan yang cocok dengan filter.', 'No orders match the filters.') : ctx.s.emp, (filtered ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-ORD-001' }) : '') + A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002' }));
       return A.pageHead(null, t(L(rows.length + ' pesanan', rows.length + ' orders')), A.pbtn('pos.order.create', 'primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002' })) +
         U.filters(defs, { search: L('Cari nomor pesanan, nama, atau WhatsApp', 'Search order no., name or WhatsApp') }) + views + body;
@@ -44,13 +44,14 @@
 
   /* ================= POS-ORD-002 Buat Pesanan ================= */
   var draft = null;
-  function fresh(cus) { return { cus: cus || '', vcat: '', cq: '', outlet: '', lines: [{ item: '', qty: '', speed: 'reg' }], mode: 'lunas', method: 'cash', amt: '', note: '', key: U.key() }; }
+  function fresh(cus) { return { cus: cus || '', vcat: '', cq: '', iq: '', outlet: '', lines: [{ item: '', qty: '', speed: 'reg', soil: [] }], mode: 'lunas', method: 'cash', amt: '', note: '', key: U.key() }; }
   function readForm(root) {
     var v = U.vals(root); draft.cus = v.cus || ''; draft.outlet = v.outlet || draft.outlet; draft.mode = v.mode || draft.mode; draft.method = v.method || draft.method; draft.amt = v.amt || ''; draft.note = v.note || '';
-    draft.lines = draft.lines.map(function (l, i) { return { item: v['item' + i] || '', qty: (v['qty' + i] || '').replace(',', '.'), speed: v['speed' + i] || 'reg' }; });
+    draft.lines = draft.lines.map(function (l, i) { return { item: v['item' + i] || '', qty: (v['qty' + i] || '').replace(',', '.'), speed: v['speed' + i] || 'reg', soil: l.soil || [] }; });
   }
   // NP-JFRESH-CASHIER-UX-001 §9.4: simple visual category labels mapped to the canonical master categories (names and codes unchanged).
-  var VCAT = [['', L('Semua', 'All')], ['kiloan', L('Kiloan', 'Kilo')], ['garment', L('Pakaian', 'Clothing')], ['linen', L('Linen', 'Linen')]];
+  // v1.1 CR-04: the chips carry the canonical master category names (Hospitality Linen Care, Guest Garment Care, Signature Kiloan Service).
+  var VCAT = [['', L('Semua', 'All')]].concat(Object.keys(POS.D.CATS).map(function (k) { return [k, POS.D.CATS[k].n]; }));
   function itemOpts(c, vcat, keep) {
     var out = [['', L('— pilih item / layanan —', '— choose item / service —')]];
     Object.keys(POS.D.CATS).forEach(function (cat) {
@@ -83,7 +84,7 @@
     var Q = draft.cus ? POS.quote(draft.cus, draft.lines.filter(function (l) { return l.item; }).map(function (l) { return { item: l.item, qty: Number(l.qty) || 0, speed: l.speed }; })) : null;
     if (!Q || !Q.lines.length) return '<p class="sub5">' + t(L('Pilih pelanggan dan isi baris untuk melihat total.', 'Choose a customer and fill a line to see the total.')) + '</p>';
     return '<div class="tblw"><table class="tbl dense"><thead><tr><th>' + t(L('Item', 'Item')) + '</th><th class="r">' + t(L('Jumlah', 'Qty')) + '</th><th class="r">' + t(L('Harga', 'Price')) + '</th><th class="r">' + t(L('Subtotal', 'Subtotal')) + '</th></tr></thead><tbody>' +
-      Q.lines.map(function (l) { return '<tr><td>' + esc(l.n) + ' · ' + t(POS.D.SPEEDS[l.speed].n) + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + (l.price !== l.base ? '<small class="sub5"><s>' + rp(l.base) + '</s></small>' : '') + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      Q.lines.map(function (l, i) { var fl = draft.lines.filter(function (x) { return x.item; }), dl = fl.length === Q.lines.length ? fl[i] : null; return '<tr><td>' + esc(l.n) + ' · ' + t(POS.D.SPEEDS[l.speed].n) + (l.unit === 'kg' && dl ? soilTxt({ soil: POS.soilOf(dl.soil) }) : '') + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + (l.price !== l.base ? '<small class="sub5"><s>' + rp(l.base) + '</s></small>' : '') + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       U.sumRows([[L('Subtotal', 'Subtotal'), rp(Q.subtotal)], Q.discount ? [L('Diskon', 'Discount'), '−' + rp(Q.discount)] : null, [L('Total', 'Total'), '<b>' + rp(Q.total) + '</b>', 'pos-sum-t'], [L('Tenggat', 'Deadline'), esc(dtt(Q.due))]]);
   }
   // Plus / minus on a pieces line: changes only the typed quantity; price still comes from POS.quote (engine).
@@ -94,6 +95,16 @@
     var x = f.querySelector('[name="qty' + i + '"]'); if (x) x.value = l.qty;
     var s0 = document.getElementById('pos-sum'); if (s0) s0.innerHTML = summary();
   }
+  // v1.1 CR-05: Daftar Cucian (Listing Soil) under a Signature Kiloan line: pieces listed, never priced.
+  function soilBlock(i, l) {
+    var list = l.soil || [], tot = list.reduce(function (a, x) { return a + (Number(x.qty) || 0); }, 0);
+    var opts = [['', L('— pilih barang —', '— choose an item —')]].concat(POS.soilItems().map(function (it) { return [it.code, [it.n, it.n]]; }));
+    return '<details class="pos-soil"' + (list.length ? ' open' : '') + '><summary>' + ic('list') + '<span>' + t(L('Daftar cucian (pcs)', 'Laundry list (pcs)')) + '</span>' + (tot ? '<b class="pos-fn">' + tot + '</b>' : '') + '</summary>' +
+      (list.length ? '<ul class="pos-soil-l">' + list.map(function (x, j) { var it = POS.item(x.item); return '<li><span>' + esc(it ? it.n : x.item) + '</span><b class="num">' + esc(String(x.qty)) + ' pcs</b>' + A.btn('ghost', L('Hapus', 'Remove'), 'x', { act: 'soilrm', val: i + '|' + j, cls: 'pos-stp' }) + '</li>'; }).join('') + '</ul>' : '') +
+      '<div class="pos-soil-a">' + sel('soilit' + i, opts, '') + inp('soilq' + i, '', { num: true, ph: L('pcs', 'pcs') }) + A.btn('ghost', L('Tambah', 'Add'), 'plus', { act: 'soiladd', val: String(i), cls: 'pos-stp' }) + '</div>' +
+      '<p class="sub5">' + t(L('Hanya dicatat, tidak ditagih per pcs dan tanpa minimum. Bisa dilengkapi saat Receiving.', 'Recorded only: no per-piece charge and no minimum. Can be completed at Receiving.')) + '</p></details>';
+  }
+  function soilTxt(l) { return l && l.soil && l.soil.length ? '<small class="sub5 pos-soil-t">' + t(L('Daftar cucian: ', 'Laundry list: ')) + l.soil.map(function (x) { var it = POS.item(x.item); return esc(it ? it.n : x.n || x.item) + ' ' + x.qty; }).join(', ') + ' pcs · ' + t(L('tidak ditagih', 'not charged')) + '</small>' : ''; }
   V['POS-ORD-002'] = {
     render: function (ctx) {
       // Full-access roles (owner) can open every screen, but taking orders is the cashier's job: the engine refuses without pos.order.create.
@@ -108,7 +119,7 @@
         return '<div class="pos-line">' + fld(L('Item / layanan', 'Item / service'), sel('item' + i, itemOpts(c, draft.vcat, l.item), l.item) + err('item' + i), { req: true }) +
           fld(kg ? L('Berat (kg)', 'Weight (kg)') : L('Jumlah (pcs)', 'Qty (pcs)'), qtyCtl + err('qty' + i), { req: true }) +
           fld(L('Pengerjaan', 'Speed'), sel('speed' + i, Object.keys(SP).filter(function (k) { return !(it && POS.isKhusus && POS.isKhusus(c)) || POS.available(c, it.code, k); }).map(function (k) { return [k, SP[k].n]; }), l.speed)) +
-          (draft.lines.length > 1 ? A.btn('ghost', L('Hapus', 'Remove'), 'trash', { act: 'rmline', val: String(i), cls: 'pos-rm' }) : '') + '</div>';
+          (draft.lines.length > 1 ? A.btn('ghost', L('Hapus', 'Remove'), 'trash', { act: 'rmline', val: String(i), cls: 'pos-rm' }) : '') + (kg ? soilBlock(i, l) : '') + '</div>';
       }).join('');
       var cats = '<div class="cws-tabs cws-seg pos-vcat" role="group" aria-label="' + esc(T(L('Kategori', 'Category'))) + '">' + VCAT.map(function (x) {
         return '<button type="button" data-act="vcat" data-val="' + x[0] + '"' + (draft.vcat === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + t(x[1]) + '</button>'; }).join('') + '</div>';
@@ -126,7 +137,7 @@
           (can('pos.cust.edit') ? '<p class="pos-inline">' + A.btn('ghost', L('+ Konsumen baru', '+ New consumer'), 'user', { act: 'newcus' }) + '</p>' : '');
       var left = (outs.length > 1 ? A.section(L('Outlet penerima', 'Receiving outlet'), fld(L('Outlet', 'Outlet'), sel('outlet', [['', L('— pilih outlet —', '— choose outlet —')]].concat(U.outletOpts()), draft.outlet || U.curOutlet() || '') + err('outlet'), { req: true }), { icon: 'building' }) : '') +
         A.section(L('Pelanggan', 'Customer'), cus, { icon: 'user' }) +
-        A.section(L('Item & layanan', 'Items & services'), cats + lines + err('lines') + '<p class="pos-inline">' + A.btn('ghost', L('Tambah item', 'Add item'), 'plus', { act: 'addline' }) + '</p>' +
+        A.section(L('Item & layanan', 'Items & services'), cats + '<label class="fb-s pos-cq">' + ic('search') + '<input type="search" id="pos-iq" value="' + esc(draft.iq || '') + '" placeholder="' + esc(T(L('Cari item atau layanan', 'Search item or service'))) + '" aria-label="' + esc(T(L('Cari item', 'Search item'))) + '"></label>' + lines + err('lines') + '<p class="pos-inline">' + A.btn('ghost', L('Tambah item', 'Add item'), 'plus', { act: 'addline' }) + '</p>' +
           '<details class="pos-note"' + (draft.note ? ' open' : '') + '><summary>' + t(L('Catatan (opsional)', 'Note (optional)')) + '</summary>' + inp('note', draft.note, { ph: L('Mis. noda di kerah, lipat terpisah', 'E.g. collar stain, fold separately') }) + '</details>', { icon: 'list' });
       var right = A.section(L('Ringkasan', 'Summary'), '<div id="pos-sum">' + summary() + '</div>', { icon: 'coins' }) +
         A.section(L('Pembayaran', 'Payment'), pay + '<p class="pos-err" id="pos-err" role="alert"></p>' +
@@ -141,20 +152,34 @@
         draft.touched = true; readForm(f);
         var n = e.target.name || '';
         if (n === 'cus') draft.pickCus = false;
+        if (/^soil/.test(n)) return;
         if (n === 'cus' || n === 'mode' || /^item\d+$/.test(n)) { A.rerender(); return; }
         var s = document.getElementById('pos-sum'); if (s) s.innerHTML = summary();
       });
       var cq = document.getElementById('pos-cq'), cs = document.getElementById('pos-cus');
       function filt() { if (!draft) return; var v = (cq.value || '').toLowerCase().replace(/\s/g, ''); draft.cq = cq.value; Array.prototype.forEach.call(cs.options, function (o) { if (!o.value) return; o.hidden = !!v && o.textContent.toLowerCase().replace(/\s/g, '').indexOf(v) < 0; }); }
       if (cq && cs) { cq.addEventListener('input', filt); if (cq.value) filt(); }
+      // Item search: hides non-matching options in every item select (a chosen item always stays visible).
+      var iq = document.getElementById('pos-iq');
+      function ifilt() { if (!draft) return; var v = (iq.value || '').toLowerCase().replace(/\s/g, ''); draft.iq = iq.value; f.querySelectorAll('select[name^="item"]').forEach(function (sl) { Array.prototype.forEach.call(sl.options, function (o) { if (!o.value || o.selected) return; o.hidden = !!v && o.textContent.toLowerCase().replace(/\s/g, '').indexOf(v) < 0; }); }); }
+      if (iq) { iq.addEventListener('input', ifilt); if (iq.value) ifilt(); }
       f.addEventListener('input', function (e) { if (draft && /^qty\d+$/.test(e.target.name || '')) { readForm(f); var s = document.getElementById('pos-sum'); if (s) s.innerHTML = summary(); } });
     },
     act: {
       vcat: function (el) { var f = document.getElementById('pos-form'); readForm(f); draft.vcat = el.getAttribute('data-val') || ''; A.rerender(); },
       chcus: function () { var f = document.getElementById('pos-form'); readForm(f); draft.pickCus = true; draft.touched = true; A.rerender(); },
+      soiladd: function (el) {
+        var f = document.getElementById('pos-form'), i = Number(el.getAttribute('data-val')), v = U.vals(f); readForm(f);
+        var it = v['soilit' + i], n = Math.round(Number(String(v['soilq' + i] || '').replace(',', '.')));
+        if (!it || !(n > 0)) { A.toast(L('Pilih barang dan isi jumlah pcs (bilangan bulat).', 'Choose an item and enter a whole number of pieces.'), 'warn'); return; }
+        var l = draft.lines[i]; if (!l) return; l.soil = (l.soil || []).slice(); var ex = l.soil.filter(function (x) { return x.item === it; })[0];
+        if (ex) ex.qty = Number(ex.qty) + n; else l.soil.push({ item: it, qty: n });
+        draft.touched = true; A.rerender();
+      },
+      soilrm: function (el) { var f = document.getElementById('pos-form'); readForm(f); var p = el.getAttribute('data-val').split('|'), l = draft.lines[+p[0]]; if (l && l.soil) { l.soil.splice(+p[1], 1); A.rerender(); } },
       qinc: function (el) { step(el, 1); },
       qdec: function (el) { step(el, -1); },
-      addline: function () { var f = document.getElementById('pos-form'); readForm(f); draft.touched = true; draft.lines.push({ item: '', qty: '', speed: 'reg' }); A.rerender(); },
+      addline: function () { var f = document.getElementById('pos-form'); readForm(f); draft.touched = true; draft.lines.push({ item: '', qty: '', speed: 'reg', soil: [] }); A.rerender(); },
       rmline: function (el) { var f = document.getElementById('pos-form'); readForm(f); draft.lines.splice(Number(el.getAttribute('data-val')), 1); A.rerender(); },
       cancel: function () { draft = null; A.go('POS-ORD-001'); },
       newcus: function () {
@@ -171,7 +196,7 @@
       save: function (el) {
         var f = document.getElementById('pos-form'); readForm(f);
         U.busy(el, function () {
-          var lines = draft.lines.map(function (l) { return { item: l.item, qty: l.qty === '' ? NaN : Number(l.qty), speed: l.speed }; });
+          var lines = draft.lines.map(function (l) { var it = POS.item(l.item); return { item: l.item, qty: l.qty === '' ? NaN : Number(l.qty), speed: l.speed, soil: it && it.unit === 'kg' ? l.soil || [] : [] }; });
           var r = POS.createOrder(cx(), { cus: draft.cus, outlet: draft.outlet || undefined, lines: lines, note: draft.note, pay: { mode: draft.mode, method: draft.method, amt: Number(String(draft.amt).replace(/\./g, '')) } }, f.getAttribute('data-key'));
           if (r.code === 'dup' && r.ref) { draft = null; A.go('POS-ORD-003', r.ref); return r; }
           if (!r.ok) { U.showErrors(f, r.errors); var e = document.getElementById('pos-err'); if (e) e.textContent = T(r.msg); return r; }
@@ -198,9 +223,13 @@
       if (!POS.outletOk(cx(), o.outlet)) return A.stateCard('noperm', POS.MSG.scope, A.btn('blue', L('Kembali', 'Back'), 'arrowl', { go: 'POS-ORD-001' }));
       var c = POS.customer(o.cus), pi = POS.payInfo(o), rc = POS.receiptsOf(o.id).sort(function (a, b) { return a.at - b.at; }), iv = POS.activeInvoiceOf(o.id);
       var unpaidHand = o.st === 'diserahkan' && pi.rest > 0;
-      var acts = (pi.rest > 0 && !iv ? A.pbtn('pos.pay', 'primary', pi.paid ? L('Terima Pelunasan', 'Take Settlement') : L('Terima Pembayaran', 'Take Payment'), 'coins', { act: 'pay' }) : '') +
-        (o.st === 'siap' ? A.pbtn('pos.handover', POS.canHandover(o) ? 'primary' : 'ghost', L('Serahkan', 'Hand Over'), 'package', { act: 'hand' }) : '');
-      var head = A.pageHead(L('Pesanan ' + o.id, 'Order ' + o.id), cname(o.cus) + (c ? ' · ' + t(POS.TYPES[c.type]) : '') + ' · ' + esc(dtt(o.at)), acts);
+      // v1.1 §5.2: one primary action for the current state. Ready and eligible → Serahkan; otherwise money owed → Terima Pelunasan.
+      // The other eligible action stays visible as a secondary button (nothing is hidden; engine guards unchanged).
+      var handOk = o.st === 'siap' && POS.canHandover(o), payOk = pi.rest > 0 && !iv;
+      var acts = (payOk ? A.pbtn('pos.pay', handOk ? 'ghost' : 'primary', pi.paid ? L('Terima Pelunasan', 'Take Settlement') : L('Terima Pembayaran', 'Take Payment'), 'coins', { act: 'pay' }) : '') +
+        (o.st === 'siap' ? A.pbtn('pos.handover', handOk ? 'primary' : 'ghost', L('Serahkan Pesanan', 'Hand Over Order'), 'package', { act: 'hand' }) : '');
+      // v1.1 §5.2: customer name is the main heading; order number, type and date are secondary.
+      var head = A.pageHead(POS.customer(o.cus) ? L(POS.customer(o.cus).n, POS.customer(o.cus).n) : L('Pesanan ' + o.id, 'Order ' + o.id), mono(o.id) + (c ? ' · ' + t(POS.TYPES[c.type]) : '') + ' · ' + esc(dtt(o.at)), acts);
       var status = '<div class="pos-st"><div><span class="sub5">' + t(L('Status pengerjaan', 'Work status')) + '</span>' + U.stChip(o) + '</div><div><span class="sub5">' + t(L('Status bayar', 'Payment status')) + '</span>' +
         (unpaidHand ? A.chip('warn', L('Diserahkan · Belum Dibayar', 'Handed Over · Not Paid'), 'coins') : U.payChip(o)) + '</div><div><span class="sub5">' + t(L('Sisa', 'Balance')) + '</span><b class="num">' + rp(pi.rest) + '</b></div></div>' + stepper(o);
       var place = kv([[L('Outlet penerima', 'Receiving outlet'), U.outletN(o.outlet)], [L('Workshop', 'Workshop'), U.outletN(o.outlet) + ' <small class="sub5">' + t(L('(sama dengan outlet sampai master outlet disetujui)', '(same as the outlet until an outlet master is approved)')) + '</small>'],
@@ -208,7 +237,7 @@
         [L('Cara bayar', 'Payment terms'), t(o.terms === 'termin' ? L('Termin mitra (invoice)', 'Partner terms (invoice)') : o.terms === 'pickup' ? L('Bayar saat ambil', 'Pay at pickup') : L('Bayar di depan', 'Paid upfront'))],
         [L('Dicatat oleh', 'Recorded by'), esc(POS.whoName(o.by))], o.note ? [L('Catatan', 'Note'), esc(o.note)] : null]);
       var lines = '<div class="tblw"><table class="tbl dense"><thead><tr><th>' + t(L('Item', 'Item')) + '</th><th>' + t(L('Pengerjaan', 'Speed')) + '</th><th class="r">' + t(L('Jumlah', 'Qty')) + '</th><th class="r">' + t(L('Harga', 'Price')) + '</th><th class="r">' + t(L('Subtotal', 'Subtotal')) + '</th></tr></thead><tbody>' +
-        o.lines.map(function (l) { return '<tr><td><b>' + esc(l.n) + '</b>' + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + '</td><td>' + t(POS.D.SPEEDS[l.speed].n) + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        o.lines.map(function (l) { return '<tr><td><b>' + esc(l.n) + '</b>' + (l.rule !== 'std' ? '<small class="sub5">' + t(POS.RULES[l.rule]) + (l.pct ? ' ' + l.pct + '%' : '') + '</small>' : '') + soilTxt(l) + '</td><td>' + t(POS.D.SPEEDS[l.speed].n) + '</td><td class="r num">' + U.qty(l) + '</td><td class="r num">' + rp(l.price) + '</td><td class="r num">' + rp(l.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
         U.sumRows([[L('Subtotal', 'Subtotal'), rp(o.subtotal)], o.discount ? [L('Diskon', 'Discount'), '−' + rp(o.discount)] : null, [L('Total', 'Total'), '<b>' + rp(o.total) + '</b>', 'pos-sum-t'], [L('Sudah dibayar', 'Paid'), rp(pi.paid)], [L('Sisa', 'Balance'), '<b>' + rp(pi.rest) + '</b>', 'pos-sum-t']]);
       var hist = rc.length ? A.list(rc, [
         { h: L('Ref', 'Ref'), v: function (r) { return mono(r.id); } }, { h: L('Waktu', 'Time'), v: function (r) { return esc(dtt(r.at)); } }, { h: L('Jenis', 'Type'), v: function (r) { return t(POS.RCP_KIND[r.kind]); } },
@@ -219,7 +248,7 @@
       return head + A.section(L('Status', 'Status'), status, { icon: 'clipboard' }) +
         (iv ? note(t(L('Pesanan ini ada di invoice ', 'This order is on invoice ')) + U.lnk('POS-FIN-003', iv.id, mono(iv.id)) + t(L('. Pembayaran dicatat lewat invoice.', '. Payments are recorded on the invoice.')), 'invoice', 'info') : '') +
         (o.st === 'siap' && !POS.canHandover(o) ? note(t(L('Belum lunas. Terima pelunasan dulu sebelum diserahkan.', 'Not paid yet. Take the settlement before handing over.')), 'alert', 'warn') : '') +
-        '<div class="pos-2">' + A.section(L('Rincian', 'Lines'), lines, { icon: 'list' }) + A.section(L('Outlet & serah terima', 'Outlet & handover'), place, { icon: 'building' }) + '</div>' +
+        '<div class="pos-2">' + A.section(L('Rincian', 'Lines'), lines, { icon: 'list' }) + A.section(L('Outlet & serah terima', 'Outlet & handover'), '<details class="pos-more"><summary>' + t(L('Lihat outlet, workshop, tenggat dan pencatat', 'Show outlet, workshop, deadline and recorder')) + '</summary>' + place + '</details>', { icon: 'building' }) + '</div>' +
         A.section(L('Riwayat pembayaran', 'Payment history'), hist, { icon: 'coins', count: rc.length });
     },
     act: {

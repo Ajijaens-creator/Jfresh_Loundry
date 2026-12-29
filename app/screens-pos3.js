@@ -50,7 +50,7 @@
           { h: L('Pesanan', 'Order'), v: function (r) { return U.lnk('POS-ORD-003', r.order, mono(r.order)); } }, { h: L('Pelanggan', 'Customer'), v: function (r) { return cname(r.cus); } },
           { h: L('Jenis', 'Type'), v: function (r) { return t(POS.RCP_KIND[r.kind]) + (r.inv ? '<small class="sub5">' + U.lnk('POS-FIN-003', r.inv, esc(r.inv)) + '</small>' : ''); } },
           { h: L('Metode', 'Method'), v: function (r) { return t(POS.METHODS[r.method]); } }, { h: L('Nominal', 'Amount'), cls: 'r num', v: function (r) { return rp(r.amt); } }
-        ], function (r) { return { t: t(POS.RCP_KIND[r.kind]) + ' · ' + cname(r.cus), r: rp(r.amt), s: mono(r.order) + ' · ' + t(POS.METHODS[r.method]) + ' · ' + esc(dtt(r.at)) }; }, function (r) { return href('POS-ORD-003', r.order); })
+        ], function (r) { return { t: cname(r.cus), r: rp(r.amt), s: t(POS.RCP_KIND[r.kind]) + ' · ' + mono(r.order) + ' · ' + t(POS.METHODS[r.method]) + ' · ' + esc(dtt(r.at)) }; }, function (r) { return href('POS-ORD-003', r.order); })
           : A.stateCard('empty', ctx.s.emp, A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-002' }))) +
         note(t(L('Satu penerimaan dihitung sekali, pada tanggal dana diterima. DP tidak dihitung lagi saat invoice dibayar.', 'Each receipt counts once, on the day the money arrives. A deposit is not counted again when the invoice is paid.')), 'info');
     }
@@ -100,7 +100,7 @@
             { h: L('Total', 'Total'), cls: 'r num', v: function (i) { return rp(i.total); } }, { h: L('Saldo', 'Balance'), cls: 'r num', v: function (i) { return rp(POS.invOpen(i)); } },
             { h: L('Jatuh tempo', 'Due'), v: function (i) { var od = i.st === 'issued' && i.due && i.due < POS.today(); return i.due ? (od ? A.chip('crit', [dk(i.due) + ' · lewat', dk(i.due) + ' · overdue']) : esc(dk(i.due))) : '—'; } },
             { h: L('Status', 'Status'), v: invChip }, { h: '', v: function (i) { return i.st === 'paid' ? '<span class="sub5">' + t(L('Lihat Detail', 'View Detail')) + '</span>' : ''; } }
-          ], function (i) { return { t: esc(i.id) + ' · ' + cname(i.cus), r: rp(POS.invOpen(i)), s: t(L('total ', 'total ')) + rp(i.total) + (i.due ? ' · ' + esc(dk(i.due)) : ''), chip: invChip(i) }; }, function (i) { return href('POS-FIN-003', i.id); })
+          ], function (i) { return { t: cname(i.cus), r: rp(POS.invOpen(i)), s: mono(i.id) + ' · ' + t(L('total ', 'total ')) + rp(i.total) + (i.due ? ' · ' + esc(dk(i.due)) : ''), chip: invChip(i) }; }, function (i) { return href('POS-FIN-003', i.id); })
             : A.stateCard('empty', L('Belum ada invoice mitra.', 'No partner invoices yet.'), q().ist ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-003', qs: 'tab=inv' }) : ''));
         return A.pageHead(null, U.outletLine(), mitra ? A.pbtn('pos.invoice', 'primary', L('Buat Invoice', 'New Invoice'), 'plus', { go: 'POS-FIN-003', qs: 'new=' + mitra.id }) : '') + tb + body;
       }
@@ -108,7 +108,7 @@
         { h: L('Pesanan', 'Order'), v: function (o) { return mono(o.id); } }, { h: L('Tgl pesanan', 'Order date'), v: function (o) { return esc(U.dt(o.at)); } }, { h: L('Pelanggan', 'Customer'), v: function (o) { var c = POS.customer(o.cus); return '<b>' + cname(o.cus) + '</b>' + (c ? '<small class="sub5">' + t(POS.TYPES[c.type]) + '</small>' : ''); } },
         { h: L('Total', 'Total'), cls: 'r num', v: function (o) { return rp(o.total); } }, { h: L('DP / dibayar', 'Deposit / paid'), cls: 'r num', v: function (o) { return rp(POS.payInfo(o).paid); } }, { h: L('Sisa', 'Balance'), cls: 'r num', v: function (o) { return '<b>' + rp(POS.payInfo(o).rest) + '</b>'; } },
         { h: L('Invoice', 'Invoice'), v: function (o) { var iv = POS.activeInvoiceOf(o.id); return iv ? mono(iv.id) : '—'; } }, { h: L('Pengerjaan', 'Work'), v: U.stChip }
-      ], function (o) { var pi = POS.payInfo(o); return { t: esc(o.id) + ' · ' + cname(o.cus), r: rp(pi.rest), s: t(L('total ', 'total ')) + rp(o.total) + ' · DP ' + rp(pi.paid), chip: U.stChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
+      ], function (o) { var pi = POS.payInfo(o); return { t: cname(o.cus), r: rp(pi.rest), s: mono(o.id) + ' · ' + t(L('total ', 'total ')) + rp(o.total) + ' · DP ' + rp(pi.paid), chip: U.stChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
         : A.stateCard('empty', ctx.s.emp, q().q ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-003' }) : ''));
       return A.pageHead(null, U.outletLine() + ' · ' + t(L('total sisa ', 'total balance ')) + rp(open.reduce(function (a, o) { return a + POS.payInfo(o).rest; }, 0))) + tb + body;
     },

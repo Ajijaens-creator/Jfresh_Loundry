@@ -234,6 +234,20 @@
     ok(P.state().customers.every(function (c) { return c.wa.indexOf('08123800') === 0; }), 'synthetic demo numbers only');
   });
 
+  // NP-JFRESH-CASHIER-001 v1.1 CR-05: Signature Kiloan listing soil at the counter — listed, never priced.
+  add('F', 'POS-F02', ['Daftar cucian kiloan dicatat tanpa biaya per pcs', 'Kiloan laundry list is recorded with no per-piece charge'], function (P) {
+    var k = as('kasir'), it = P.soilItems(), q0 = P.quote('CUS-001', [L1('SKS-01', 5)]).total;
+    ok(it.length > 0 && it.every(function (x) { return x.active && (x.cat === 'linen' || x.cat === 'garment'); }), 'soil items = active linen & garment');
+    var o = yes(P.createOrder(k, { cus: 'CUS-001', lines: [{ item: 'SKS-01', qty: 5, speed: 'reg', soil: [{ item: it[0].code, qty: 4 }, { item: it[0].code, qty: 2 }, { item: it[1].code, qty: 3 }] }], pay: { mode: 'nanti' } }, key()), 'kiloan with soil').order;
+    eq(o.total, q0, 'total unchanged by soil'); eq(o.lines[0].soil.length, 2, 'merged per item'); eq(o.lines[0].soil[0].qty, 6, 'qty merged');
+  });
+  add('F', 'POS-F03', ['Daftar cucian tidak valid diabaikan, baris pcs tanpa daftar', 'Invalid laundry list entries are dropped; pcs lines get none'], function (P) {
+    var k = as('kasir'), it = P.soilItems();
+    var o = yes(P.createOrder(k, { cus: 'CUS-002', lines: [{ item: 'SKS-01', qty: 2, speed: 'reg', soil: [{ item: 'SKS-01', qty: 3 }, { item: 'NOPE', qty: 1 }, { item: it[0].code, qty: -1 }, { item: it[0].code, qty: 0 }] }, { item: it[0].code, qty: 2, speed: 'reg', soil: [{ item: it[1].code, qty: 1 }] }], pay: { mode: 'nanti' } }, key()), 'invalid soil').order;
+    ok(!o.lines[0].soil, 'no soil kept'); ok(!o.lines[1].soil, 'pcs line has no soil');
+    var q = P.quote('CUS-002', [L1('SKS-01', 2), L1(it[0].code, 2)]); eq(o.total, q.total, 'total = quote');
+  });
+
   function run(P, C, X, snap) {
     E.P = P; E.C = C; E.X = X;
     var NOW = new Date(2026, 11, 1, 10, 30).getTime();
