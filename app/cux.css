@@ -258,3 +258,30 @@ body.cpx main :is(small, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-
   body.cpx .nt > .nt-m { grid-column: 2; grid-row: 2; }
   body.cpx .nt > .nt-c { grid-column: 2; grid-row: 3; }
 }
+
+/* NP 29 Dec 2026 (NV v1.3) P2 §4.2/§9.1 — 200% zoom on a phone (≈195 CSS px wide), Customer Portal only: text wraps,
+   fields shrink to the screen, stat tiles stack, the header help button gives way so the avatar stays on screen. */
+@media (max-width: 319px) {
+  body.cpx main :is(.cp11-when, .chip, .chip span) { white-space: normal; }
+  body.cpx main .chip { max-width: 100%; height: auto; }
+  body.cpx main .cp11-prop-h { flex-wrap: wrap; min-width: 0; }
+  body.cpx main :is(input, select, textarea) { min-width: 0; max-width: 100%; width: 100%; }
+  body.cpx main :is(.cp11-q, .cp11-f, .cp11-bar > *) { min-width: 0; max-width: 100%; }
+  body.cpx main .cp11-tiles { grid-template-columns: minmax(0, 1fr); }
+  body.cpx main .cp11-tile-b > * { overflow-wrap: anywhere; }
+  body.cpx main .btn { white-space: normal; height: auto; padding-top: 8px; padding-bottom: 8px; }
+  body.cpx main .btn > span { min-width: 0; overflow-wrap: anywhere; }
+  body.cpx main .ph-a .btn { width: 100%; }
+  body.cpx .nt-tabs { flex-wrap: wrap; }
+  body.cpx main :is(.cp11-docr-a, .cpr-menus) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  body.cpx main :is(.cp11-docr-a, .cpr-menus) > * { width: 100%; }
+  body.cpx .tabs5 > a { flex: 0 0 auto !important; min-width: 52px; }
+  body.cpx header .hd-row { gap: 4px; }
+  body.cpx header .hd-logo, body.cpx header .hp12-hb { display: none; }
+  body.cpx main .cp11-cta { white-space: normal; height: auto; }
+  body.cpx main .cp11-cta { max-width: 100%; }
+  body.cpx main .cp11-cta > span { flex: 1 1 auto; }
+  body.cpx main .cp11-cta > .i { flex: none; }
+  body.cpx main :is(.cp11-cta span, .cp11-cat-i, .cp11-cat-i b, .cp11-cat-i span) { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+  body.cpx .nt-m { white-space: normal; flex-wrap: wrap; grid-auto-flow: row; }
+}
