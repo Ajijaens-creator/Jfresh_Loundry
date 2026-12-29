@@ -33,7 +33,7 @@
     var r = yes(E.X.login('arya.jaens', 'jfresh123'), 'login'); eq(r.landing, 'HOM-CLT-001', 'landing');
     var c = arya(E); ok(c.clp && c.clp.cl === 'CL-07', 'ctx.clp'); var d = []; c.nav.forEach(function (n) { d.push(n.s); d = d.concat(n.also || []); });
     ['CLP-001', 'CLP-006', 'CLP-005', 'CLP-008'].forEach(function (s) { ok(d.indexOf(s) >= 0, s + ' in desktop nav'); });
-    eq(c.mnav.length, 5, 'mobile nav items'); eq(c.mnav[0].s, 'HOM-CLT-001', 'home = landing'); ok(c.mnav[0].also.indexOf('CLP-001') >= 0, 'home also CLP-001'); ok(c.nav.some(function (n) { return n.s === c.landing; }), 'landing in nav (no extra shell entry)'); eq(c.mnav[4].k, 'menu', 'Akun / menu item');
+    eq(c.mnav.length, 4, 'mobile nav items (NV v1.3: Beranda, Pesanan, Tagihan, Akun)'); eq(c.mnav.map(function (n) { return n.k; }).join(','), 'home,orders,bill,menu', 'mobile nav order'); ok(c.mnav[3].keep && /Akun/.test(JSON.stringify(c.mnav[3].l)), 'last item keeps the Akun label'); ok(c.mnav.every(function (n) { return n.s !== 'CLP-005'; }) && c.nav.some(function (n) { return n.s === 'CLP-005'; }), 'Pelacakan leaves the bar, stays in the sidebar and the Akun sheet'); eq(c.mnav[0].s, 'HOM-CLT-001', 'home = landing'); ok(c.mnav[0].also.indexOf('CLP-001') >= 0, 'home also CLP-001'); ok(c.nav.some(function (n) { return n.s === c.landing; }), 'landing in nav (no extra shell entry)'); eq(c.mnav[3].k, 'menu', 'Akun / menu item');
     ok(E.X.canScreen(c, 'HOM-CLT-001') && E.X.canScreen(c, 'CLP-013'), 'GM opens landing and users');
   });
   add('NP-01', 'CLP-T03', ['Beranda: sapaan, kartu ringkasan, aksi cepat, aktivitas', 'Home: greeting, summary cards, quick actions, activity'], function (E) {

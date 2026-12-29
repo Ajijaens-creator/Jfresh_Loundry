@@ -230,3 +230,10 @@
   .cpr .cux-tbl .cpr-li:not(.cpr-li-soil):not(.cux-qrow) { grid-template-areas: 'n d' 'q q' 's s'; }
   .cpr .cux-tbl .cpr-li-s { justify-self: end; }
 }
+
+/* NP 29 Dec 2026 (NV v1.3) §4.2 Customer Portal touch & type: every control at least 48 px, captions at least 13 px.
+   Scoped by body.cpx (set in app.js only for the Customer Portal), so Production, Cashier and Management keep their sizes. */
+body.cpx main :is(.btn, .tabs a, .seg-a, .card-l, .cp11-back, .cux-edit, .cp11-dbtn, .cux-addb, select, textarea, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not(.sr)) { min-height: 48px; }
+body.cpx main :is(.btn-sm, select, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not(.sr)) { height: auto; min-height: 48px; }
+body.cpx main :is(small, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-tile-b > span) { font-size: 13px; }
+@media (max-width: 699px) { body.cpx .bn-a { font-size: 13px; } body.cpx .bn-a .nl { font-size: 13px; } }

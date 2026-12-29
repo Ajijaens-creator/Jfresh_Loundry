@@ -161,7 +161,7 @@
   // Experience = Phase 2 role shell. Menus, person, plant and client come from the session.
   function buildR(ctx) {
     var base = C.ROLES[ctx.exp], land = C.screen(ctx.landing);
-    function lainnya(n) { return n.k === 'menu' ? Object.assign({}, n, { l: L('Lainnya', 'More') }) : n; }
+    function lainnya(n) { return n.k === 'menu' && !n.keep ? Object.assign({}, n, { l: L('Lainnya', 'More') }) : n; }
     var nav = ctx.nav.slice(), mnav = ctx.mnav.map(lainnya);
     // A landing page outside the shared menu (e.g. QC Inspector → QC queue) gets its own entry.
     if (land && !nav.some(function (n) { return n.s === ctx.landing; })) {
@@ -516,6 +516,8 @@
     var PW = window.JFPRODWS, pwk = null;
     if (PW && PW.MENU && AX.ctx && AX.ctx.exp === 'production') PW.MENU.slice(2, 10).some(function (n) { if (n.s === S.screen || (n.also || []).indexOf(S.screen) >= 0) { pwk = n.k; return true; } return false; });
     if (pwk) document.body.setAttribute('data-pws', pwk); else document.body.removeAttribute('data-pws');
+    // NP-JFRESH-CLIENT (NV v1.3): mark the Customer Portal so cux.css touch/type rules apply there and nowhere else.
+    document.body.classList.toggle('cpx', !!(AX.ctx && AX.ctx.exp === 'client'));
     document.title = T(s.n) + ' · JFRESH OS';
     clearTimeout(S.timer);
     // §35: one gate before anything renders — permission, then plant / client scope.
