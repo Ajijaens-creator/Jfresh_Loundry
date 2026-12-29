@@ -66,7 +66,7 @@
     loadErr: L('Data belum berhasil dimuat.', 'The data could not be loaded.'),
     retry: L('Coba Lagi', 'Try Again'),
     emptyActive: L('Belum ada pesanan aktif.', 'No active orders yet.'),
-    emptyInv: L('Belum ada invoice.', 'No invoices yet.'),
+    emptyInv: L('Belum ada tagihan.', 'No invoices yet.'),
     emptyCase: L('Belum ada laporan masalah.', 'No issue reports yet.'),
     emptyUser: L('Belum ada user tambahan.', 'No additional users yet.'),
     emptyDoc: L('Belum ada dokumen.', 'No documents yet.'),
@@ -76,7 +76,7 @@
   /* ---------- Permissions (§28): client permission = what a client user may do in the portal ---------- */
   M.CP = { order: 'clp.order.view', pickup: 'clp.pickup.create', track: 'clp.track.view', pod: 'clp.pod.view', invoice: 'clp.invoice.view', payment: 'clp.payment.view', complaint: 'clp.complaint.create', users: 'clp.users.manage' };
   M.CP_KEYS = ['order', 'pickup', 'track', 'pod', 'invoice', 'payment', 'complaint', 'users'];
-  M.CP_LABEL = { order: L('Lihat Pesanan', 'View Order'), pickup: L('Buat Penjemputan', 'Create Pickup'), track: L('Lihat Pelacakan', 'View Tracking'), pod: L('Lihat POD', 'View POD'), invoice: L('Lihat Invoice', 'View Invoice'),
+  M.CP_LABEL = { order: L('Lihat Pesanan', 'View Order'), pickup: L('Buat Penjemputan', 'Create Pickup'), track: L('Lihat Pelacakan', 'View Tracking'), pod: L('Lihat Bukti Terima', 'View POD'), invoice: L('Lihat Tagihan', 'View Invoice'),
     payment: L('Lihat Pembayaran', 'View Payment'), complaint: L('Buat Komplain', 'Create Complaint'), users: L('Kelola User Klien', 'Manage Client Users') };
   // Phase 4–9 permissions a client user loses together with the portal permission that covers them (defence in depth).
   var UNDER = { pickup: ['lg.order.create', 'clt.pickup'], track: ['lg.track.own', 'dlv.track.own'], invoice: ['clt.invoice'], complaint: ['clt.complaint', 'dlv.issue.report'] };
@@ -132,7 +132,7 @@
   M.CATS = {
     missing: [L('Barang Kurang', 'Missing Item'), 'box', 'high'], wrongqty: [L('Jumlah Tidak Sesuai', 'Wrong Quantity'), 'hash', 'normal'], stain: [L('Noda', 'Stain'), 'droplet', 'normal'],
     smell: [L('Bau', 'Smell'), 'wind', 'normal'], damage: [L('Rusak', 'Damage'), 'alert', 'high'], latepickup: [L('Penjemputan Terlambat', 'Late Pickup'), 'truck', 'normal'],
-    latedelivery: [L('Pengiriman Terlambat', 'Late Delivery'), 'clock', 'normal'], invoice: [L('Masalah Invoice', 'Invoice Issue'), 'invoice', 'normal'], quality: [L('Kualitas Cucian', 'Quality Issue'), 'star', 'normal'],
+    latedelivery: [L('Pengiriman Terlambat', 'Late Delivery'), 'clock', 'normal'], invoice: [L('Masalah Tagihan', 'Invoice Issue'), 'invoice', 'normal'], quality: [L('Kualitas Cucian', 'Quality Issue'), 'star', 'normal'],
     other: [L('Lainnya', 'Other'), 'message', 'low']
   };
   M.CATS.missing[1] = 'package';
@@ -143,8 +143,8 @@
   M.CASE_FLOW = { new: ['assigned', 'review', 'waiting', 'action', 'resolved', 'closed'], assigned: ['review', 'waiting', 'action', 'resolved', 'closed'], review: ['waiting', 'action', 'resolved', 'assigned'],
     waiting: ['review', 'action', 'resolved'], action: ['review', 'waiting', 'resolved'], resolved: ['closed', 'review'], closed: [] };
   M.PRI = { low: [L('Rendah', 'Low'), 'mute', 72], normal: [L('Normal', 'Normal'), 'info', 48], high: [L('Tinggi', 'High'), 'warn', 24], critical: [L('Kritis', 'Critical'), 'crit', 4] };
-  M.DOC_TYPES = { pod: [L('POD', 'POD'), 'filecheck', 'pod'], dn: [L('Delivery Note', 'Delivery Note'), 'file', 'pod'], sc: [L('Service Completion', 'Service Completion'), 'checkc', 'pod'],
-    ret: [L('Return Note', 'Return Note'), 'arrowl', 'pod'], inv: [L('Invoice', 'Invoice'), 'invoice', 'invoice'], stmt: [L('Statement of Account', 'Statement of Account'), 'coins', 'invoice'],
+  M.DOC_TYPES = { pod: [L('Bukti Terima (POD)', 'POD'), 'filecheck', 'pod'], dn: [L('Surat Jalan', 'Delivery Note'), 'file', 'pod'], sc: [L('Penyelesaian Layanan', 'Service Completion'), 'checkc', 'pod'],
+    ret: [L('Nota Retur', 'Return Note'), 'arrowl', 'pod'], inv: [L('Tagihan', 'Invoice'), 'invoice', 'invoice'], stmt: [L('Rekap Tagihan', 'Statement of Account'), 'coins', 'invoice'],
     res: [L('Resolusi Komplain', 'Complaint Resolution'), 'message', 'order'], contract: [L('Kontrak', 'Contract'), 'contract', null] };
 
   /* ---------- State ---------- */
@@ -458,9 +458,9 @@
         pickupToday: { n: pickToday.length, l: L('Penjemputan Hari Ini', 'Pickups Today'), i: 'truck', link: { s: 'CLP-006', q: { tab: 'active' } } },
         deliveryOnTheWay: { n: otw.length, l: L('Delivery Dalam Perjalanan', 'Deliveries On The Way'), i: 'truck', link: { s: 'CLP-005' } },
         openIssues: { n: open.length, l: L('Issue Terbuka', 'Open Issues'), i: 'alert', link: { s: 'CLP-010' } },
-        outstandingInvoice: inv ? { amt: sum(inv.map(function (iv) { return iv.open; })), count: inv.length, l: L('Outstanding Invoice', 'Outstanding Invoice'), i: 'invoice', link: { s: 'CLP-008' } } : null
+        outstandingInvoice: inv ? { amt: sum(inv.map(function (iv) { return iv.open; })), count: inv.length, l: L('Tagihan Belum Dibayar', 'Outstanding Invoice'), i: 'invoice', link: { s: 'CLP-008' } } : null
       },
-      quick: [Q('pickup', L('Buat Penjemputan', 'Create Pickup'), 'plus', 'CLP-003', 'pickup'), Q('track', L('Lacak Pengiriman', 'Track Delivery'), 'pin', 'CLP-005', 'track'), Q('invoice', L('Lihat Invoice', 'View Invoice'), 'invoice', 'CLP-008', 'invoice'),
+      quick: [Q('pickup', L('Buat Penjemputan', 'Create Pickup'), 'plus', 'CLP-003', 'pickup'), Q('track', L('Lacak Pengiriman', 'Track Delivery'), 'pin', 'CLP-005', 'track'), Q('invoice', L('Lihat Tagihan', 'View Invoice'), 'invoice', 'CLP-008', 'invoice'),
         Q('issue', L('Laporkan Masalah', 'Report a Problem'), 'alert', 'CLP-011', 'complaint')].filter(function (q) { return q.on; }),
       activity: act, activeCount: rows.filter(function (r) { return r.active; }).length,
       empty: rows.filter(function (r) { return r.active; }).length ? null : M.MSG.emptyActive
@@ -846,18 +846,18 @@
     function add(d) { d.typeLabel = M.DOC_TYPES[d.type][0]; d.icon = M.DOC_TYPES[d.type][1]; d.propName = d.prop ? M.propName(d.prop) : M.clientName(cl); out.push(d); }
     if (s.perms.pod) {
       dlvs(cl).filter(function (d) { return okProp(list, d.prop) && d.prop && s.props.indexOf(d.prop) >= 0; }).forEach(function (d) {
-        if (d.pod) add({ id: d.pod.id, type: 'pod', n: L('POD ' + d.pod.id, 'POD ' + d.pod.id), ref: d.id, ord: d.ord || d.oref || null, prop: d.prop, date: String(d.pod.at).slice(0, 10), at: d.pod.at, share: true });
-        if (d.pod || ['delivered', 'completed'].indexOf(d.st) >= 0) add({ id: 'DN-' + d.id.slice(4), type: 'dn', n: L('Delivery Note ' + d.id, 'Delivery Note ' + d.id), ref: d.id, ord: d.ord || d.oref || null, prop: d.prop, date: d.date, at: d.date + ' ' + d.win[0], share: true });
-        if (d.comp) add({ id: 'SC-' + d.id.slice(4), type: 'sc', n: L('Service Completion ' + d.id, 'Service Completion ' + d.id), ref: d.id, prop: d.prop, date: String(d.comp.at).slice(0, 10), at: d.comp.at, share: true });
+        if (d.pod) add({ id: d.pod.id, type: 'pod', n: L('Bukti Terima ' + d.pod.id, 'POD ' + d.pod.id), ref: d.id, ord: d.ord || d.oref || null, prop: d.prop, date: String(d.pod.at).slice(0, 10), at: d.pod.at, share: true });
+        if (d.pod || ['delivered', 'completed'].indexOf(d.st) >= 0) add({ id: 'DN-' + d.id.slice(4), type: 'dn', n: L('Surat Jalan ' + d.id, 'Delivery Note ' + d.id), ref: d.id, ord: d.ord || d.oref || null, prop: d.prop, date: d.date, at: d.date + ' ' + d.win[0], share: true });
+        if (d.comp) add({ id: 'SC-' + d.id.slice(4), type: 'sc', n: L('Penyelesaian Layanan ' + d.id, 'Service Completion ' + d.id), ref: d.id, prop: d.prop, date: String(d.comp.at).slice(0, 10), at: d.comp.at, share: true });
       });
       (DL && DL.state ? DL.state().rets : []).filter(function (r) { return r.cl === cl && okProp(list, r.prop) && s.props.indexOf(r.prop) >= 0; }).forEach(function (r) {
-        add({ id: r.id, type: 'ret', n: L('Return Note ' + r.id, 'Return Note ' + r.id), ref: r.dlv, prop: r.prop, date: String(r.at || r.created || M.today()).slice(0, 10), at: r.at || null, share: false });
+        add({ id: r.id, type: 'ret', n: L('Nota Retur ' + r.id, 'Return Note ' + r.id), ref: r.dlv, prop: r.prop, date: String(r.at || r.created || M.today()).slice(0, 10), at: r.at || null, share: false });
       });
     }
     if (s.perms.invoice && FN) {
-      FN.state().inv.filter(function (iv) { return invVisible(s, iv, list); }).forEach(function (iv) { add({ id: iv.id, type: 'inv', n: L('Invoice ' + iv.id, 'Invoice ' + iv.id), ref: iv.id, prop: iv.prop, date: iv.issued, at: iv.issued, share: true }); });
+      FN.state().inv.filter(function (iv) { return invVisible(s, iv, list); }).forEach(function (iv) { add({ id: iv.id, type: 'inv', n: L('Tagihan ' + iv.id, 'Invoice ' + iv.id), ref: iv.id, prop: iv.prop, date: iv.issued, at: iv.issued, share: true }); });
       if (s.perms.payment && s.scope === 'all') { var m0 = M.today().slice(0, 7), m1 = iso(ms(m0 + '-01') - DAY).slice(0, 7);
-        [m0, m1].forEach(function (m) { add({ id: 'SOA-' + cl.slice(3) + '-' + m.replace('-', ''), type: 'stmt', n: L('Statement of Account ' + T(MONTHS_F[+m.slice(5) - 1]) + ' ' + m.slice(0, 4), 'Statement of Account ' + E(MONTHS_F[+m.slice(5) - 1]) + ' ' + m.slice(0, 4)), ref: m, prop: null, date: m === m0 ? M.today() : iso(ms(m0 + '-01') - DAY), at: null, share: true }); }); }
+        [m0, m1].forEach(function (m) { add({ id: 'SOA-' + cl.slice(3) + '-' + m.replace('-', ''), type: 'stmt', n: L('Rekap Tagihan ' + T(MONTHS_F[+m.slice(5) - 1]) + ' ' + m.slice(0, 4), 'Statement of Account ' + E(MONTHS_F[+m.slice(5) - 1]) + ' ' + m.slice(0, 4)), ref: m, prop: null, date: m === m0 ? M.today() : iso(ms(m0 + '-01') - DAY), at: null, share: true }); }); }
     }
     if (s.perms.order) casesOf(s, list).filter(function (c) { return c.res && ['resolved', 'closed'].indexOf(c.st) >= 0; }).forEach(function (c) {
       add({ id: 'RES-' + c.id.slice(5), type: 'res', n: L('Resolusi ' + c.id, 'Resolution ' + c.id), ref: c.id, prop: c.prop, date: String(c.resAt || c.upd).slice(0, 10), at: c.resAt, share: false });
@@ -885,11 +885,11 @@
     var rows = [], title = T(d.n), sub = M.clientName(s.cl) + (d.prop ? ' · ' + M.propName(d.prop) : '');
     function R(k, v) { rows.push([T(k), v == null || v === '' ? '—' : String(v)]); }
     var dl = d.type === 'pod' || d.type === 'dn' || d.type === 'sc' ? DL.dlv(d.ref) : null;
-    if (d.type === 'pod') { var p = DL.podView(dl.pod); R(L('Nomor POD', 'POD number'), p.id); R(L('Delivery', 'Delivery'), dl.id); R(L('Penerima', 'Recipient'), p.recv + (p.role ? ' · ' + p.role : '')); R(L('Waktu terima', 'Received at'), p.at); R(L('Jumlah paket', 'Packages'), p.pkgs); R(L('Jumlah item', 'Items'), p.qty); R(L('Berat', 'Weight'), p.kg + ' kg'); R(L('Kondisi', 'Condition'), T((DL.COND[p.cond] || [L(p.cond, p.cond)])[0])); R(L('Catatan', 'Notes'), T(p.notes)); R(L('Tanda tangan', 'Signature'), p.sign ? T(L('Ada', 'Captured')) : '—'); }
+    if (d.type === 'pod') { var p = DL.podView(dl.pod); R(L('Nomor Bukti Terima', 'POD number'), p.id); R(L('Delivery', 'Delivery'), dl.id); R(L('Penerima', 'Recipient'), p.recv + (p.role ? ' · ' + p.role : '')); R(L('Waktu terima', 'Received at'), p.at); R(L('Jumlah paket', 'Packages'), p.pkgs); R(L('Jumlah item', 'Items'), p.qty); R(L('Berat', 'Weight'), p.kg + ' kg'); R(L('Kondisi', 'Condition'), T((DL.COND[p.cond] || [L(p.cond, p.cond)])[0])); R(L('Catatan', 'Notes'), T(p.notes)); R(L('Tanda tangan', 'Signature'), p.sign ? T(L('Ada', 'Captured')) : '—'); }
     else if (d.type === 'dn') { R(L('Delivery', 'Delivery'), dl.id); R(L('Tanggal', 'Date'), dl.date + ' ' + dl.win.join('–')); R(L('Layanan', 'Service'), T(M.svcName(dl.svc))); R(L('Paket', 'Packages'), dl.pkgs); R(L('Item', 'Items'), dl.qty); R(L('Berat', 'Weight'), dl.kg + ' kg'); R(L('Status', 'Status'), T(DL.DLV_ST[DL.status(dl)][0])); }
     else if (d.type === 'sc') { var cd = dl.comp.data || {}; R(L('Delivery', 'Delivery'), dl.id); R(L('Selesai pada', 'Completed at'), dl.comp.at); R(L('Qty final', 'Final quantity'), cd.qty); R(L('Berat final', 'Final weight'), cd.kg != null ? cd.kg + ' kg' : '—'); R(L('Versi', 'Version'), dl.comp.ver); }
     else if (d.type === 'ret') { var rt = DL.ret(d.id); R(L('Return', 'Return'), rt.id); R(L('Delivery', 'Delivery'), rt.dlv); R(L('Alasan', 'Reason'), T(rt.note)); R(L('Qty', 'Quantity'), rt.qty); R(L('Status', 'Status'), T((DL.RET_ST[rt.st] || [L(rt.st, rt.st)])[0])); }
-    else if (d.type === 'inv') { var iv = FN.invoice(d.id); R(L('Invoice', 'Invoice'), iv.id); R(L('Periode', 'Period'), T(periodLabel(iv.period))); R(L('Terbit', 'Issued'), iv.issued); R(L('Jatuh tempo', 'Due'), iv.due);
+    else if (d.type === 'inv') { var iv = FN.invoice(d.id); R(L('Tagihan', 'Invoice'), iv.id); R(L('Periode', 'Period'), T(periodLabel(iv.period))); R(L('Terbit', 'Issued'), iv.issued); R(L('Jatuh tempo', 'Due'), iv.due);
       iv.lines.forEach(function (l) { R(l.svc ? M.svcName(l.svc) : l.desc, l.qty + ' ' + l.unit + ' × ' + rp(l.rate) + ' = ' + rp(l.amt)); }); R(L('Subtotal', 'Subtotal'), rp(iv.sub)); R(L('Diskon', 'Discount'), rp(iv.disc)); R(L('Pajak', 'Tax'), rp(iv.tax)); R(L('Total', 'Total'), rp(iv.total)); R(L('Dibayar', 'Paid'), rp(FN.paidOf(iv))); R(L('Sisa', 'Outstanding'), rp(FN.openOf(iv))); }
     else if (d.type === 'stmt') { var m = d.ref, sa = statementCore(s, m + '-01', m === M.today().slice(0, 7) ? M.today() : iso(ms(m + '-01') + 40 * DAY).slice(0, 8) + '01', null); R(L('Saldo awal', 'Opening balance'), rp(sa.opening)); sa.rows.forEach(function (x) { R(x.date + ' ' + x.ref, (x.debit ? rp(x.debit) : '') + (x.credit ? ' / ' + rp(x.credit) : '') + ' → ' + rp(x.bal)); }); R(L('Saldo akhir', 'Closing balance'), rp(sa.closing)); }
     else if (d.type === 'res') { var c = by(S().cases, 'id', d.ref); R(L('Kasus', 'Case'), c.id); R(L('Kategori', 'Category'), T(M.CATS[c.cat][0])); R(L('Laporan', 'Report'), T(c.desc)); R(L('Resolusi', 'Resolution'), T(c.res)); R(L('Diselesaikan', 'Resolved at'), c.resAt); }
@@ -991,7 +991,7 @@
     var invs = FN.state().inv.filter(function (iv) { return invVisible(s, iv, list); });
     var opening = 0, rows = [];
     invs.forEach(function (iv) {
-      if (iv.issued < from) opening += iv.total; else if (iv.issued <= to) rows.push({ date: iv.issued, kind: 'inv', ref: iv.id, desc: L('Invoice ' + iv.id + ' · ' + M.propName(iv.prop), 'Invoice ' + iv.id + ' · ' + M.propName(iv.prop)), debit: iv.total, credit: 0 });
+      if (iv.issued < from) opening += iv.total; else if (iv.issued <= to) rows.push({ date: iv.issued, kind: 'inv', ref: iv.id, desc: L('Tagihan ' + iv.id + ' · ' + M.propName(iv.prop), 'Invoice ' + iv.id + ' · ' + M.propName(iv.prop)), debit: iv.total, credit: 0 });
       FN.paymentsOf(iv.id).filter(function (p) { return !p.void; }).forEach(function (p) { if (p.date < from) opening -= p.amt; else if (p.date <= to) rows.push({ date: p.date, kind: 'pay', ref: p.id, desc: L('Pembayaran ' + iv.id, 'Payment ' + iv.id), debit: 0, credit: p.amt }); });
     });
     rows.sort(function (a, b) { return a.date.localeCompare(b.date) || (a.kind === 'inv' ? -1 : 1); });
@@ -1103,7 +1103,7 @@
     if (!str(f.desc) || str(f.desc).length < 5) return bad(L('Tulis deskripsi singkat.', 'Write a short description.'), 'invalid', { errors: { desc: L('Minimal 5 karakter.', 'At least 5 characters.') } });
     var ref = f.ref || null;
     if (ref) {
-      var own = ownerOfRecord(ref); if (!own) return bad(L('Nomor order / delivery / invoice tidak ditemukan.', 'Order / delivery / invoice number not found.'), 'invalid', { errors: { ref: L('Tidak ditemukan.', 'Not found.') } });
+      var own = ownerOfRecord(ref); if (!own) return bad(L('Nomor pesanan / pengiriman / tagihan tidak ditemukan.', 'Order / delivery / invoice number not found.'), 'invalid', { errors: { ref: L('Tidak ditemukan.', 'Not found.') } });
       if (own !== s.cl) return deny(ctx, ref, 'scope');
       var rp0 = propOfRecord(ref); if (rp0 && s.props.indexOf(rp0) < 0) return deny(ctx, ref, 'scope');
     }
@@ -1375,7 +1375,7 @@
   /* ---------- Notifications (§67): only the client's own data, inside the user's property scope ---------- */
   M.NOTIF = { 'req.sent': L('Permintaan terkirim', 'Request sent'), 'req.done': L('Permintaan selesai', 'Request completed'), 'req.rejected': L('Permintaan ditolak', 'Request rejected'), 'req.new': L('Permintaan klien baru', 'New client request'),
     'case.new': L('Laporan masalah diterima', 'Issue report received'), 'case.waiting': L('JFRESH menunggu jawaban Anda', 'JFRESH is waiting for your answer'), 'case.action': L('Tindakan diperlukan', 'Action required'), 'case.resolved': L('Laporan selesai', 'Report resolved'),
-    'case.closed': L('Laporan ditutup', 'Report closed'), 'case.reply': L('Balasan klien', 'Client reply'), 'inv.due': L('Invoice jatuh tempo', 'Invoice due'), 'inv.overdue': L('Invoice terlambat', 'Invoice overdue') };
+    'case.closed': L('Laporan ditutup', 'Report closed'), 'case.reply': L('Balasan klien', 'Client reply'), 'inv.due': L('Tagihan jatuh tempo', 'Invoice due'), 'inv.overdue': L('Tagihan terlambat', 'Invoice overdue') };
   function notify(n) { var x = Object.assign({ id: nid('nt', 'NT11-'), at: M.nowS() }, n); S().notifs.unshift(x); if (S().notifs.length > 300) S().notifs.length = 300; return x; }
   M.notifText = function (n) {
     var r = n.rec || '', p = n.prop ? M.propName(n.prop) : '', rq = /^REQ-/.test(r) ? by(S().reqs, 'id', r) : null, cs = /^CASE-/.test(r) ? by(S().cases, 'id', r) : null;
@@ -1408,7 +1408,7 @@
     var r = n.rec || '';
     if (/^REQ-/.test(r)) return { l: L('Lihat Permintaan', 'View Request'), s: 'CLP-004', rec: r };
     if (/^CASE-/.test(r)) return { l: L('Lihat Laporan', 'View Report'), s: 'CLP-012', rec: r };
-    if (/^INV-/.test(r)) return { l: L('Lihat Invoice', 'View Invoice'), s: 'CLP-009', rec: r };
+    if (/^INV-/.test(r)) return { l: L('Lihat Tagihan', 'View Invoice'), s: 'CLP-009', rec: r };
     return null;
   }
   var NCAT = { 'req.rejected': 'warn', 'case.waiting': 'warn', 'case.action': 'warn', 'inv.overdue': 'crit', 'inv.due': 'warn', 'req.new': 'ops', 'case.reply': 'ops' };
@@ -1483,7 +1483,7 @@
     sc('CLP-006', L('Pesanan', 'Orders'), 'T05', 'clp.order.view', 'NP-03', 'list', L('Tab Aktif, Riwayat, Dokumen; filter property, tanggal, layanan, status; cari order, POD, invoice.', 'Tabs Active, History, Documents; filter property, date, service, status; search order, POD, invoice.'), M.MSG.emptyActive),
     sc('CLP-007', L('Dokumen', 'Documents'), 'T05', 'clp.portal', 'NP-03', 'file', L('POD, Delivery Note, Service Completion, Invoice, Return Note, Resolusi, Kontrak bila diizinkan. Lihat, unduh, bagikan.', 'POD, Delivery Note, Service Completion, Invoice, Return Note, Resolution, Contract if permitted. View, download, share.'), M.MSG.emptyDoc),
     sc('CLP-008', L('Tagihan', 'Billing'), 'T08', 'clp.invoice.view', 'NP-04', 'invoice', L('Outstanding, jatuh tempo bulan ini, terlambat, lunas; daftar invoice; statement; hubungi finance.', 'Outstanding, due this month, overdue, paid; invoice list; statement; contact finance.'), M.MSG.emptyInv, { dev: 'd', devs: DESK }),
-    sc('CLP-009', L('Detail Invoice', 'Invoice Detail'), 'T03', 'clp.invoice.view', 'NP-04', 'invoice', L('No, periode, kontrak, layanan, qty, tarif, subtotal, diskon, pajak, total, dibayar, sisa, jatuh tempo + dokumen pendukung. Tanpa edit.', 'No, period, contract, service, qty, rate, subtotal, discount, tax, total, paid, outstanding, due + supporting documents. No edit.'), null, { dev: 'd', devs: DESK }),
+    sc('CLP-009', L('Detail Tagihan', 'Invoice Detail'), 'T03', 'clp.invoice.view', 'NP-04', 'invoice', L('No, periode, kontrak, layanan, qty, tarif, subtotal, diskon, pajak, total, dibayar, sisa, jatuh tempo + dokumen pendukung. Tanpa edit.', 'No, period, contract, service, qty, rate, subtotal, discount, tax, total, paid, outstanding, due + supporting documents. No edit.'), null, { dev: 'd', devs: DESK }),
     sc('CLP-010', L('Bantuan & Masalah', 'Complaint List'), 'T05', 'clp.portal', 'NP-05', 'headset', L('Ringkasan laporan baru, dalam proses, selesai, menunggu Anda; daftar kasus.', 'Summary new, in progress, resolved, waiting for you; case list.'), M.MSG.emptyCase),
     sc('CLP-011', L('Laporkan Masalah', 'Create Complaint'), 'T06', 'clp.complaint.create', 'NP-05', 'alert', L('Order/Delivery/Invoice, property, kategori, deskripsi, foto, prioritas, PIC → KIRIM LAPORAN.', 'Order/Delivery/Invoice, property, category, description, photo, priority, PIC → KIRIM LAPORAN.')),
     sc('CLP-012', L('Detail Laporan', 'Complaint Detail'), 'T03', 'clp.portal', 'NP-05', 'message', L('Nomor kasus, pemilik, update terakhir, target resolusi, timeline, balasan, feedback 1–5.', 'Case number, owner, last update, resolution target, timeline, reply, feedback 1–5.')),

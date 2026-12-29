@@ -221,7 +221,7 @@
 .cux-ag-r small { color: var(--muted); }
 .cux-ag-r .btn { flex: none; min-height: 44px; }
 .cux-ag1 { margin-top: 10px; padding: 2px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
-@media (max-width: 420px) { .cux-ag-r { flex-wrap: wrap; } .cux-ag-r .btn { flex: 1 1 100%; } }
+@media (max-width: 699px) { .cux-ag-r { flex-wrap: wrap; } .cux-ag-r > span { flex: 1 1 100%; } .cux-ag-r .btn { flex: 1 1 100%; } }
 /* Quick rows stay on one line (name | quantity) down to 320px. */
 .cpr .cux-tbl .cux-qrow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'n q'; }
 @media (max-width: 360px) { .cpr .cux-tbl .cpr-qty input { width: 52px; } }
@@ -276,6 +276,17 @@ body.cpx main :is(small, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-
   body.cpx main :is(.cp11-docr-a, .cpr-menus) { display: grid; grid-template-columns: minmax(0, 1fr); }
   body.cpx main :is(.cp11-docr-a, .cpr-menus) > * { width: 100%; }
   body.cpx .tabs5 > a { flex: 0 0 auto !important; min-width: 52px; }
+  body.cpx main :is(.cux-att-i, .cux-rv-r, .cp11-req, .cp11-job, .cp11-cta-big, .cp11-inv, .cp11-user, .mc) { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  body.cpx main :is(.cux-att-i, .cux-rv-r, .cp11-req, .cp11-job, .cp11-cta-big, .cp11-inv, .cp11-user, .mc) > * { min-width: 0; max-width: 100%; }
+  body.cpx main :is(.cp11-job-ic, .cp11-req-ic, .cux-att-i > .i, .cp11-cta-big > .i:last-child) { display: none; }
+  body.cpx main .kv5 > div { flex-direction: column; gap: 2px; }
+  body.cpx main .kv5 dd { text-align: left; }
+  body.cpx main .cp11-job-r { display: flex; flex-wrap: wrap; gap: 4px; }
+  body.cpx main .cp11-job-r > * { max-width: 100%; }
+  body.cpx main .chip > .i { display: none; }
+  body.cpx main .mc-t { flex-direction: column; align-items: flex-start; }
+  body.cpx main .btn-xl { padding-left: 10px; padding-right: 10px; }
+  body.cpx main .btn-xl > .i { display: none; }
   body.cpx header .hd-row { gap: 4px; }
   body.cpx header .hd-logo, body.cpx header .hp12-hb { display: none; }
   body.cpx main .cp11-cta { white-space: normal; height: auto; }

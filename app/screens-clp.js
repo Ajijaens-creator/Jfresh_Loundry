@@ -527,7 +527,7 @@
         : '<div class="cp11-off">' + ic('lock') + '<span>' + t(tr.ended ? L('Perjalanan selesai. Lokasi driver tidak lagi dibagikan.', 'The trip is complete. The driver location is no longer shared.') : L('Peta tampil saat driver sedang menuju lokasi Anda.', 'The map shows while the driver is on the way to you.')) + '</span></div>', { icon: 'pin' });
     }
     var pod = tr && tr.pod ? card(L('Bukti Terima (POD)', 'Proof of Delivery (POD)'), kv([[L('Penerima', 'Recipient'), esc(tr.pod.recv) + (tr.pod.role ? ' · ' + esc(tr.pod.role) : '')], [L('Waktu', 'Time'), dtm(tr.pod.at)], [L('Paket / item', 'Packages / items'), esc((tr.pod.pkgs || 0) + ' · ' + (tr.pod.qty || 0))], [L('Berat', 'Weight'), esc(kg(tr.pod.kg))], [L('Tanda tangan', 'Signature'), tr.pod.sign ? ic('checkc') : '—']]) +
-      '<div class="cp11-row">' + A.btn('ghost', L('Lihat POD', 'View POD'), 'eye', { act: 'docView', val: tr.pod.id, cls: 'btn-sm' }) + A.btn('ghost', L('Unduh', 'Download'), 'download', { act: 'docGet', val: tr.pod.id, cls: 'btn-sm' }) + '</div>', { icon: 'filecheck' }) : '';
+      '<div class="cp11-row">' + A.btn('ghost', L('Lihat Bukti Terima', 'View POD'), 'eye', { act: 'docView', val: tr.pod.id, cls: 'btn-sm' }) + A.btn('ghost', L('Unduh', 'Download'), 'download', { act: 'docGet', val: tr.pod.id, cls: 'btn-sm' }) + '</div>', { icon: 'filecheck' }) : '';
     var docs = K.docsFor(c0, r.id);
     var docC = docs.length ? card(L('Dokumen Terkait', 'Related Documents'), docChips(docs), { icon: 'file', link: open('CLP-007') ? ['CLP-007', L('Lihat Semua', 'View All')] : null }) : '';
     return '<div class="cp11-two"><div class="cp11-col">' + head + mapC + '</div><div class="cp11-col">' + pod + docC +
@@ -559,7 +559,7 @@
         att.push({ tone: 'crit', icon: 'alert', t: r.st === 'issue' ? L('Ada kendala pada pesanan', 'There is a problem with an order') : L('Diperkirakan terlambat', 'Expected to be late'), s: esc(r.ord || r.id) + ' · ' + esc(r.propName), go: s.perms.track && r.kind !== 'process' ? 'CLP-005' : 'CLP-006', rec: r.id });
       });
       K.cases(c0, { st: 'waiting' }).forEach(function (c) { att.push({ tone: 'warn', icon: 'message', t: L('Laporan menunggu balasan Anda', 'A report is waiting for your reply'), s: esc(c.id) + (c.propName ? ' · ' + esc(c.propName) : ''), go: 'CLP-012', rec: c.id }); });
-      if (s.perms.invoice) { var od = K.invoices(c0, { st: 'overdue' }); if (od.length) att.push({ tone: 'crit', icon: 'invoice', t: L(od.length + ' invoice lewat jatuh tempo', od.length + ' overdue invoice(s)'), s: esc(rp(sum0(od.map(function (iv) { return iv.open; })))), go: 'CLP-008' }); }
+      if (s.perms.invoice) { var od = K.invoices(c0, { st: 'overdue' }); if (od.length) att.push({ tone: 'crit', icon: 'invoice', t: L(od.length + ' tagihan lewat jatuh tempo', od.length + ' overdue invoice(s)'), s: esc(rp(sum0(od.map(function (iv) { return iv.open; })))), go: 'CLP-008' }); }
       if (pend.length) att.push({ tone: 'info', icon: 'clock', t: L(pend.length + ' permintaan menunggu konfirmasi tim JFRESH', pend.length + ' request(s) waiting for the JFRESH team'), s: pend.slice(0, 2).map(function (r) { return esc(r.id) + ' · ' + t(r.typeLabel); }).join(' · '), go: 'CLP-004', rec: pend.length === 1 ? pend[0].id : null });
       var attC = att.length ? '<section class="card cux-att" aria-label="' + esc(t(L('Perlu perhatian Anda', 'Needs your attention'))) + '"><h2 class="cux-h">' + ic('bell') + t(L('Perlu Perhatian', 'Needs Attention')) + '<span class="cod-n">' + att.length + '</span></h2><ul>' +
         att.slice(0, 5).map(function (x) { return '<li><a class="cux-att-i cux-t-' + x.tone + '" href="' + href(x.go, x.rec || null) + '">' + ic(x.icon) + '<span><b>' + t(x.t) + '</b><small>' + x.s + '</small></span>' + ic('chevr') + '</a></li>'; }).join('') + '</ul></section>' : '';
@@ -569,7 +569,7 @@
         { n: cards.pickupToday.n, k: cards.pickupToday.l, v: esc(cards.pickupToday.n), icon: 'truck', tone: 'ok', go: s.perms.order ? 'CLP-006' : null },
         { n: cards.deliveryOnTheWay.n, k: L('Pengiriman Dalam Perjalanan', 'Deliveries On The Way'), v: esc(cards.deliveryOnTheWay.n), icon: 'route', tone: 'info', go: s.perms.track ? 'CLP-005' : null },
         { n: cards.openIssues.n, k: L('Masalah Aktif', 'Active Issues'), v: esc(cards.openIssues.n), icon: 'alert', tone: cards.openIssues.n ? 'crit' : 'ok', go: 'CLP-010' },
-        cards.outstandingInvoice ? { n: cards.outstandingInvoice.count, k: L('Tagihan Belum Dibayar', 'Unpaid Bills'), v: esc(rps(cards.outstandingInvoice.amt)), s: esc(cards.outstandingInvoice.count) + ' invoice', icon: 'invoice', tone: 'appr', go: 'CLP-008' } : null
+        cards.outstandingInvoice ? { n: cards.outstandingInvoice.count, k: L('Tagihan Belum Dibayar', 'Unpaid Bills'), v: esc(rps(cards.outstandingInvoice.amt)), s: esc(cards.outstandingInvoice.count) + ' ' + t(L('tagihan', 'invoice')), icon: 'invoice', tone: 'appr', go: 'CLP-008' } : null
       ].filter(function (x) { return x && (!lite || x.n > 0); });
       var sum = tl.length ? tiles(tl, 'cp11-tiles-' + (lite ? Math.max(2, tl.length) : 4) + ' cux-tiles') : '';
       var actC = s.perms.order ? card(L('Pesanan Aktif', 'Active Orders'), h.activity.length ? '<div class="cp11-jobs">' + h.activity.map(function (r) { return jobCard(r); }).join('') + '</div>' : emptyBox(lite ? L('Belum ada cucian aktif.', 'No laundry in progress.') : (h.empty || K.MSG.emptyActive)),
@@ -1229,7 +1229,7 @@
       var tab = q.tab === 'history' || q.tab === 'docs' ? q.tab : 'active';
       var act = K.active(c0), hist = K.history(c0, { from: q.from, to: q.to, svc: q.svc, st: q.st, q: tab === 'history' ? q.q : '' }), docs = K.docs(c0, {});
       var out = hero(t(L('Pesanan', 'Orders')), t(L('Pesanan aktif, riwayat dan dokumen dalam satu tempat.', 'Active orders, history and documents in one place.')));
-      out += '<div class="cp11-bar">' + search(L('Cari pesanan, POD, invoice…', 'Search order, POD, invoice…'), q.q) + (s.perms.pickup ? A.btn('primary', L('Buat Penjemputan', 'Create Pickup'), 'plus', { go: 'CLP-003' }) : '') + '</div>';
+      out += '<div class="cp11-bar">' + search(L('Cari pesanan, bukti terima, tagihan…', 'Search order, POD, invoice…'), q.q) + (s.perms.pickup ? A.btn('primary', L('Buat Penjemputan', 'Create Pickup'), 'plus', { go: 'CLP-003' }) : '') + '</div>';
       if (q.q && tab !== 'history') {
         var sr = K.search(c0, q.q);
         out += card(L('Hasil Pencarian', 'Search Results'), (sr.orders.length + sr.docs.length + sr.invoices.length) ? '<div class="cp11-jobs">' + sr.orders.slice(0, 8).map(function (r) { return jobCard(r, { track: false }); }).join('') + '</div>' + sr.docs.slice(0, 8).map(function (d) { return docRow(d); }).join('') +
@@ -1264,7 +1264,7 @@
       var g = guard(); if (g) return g;
       var c0 = cx(), q = c.q, all = K.docs(c0, { q: q.q, ref: q.ref }), list = all.filter(function (d) { return !q.type || d.type === q.type; });
       var types = Object.keys(K.DOC_TYPES).filter(function (k) { return all.some(function (d) { return d.type === k; }); });
-      return hero(t(L('Dokumen', 'Documents')), t(L('POD, delivery note, service completion, invoice dan dokumen lainnya.', 'POD, delivery notes, service completion, invoices and more.'))) +
+      return hero(t(L('Dokumen', 'Documents')), t(L('Bukti terima, surat jalan, penyelesaian layanan, tagihan dan dokumen lainnya.', 'POD, delivery notes, service completion, invoices and more.'))) +
         '<div class="cp11-bar">' + search(L('Cari nomor dokumen, pesanan, property…', 'Search document, order, property…'), q.q) + '</div>' +
         (types.length ? H.tabs([['', L('Semua', 'All'), 'layers', all.length]].concat(types.map(function (k) { return [k, K.DOC_TYPES[k][0], K.DOC_TYPES[k][1], all.filter(function (d) { return d.type === k; }).length]; })), q.type || '', 'type', { def: '' }) : '') +
         (q.ref ? note(t(L('Dokumen untuk ', 'Documents for ')) + mono(q.ref) + ' · <a class="lnk5" href="' + href('CLP-007') + '">' + t(L('Tampilkan semua', 'Show all')) + '</a>', 'filter', 'info') : '') +
@@ -1282,7 +1282,7 @@
   }
   function stmtDlg() {
     var to = K.today(), from = K.u.addDays(to, -90);
-    dlg({ title: L('Statement of Account', 'Statement of Account'), icon: 'download', ok: L('Unduh Statement', 'Download Statement'), sub: t(L('Saldo awal, invoice, pembayaran dan saldo akhir untuk property yang dipilih.', 'Opening balance, invoices, payments and closing balance for the selected properties.')),
+    dlg({ title: L('Rekap Tagihan', 'Statement of Account'), icon: 'download', ok: L('Unduh Rekap Tagihan', 'Download Statement'), sub: t(L('Saldo awal, tagihan, pembayaran dan saldo akhir untuk property yang dipilih.', 'Opening balance, invoices, payments and closing balance for the selected properties.')),
       body: fld(L('Dari', 'From'), '<input type="date" name="from" value="' + esc(from) + '">', { req: true }) + fld(L('Sampai', 'To'), '<input type="date" name="to" value="' + esc(to) + '" max="' + esc(to) + '">', { req: true }),
       onOk: function (v, el) {
         v = vals(el); var r = K.statement(cx(), { from: v.from, to: v.to }); if (!r.ok) return errMsg(r);
@@ -1290,11 +1290,11 @@
         var html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Statement of Account</title><style>body{font:14px/1.5 Inter,system-ui,sans-serif;color:#0B2545;margin:32px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #E3EAF4;padding:6px 8px;text-align:left}p{color:#5B6B82}</style></head><body><h1>Statement of Account</h1><p>' +
           esc(r.client) + ' · ' + esc(r.props.join(', ')) + ' · ' + esc(r.from) + ' – ' + esc(r.to) + '</p><table><thead><tr><th>' + t(L('Tanggal', 'Date')) + '</th><th>Ref</th><th>' + t(L('Keterangan', 'Description')) + '</th><th>Debit</th><th>' + t(L('Kredit', 'Credit')) + '</th><th>Saldo</th></tr></thead><tbody><tr><td></td><td></td><td>' + t(L('Saldo awal', 'Opening balance')) + '</td><td></td><td></td><td style="text-align:right">' + esc(rp(r.opening)) + '</td></tr>' + rows +
           '<tr><td></td><td></td><td><b>' + t(L('Saldo akhir', 'Closing balance')) + '</b></td><td style="text-align:right">' + esc(rp(r.invoiced)) + '</td><td style="text-align:right">' + esc(rp(r.paid)) + '</td><td style="text-align:right"><b>' + esc(rp(r.closing)) + '</b></td></tr></tbody></table></body></html>';
-        H.download('Statement-' + r.cl + '-' + r.from + '-' + r.to + '.html', html, 'text/html'); A.toast(L('Statement diunduh.', 'Statement downloaded.')); return true;
+        H.download('Statement-' + r.cl + '-' + r.from + '-' + r.to + '.html', html, 'text/html'); A.toast(L('Rekap tagihan diunduh.', 'Statement downloaded.')); return true;
       } });
   }
   function financeDlg(inv) {
-    dlg({ title: L('Hubungi Finance', 'Contact Finance'), icon: 'message', ok: L('Kirim', 'Send'), sub: (inv ? mono(inv) + ' · ' : '') + t(L('Pertanyaan Anda dicatat sebagai laporan Masalah Invoice dan dijawab tim finance.', 'Your question is logged as an Invoice Issue report and answered by the finance team.')),
+    dlg({ title: L('Hubungi Finance', 'Contact Finance'), icon: 'message', ok: L('Kirim', 'Send'), sub: (inv ? mono(inv) + ' · ' : '') + t(L('Pertanyaan Anda dicatat sebagai laporan Masalah Tagihan dan dijawab tim finance.', 'Your question is logged as an Invoice Issue report and answered by the finance team.')),
       body: fld(L('Pertanyaan', 'Question'), area('msg', '', L('Contoh: mohon rincian pemakaian minggu kedua.', 'Example: please send the usage detail of week two.')), { req: true, wide: true }),
       onOk: function (v, el) { v = vals(el); var r = K.contactFinance(cx(), { inv: inv || null, msg: v.msg }); if (!r.ok) return errMsg(r); goToast('CLP-012', r.case.id, L('Pertanyaan terkirim ke finance (' + r.case.id + ').', 'Question sent to finance (' + r.case.id + ').')); return true; } });
   }
@@ -1306,29 +1306,29 @@
       var c0 = cx(), b = K.billing(c0); if (!b) return loadErr();
       var q = c.q, stv = ['open', 'paid', 'overdue'].indexOf(q.st) >= 0 ? q.st : '', list = K.invoices(c0, { st: stv, q: q.q }), S0 = b.summary;
       return hero(t(L('Tagihan', 'Billing')), t(L('Semua tagihan Anda dalam satu tempat.', 'All your invoices in one place.'))) +
-        tiles([{ k: L('Total Tagihan', 'Outstanding'), v: esc(rp(S0.outstanding.amt)), s: esc(S0.outstanding.count) + ' invoice', icon: 'file', tone: 'info', go: 'CLP-008', q: { st: 'open' } },
-          { k: L('Jatuh Tempo Bulan Ini', 'Due This Month'), v: esc(rp(S0.dueMonth.amt)), s: esc(S0.dueMonth.count) + ' invoice', icon: 'hourglass', tone: 'appr' },
-          { k: L('Terlambat Bayar', 'Overdue'), v: esc(rp(S0.overdue.amt)), s: esc(S0.overdue.count) + ' invoice', icon: 'alert', tone: S0.overdue.count ? 'crit' : 'ok', go: 'CLP-008', q: { st: 'overdue' } },
-          S0.paid ? { k: L('Sudah Dibayar', 'Paid'), v: esc(rp(S0.paid.amt)), s: esc(S0.paid.count) + ' invoice', icon: 'checkc', tone: 'ok', go: 'CLP-008', q: { st: 'paid' } } : null], 'cp11-tiles-4 cp11-tiles-money') +
-        '<div class="cp11-bar">' + H.tabs([['', L('Semua', 'All')], ['open', L('Belum Dibayar', 'Unpaid')], ['paid', L('Sudah Dibayar', 'Paid')], ['overdue', L('Terlambat', 'Overdue')]], stv, 'st', { def: '' }) + search(L('Cari invoice…', 'Search invoice…'), q.q) + '</div>' +
-        (list.length ? '<div class="cp11-invs">' + list.map(invCard).join('') + '</div>' : emptyBox(b.empty || L('Tidak ada invoice untuk filter ini.', 'No invoices for this filter.'))) +
-        (b.canStatement ? '<button type="button" class="cp11-cta" data-act="stmt">' + ic('download') + '<span>' + t(L('Unduh Statement of Account', 'Download Statement of Account')) + '</span></button>' : '') +
-        '<section class="cp11-help">' + ic('bulb') + '<div><b>' + t(L('Perlu bantuan?', 'Need help?')) + '</b><span>' + t(L('Jika ada pertanyaan mengenai invoice atau pembayaran, hubungi tim finance kami.', 'If you have a question about an invoice or payment, contact our finance team.')) + '</span></div>' + A.btn('outline', L('Hubungi Finance', 'Contact Finance'), 'headset', { act: 'finance' }) + '</section>' +
-        note(t(L('Tarif, pajak, nilai invoice dan kontrak tidak dapat diubah dari portal.', 'Rates, tax, invoice amounts and contracts cannot be changed from the portal.')), 'lock', 'info');
+        tiles([{ k: L('Total Tagihan', 'Outstanding'), v: esc(rp(S0.outstanding.amt)), s: esc(S0.outstanding.count) + ' ' + t(L('tagihan', 'invoice')), icon: 'file', tone: 'info', go: 'CLP-008', q: { st: 'open' } },
+          { k: L('Jatuh Tempo Bulan Ini', 'Due This Month'), v: esc(rp(S0.dueMonth.amt)), s: esc(S0.dueMonth.count) + ' ' + t(L('tagihan', 'invoice')), icon: 'hourglass', tone: 'appr' },
+          { k: L('Terlambat Bayar', 'Overdue'), v: esc(rp(S0.overdue.amt)), s: esc(S0.overdue.count) + ' ' + t(L('tagihan', 'invoice')), icon: 'alert', tone: S0.overdue.count ? 'crit' : 'ok', go: 'CLP-008', q: { st: 'overdue' } },
+          S0.paid ? { k: L('Sudah Dibayar', 'Paid'), v: esc(rp(S0.paid.amt)), s: esc(S0.paid.count) + ' ' + t(L('tagihan', 'invoice')), icon: 'checkc', tone: 'ok', go: 'CLP-008', q: { st: 'paid' } } : null], 'cp11-tiles-4 cp11-tiles-money') +
+        '<div class="cp11-bar">' + H.tabs([['', L('Semua', 'All')], ['open', L('Belum Dibayar', 'Unpaid')], ['paid', L('Sudah Dibayar', 'Paid')], ['overdue', L('Terlambat', 'Overdue')]], stv, 'st', { def: '' }) + search(L('Cari tagihan…', 'Search invoice…'), q.q) + '</div>' +
+        (list.length ? '<div class="cp11-invs">' + list.map(invCard).join('') + '</div>' : emptyBox(b.empty || L('Tidak ada tagihan untuk filter ini.', 'No invoices for this filter.'))) +
+        (b.canStatement ? '<button type="button" class="cp11-cta" data-act="stmt">' + ic('download') + '<span>' + t(L('Unduh Rekap Tagihan', 'Download Statement of Account')) + '</span></button>' : '') +
+        '<section class="cp11-help">' + ic('bulb') + '<div><b>' + t(L('Perlu bantuan?', 'Need help?')) + '</b><span>' + t(L('Jika ada pertanyaan mengenai tagihan atau pembayaran, hubungi tim finance kami.', 'If you have a question about an invoice or payment, contact our finance team.')) + '</span></div>' + A.btn('outline', L('Hubungi Finance', 'Contact Finance'), 'headset', { act: 'finance' }) + '</section>' +
+        note(t(L('Tarif, pajak, nilai tagihan dan kontrak tidak dapat diubah dari portal.', 'Rates, tax, invoice amounts and contracts cannot be changed from the portal.')), 'lock', 'info');
     },
     act: acts(BILL_ACT)
   };
 
   /* ================= CLP-009 Invoice Detail (NP-04 §18, §19) — read only ================= */
   V['CLP-009'] = {
-    title: function (rec) { return rec ? L('Invoice ' + rec, 'Invoice ' + rec) : L('Detail Invoice', 'Invoice Detail'); },
+    title: function (rec) { return rec ? L('Tagihan ' + rec, 'Invoice ' + rec) : L('Detail Tagihan', 'Invoice Detail'); },
     render: function (c) {
       var g = guard(); if (g) return g;
       var c0 = cx(), s = sc(), iv = c.rec ? K.invoice(c0, c.rec) : null; if (!iv) return noAccess('CLP-008');
-      var head = '<section class="card cp11-ivh"><span class="cp11-mb"><small>' + t(iv.monthLabel) + '</small><b>' + esc(invNo(iv.id)) + '</b></span><div><small>' + t(L('Invoice', 'Invoice')) + '</small><h2 class="mono6">' + esc(iv.no) + '</h2><p>' + esc(iv.propName) + ' · ' + t(iv.periodLabel) + '</p></div>' + A.chip(iv.tone, iv.stLabel) + '</section>';
+      var head = '<section class="card cp11-ivh"><span class="cp11-mb"><small>' + t(iv.monthLabel) + '</small><b>' + esc(invNo(iv.id)) + '</b></span><div><small>' + t(L('Tagihan', 'Invoice')) + '</small><h2 class="mono6">' + esc(iv.no) + '</h2><p>' + esc(iv.propName) + ' · ' + t(iv.periodLabel) + '</p></div>' + A.chip(iv.tone, iv.stLabel) + '</section>';
       var money = tiles([{ k: L('Total', 'Total'), v: esc(rp(iv.totalAmt)), icon: 'invoice', tone: 'info' }, iv.paidAmt != null ? { k: L('Dibayar', 'Paid'), v: esc(rp(iv.paidAmt)), icon: 'checkc', tone: 'ok' } : null,
         { k: L('Sisa Tagihan', 'Outstanding'), v: esc(rp(iv.outstanding)), icon: 'coins', tone: iv.outstanding ? (iv.st === 'overdue' ? 'crit' : 'appr') : 'ok' }, { k: L('Jatuh Tempo', 'Due Date'), v: esc(day(iv.due)), s: iv.daysLate ? t(L('Terlambat ' + iv.daysLate + ' hari', iv.daysLate + ' days late')) : '', icon: 'calendar', tone: iv.st === 'overdue' ? 'crit' : 'info' }], 'cp11-tiles-4 cp11-tiles-money');
-      var info = card(L('Informasi Invoice', 'Invoice Information'), kv([[L('No. Invoice', 'Invoice No.'), mono(iv.no)], [L('Periode', 'Period'), t(iv.periodLabel)], [L('Terbit', 'Issued'), esc(day(iv.issued))], [L('Jatuh tempo', 'Due'), esc(day(iv.due))],
+      var info = card(L('Informasi Tagihan', 'Invoice Information'), kv([[L('No. Tagihan', 'Invoice No.'), mono(iv.no)], [L('Periode', 'Period'), t(iv.periodLabel)], [L('Terbit', 'Issued'), esc(day(iv.issued))], [L('Jatuh tempo', 'Due'), esc(day(iv.due))],
         [L('Kontrak', 'Contract'), iv.contract ? mono(iv.contract.no) + (iv.contract.v ? ' · v' + esc(iv.contract.v) : '') : '—'], [L('Termin', 'Terms'), iv.terms ? esc(iv.terms) + ' ' + t(L('hari', 'days')) : '—'], iv.po ? [L('PO', 'PO'), esc(iv.po)] : null,
         [L('Layanan', 'Service'), esc(iv.service)], [L('Kuantitas', 'Quantity'), esc(fmt.num(iv.quantity, 1) + ' ' + (iv.unit || ''))]]), { icon: 'file' });
       var lines = '<div class="tblw"><table class="tbl dense cp11-ivl"><thead><tr><th>' + t(L('Layanan', 'Service')) + '</th><th class="r">' + t(L('Qty', 'Qty')) + '</th><th class="r">' + t(L('Tarif', 'Rate')) + '</th><th class="r">' + t(L('Jumlah', 'Amount')) + '</th></tr></thead><tbody>' +
@@ -1340,12 +1340,12 @@
       function det(title, n, body) { return '<details class="cp11-det"><summary>' + t(title) + ' <b>' + esc(n) + '</b></summary>' + body + '</details>'; }
       sup += det(L('Pesanan', 'Orders'), sp.orders.length, sp.orders.length ? '<ul class="cp11-list">' + sp.orders.map(function (o) { return '<li>' + ic(o.kind === 'delivery' ? 'truck' : 'basket') + '<span><a class="lnk5" href="' + href('CLP-006', o.id) + '">' + mono(o.id) + '</a><small>' + esc(day(o.date)) + ' · ' + t(o.svcName) + (o.bags != null ? ' · ' + esc(o.bags + ' bag') : '') + (o.kg ? ' · ' + esc(kg(o.kg)) : '') + '</small></span></li>'; }).join('') + '</ul>' : '<p class="cp11-mut">—</p>');
       sup += det(L('Pemakaian', 'Usage'), sp.usage.length, '<ul class="cp11-list">' + sp.usage.map(function (u) { return '<li>' + ic('scale') + '<span><b>' + t(u.svcName) + '</b><small>' + esc(fmt.num(u.qty, 1) + ' ' + u.unit) + ' × ' + esc(rp(u.rate)) + ' = ' + esc(rp(u.amt)) + '</small></span></li>'; }).join('') + '</ul>');
-      sup += det(L('POD', 'POD'), sp.pods.length, sp.pods.length ? '<ul class="cp11-list">' + sp.pods.map(function (p) { return '<li>' + ic('filecheck') + '<span><b class="mono6">' + esc(p.id) + '</b><small>' + dtm(p.at) + ' · ' + esc(p.recv) + '</small></span>' + A.btn('ghost', L('Lihat', 'View'), 'eye', { act: 'docView', val: p.id, cls: 'btn-sm' }) + '</li>'; }).join('') + '</ul>' : '<p class="cp11-mut">—</p>');
+      sup += det(L('Bukti Terima (POD)', 'POD'), sp.pods.length, sp.pods.length ? '<ul class="cp11-list">' + sp.pods.map(function (p) { return '<li>' + ic('filecheck') + '<span><b class="mono6">' + esc(p.id) + '</b><small>' + dtm(p.at) + ' · ' + esc(p.recv) + '</small></span>' + A.btn('ghost', L('Lihat', 'View'), 'eye', { act: 'docView', val: p.id, cls: 'btn-sm' }) + '</li>'; }).join('') + '</ul>' : '<p class="cp11-mut">—</p>');
       sup += det(L('Pengiriman', 'Deliveries'), sp.deliveries.length, sp.deliveries.length ? '<ul class="cp11-list">' + sp.deliveries.map(function (d) { return '<li>' + ic('truck') + '<span><a class="lnk5" href="' + href('CLP-006', d.id) + '">' + mono(d.id) + '</a><small>' + esc(day(d.date)) + ' · ' + esc((d.pkgs || 0) + ' pkg · ' + (d.qty || 0) + ' pcs') + (d.kg ? ' · ' + esc(kg(d.kg)) : '') + '</small></span></li>'; }).join('') + '</ul>' : '<p class="cp11-mut">—</p>');
-      var actsH = '<div class="cp11-acts">' + A.btn('primary', L('Unduh Invoice', 'Download Invoice'), 'download', { act: 'docGet', val: iv.id }) + (s.perms.payment ? A.btn('ghost', L('Unduh Statement', 'Download Statement'), 'file', { act: 'stmt' }) : '') + A.btn('ghost', L('Hubungi Finance', 'Contact Finance'), 'headset', { act: 'finance', val: iv.id }) + '</div>';
+      var actsH = '<div class="cp11-acts">' + A.btn('primary', L('Unduh Tagihan', 'Download Invoice'), 'download', { act: 'docGet', val: iv.id }) + (s.perms.payment ? A.btn('ghost', L('Unduh Rekap Tagihan', 'Download Statement'), 'file', { act: 'stmt' }) : '') + A.btn('ghost', L('Hubungi Finance', 'Contact Finance'), 'headset', { act: 'finance', val: iv.id }) + '</div>';
       return head + money + actsH + '<div class="cp11-two"><div class="cp11-col">' + linesC + card(L('Dokumen Pendukung', 'Supporting Documents'), sup, { icon: 'layers' }) + '</div><div class="cp11-col">' + info + pays +
         card(L('Tidak dapat diubah dari portal', 'Cannot be changed from the portal'), '<ul class="cp11-list cp11-no">' + iv.notAllowed.map(function (x) { return '<li>' + ic('lock') + '<span>' + t(x) + '</span></li>'; }).join('') + '</ul>', { icon: 'lock' }) + '</div></div>' +
-        '<div class="cp11-row">' + back('CLP-008', L('Semua Invoice', 'All Invoices')) + '</div>';
+        '<div class="cp11-row">' + back('CLP-008', L('Semua Tagihan', 'All Invoices')) + '</div>';
     },
     act: acts(BILL_ACT)
   };
@@ -1404,7 +1404,7 @@
         '<section class="card cp11-pkc" id="cp11-case"><div class="cp11-form">' +
         '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Kategori', 'Category')) + ' <i>*</i></span><div class="cp11-cats" role="radiogroup">' + o.cats.map(function (x) { return '<label class="cp11-cat-i"><input type="radio" name="cat" value="' + esc(x.k) + '"' + (x.k === cat ? ' checked' : '') + ' data-pri="' + esc(x.pri) + '"><span>' + catIc(x.k, x.i) + '<b>' + t(x.l) + '</b></span></label>'; }).join('') + '</div></div>' +
         '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Property', 'Property')) + ' <i>*</i></span>' + sel('prop', o.props.map(function (p) { return [p.id, L(p.n, p.n)]; }), prop) + '</div>' +
-        '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Pesanan / Pengiriman / Invoice', 'Order / Delivery / Invoice')) + ' <em>' + t(L('(opsional)', '(optional)')) + '</em></span>' + sel('ref', [['', L('Tidak terkait', 'Not linked')]].concat(refs.map(function (x) { return [x.id, x.label]; })), ref) + '</div>' +
+        '<div class="cp11-fl"><span class="cp11-fl-l">' + t(L('Pesanan / Pengiriman / Tagihan', 'Order / Delivery / Invoice')) + ' <em>' + t(L('(opsional)', '(optional)')) + '</em></span>' + sel('ref', [['', L('Tidak terkait', 'Not linked')]].concat(refs.map(function (x) { return [x.id, x.label]; })), ref) + '</div>' +
         '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Deskripsi', 'Description')) + ' <i>*</i></span><textarea name="desc" rows="4" maxlength="1000" placeholder="' + t(L('Contoh: 4 sarung bantal masih ada noda minyak.', 'Example: 4 pillowcases still have oil stains.')) + '"></textarea></div>' +
         '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Foto', 'Photo')) + ' <em>' + t(L('(opsional)', '(optional)')) + '</em></span>' + G.photoIn('cp11case', L('Tambah Foto', 'Add Photo')) + '</div>' +
         '<div class="cp11-fl cp11-fl-w"><span class="cp11-fl-l">' + t(L('Prioritas', 'Priority')) + '</span><div id="cp11-pri">' + G.choice('pri', o.pri.map(function (x) { return [x.k, L(T(x.l) + ' · ' + x.h + ' jam', E0(x.l) + ' · ' + x.h + ' h'), null, x.k === 'critical' ? 'crit' : x.k === 'high' ? 'warn' : null]; }), cat ? K.CATS[cat][2] : 'normal') + '</div></div>' +
