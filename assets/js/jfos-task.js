@@ -57,7 +57,7 @@
 
   M.MSG = {
     identity: L('Identitas pelaksana mengikuti akun login. Mencatat pekerjaan atas nama orang lain tidak diizinkan.', 'The executor is the signed-in account. Recording work in someone else\'s name is not allowed.'),
-    checkin: L('Lakukan Check In Operasional dulu (tombol Clock In di header) sebelum Mulai atau Gabung Tugas.', 'Do the Operational Check In first (Clock In in the header) before you Start or Join a task.'),
+    checkin: L('Lakukan Check In Operasional dulu (tombol Mulai Operasional di header) sebelum Mulai atau Gabung Tugas.', 'Do the Operational Check In first (Operational Check In in the header) before you Start or Join a task.'),
     join: L('Anda belum menjadi peserta aktif tugas ini. Tekan Gabung Tugas dulu.', 'You are not an active participant of this task. Press Join Task first.'),
     paused: L('Partisipasi Anda sedang dijeda. Tekan Lanjutkan dulu.', 'Your participation is paused. Press Resume first.'),
     dup: L('Anda sudah menjadi peserta aktif tugas ini.', 'You are already an active participant of this task.'),

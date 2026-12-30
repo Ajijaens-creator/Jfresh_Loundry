@@ -113,8 +113,20 @@
   function custDialog(type, c, after) {
     var k = key(), edit = !!c; c = c || {};
     var body = '<div class="fgrid f2">' + fld(L('Nama', 'Name'), inp('n', c.n, { ph: L('Nama lengkap', 'Full name') }), { req: true }) + fld(L('No. WhatsApp', 'WhatsApp No.'), inp('wa', c.wa, { ph: L('0812xxxxxxx', '0812xxxxxxx'), type: 'tel' }), { req: true }) + '</div>';
-    if (type === 'staf') body += '<div class="fgrid f2">' + fld(L('ID Karyawan', 'Employee ID'), inp('emp', c.emp, { ph: L('EMP-061', 'EMP-061') }), { req: true }) + fld(L('Unit / Outlet', 'Unit / Outlet'), inp('unit', c.unit, { ph: L('Mis. JFRESH Laundry · Operasional', 'E.g. JFRESH Laundry · Operations') }), { req: true }) + '</div>' +
-      fld(L('Status', 'Status'), sel('status', [['active', L('Aktif', 'Active')], ['inactive', L('Nonaktif', 'Inactive')]], c.status || 'active'));
+    // NP-JFRESH-CASHIER-FIX-001 FIX-03: Staff = pick a verified employee; name, ID, unit and status are read-only from the employee list.
+    if (type === 'staf') {
+      var src = edit ? POS.staffSource(c.emp) : null, wa = fld(L('No. WhatsApp', 'WhatsApp No.'), inp('wa', c.wa, { ph: L('0812xxxxxxx', '0812xxxxxxx'), type: 'tel' }), { req: true });
+      if (!edit) {
+        var cand = POS.staffCandidates();
+        body = fld(L('Karyawan', 'Employee'), sel('emp', [['', L('— pilih karyawan —', '— choose employee —')]].concat(cand.map(function (e) { return [e.id, [e.n + ' · ' + e.id + ' · ' + T(e.dept || ['', '']), e.n + ' · ' + e.id + ' · ' + (e.dept ? e.dept[1] : '')]]; })), ''), { req: true }) + wa +
+          note(t(L('Nama, ID karyawan, unit dan status dibaca dari daftar karyawan Jaens Enterprises, tidak diketik. Hanya karyawan aktif yang belum terdaftar yang muncul. Verifikasi HG Core menyusul saat sumbernya tersedia.', 'Name, employee ID, unit and status come from the Jaens Enterprises employee list and are not typed. Only active employees not yet registered are listed. HG Core verification follows once that source is available.')), 'idcard', 'info');
+      } else {
+        body = kv([[L('Nama', 'Name'), '<b>' + esc(c.n) + '</b>'], [L('ID Karyawan', 'Employee ID'), mono(c.emp)], [L('Unit', 'Unit'), esc(c.unit)], [L('Status', 'Status'), c.status === 'active' ? A.chip('ok', L('Aktif', 'Active')) : A.chip('mute', L('Nonaktif', 'Inactive'))]]) +
+          '<input type="hidden" name="n" value="' + esc(c.n) + '"><input type="hidden" name="emp" value="' + esc(c.emp) + '"><input type="hidden" name="unit" value="' + esc(c.unit) + '">' + wa +
+          (src ? note(t(L('Data karyawan mengikuti daftar karyawan Jaens Enterprises.', 'Employee data follows the Jaens Enterprises employee list.')), 'idcard', 'info')
+            : fld(L('Status', 'Status'), sel('status', [['active', L('Aktif', 'Active')], ['inactive', L('Nonaktif', 'Inactive')]], c.status || 'active'), { hint: t(L('Profil lama ini belum terhubung ke daftar karyawan.', 'This older profile is not linked to the employee list yet.')) }));
+      }
+    }
     if (type === 'mitra') body += '<div class="fgrid f2">' + fld(L('PIC', 'PIC'), inp('pic', c.pic)) +
       (edit ? (c.pcat || c.pk ? fld(L('Kategori partner', 'Partner category'), inp('pcatRo', T(catOf(c).n), { ro: true }), { hint: t(L('Ubah lewat tombol Ubah Kategori.', 'Change it with the Change Category button.')) }) : fld(L('Diskon mitra (%)', 'Partner discount (%)'), inp('disc', c.disc == null ? 0 : c.disc, { num: true })))
         : fld(L('Kategori partner', 'Partner category'), sel('pcat', [['', L('— pilih —', '— choose —')]].concat(partnerCatOpts()), ''), { req: true })) + '</div>' +
@@ -182,7 +194,7 @@
   }
   function profile(c, back) {
     var acts = (can(c.type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit') ? A.btn('ghost', L('Ubah', 'Edit'), 'edit', { act: 'edit', val: c.id }) : '') +
-      ((c.type === 'umum' || c.type === 'member') && can('pos.cust.edit') ? A.btn('ghost', c.type === 'member' ? L('Perpanjang Member', 'Extend Membership') : L('Jadikan Member', 'Make Member'), 'star', { act: 'member', val: c.id }) : '') +
+      ((c.type === 'umum' || c.type === 'member') && can('pos.member.edit') ? A.btn('ghost', c.type === 'member' ? L('Perpanjang Member', 'Extend Membership') : L('Jadikan Member', 'Make Member'), 'star', { act: 'member', val: c.id }) : '') +
       (c.type === 'mitra' && can('pos.price.edit') ? A.btn('ghost', L('Ubah Kategori', 'Change Category'), 'tag', { act: 'pcat', val: c.id }) : '') +
       (can('pos.order.create') && (c.type !== 'staf' || c.status === 'active') ? A.btn('primary', L('Buat Pesanan', 'New Order'), 'plus', { go: 'POS-ORD-002', qs: 'cus=' + c.id }) : '');
     var info = [[L('Jenis', 'Type'), typeChip(c) + ' ' + memberSt(c)], [L('WhatsApp', 'WhatsApp'), esc(c.wa)], [L('Outlet', 'Outlet'), outletN(c.outlet)]];
@@ -213,7 +225,10 @@
         (admin ? '<p class="pos-inline">' + A.btn('primary', L('Buat Organisasi', 'Create Organization'), 'plus', { act: 'orgNew', val: c.id, cls: 'btn-sm' }) + (CR.linkable().length ? ' ' + A.btn('ghost', L('Hubungkan Organisasi', 'Link Organization'), 'link', { act: 'orgLink', val: c.id, cls: 'btn-sm' }) : '') + '</p>' : ''), { icon: 'building' });
     }
     var props = CLPX.propsOfClient(org.id), list = (CLPX.clientUsers(cx(), { cl: org.id }) || { list: [] }).list;
-    var head = kv([[L('Organisasi', 'Organization'), '<b>' + esc(org.n) + '</b> ' + mono(org.id)], [L('Lokasi', 'Locations'), props.length ? props.map(function (p) { return esc(p.n); }).join(', ') : '—'], [L('PIC', 'PICs'), list.length + ' ' + t(L('akun personal', 'personal accounts'))]]);
+    // NP-JFRESH-CASHIER-FIX-001 FIX-07: PIC accounts are personal data shown only to roles with client-user rights.
+    // A role without that right sees that they are hidden, never a misleading "0" (no access is added).
+    var sc = CLPX.scope ? CLPX.scope(cx()) : null, seePics = !!(sc && !sc.blocked && (sc.client ? sc.perms && sc.perms.users : sc.view));
+    var head = kv([[L('Organisasi', 'Organization'), '<b>' + esc(org.n) + '</b> ' + mono(org.id)], [L('Lokasi', 'Locations'), props.length ? props.map(function (p) { return esc(p.n); }).join(', ') : '—'], [L('PIC', 'PICs'), seePics ? list.length + ' ' + t(L('akun personal', 'personal accounts')) : '<span class="sub5">' + t(L('Hanya terlihat oleh Admin', 'Visible to Admins only')) + '</span>']]);
     var rows = list.length ? '<ul class="pos-ul pos-pics">' + list.map(function (u) {
       var acts = '';
       if (admin && CLPX.isAdminFor(cx(), org.id)) {
@@ -222,7 +237,7 @@
         else acts += A.btn('ghost', L('Aktifkan', 'Activate'), 'checkc', { act: 'picOn', val: u.uid, cls: 'btn-sm' });
       }
       return '<li data-pic="' + esc(u.uid) + '"><span><b>' + esc(u.name) + '</b><small class="sub5">' + mono(u.uid) + ' · ' + esc(u.email || '—') + ' · ' + picRole(u.role) + ' · ' + t(u.scopeLabel) + '</small></span><span class="pos-pic-r">' + A.chip(u.tone, u.stLabel) + acts + '</span></li>';
-    }).join('') + '</ul>' : A.empty(L('Belum ada PIC.', 'No PIC yet.'));
+    }).join('') + '</ul>' : seePics ? A.empty(L('Belum ada PIC.', 'No PIC yet.')) : note(t(L('Daftar PIC dan akunnya dikelola Admin. Kasir cukup memilih mitra saat membuat pesanan.', 'The PIC list and accounts are managed by an Admin. Cashiers just choose the partner when taking an order.')), 'shield', 'info');
     return A.section(L('Organisasi & PIC', 'Organization & PICs'), head + rows +
       (admin ? '<p class="pos-inline">' + A.btn('primary', L('Undang PIC', 'Invite PIC'), 'plus', { act: 'picAdd', val: c.id, cls: 'btn-sm' }) + '</p>' : '') +
       note(t(L('Setiap PIC memakai akun personal. Hak akses mengikuti role klien yang dipilih Admin; tidak ada akses penuh otomatis. Undangan hanya tampil di Beta (tidak dikirim ke luar).', 'Each PIC uses a personal account. Access follows the client role the Admin chooses; nothing is granted in full automatically. Invitations stay on Beta (nothing is sent outside).')), 'shield'), { icon: 'building', count: list.length });
@@ -277,7 +292,7 @@
     return {
       add: function () { custDialog(type); },
       edit: function (el) { var c = POS.customer(el.getAttribute('data-val')); custDialog(c.type === 'member' ? 'umum' : c.type, c); },
-      member: function (el) { memberDialog(POS.customer(el.getAttribute('data-val'))); },
+      member: function (el) { if (!can('pos.member.edit')) return A.toast(L('Hanya Admin yang bisa mengaktifkan atau memperpanjang member.', 'Only an Admin can activate or extend a membership.')); memberDialog(POS.customer(el.getAttribute('data-val'))); },
       pcat: function (el) { partnerCatDialog(POS.customer(el.getAttribute('data-val'))); },
       orgNew: function (el) { orgDialog(POS.customer(el.getAttribute('data-val')), false); },
       orgLink: function (el) { orgDialog(POS.customer(el.getAttribute('data-val')), true); },
@@ -292,11 +307,13 @@
       if (ctx.rec) { var c = POS.customer(ctx.rec); if (!c) return A.stateCard('empty', POS.MSG.notfound, A.backBtn()); return profile(c, ctx.s.id); }
       var all = POS.customers({ q: q().q }).filter(opt.filter), st = q().st;
       var rows = all.filter(function (c) { return !st || (opt.stOf ? opt.stOf(c) === st : true); });
-      var addBtn = A.pbtn(type === 'mitra' ? 'pos.price.edit' : 'pos.cust.edit', 'primary', opt.add, 'plus', { act: 'add' });
+      var perm = type === 'mitra' ? 'pos.price.edit' : type === 'member' ? 'pos.member.edit' : 'pos.cust.edit', addBtn = A.pbtn(perm, 'primary', opt.add, 'plus', { act: 'add' });
       var body = rows.length ? A.list(rows, opt.cols, opt.card, function (c) { return href(ctx.s.id, c.id); }) :
         A.stateCard('empty', q().q ? L('Tidak ada yang cocok dengan "' + q().q + '".', 'Nothing matches "' + q().q + '".') : ctx.s.emp, (q().q || st ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: ctx.s.id }) : '') + addBtn);
       // v1.1 §6: an ordinary cashier gets a short pointer instead of a create button (no disabled fake action).
       var adminRef = type === 'mitra' && !can('pos.price.edit') ? note(t(L('Mitra baru didaftarkan oleh Admin. Hubungi Admin untuk menambah mitra atau PIC.', 'New partners are registered by an Admin. Contact an Admin to add a partner or PIC.')), 'info', 'info') : '';
+      // FIX-02: a cashier sees the member status, benefit and expiry; activation and extension are done by an Admin.
+      if (type === 'member' && !can('pos.member.edit')) adminRef = note(t(L('Aktivasi dan perpanjangan member dilakukan oleh Admin. Kasir bisa melihat status, benefit dan masa berlaku; harga member tetap berlaku di pesanan.', 'Memberships are activated and extended by an Admin. Cashiers can see the status, benefit and validity; member prices still apply to orders.')), 'info', 'info');
       return A.pageHead(null, t(ctx.s.pur), (opt.head || '') + addBtn) + A.filters(opt.filters || [], { force: true, search: L('Cari nama atau WhatsApp', 'Search name or WhatsApp') }) + adminRef + body;
     };
   }
@@ -312,7 +329,7 @@
       head: '<span class="pos-tiers">' + Object.keys(POS.D.TIERS).map(function (k) { return A.chip('info', tierLabel(k), 'star'); }).join('') + '</span>',
       cols: [{ h: L('Nama', 'Name'), v: function (c) { return '<b>' + esc(c.n) + '</b>'; } }, { h: L('Kategori', 'Category'), v: function (c) { return esc(T(tierLabel(c.tier))); } }, { h: L('Mulai', 'From'), v: function (c) { return esc(dk(c.from)); } }, { h: L('Status', 'Status'), v: memberSt }],
       card: function (c) { return { t: esc(c.n), r: esc(T(tierLabel(c.tier))), chip: memberSt(c) }; } }),
-    act: Object.assign(custActs('member'), { add: function () { memberDialog(null); } })
+    act: Object.assign(custActs('member'), { add: function () { if (!can('pos.member.edit')) return A.toast(L('Hanya Admin yang bisa mengaktifkan atau memperpanjang member.', 'Only an Admin can activate or extend a membership.')); memberDialog(null); } })
   };
   // custDialog for a member edits name/WA only (type stays member): saveCustomer keeps the existing type.
   V['POS-CUS-003'] = {

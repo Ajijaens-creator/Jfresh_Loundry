@@ -336,9 +336,14 @@
   function attBtn() {
     var J = window.JFATT, ctx = AX.ctx; if (!J || !ctx || !J.eligible(ctx)) return '';
     var s = J.status(ctx), on = s.state === 'working';
-    var label = on ? t(L('Bekerja', 'Working')) + ' ' + Math.floor(s.mins / 60) + ':' + ('0' + (s.mins % 60)).slice(-2) : t(L('Clock In', 'Clock In'));
-    var tip = on ? t(L('Sedang bekerja · buka untuk Clock Out', 'Working · open to clock out')) : s.state === 'out' ? t(L('Sudah Clock Out · buka untuk Clock In lagi', 'Clocked out · open to clock in again')) : t(L('Belum Clock In', 'Not clocked in'));
-    return '<a class="hd-att ' + (on ? 'is-on' : 'is-off') + '" href="' + href('ATT-001') + '" title="' + esc(tip) + '" aria-label="' + esc(t(L('Absensi', 'Attendance')) + ': ' + tip) + '"' + (S.screen === 'ATT-001' ? ' aria-current="page"' : '') + '>' + ic('clock') + '<span>' + esc(label) + '</span></a>';
+    // NP-JFRESH-CASHIER-FIX-001 FIX-08 (Aji, GATE A): this is the Operational Check In / Out (JFATT, the same source the
+    // Production Start Task gate uses). Labels only: login stays separate; data, rules and gates are unchanged.
+    var hm0 = Math.floor(s.mins / 60) + ':' + ('0' + (s.mins % 60)).slice(-2);
+    var label = on ? t(L('Sedang Bekerja', 'Working')) + ' ' + hm0 : t(L('Mulai Operasional', 'Operational Check In'));
+    // Narrow headers show a short label (the full words stay in the title and the accessible name).
+    var short = on ? t(L('Bekerja', 'Working')) + ' ' + hm0 : t(L('Mulai', 'Check In'));
+    var tip = on ? t(L('Sedang bekerja · buka untuk Akhiri Operasional', 'Working · open for the Operational Check Out')) : s.state === 'out' ? t(L('Operasional sudah diakhiri · buka untuk Mulai Operasional lagi', 'Operational Check Out done · open to check in again')) : t(L('Belum Mulai Operasional', 'Operational Check In not done yet'));
+    return '<a class="hd-att ' + (on ? 'is-on' : 'is-off') + '" href="' + href('ATT-001') + '" title="' + esc(tip) + '" aria-label="' + esc(t(L('Operasional', 'Operational')) + ': ' + tip) + '"' + (S.screen === 'ATT-001' ? ' aria-current="page"' : '') + '>' + ic('clock') + '<span class="hd-att-l">' + esc(label) + '</span><span class="hd-att-s">' + esc(short) + '</span></a>';
   }
   function meItems(sheet) {
     var ctx = AX.ctx; if (!ctx) return '';

@@ -39,8 +39,8 @@
     belowMin: 'review',        // Below Minimum: Manual Review
     actualBelow: 'review'      // Actual Below Minimum: Manual Review
   };
-  M.SVC = { pickup: L('Pickup', 'Pickup'), delivery: L('Delivery', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
-  M.RET = { tbd: L('Belum ditentukan', 'Not decided yet'), delivery: L('Delivery (diantar)', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
+  M.SVC = { pickup: L('Penjemputan', 'Pickup'), delivery: L('Pengantaran', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
+  M.RET = { tbd: L('Belum ditentukan', 'Not decided yet'), delivery: L('Pengantaran (diantar)', 'Delivery'), self: L('Ambil Sendiri', 'Self Collection') };
   M.ST = {
     pending: [L('Menunggu Persetujuan', 'Pending Approval'), 'appr'],
     free: [L('Disetujui · Gratis', 'Approved · Free'), 'ok'],
@@ -48,7 +48,7 @@
     rejected: [L('Ditolak', 'Rejected'), 'crit']
   };
   M.CONFIRM = { pending: [L('Menunggu konfirmasi pelanggan', 'Waiting for customer confirmation'), 'appr'], confirmed: [L('Dikonfirmasi pelanggan', 'Confirmed by customer'), 'ok'], declined: [L('Ditolak pelanggan', 'Declined by customer'), 'crit'] };
-  M.ELIG = { eligible: [L('Memenuhi syarat gratis', 'Eligible Free Service'), 'ok'], review: [L('Manual Review', 'Manual Review'), 'appr'], na: [L('Tidak perlu syarat', 'No requirement'), 'mute'] };
+  M.ELIG = { eligible: [L('Memenuhi syarat gratis', 'Eligible Free Service'), 'ok'], review: [L('Perlu Ditinjau', 'Manual Review'), 'appr'], na: [L('Tidak perlu syarat', 'No requirement'), 'mute'] };
   M.REASON = {
     dist_over: L('Jarak jalan lebih dari batas gratis', 'Road distance above the free limit'),
     dist_unknown: L('Jarak jalan belum diverifikasi', 'Road distance not verified yet'),
@@ -59,7 +59,7 @@
   M.REVIEW_OUT = { keep_free: L('Tetap gratis', 'Keep free'), propose_paid: L('Usulkan layanan berbayar', 'Propose paid service'), reject_pending: L('Tolak transportasi yang belum dilaksanakan', 'Reject transport not yet done') };
   M.MSG = {
     perm: L('Anda tidak memiliki izin untuk tindakan ini.', 'You do not have permission for this action.'),
-    notfound: L('Data Pickup & Delivery tidak ditemukan untuk order ini.', 'No Pickup & Delivery record for this order.'),
+    notfound: L('Data Antar-Jemput tidak ditemukan untuk pesanan ini.', 'No Pickup & Delivery record for this order.'),
     km: L('Isi jarak jalan dalam km (0–100, kelipatan 0,1).', 'Enter the road distance in km (0–100, steps of 0.1).'),
     dec: L('Pilih keputusan: Gratis, Berbayar atau Ditolak.', 'Choose a decision: Free, Paid or Rejected.'),
     fee: L('Isi biaya layanan (Rp, lebih dari 0).', 'Enter the service fee (Rp, above 0).'),
@@ -68,18 +68,18 @@
     doneFee: L('Biaya untuk layanan yang sudah selesai masih menunggu kebijakan. Tidak ada biaya ditambahkan.', 'Fees for a service already done still wait for a policy. No fee was added.'),
     selfPaid: L('Ambil Sendiri hanya bisa Disetujui atau Ditolak.', 'Self Collection can only be Approved or Rejected.'),
     noSvc: L('Layanan ini tidak diminta untuk order ini.', 'This service was not requested for this order.'),
-    ret: L('Pilih Delivery, Self Collection atau Tentukan nanti.', 'Choose Delivery, Self Collection or Decide later.'),
+    ret: L('Pilih Pengantaran, Ambil Sendiri atau Tentukan nanti.', 'Choose Delivery, Self Collection or Decide later.'),
     noConfirm: L('Tidak ada biaya yang menunggu konfirmasi.', 'No fee is waiting for confirmation.'),
     noReview: L('Tidak ada review yang menunggu.', 'No review is waiting.'),
     actual: L('Isi berat / jumlah aktual dengan benar.', 'Enter the actual weight / quantity correctly.'),
     policy: L('Nilai kebijakan tidak valid.', 'The policy value is not valid.'),
-    gate: L('Pickup ini belum disetujui (Pickup & Delivery). Menunggu keputusan Kasir, Admin atau Supervisor.', 'This pickup is not approved yet (Pickup & Delivery). Waiting for the Cashier, Admin or Supervisor.'),
+    gate: L('Penjemputan ini belum disetujui (Antar-Jemput). Menunggu keputusan Kasir, Admin atau Supervisor.', 'This pickup is not approved yet (Pickup & Delivery). Waiting for the Cashier, Admin or Supervisor.'),
     gateConfirm: L('Pickup berbayar ini menunggu konfirmasi pelanggan.', 'This paid pickup waits for the customer\'s confirmation.'),
-    gateRejected: L('Pickup ini ditolak di Persetujuan Pickup & Delivery.', 'This pickup was rejected in Pickup & Delivery approval.')
+    gateRejected: L('Penjemputan ini ditolak di Persetujuan Antar-Jemput.', 'This pickup was rejected in Pickup & Delivery approval.')
   };
   M.PERMS = {
-    'cfa.view': L('Lihat Persetujuan Pickup & Delivery', 'View Pickup & Delivery approvals'),
-    'cfa.decide': L('Putuskan Pickup / Delivery / Self Collection (gratis, berbayar, ditolak), verifikasi jarak, review aktual', 'Decide Pickup / Delivery / Self Collection, verify distance, review actual'),
+    'cfa.view': L('Lihat Persetujuan Antar-Jemput', 'View Pickup & Delivery approvals'),
+    'cfa.decide': L('Putuskan Penjemputan / Pengantaran / Ambil Sendiri (gratis, berbayar, ditolak), verifikasi jarak, tinjau nilai aktual', 'Decide Pickup / Delivery / Self Collection, verify distance, review actual'),
     'cfa.policy.edit': L('Ubah kebijakan minimum transaksi & jarak', 'Edit the minimum transaction & distance policy')
   };
   // §02 Approval Authority: Kasir, Admin and Supervisor. The demo has no "Admin" role: Ops Manager and Owner act as Admin.
@@ -417,15 +417,15 @@
       emp: emp || L('Belum ada data.', 'No data yet.'), err: L('Data belum bisa dimuat. Coba lagi.', 'The data could not be loaded. Try again.'), warn: L('Ada yang perlu perhatian.', 'Something needs attention.'), ok: L('Tersimpan.', 'Saved.'), v: [] };
   }
   M.SCREENS = [
-    sc('CFA-001', L('Persetujuan Pickup & Delivery', 'Pickup & Delivery Approval'), 'T05', 'cfa.view', 'truck', L('Pickup, Delivery dan Self Collection per order: jarak, Net Laundry Amount, minimum, eligibility, keputusan.', 'Pickup, Delivery and Self Collection per order: distance, Net Laundry Amount, minimum, eligibility, decision.'), L('Belum ada permintaan pickup dari Customer Portal.', 'No pickup requests from the Customer Portal yet.')),
-    sc('CFA-002', L('Kebijakan Pickup & Delivery', 'Pickup & Delivery Policy'), 'T03', 'cfa.view', 'settings', L('Jarak maksimal gratis, minimum transaksi, dasar perhitungan, ruang lingkup, approval.', 'Free distance limits, minimum transaction, basis, scope, approval.'))
+    sc('CFA-001', L('Persetujuan Antar-Jemput', 'Pickup & Delivery Approval'), 'T05', 'cfa.view', 'truck', L('Penjemputan, Pengantaran dan Ambil Sendiri per pesanan: jarak, nilai laundry net, minimum, syarat, keputusan.', 'Pickup, Delivery and Self Collection per order: distance, Net Laundry Amount, minimum, eligibility, decision.'), L('Belum ada permintaan pickup dari Customer Portal.', 'No pickup requests from the Customer Portal yet.')),
+    sc('CFA-002', L('Kebijakan Antar-Jemput', 'Pickup & Delivery Policy'), 'T03', 'cfa.view', 'settings', L('Jarak maksimal gratis, minimum transaksi, dasar perhitungan, ruang lingkup, approval.', 'Free distance limits, minimum transaction, basis, scope, approval.'))
   ];
   M.screen = function (id) { return M.SCREENS.filter(function (s) { return s.id === id; })[0] || null; };
   M.NAV = {
-    appr: { k: 'cfa1', l: L('Persetujuan Pickup & Delivery', 'Pickup & Delivery Approval'), i: 'truck', s: 'CFA-001' },
-    pol: { k: 'cfa2', l: L('Kebijakan Pickup & Delivery', 'Pickup & Delivery Policy'), i: 'settings', s: 'CFA-002' }
+    appr: { k: 'cfa1', l: L('Persetujuan Antar-Jemput', 'Pickup & Delivery Approval'), i: 'truck', s: 'CFA-001' },
+    pol: { k: 'cfa2', l: L('Kebijakan Antar-Jemput', 'Pickup & Delivery Policy'), i: 'settings', s: 'CFA-002' }
   };
-  M.GROUP = function () { return { k: 'g-cfa', l: L('Pickup & Delivery', 'Pickup & Delivery'), i: 'truck', sub: [M.NAV.appr, M.NAV.pol] }; };
+  M.GROUP = function () { return { k: 'g-cfa', l: L('Antar-Jemput', 'Pickup & Delivery'), i: 'truck', sub: [M.NAV.appr, M.NAV.pol] }; };
 
   function addP(list, extra) { if (!Array.isArray(list)) return; extra.forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); }); }
   // Additive only. A role's permissions live either on X.ROLES[k].perms or, when that is absent, on the experience role

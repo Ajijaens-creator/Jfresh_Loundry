@@ -42,3 +42,10 @@
   .hd-att { padding: 0 10px; margin-right: 2px; }
   .hd-att span { font-size: 13px; }
 }
+
+/* NP-JFRESH-CASHIER-FIX-001 FIX-08: full "Mulai Operasional" label from 1440 px, short label ("Mulai" / "Bekerja h:mm") below; the full words stay in the title and accessible name. */
+.hd-att .hd-att-s { display: none; }
+@media (min-width: 340px) and (max-width: 1439px) {
+  .hd .hd-att .hd-att-l { display: none; }
+  .hd .hd-att .hd-att-s { display: inline; }
+}

@@ -41,7 +41,7 @@
   M.MSG = {
     noemp: L('Absensi hanya untuk akun karyawan.', 'Attendance is only for employee accounts.'),
     noperm: L('Anda tidak memiliki izin absensi.', 'You do not have attendance permission.'),
-    open: L('Anda sudah Clock In. Clock Out dulu sebelum Clock In lagi.', 'You are already clocked in. Clock out before clocking in again.'),
+    open: L('Anda sudah Mulai Operasional. Akhiri Operasional dulu sebelum mulai lagi.', 'You are already clocked in. Clock out before clocking in again.'),
     notopen: L('Tidak ada sesi kerja yang aktif.', 'There is no active working session.'),
     location: L('Pilih lokasi kerja yang diotorisasi untuk Anda.', 'Choose a work location you are authorized for.'),
     noloc: L('Belum ada lokasi kerja yang diotorisasi untuk akun ini. Hubungi Human Growth.', 'No authorized work location for this account yet. Contact Human Growth.'),
@@ -49,9 +49,9 @@
     gallery: L('Foto dari galeri tidak bisa dipakai untuk absensi.', 'A gallery photo cannot be used for attendance.'),
     gps: L('Lokasi GPS wajib. Aktifkan GPS dan izin lokasi, lalu coba lagi.', 'GPS location is required. Turn on GPS and location permission, then try again.'),
     reason: L('Isi alasan absensi di luar radius.', 'Fill in the reason for attendance outside the radius.'),
-    tasks: L('Masih ada tugas aktif. Selesaikan atau serahkan dulu sebelum Clock Out.', 'You still have active tasks. Finish or hand them over before clocking out.'),
+    tasks: L('Masih ada tugas aktif. Selesaikan atau serahkan dulu sebelum Akhiri Operasional.', 'You still have active tasks. Finish or hand them over before clocking out.'),
     order: L('Waktu tidak valid: Clock Out tidak boleh sebelum Clock In, dan sesi tidak boleh tumpang tindih.', 'Invalid time: Clock Out cannot be before Clock In, and sessions cannot overlap.'),
-    clockin: L('Clock In dulu sebelum memulai tugas. Buka Absensi di bagian atas layar.', 'Clock in before starting a task. Open Attendance at the top of the screen.'),
+    clockin: L('Mulai Operasional dulu sebelum memulai tugas. Tombolnya ada di bagian atas layar.', 'Do the Operational Check In before starting a task. The button is at the top of the screen.'),
     notfound: L('Data absensi tidak ditemukan.', 'Attendance record not found.'),
     scope: L('Data absensi ini di luar cakupan Anda.', 'This attendance record is outside your scope.'),
     corrReason: L('Alasan koreksi wajib diisi.', 'A correction reason is required.'),
@@ -286,7 +286,7 @@
   function N(k, l, i, s) { return { k: k, l: l, i: i, s: s }; }
   M.HG_PERMS = ['att.self', 'att.view.team', 'att.correct', 'att.admin'];
   function hgRole() {
-    var nav = [N('attadm', L('Absensi Karyawan', 'Employee Attendance'), 'users', 'ATT-ADM-001'), N('attme', L('Absensi Saya', 'My Attendance'), 'clock', 'ATT-001')];
+    var nav = [N('attadm', L('Absensi Karyawan', 'Employee Attendance'), 'users', 'ATT-ADM-001'), N('attme', L('Check In Operasional', 'Operational Check In'), 'clock', 'ATT-001')];
     return { n: L('Human Growth', 'Human Growth'), person: M.HG.emp.n, title: L('Human Growth · Kantor Pusat', 'Human Growth · Head Office'), group: 'management', device: 'desktop', site: 'Kantor Pusat',
       q: L('Siapa yang sedang bekerja, dan absensi mana yang perlu dikoreksi?', 'Who is working now, and which attendance needs a correction?'), feel: L('Tenang, rapi, bisa ditelusuri.', 'Calm, tidy, traceable.'),
       nav: nav, mnav: nav.concat([{ k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }]), extra: [], hide: [L('Payroll, keuangan', 'Payroll, finance')], levels: [1, 2, 3, 4], perms: M.HG_PERMS.slice() };
@@ -296,7 +296,7 @@
       emp: emp || L('Belum ada data absensi.', 'No attendance data yet.'), err: L('Data absensi belum berhasil dimuat. Coba lagi.', 'Attendance data could not be loaded. Try again.'), warn: L('Ada absensi yang perlu perhatian.', 'Some attendance needs attention.'), ok: L('Tersimpan.', 'Saved.') };
   }
   M.SCREENS = [
-    sc('ATT-001', L('Absensi Saya', 'My Attendance'), 'T04', 'att.self', 'NV-ATT-01/02/04', 'clock', L('Clock In dan Clock Out dengan foto langsung dan GPS, sesi hari ini dan riwayat pribadi.', 'Clock In and Clock Out with live photo and GPS, today\'s sessions and personal history.')),
+    sc('ATT-001', L('Check In Operasional', 'Operational Check In'), 'T04', 'att.self', 'NV-ATT-01/02/04', 'clock', L('Clock In dan Clock Out dengan foto langsung dan GPS, sesi hari ini dan riwayat pribadi.', 'Clock In and Clock Out with live photo and GPS, today\'s sessions and personal history.')),
     sc('ATT-ADM-001', L('Absensi Karyawan', 'Employee Attendance'), 'T08', 'att.view.team', 'NV-ATT-06..09', 'users', L('Human Growth: sedang bekerja, catatan sesi, di luar radius, koreksi dan audit.', 'Human Growth: working now, session records, outside radius, corrections and audit.'))
   ];
   function addP(list, extra) { if (!Array.isArray(list)) return; extra.forEach(function (p) { if (list.indexOf(p) < 0) list.push(p); }); }

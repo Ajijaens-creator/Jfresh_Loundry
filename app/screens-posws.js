@@ -67,7 +67,7 @@
         k.push(kpi({ k: L('Siap Diserahkan', 'Ready for Handover'), v: h.ready, s: h.ready ? (h.readyUnpaid ? t(L(h.readyUnpaid + ' belum lunas', h.readyUnpaid + ' not paid')) : t(L('semua lunas', 'all paid'))) : t(L('tidak ada', 'none')), icon: 'package', tone: h.ready ? 'ok' : '', href: href('POS-ORD-001', null, Object.assign({ st: 'siap' }, oq)) }));
       }
       if (canOpen('POS-FIN-003')) k.push(kpi({ k: L('Tagihan Terbuka', 'Open Bills'), v: h.open, s: '<span class="num">' + rp(h.openAmt) + '</span>', icon: 'invoice', tone: h.open ? 'warn' : '', href: href('POS-FIN-003', null, oq) }));
-      if (cf) k.push(kpi({ k: L('Menunggu Persetujuan', 'Awaiting Approval'), v: cf.pending, s: cf.review ? t(L(cf.review + ' perlu review', cf.review + ' need review')) : t(L('Pickup & Delivery', 'Pickup & Delivery')), icon: 'truck', tone: cf.review ? 'crit' : cf.pending ? 'warn' : '', href: href('CFA-001') }));
+      if (cf) k.push(kpi({ k: L('Menunggu Persetujuan', 'Awaiting Approval'), v: cf.pending, s: cf.review ? t(L(cf.review + ' perlu review', cf.review + ' need review')) : t(L('Antar-Jemput', 'Pickup & Delivery')), icon: 'truck', tone: cf.review ? 'crit' : cf.pending ? 'warn' : '', href: href('CFA-001') }));
       // Drawer balance and closing status, separate from the KPIs (formula: POS.drawer, unchanged).
       var bal = '';
       if (canOpen('POS-CASH-001')) {
@@ -83,7 +83,7 @@
       });
       if (cf && cf.pending && E && E.list) E.list(c0, { only: 'pending' }).forEach(function (v) {
         var rv = v.review && v.review.st === 'required';
-        acts.push({ n: clientName(v.cl), id: v.ord, a: rv ? L('Review nilai aktual', 'Review actual amount') : L('Putuskan Pickup & Delivery', 'Decide Pickup & Delivery'), s: t(L('estimasi net ', 'est. net ')) + rp(v.est && v.est.net), icon: 'truck', tone: rv ? 'crit' : 'warn', href: href('CFA-001', v.ord) });
+        acts.push({ n: clientName(v.cl), id: v.ord, a: rv ? L('Review nilai aktual', 'Review actual amount') : L('Putuskan Antar-Jemput', 'Decide Pickup & Delivery'), s: t(L('estimasi net ', 'est. net ')) + rp(v.est && v.est.net), icon: 'truck', tone: rv ? 'crit' : 'warn', href: href('CFA-001', v.ord) });
       });
       var MAX = 6, more = acts.length > MAX;
       function arow(x) { return '<a class="cws-todo t-' + x.tone + '" href="' + x.href + '"><span class="cws-todo-ic">' + ic(x.icon) + '</span><span class="cws-todo-t"><b>' + esc(x.n) + '</b><small>' + t(x.a) + ' · <span class="num">' + x.s + '</span> · <span class="mono6">' + esc(x.id) + '</span></small></span>' + ic('chevr', 'cws-go') + '</a>'; }

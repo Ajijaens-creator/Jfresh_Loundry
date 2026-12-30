@@ -507,7 +507,7 @@
   // Only a warning when the account is not clocked in (the existing clock-in gate); the header already shows "Bekerja".
   function attLine() {
     var c = cx(), X = window.JFATT, st = X && X.status ? X.status(c) : null;
-    return st && st.state !== 'working' ? '<p class="wd-att">' + A.chip('warn', L('Belum Clock In', 'Not Clocked In'), 'clock') + '<span>' + t(L('Clock in dulu sebelum memulai proses.', 'Clock in before you start a process.')) + '</span></p>' : '';
+    return st && st.state !== 'working' ? '<p class="wd-att">' + A.chip('warn', L('Belum Mulai Operasional', 'Not Checked In'), 'clock') + '<span>' + t(L('Mulai Operasional dulu sebelum memulai proses.', 'Do the Operational Check In before you start a process.')) + '</span></p>' : '';
   }
   // Split view needs the real width of the page area (after the sidebar), not the screen width.
   function wide(root) { return root.getBoundingClientRect().width >= 800; }

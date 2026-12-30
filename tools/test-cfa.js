@@ -50,7 +50,7 @@ function request(u, m) {
 }
 const KASIR = () => as('kasir'), SPV = () => as('saras'), OWNER = () => as('aji');
 // Master-data changes for the fixtures (member tier, partner category, special price) use the Cashier admin permissions.
-const ADM = () => Object.assign({}, OWNER(), { perms: OWNER().perms.concat(['pos.cust.edit', 'pos.price.edit']) });
+const ADM = () => Object.assign({}, OWNER(), { perms: OWNER().perms.concat(['pos.cust.edit', 'pos.member.edit', 'pos.price.edit']) });
 const est = ord => CFA.record(ord).est.net;
 const elig = (ord, k, b) => CFA.eligibility(CFA.record(ord), k, b || 'est');
 
