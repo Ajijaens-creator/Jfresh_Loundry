@@ -698,8 +698,8 @@
       case 'property': return tryf(function () { return CM.state().props.map(function (p) { return R(p.id, p.n, p.status || 'active', { cl: p.cl, city: p.city, type: p.type }); }); }, []);
       case 'service': return tryf(function () { return CM.state().services.map(function (s) { return R(s.id, s.n, s.active === false ? 'inactive' : 'active', { unit: s.unit, price: s.price, sla: s.sla }); }); }, []);
       case 'item': return tryf(function () { return FN.state().items.map(function (i) { return R(i.code, i.n, i.active === false ? 'inactive' : 'active', { cat: i.cat, unit: i.billUnit, svc: i.svc }); }); }, []);
-      case 'machine': return tryf(function () { return PR.state().mach.map(function (m) { return R(m.id, m.n, m.st === 'retired' ? 'inactive' : 'active', { type: m.type, cap: m.cap, st: m.st }); }); }, []);
-      case 'vehicle': return tryf(function () { return LG.state().vehicles.map(function (v) { return R(v.id, v.plate + ' · ' + v.type, v.maint === 'retired' ? 'inactive' : 'active', { plate: v.plate, type: v.type, maint: v.maint }); }); }, []);
+      case 'machine': return tryf(function () { return PR.state().mach.map(function (m) { return R(m.id, m.n, m.st === 'retired' || m.retired ? 'inactive' : 'active', { type: m.type, cap: m.cap, st: m.st }); }); }, []);
+      case 'vehicle': return tryf(function () { return LG.state().vehicles.map(function (v) { return R(v.id, v.plate + ' · ' + v.type, v.maint === 'retired' || v.legacy ? 'inactive' : 'active', { plate: v.plate, type: v.type, maint: v.maint }); }); }, []);
       case 'costcenter': return tryf(function () { return FN.D.CC.map(function (c) { return R(c[0], c[1], 'active', { plant: c[2] }); }); }, []);
       case 'coa': return tryf(function () { return FN.D.COA.map(function (c) { return R(c[0], L(c[1], c[2]), c[5] === 0 ? 'inactive' : 'active', { type: c[3], group: c[4] }); }); }, []);
       case 'supcat': return tryf(function () { var m = {}; FN.state().sups.forEach(function (s) { m[s.cat] = (m[s.cat] || 0) + 1; }); return Object.keys(m).map(function (c) { return R(c, c.charAt(0).toUpperCase() + c.slice(1), 'active', { suppliers: m[c] }); }); }, []);

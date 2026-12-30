@@ -1,0 +1,26 @@
+/* JFRESH OS — Master Data Hub MDH-001/002 (Portal Management, demo). Uses the existing design system tokens. */
+.mdh-n { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--blue-50, #e8f1fb); color: var(--blue, #0754A6); font-size: 13px; font-weight: 700; }
+.mdh-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+.mdh-jump button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mdh-jump button:hover, .mdh-jump button:focus-visible { border-color: var(--blue, #0754A6); color: var(--blue, #0754A6); }
+.mdh-jump svg { width: 16px; height: 16px; }
+.mdh { display: grid; gap: 16px; }
+.mdh-g { scroll-margin-top: 140px; }
+.mdh-d { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.mdh-tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.mdh-tile { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none; }
+.mdh-tile:hover, .mdh-tile:focus-visible { border-color: var(--blue, #0754A6); box-shadow: 0 0 0 3px rgba(7, 84, 166, .08); }
+.mdh-tt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mdh-tt b { font-size: 15px; line-height: 1.25; }
+.mdh-tt small { color: var(--muted); font-size: 12px; }
+.mdh-tile .num { font-size: 18px; color: var(--blue, #0754A6); white-space: nowrap; }
+.mdh-tile .num small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.mdh-tile .mdh-err { color: var(--muted); }
+.mdh-tile .mdh-go { width: 16px; height: 16px; color: var(--muted); flex: none; }
+.mdh-info { color: var(--muted); }
+.mdh-own { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 699px) {
+  .mdh-tiles { grid-template-columns: minmax(0, 1fr); }
+  .mdh-jump { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .mdh-jump button { flex: none; }
+}
