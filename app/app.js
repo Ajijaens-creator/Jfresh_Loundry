@@ -529,6 +529,10 @@
     if (pwk) document.body.setAttribute('data-pws', pwk); else document.body.removeAttribute('data-pws');
     // NP-JFRESH-CLIENT (NV v1.3): mark the Customer Portal so cux.css touch/type rules apply there and nowhere else.
     document.body.classList.toggle('cpx', !!(AX.ctx && AX.ctx.exp === 'client'));
+    // NP-JFRESH-GLOBAL-UX-001: mark the staff portals (Production, Cashier, Management) so gux.css applies there and never to the Customer Portal.
+    var gp = AX.ctx && AX.ctx.exp !== 'client' ? AX.ctx.portal : null;
+    document.body.classList.toggle('sux', !!gp);
+    if (gp) document.body.setAttribute('data-portal', gp); else document.body.removeAttribute('data-portal');
     document.title = T(s.n) + ' · JFRESH OS';
     clearTimeout(S.timer);
     // §35: one gate before anything renders — permission, then plant / client scope.
