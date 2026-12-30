@@ -262,3 +262,65 @@ body.cpx .cx4-svc a:active { background: var(--blue-50); }
   body.cpx main .cux-card .cux-edit { grid-column: 2; justify-self: start; }
   body.cpx main .cp11-acts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ================= NP-JFRESH-CLIENT-UX-004 v1.1: final visual polish (visual only) ================= */
+@media (max-width: 1199px) {
+  /* One radius family: 12px for cards and containers, 10px for controls inside them. */
+  body.cpx main :is(.cp11-docr, .mc, .oc7, .cp11-empty, .empty-in, .nt-list, .state, .cp11-etab, .cp11-sch li, .cp11-mb) { border-radius: 12px; }
+  body.cpx main :is(.cp11-cat-i span, .cp11-q, .cp11-f select, .cp11-job-ic, .cp11-req-ic) { border-radius: 10px; }
+  body.cpx main .tabs { border-radius: 12px; padding: 3px; gap: 4px; }
+  body.cpx main .tabs a { border-radius: 10px; }
+
+  /* Buttons: one text size (14px) and inner padding 12-16px in every group. */
+  body.cpx main .btn, body.cpx main .btn span, body.cpx main :is(.cp11-cta, .cp11-cta-big), body.cpx main :is(.cp11-cta, .cp11-cta-big) b, body.cpx main .cp11-cta span { font-size: 14px; }
+  body.cpx main .cp11-acts .btn { padding: 0 12px; }
+  body.cpx main .btn:disabled, body.cpx main .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+  /* Icons: service 22-24, secondary 18-20, inline 14-16. */
+  body.cpx main .cp11-cta-big .i { width: 22px; height: 22px; }
+  body.cpx main .state-ic .i, body.cpx main .state .state-ic svg { width: 28px; height: 28px; }
+  body.cpx main .cp11-etab .i { width: 22px; height: 22px; }
+  body.cpx main .cp11-kind .i { width: 16px; height: 16px; }
+
+  /* Type: secondary lines 12-13px, values 14px, no half sizes. */
+  body.cpx main .mc-s { font-size: var(--cx4-sub); }
+  body.cpx main .mc .mc-t b, body.cpx main .mc > b { font-size: var(--cx4-body); }
+  body.cpx main dl dt { font-size: var(--cx4-sub); }
+  body.cpx main dl dd { font-size: var(--cx4-body); }
+  body.cpx main .cp11-eta { font-size: var(--cx4-sub); }
+  body.cpx main .cp11-mb b { font-size: 16px; }
+  body.cpx main .cux-card b, body.cpx main .cpr-sec .cux-card b { font-size: 14px; }
+
+  /* Filters: search on its own row, selects share the next row at equal width. */
+  body.cpx main .cp11-bar > .cp11-f { flex: 1 1 140px; min-width: 0; }
+  body.cpx main .cp11-bar > .cp11-f select { width: 100%; min-height: 44px; }
+  body.cpx main .cp11-bar > .cp11-q { flex: 1 1 100%; min-height: 44px; }
+
+  /* Nested cards (Services & Contracts): flat rows divided by a line instead of boxes in boxes. */
+  body.cpx main .card .mcards { gap: 0; }
+  body.cpx main .card .mcards > .mc { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0; min-height: 0; background: transparent; gap: 2px; }
+  body.cpx main .card .mcards > .mc:first-child { border-top: 0; }
+
+  /* Order rows: a little more room between the status chip and the chevron. */
+  body.cpx main .cp11-job { padding-right: 38px; }
+}
+/* Tablet: Beranda summary tiles without the large icon, same as phones. */
+@media (min-width: 700px) and (max-width: 1199px) {
+  body.cpx .cux-home .cux-tiles .cp11-tile-ic { display: none; }
+}
+@media (max-width: 1199px) {
+  /* Report-a-problem categories: the icon is a plain round badge, not a second bordered box. */
+  body.cpx main .cp11-cat-i > span { min-height: 52px; border-radius: 10px; padding: 6px 10px; }
+  body.cpx main .cp11-cat-i .cp11-cat { min-height: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--tb); }
+  /* Inline icons inside a sentence: 14px with a small gap. */
+  body.cpx main .sub5 .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+  body.cpx main .sub5 .i:not(:first-child) { margin-left: 2px; }
+}
+@media (max-width: 1199px) {
+  body.cpx main :is(.cp11-q, .empty-in, .go, .cux-att-i) > .i { width: 18px; height: 18px; }
+  body.cpx main .cpr-menus .cpr-mc .i { width: 24px; height: 24px; }
+}
+@media (max-width: 359px) {
+  body.cpx main .kv5 > div > dt { flex: 0 0 34%; min-width: 0; }
+  body.cpx main .kv5 > div > dd { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+}
