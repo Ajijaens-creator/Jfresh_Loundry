@@ -1,0 +1,264 @@
+/* NP-JFRESH-CLIENT-UX-004 v1.0 (Owner, 2026-12-30): Mobile & Tablet Visual Density for the Customer Portal.
+   Presentation only. Every rule is scoped to body.cpx (set by the shell only when the signed-in experience is the
+   Customer Portal), so the Cashier, Production and Management portals do not change. Desktop (1200px and up) keeps
+   its current layout except where a rule says so. Supersedes the P0 sizes in cux.css (48px controls, 13px captions)
+   on phones and tablets: buttons 44px (the primary booking action stays 48px), secondary text 12-13px.
+   Targets (NP §7.1 / §8): page title 20 / 22, section 16 / 18, body 14 / 15, button 14, secondary 12 / 13, input 16,
+   money 20-22 / 22-24, bottom nav label 12, header 52-56, card padding ~12, page padding 16, radius 10-12. */
+
+@media (max-width: 1199px) {
+  body.cpx {
+    --fs-title: 20px; --fs-h2: 16px; --fs-h3: 16px; --fs-body: 14px; --fs-small: 12px; --fs-kpi: 22px;
+    --cx4-sec: 16px; --cx4-body: 14px; --cx4-sub: 12px; --cx4-money: 20px; --cx4-pad: 12px; --cx4-gap: 10px; --cx4-r: 12px;
+  }
+}
+@media (min-width: 700px) and (max-width: 1199px) {
+  body.cpx { --fs-title: 22px; --fs-h2: 18px; --fs-h3: 18px; --fs-body: 15px; --fs-small: 13px; --fs-kpi: 24px;
+    --cx4-sec: 18px; --cx4-body: 15px; --cx4-sub: 13px; --cx4-money: 22px; --cx4-pad: 14px; }
+}
+
+@media (max-width: 1199px) {
+  /* ---------- Base type ---------- */
+  body.cpx main { font-size: var(--cx4-body); line-height: 1.45; }
+  body.cpx main :is(p, li, td, th, label, dd, dt) { font-size: inherit; }
+  body.cpx main :is(h1, .ph h1, .hello h1) { font-size: var(--fs-title); line-height: 1.25; }
+  body.cpx main :is(h2, h3, .card-h h2, .cp11-h2, .cux-h, .cux-grp, .state h2, .h8) { font-size: var(--cx4-sec); line-height: 1.3; }
+  body.cpx main :is(small, .sub, .hint, .ph-s, .cp11-mut, .cp11-when, .mono6, .cux-sl, .nt-cat, .cpr-fine, .cp11-tile-b > span, .nt-m > span, .cp11-utabs a > span, .at-d) { font-size: var(--cx4-sub); }
+  body.cpx main :is(b, strong) { font-weight: 600; }
+  body.cpx main :is(h1, h2, h3, .num, .cp11-tile-b b, .cux-go-t b, .cpr-tot b) { font-weight: 700; }
+  body.cpx main :is(.cp11-job-b > b, .cp11-docr-b > b, .cp11-inv-b > b, .mc-t > b, .oc7 > b, .cux-id-t b, .nt-t, .cp11-case-t, .cp11-empty, .empty-in span) { font-size: var(--cx4-body); }
+  body.cpx main :is(.cp11-av, .av) { width: 36px; height: 36px; font-size: 13px; flex: none; }
+  /* Money keeps one line and the approved hierarchy. */
+  body.cpx main :is(.cp11-inv-r b.num, .cux-go-t b, .cpr-tot b, .cp11-tile-b b.num) { font-size: var(--cx4-money); white-space: nowrap; }
+  body.cpx main .cp11-tile-b b.num { font-size: 18px; }
+  body.cpx main .mc-r.num { font-size: var(--cx4-body); }
+  body.cpx main .cp11-etab b.num { font-size: var(--cx4-money); }
+  body.cpx main .cp11-etab { padding: 10px 12px; gap: 12px; }
+
+  /* ---------- Inputs: 16px text (no iOS zoom), 44px tall ---------- */
+  body.cpx main :is(input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not(.sr), select, textarea) { font-size: 16px; min-height: 44px; border-radius: 10px; }
+  body.cpx main textarea { min-height: 72px; }
+
+  /* ---------- Buttons: one height, one type size ---------- */
+  body.cpx main :is(.btn, .btn-sm) { min-height: 44px; height: auto; font-size: 14px; font-weight: 600; padding: 0 14px; gap: 8px; border-radius: 10px; line-height: 1.2; }
+  body.cpx main .btn .i { width: 18px; height: 18px; }
+  body.cpx main :is(.btn-primary, .cux-cta-b, .cux-go .btn) { min-height: 48px; font-weight: 700; }
+  body.cpx main .btn-xl { min-height: 48px; font-size: 15px; border-radius: 12px; flex: 0 1 auto; }
+  body.cpx main .btn-xl .i { width: 20px; height: 20px; }
+  body.cpx main .btn-primary { box-shadow: 0 2px 8px rgba(247,147,30,.25); }
+  body.cpx main :is(.tabs a, .seg-a, .card-l, .cp11-back, .cux-edit, .cp11-dbtn, .cux-addb) { min-height: 44px; font-size: 14px; }
+  body.cpx main .card-l { font-weight: 600; }
+  body.cpx main :is(a, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  /* ---------- Cards, spacing ---------- */
+  body.cpx .pg { gap: 12px; padding-top: 12px; padding-bottom: 24px; }
+  body.cpx main .card { padding: var(--cx4-pad); border-radius: var(--cx4-r); box-shadow: none; }
+  body.cpx main .card-h { margin-bottom: 8px; min-height: 0; gap: 8px; }
+  body.cpx main .card-h h2 .i, body.cpx main .cux-h .i { width: 18px; height: 18px; }
+  body.cpx main :is(.cp11-col, .cp11-main, .cp11-two) { gap: 12px; }
+  body.cpx main .cnt { font-size: 12px; padding: 2px 8px; }
+  body.cpx main .chip { font-size: 12px; }
+  body.cpx main .state { padding: 20px 12px; }
+  body.cpx main .state h2 { font-size: var(--cx4-sec); }
+  body.cpx main .state p { font-size: var(--cx4-body); }
+
+  /* ---------- Page hero (title block in the content) ---------- */
+  body.cpx main .cp11-hero { padding: 0; gap: 8px; min-height: 0; background: none; border: 0; box-shadow: none; }
+  body.cpx main .cp11-hero .cp11-deco { display: none; }
+  body.cpx main .cp11-hero { margin: 0; }
+  body.cpx main :is(.cp11-cta, .cp11-cta-big) { min-height: 48px; padding: 8px 12px; gap: 10px; border-radius: 12px; font-size: 15px; }
+  body.cpx main :is(.cp11-cta, .cp11-cta-big) b { font-size: 15px; }
+  body.cpx main .cp11-cta-big small { font-size: 12px; }
+  body.cpx main .cp11-hero .cp11-ps { min-height: 44px; padding: 6px 10px; border-radius: 10px; }
+  body.cpx main .cp11-hero h1 { font-size: var(--fs-title); }
+  body.cpx main .cp11-hero .cp11-hdesc, body.cpx main .cp11-hero-t > p { font-size: var(--cx4-body); color: var(--muted); margin: 0; }
+  body.cpx main .cp11-tile .cp11-tile-ic { display: none; }
+  body.cpx main .cp11-tile { padding: 10px 12px; min-height: 0; border-radius: 12px; }
+}
+
+/* ---------- Header (phones): one row, ~56px ---------- */
+@media (max-width: 699px) {
+  body.cpx .hd { min-height: 0; padding: 6px 12px; gap: 6px; flex-wrap: nowrap; }
+  body.cpx .hd .hd-row { flex-wrap: nowrap; gap: 6px; min-width: 0; flex: 1 1 auto; }
+  body.cpx .hd .hd-t, body.cpx .hd .hd-t[class] { order: 0; flex: 1 1 auto; min-width: 0; }
+  body.cpx .hd .hd-title { font-size: 17px; line-height: 1.2; -webkit-line-clamp: 2; }
+  body.cpx .hd .hd-sp { display: none; }
+  body.cpx .hd .hd-logo { height: 28px; width: auto; flex: none; }
+  body.cpx .hd :is(.ib, .hd-bell, .hp12-hb) { width: 44px; height: 44px; min-width: 44px; border: 0; background: transparent; flex: none; }
+  body.cpx .hd .hp12-hb-t { display: none; }
+  body.cpx .hd .hd-meb { min-height: 44px; padding: 0; gap: 2px; flex: none; }
+  body.cpx .hd .hd-meb .av { width: 34px; height: 34px; font-size: 14px; }
+  body.cpx .hd .hd-meb > .i { display: none; }
+  /* Brand and outlet are read-only for customers (no switcher, PR 45); on phones they move to the Akun sheet and the
+     account menu instead of taking a second header row. Tablet and desktop still show them. */
+  body.cpx .hd .hd-sw { display: none; }
+  /* Beta demo bar: one short line. */
+  body.cpx .demo { padding: 4px 12px; gap: 8px; flex-wrap: nowrap; font-size: 12px; }
+  body.cpx .demo .demo-who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1 1 auto; }
+  body.cpx .demo .demo-who > span { overflow: hidden; text-overflow: ellipsis; }
+  body.cpx .demo .demo-l { min-height: 32px; font-size: 12px; padding: 0 10px; flex: none; }
+  body.cpx .demo .demo-tag span { display: none; }
+
+  /* ---------- Bottom navigation ---------- */
+  body.cpx .bn { padding: 2px 4px calc(2px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 10px rgba(11,61,120,.06); }
+  body.cpx .bn .bn-a { min-height: 52px; gap: 1px; border-radius: 12px; font-weight: 600; }
+  body.cpx .bn .bn-a, body.cpx .bn .bn-a .nl { font-size: 12px; }
+  body.cpx .bn .bn-a .ni { width: 40px; height: 26px; }
+  body.cpx .bn .bn-a .ni .i { width: 21px; height: 21px; }
+  body.cpx .bn .bn-a.on { font-weight: 700; }
+  body.cpx .pg { padding-left: 16px; padding-right: 16px; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+
+/* Documents (phones): name and date on the left, Lihat / Unduh / Bagikan as 44px icon buttons on the right.
+   The words stay as the buttons' accessible names. */
+@media (max-width: 699px) {
+  body.cpx main .cp11-docr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+  body.cpx main .cp11-docr .cp11-docr-ic { width: 36px; height: 36px; }
+  body.cpx main .cp11-docr .cp11-docr-a { display: flex; flex-direction: row; gap: 2px; grid-column: auto; margin: 0; }
+  body.cpx main .cp11-docr .cp11-docr-a .btn { width: 44px; min-width: 44px; padding: 0; background: transparent; }
+  body.cpx main .cp11-docr .cp11-docr-a .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.cpx main .cp11-docr .cp11-docr-a .btn > svg { width: 20px; height: 20px; }
+}
+@media (max-width: 359px) { body.cpx main .cp11-docr { grid-template-columns: auto minmax(0, 1fr); } body.cpx main .cp11-docr .cp11-docr-a { grid-column: 1 / -1; justify-content: flex-end; } }
+
+/* ---------- Header (tablet): title and read-only brand/outlet on one row ---------- */
+@media (min-width: 700px) and (max-width: 1199px) {
+  body.cpx .hd { min-height: 0; padding: 6px 20px; gap: 10px; flex-wrap: nowrap; }
+  body.cpx .demo { padding: 4px 16px; gap: 8px; font-size: 12px; flex-wrap: nowrap; }
+  body.cpx .demo .demo-who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 0 1 auto; }
+  body.cpx .demo :is(.demo-l, select) { min-height: 32px; font-size: 12px; white-space: nowrap; flex: none; }
+  body.cpx .hd .hd-row { flex: 1 1 auto; min-width: 0; gap: 8px; }
+  body.cpx .hd .hd-title { font-size: 19px; }
+  body.cpx .hd :is(.hd-bell, .hp12-hb) { width: 44px; height: 44px; min-width: 44px; }
+  body.cpx .hd .hp12-hb-t { display: none; }
+  body.cpx .hd .hd-sw { order: 2; flex: none; gap: 6px; flex-wrap: nowrap; }
+  body.cpx .hd .hd-sw .hd-sw-b { min-height: 40px; padding: 2px 10px; }
+  body.cpx .hd .hd-sw .sw-t small { display: none; }
+  body.cpx .hd .hd-sw .sw-t b { font-size: 13px; font-weight: 600; }
+  body.cpx .pg { padding-left: 20px; padding-right: 20px; }
+}
+@media (min-width: 700px) and (max-width: 899px) { body.cpx .hd .hd-sw { display: none; } }
+/* Tablet and desktop: the header is one row (title left, read-only brand / outlet and icons right). */
+@media (min-width: 700px) {
+  body.cpx .hd { flex-direction: row; align-items: center; }
+  body.cpx .hd .hd-row { flex: 1 1 auto; min-width: 0; }
+  body.cpx .hd .hd-sw { order: 2; padding-bottom: 0; }
+}
+
+/* Booking wrappers (all widths): behave like the single column they replace. */
+#cp11-pk .cx4-pk, #cp11-pk .cx4-pk-l, #cp11-pk .cx4-pk-r { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+#cp11-pk .cx4-pk-l > .cux-grp:first-child { margin-top: 0; }
+
+/* Beranda service shortcuts (all widths). */
+body.cpx .cx4-svc { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+body.cpx .cx4-svc > li { flex: 1 1 0; min-width: 0; }
+body.cpx .cx4-svc a { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 76px; padding: 10px 4px 8px; border-radius: 12px; background: var(--white); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-align: center; line-height: 1.2; }
+body.cpx .cx4-svc a .cx4-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--blue-50); color: var(--blue); }
+body.cpx .cx4-svc a .cx4-ic .i { width: 22px; height: 22px; }
+body.cpx .cx4-svc a.cx4-again .cx4-ic { background: #FFF3E3; color: #B35C00; }
+body.cpx .cx4-svc a:active { background: var(--blue-50); }
+@media (min-width: 1200px) { body.cpx .cx4-svc a { min-height: 60px; font-size: 14px; flex-direction: row; justify-content: center; gap: 10px; } }
+
+/* ================= Screens ================= */
+@media (max-width: 1199px) {
+  /* Beranda: identity line, service shortcuts, one primary action. */
+  body.cpx .cux-home { display: flex; flex-direction: column; gap: 12px; }
+  body.cpx .cux-id { padding: 0; border: 0; background: transparent; gap: 10px; min-height: 0; box-shadow: none; }
+  body.cpx .cux-id .cux-id-t small { font-size: 12px; }
+  body.cpx .cux-id .cux-id-t b { font-size: 16px; font-weight: 700; }
+  body.cpx .cux-cta { margin: 0; }
+  body.cpx .cux-cta .cux-cta-b { width: 100%; }
+  body.cpx .cux-home .cux-tiles { gap: 8px; }
+  body.cpx .cux-home .cux-tiles .cp11-tile { padding: 10px 12px; min-height: 0; border-radius: 12px; }
+  body.cpx .cux-home .cux-tiles .cp11-tile-b span { font-size: 12px; line-height: 1.25; }
+  body.cpx .cux-home .cux-att li a { min-height: 52px; padding: 8px 10px; }
+  body.cpx main .cp11-help { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 12px; }
+  body.cpx main .cp11-help > div { flex: 1 1 180px; min-width: 0; }
+  body.cpx main .cp11-help > .btn { margin-left: auto; flex: none; }
+  body.cpx main .cp11-help > .i { width: 22px; height: 22px; }
+  body.cpx main .cp11-help b { font-size: 14px; display: block; }
+  body.cpx main .cp11-help span { font-size: 12px; }
+  body.cpx main .cp11-help .btn { width: auto; margin: 0; padding: 0 12px; }
+  body.cpx main .cp11-help .btn span { font-size: 14px; }
+  body.cpx main .cux-id .cp11-ps { padding: 6px 10px; min-height: 44px; border-radius: 10px; }
+  body.cpx main .cux-id { flex-wrap: wrap; }
+  body.cpx main .cux-id .cp11-ps-1 { flex: 1 1 100%; }
+
+  /* Order / job cards */
+  body.cpx main .cp11-jobs { gap: 8px; }
+  body.cpx main .cp11-job { padding: 10px 34px 10px 12px; gap: 4px 10px; border-radius: 12px; }
+  body.cpx main .cp11-job-r { gap: 6px; }
+  body.cpx main .cp11-empty { padding: 12px; min-height: 0; gap: 6px; }
+  body.cpx main .cp11-empty > .i { width: 24px; height: 24px; }
+  body.cpx main .cp11-empty p { margin: 0; font-weight: 500; }
+
+  /* Booking (CLP-003) */
+  body.cpx main .cux-card { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; padding: 8px 4px 8px 12px; border-radius: 10px; }
+  body.cpx main .cux-card .cux-edit { grid-column: auto; justify-self: end; margin: 0; padding: 0 10px; }
+  body.cpx main .cux-card b { font-size: 14px; font-weight: 600; }
+  body.cpx main .cux-card small { font-size: 12px; }
+  body.cpx main .cux-card > .i { width: 20px; height: 20px; }
+  body.cpx main .cpr-sh b { font-size: 15px; }
+  body.cpx main .cux-rv-r { padding: 6px 0; align-items: center; }
+  body.cpx main .cux-rv-r b { font-size: 14px; font-weight: 600; }
+  body.cpx main .cux-rv-r small { font-size: 12px; }
+  body.cpx main .cux-rv-r .cux-edit { min-height: 44px; padding: 0 6px; }
+  body.cpx main .cux-grp { margin: 4px 0 -4px; gap: 8px; }
+  body.cpx main .cux-grp > span { width: 24px; height: 24px; font-size: 13px; }
+  body.cpx main .cpr-sec { padding: var(--cx4-pad); }
+  body.cpx main .cpr-sec h3, body.cpx main .cpr-sec .cpr-h { font-size: 15px; }
+  body.cpx main :is(.cpr-loc, .cux-cbox, .cux-addr) { padding: 10px 12px; gap: 8px; border-radius: 10px; }
+  body.cpx main .cpr-menus .cpr-mc { min-height: 64px; padding: 8px 6px; border-radius: 12px; }
+  body.cpx main .cpr-menus .cpr-mc b { font-size: 14px; }
+  body.cpx main .cp11-dates .cp11-dbtn { font-size: 14px; padding: 0 10px; }
+  body.cpx main .cux-go { padding: 8px 10px; gap: 10px; border-radius: 12px; }
+  body.cpx main .cux-go .cux-go-t small { font-size: 12px; }
+  body.cpx main .cpr-tot { padding: 10px 12px; border-radius: 10px; }
+  body.cpx main .cpr-tot span { font-size: 14px; }
+  body.cpx main .cpr-qty button { width: 44px; height: 44px; }
+  body.cpx main .cpr-qty input { font-size: 16px; }
+
+  /* Order detail: the property and order number are already in the header and the card. */
+  body.cpx main .pg:has(.cp11-jd) > .cp11-hero { display: none; }
+  body.cpx main .cp11-jd > h2 { margin: 6px 0 2px; }
+  body.cpx main .cp11-upd { display: flex; align-items: flex-start; flex-wrap: nowrap; gap: 6px; font-size: 12px; }
+  body.cpx main .cp11-upd > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+  body.cpx main .cp11-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  body.cpx main .cp11-acts > .btn { width: 100%; padding: 0 8px; }
+  body.cpx main .cp11-acts > :is(.btn-blue, .btn-primary) { grid-column: 1 / -1; order: -1; }
+  body.cpx main .cp11-acts > .btn:last-child:nth-child(even) { grid-column: 1 / -1; }
+  body.cpx main .cp11-msg { padding: 8px 10px; font-size: 13px; }
+
+  /* Tracking timeline */
+  body.cpx main .cux-ms li, body.cpx main .ms5 li { padding-top: 4px; padding-bottom: 4px; }
+
+  /* Lists: documents, invoices, notifications, users */
+  body.cpx main :is(.cp11-docr, .nt) { padding: 10px 12px; gap: 8px; }
+  body.cpx main :is(.cp11-user, .cp11-req, .cp11-case) { padding: 10px 34px 10px 12px; gap: 4px 10px; border-radius: 12px; }
+  body.cpx main .cp11-inv { padding: 10px 34px 10px 12px; gap: 8px 10px; border-radius: 12px; }
+  body.cpx main .kv5 > div { padding: 6px 0; }
+}
+
+/* Tablet landscape and up to 1199px: booking in two panes (about 60 / 40). The summary and the send bar stay in
+   view on the right while the customer fills in the left. Same fields, same order of checks. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  body.cpx #cp11-pk .cx4-pk { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); gap: 16px; align-items: start; }
+  body.cpx #cp11-pk .cx4-pk-l, body.cpx #cp11-pk .cx4-pk-r { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  body.cpx #cp11-pk .cx4-pk-r { position: sticky; top: 72px; }
+  body.cpx #cp11-pk .cx4-pk-r .cux-go { position: static; }
+  body.cpx .cp11-main:has(#cp11-pk) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 700px) and (max-width: 1199px) {
+  body.cpx .cx4-svc a { min-height: 84px; font-size: 14px; }
+}
+
+/* 200% zoom on a 390px phone (195 CSS px): contact buttons take the full row and may wrap. */
+@media (max-width: 319px) {
+  body.cpx main .cp11-help > .btn { flex: 1 1 100%; margin-left: 0; white-space: normal; }
+  body.cpx .hd .hd-logo { display: none; }
+  body.cpx .cx4-svc { flex-wrap: wrap; }
+  body.cpx .cx4-svc > li { flex: 1 1 40%; }
+  body.cpx main .cux-card { grid-template-columns: auto minmax(0, 1fr); }
+  body.cpx main .cux-card .cux-edit { grid-column: 2; justify-self: start; }
+  body.cpx main .cp11-acts { grid-template-columns: minmax(0, 1fr); }
+}

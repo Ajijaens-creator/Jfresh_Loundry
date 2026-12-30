@@ -47,7 +47,7 @@
     var s = sc(), ps = K.props(cx()), c = K.client(s.cl) || {};
     if (!s.client || !ps.length) return '';
     if (ps.length < 2 && simple()) return '';
-    if (ps.length < 2) return '<span class="cp11-ps cp11-ps-1">' + ic('building') + '<span><b>' + esc(ps[0].n) + '</b><small>' + esc(c.n || '') + '</small></span></span>';
+    if (ps.length < 2) return '<span class="cp11-ps cp11-ps-1">' + ic('building') + '<span><b>' + esc(ps[0].n) + '</b>' + (c.n && c.n !== ps[0].n ? '<small>' + esc(c.n) + '</small>' : '') + '</span></span>';
     return '<label class="cp11-ps">' + ic('building') + '<span class="sr">' + t(L('Pilih property', 'Choose property')) + '</span><select data-cp11-prop="1">' +
       '<option value="all"' + (s.sel === 'all' ? ' selected' : '') + '>' + esc(c.n || '') + ' · ' + t(L('Semua Property', 'All Properties')) + '</option>' +
       ps.map(function (p) { return '<option value="' + esc(p.id) + '"' + (s.sel === p.id ? ' selected' : '') + '>' + esc(p.n) + '</option>'; }).join('') + '</select>' + ic('chevd') + '</label>';
@@ -204,7 +204,7 @@
   function docRow(d, o) {
     o = o || {};
     var share = o.share !== false && d.share && shareRole(d.id);
-    return '<div class="cp11-docr"><span class="cp11-docr-ic cp11-dt-' + (DOC_TONE[d.type] || 'info') + '">' + ic(d.icon) + '</span><span class="cp11-docr-b"><b>' + t(d.n) + '</b><small>' + t(d.typeLabel) + ' · ' + esc(d.propName) + ' · ' + esc(day(d.date)) + '</small></span>' +
+    return '<div class="cp11-docr"><span class="cp11-docr-ic cp11-dt-' + (DOC_TONE[d.type] || 'info') + '">' + ic(d.icon) + '</span><span class="cp11-docr-b"><b>' + t(d.n) + '</b><small>' + (t(d.n).indexOf(t(d.typeLabel)) === 0 ? '' : t(d.typeLabel) + ' · ') + esc(d.propName) + ' · ' + esc(day(d.date)) + '</small></span>' +
       '<span class="cp11-docr-a">' + A.btn('ghost', L('Lihat', 'View'), 'eye', { act: 'docView', val: d.id, cls: 'btn-sm' }) + A.btn('ghost', L('Unduh', 'Download'), 'download', { act: 'docGet', val: d.id, cls: 'btn-sm' }) +
       (share ? A.btn('ghost', L('Bagikan', 'Share'), 'link', { act: 'docShare', val: d.id, cls: 'btn-sm' }) : '') + '</span></div>';
   }
@@ -504,7 +504,7 @@
     b.push('<a class="btn btn-ghost" href="tel:' + esc((tr ? tr.contact.phone : '+62 361 900 100').replace(/[^\d+]/g, '')) + '">' + ic('phone') + '<span>' + t(L('Hubungi JFRESH', 'Contact JFRESH')) + '</span></a>');
     if (!tr && r.active && r.kind !== 'process' && s.perms.track) b.push(A.btn('blue', L('Lihat Pelacakan', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.id }));
     if (r.kind === 'pickup' && s.perms.pickup && ['requested', 'sched', 'assigned', 'otw', 'arrived'].indexOf(r.st) >= 0) {
-      b.push(A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.id }));
+      b.push(A.btn('ghost', L('Ubah Jadwal', 'Reschedule'), 'calendar', { act: 'resched', val: r.id }));
       if (['requested', 'sched', 'assigned'].indexOf(r.st) >= 0) b.push(A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.id }));
     }
     if (r.req) b.push(A.btn('ghost', L('Lihat Permintaan', 'View Request'), 'file', { go: 'CLP-004', rec: r.req }));
@@ -544,8 +544,9 @@
       var g = guard(); if (g) return g;
       var c0 = cx(), h = K.home(c0); if (!h) return loadErr();
       var s = sc(), cards = h.cards;
-      var who = '<section class="cux-id"><span class="cp11-av">' + esc(initials(c0.fullName || c0.name)) + '</span><span class="cux-id-t"><small>' + t(h.greet) + '</small><b>' + esc(c0.fullName || c0.name) + '</b>' +
-        (h.client && h.client.n && h.client.n !== (c0.fullName || c0.name) ? '<small>' + esc(h.client.n) + '</small>' : '') + '</span>' + propSel() + '</section>';
+      // UX-004 §9: the organisation name is shown once (in the property line when there is one).
+      var ps0 = propSel(), who = '<section class="cux-id"><span class="cp11-av">' + esc(initials(c0.fullName || c0.name)) + '</span><span class="cux-id-t"><small>' + t(h.greet) + '</small><b>' + esc(c0.fullName || c0.name) + '</b>' +
+        (!ps0 && h.client && h.client.n && h.client.n !== (c0.fullName || c0.name) ? '<small>' + esc(h.client.n) + '</small>' : '') + '</span>' + ps0 + '</section>';
       var cta = s.perms.pickup ? '<div class="cux-cta">' + A.btn('primary', L('Buat Penjemputan', 'Request Pickup'), 'plus', { go: 'CLP-003', cls: 'btn-xl cux-cta-b' }) + '</div>' : '';
       // Priority 1 (§5.2): only things that wait for the customer or need their attention, each with one way in.
       var att = [];
@@ -580,8 +581,8 @@
         if (sch.length || !lite) side += card(L('Jadwal Rutin', 'Recurring Schedule'), sch.length ? '<ul class="cp11-sch">' + sch.slice(0, 4).map(function (x) { return '<li>' + ic(x.pick < '12:00' ? 'sparkles' : 'clock') + '<span><b>' + esc(x.propName) + '</b><small>' + t(x.daysLabel) + ' · ' + t(x.pickLabel) + ' ' + win(x.pickWin) + '</small></span></li>'; }).join('') + '</ul>' : '<p class="cp11-mut">' + t(L('Belum ada jadwal rutin.', 'No recurring schedule yet.')) + '</p>', { icon: 'calendar' });
       }
       side += contactCard();
-      var ag1 = s.perms.order ? againList(c0, 1) : [], agC = ag1.length ? '<section class="cux-ag1">' + againRows(ag1) + '</section>' : '';
-      return '<div class="cux-home">' + who + cta + agC + attC + sum + '<div class="cp11-main"><div class="cp11-col">' + actC + '</div><aside class="cp11-col cp11-side">' + side + '</aside></div></div>';
+      var ag1 = s.perms.order ? againList(c0, 1) : [];
+      return '<div class="cux-home">' + who + cta + svcRow(c0, ag1) + attC + sum + '<div class="cp11-main"><div class="cp11-col">' + actC + '</div><aside class="cp11-col cp11-side">' + side + '</aside></div></div>';
     }
   };
 
@@ -779,7 +780,7 @@
     var conH = conOpen ? '<div class="cp11-form">' + pkF(L('Kontak di lokasi', 'Contact person'), '<input name="pic" value="' + esc(f.pic) + '" autocomplete="name">', 'pic', { req: true }) +
         pkF(L('Nomor telepon', 'Phone number'), '<input name="phone" type="tel" value="' + esc(f.phone) + '" autocomplete="tel">', 'phone', { req: true }) + '</div>'
       : '<input type="hidden" name="pic" value="' + esc(f.pic) + '"><input type="hidden" name="phone" value="' + esc(f.phone) + '"><div class="cux-card cux-card-s">' + ic('user') + '<span><small>' + t(L('Kontak', 'Contact')) + '</small><b>' + esc(f.pic) + ' · ' + esc(f.phone) + '</b></span>' +
-        '<button type="button" class="cux-edit" data-act="pkOpen" data-val="contact">' + ic('edit') + t(L('Ubah Kontak', 'Change Contact')) + '</button></div>';
+        '<button type="button" class="cux-edit" data-act="pkOpen" data-val="contact">' + ic('edit') + t(L('Ubah', 'Change')) + '<span class="sr"> ' + t(L('kontak', 'contact')) + '</span></button></div>';
     var s1 = '<section class="card cpr-sec">' + secH('', L('Alamat Penjemputan', 'Pickup Address')) + locH + conH + '</section>';
     /* §13: Hari Ini / Besok / Pilih Tanggal and one time selector with the existing windows (past windows of today are
        still left out). Nothing is pre-selected; a chosen time stays when the customer moves between stages. */
@@ -806,10 +807,11 @@
     /* NP-JFRESH-CLIENT-UX-003 §7: one booking page with three visual groups over the same request transaction.
        No Lanjut / Kembali / Lihat Ringkasan: every check those steps ran now runs on Kirim Permintaan (pkErrors). */
     var grp = function (n, l, id) { return '<h2 class="cux-grp" id="' + id + '"><span aria-hidden="true">' + n + '</span>' + t(l) + '</h2>'; };
-    return (PK.again ? againNote() : '') + grp(1, L('Lokasi & Jadwal', 'Location & Schedule'), 'pk-ga') + s1 + s4 +
-      grp(2, L('Layanan & Item', 'Services & Items'), 'pk-gb') + s2 + s3 +
+    // UX-004 §19: left (input) and right (summary + send) wrappers; side by side only on tablet landscape (cux4.css).
+    return '<div class="cx4-pk"><div class="cx4-pk-l">' + (PK.again ? againNote() : '') + grp(1, L('Lokasi & Jadwal', 'Location & Schedule'), 'pk-ga') + s1 + s4 +
+      grp(2, L('Layanan & Item', 'Services & Items'), 'pk-gb') + s2 + s3 + '</div><div class="cx4-pk-r">' +
       grp(3, L('Ringkasan & Kirim', 'Summary & Send'), 'pk-gc') + '<div data-live="sum">' + pkReview(o, q, cat) + '</div>' +
-      '<div class="cux-go cpr-go">' + goBar(tt, sel.length) + '</div>';
+      '<div class="cux-go cpr-go">' + goBar(tt, sel.length) + '</div></div></div>';
   }
   // §17/§18: one Kirim Permintaan with the current estimate. On phones the bar stays above the bottom navigation while
   // the customer scrolls (cux.css); it is the only submit button on the page.
@@ -879,6 +881,17 @@
       if (out.length >= n) return; var sn = K.orderSnap(c0, r.id); if (!sn || seen[sn.ord] || !sn.menus || !sn.menus.length) return; seen[sn.ord] = 1; out.push({ r: r, sn: sn });
     });
     return out;
+  }
+  /* NP-JFRESH-CLIENT-UX-004 §12.2: service shortcuts on Beranda. Kiloan / Pakaian / Linen open the same booking page
+     with that service already ticked (only menus this customer can book, same availability check as the booking page);
+     Pesan Lagi opens the existing repeat-order draft of the latest order. Nothing is sent from here. */
+  function svcRow(c0, ag1) {
+    if (!sc().perms.pickup || !CPR) return '';
+    var cat = CPR.catalog(c0); if (!cat) return '';
+    var items = ['kiloan', 'garment', 'linen'].map(function (k) { return CPR.MENU[k]; }).filter(function (m) { if (!m) return false; var cm = cat.menus.filter(function (x) { return x.k === m.k; })[0]; return !cm || cm.avail !== false; })
+      .map(function (m) { return '<li><a href="' + href('CLP-003', null, { svc: m.k }) + '" class="cx4-s-' + m.k + '"><span class="cx4-ic">' + ic(m.icon) + '</span><span>' + t(mAlias(m.k)) + '</span></a></li>'; });
+    if (ag1 && ag1[0]) items.push('<li><a href="' + href('CLP-003', null, { again: ag1[0].r.id }) + '" class="cx4-again" title="' + esc(t(L('Pesan lagi seperti pesanan ', 'Order again like order ')) + ag1[0].sn.ord) + '"><span class="cx4-ic">' + ic('refresh') + '</span><span>' + t(L('Pesan Lagi', 'Order Again')) + '</span></a></li>');
+    return items.length ? '<nav aria-label="' + esc(t(L('Pilih layanan', 'Choose a service'))) + '"><ul class="cx4-svc">' + items.join('') + '</ul></nav>' : '';
   }
   function againRows(list) {
     return list.map(function (x) {
@@ -971,6 +984,8 @@
         if (!reorderDraft(again)) { PK = null; return A.stateCard('noperm', L('Pesanan ini tidak dapat dipesan lagi dari akun Anda.', 'This order cannot be ordered again from your account.'), A.btn('blue', L('Buat Penjemputan', 'Request Pickup'), 'plus', { go: 'CLP-003', qs: 'fresh=1' }), L('Tidak dapat dipesan lagi', 'Cannot order again')); }
       } else if (!PK || PK.uid !== c0.uid || (c.q.fresh && !PK.fresh)) { var o0 = K.pickupOptions(c0, c.q.prop); if (!o0) return noAccess('CLP-006'); pkInit(o0); if (c.q.fresh) PK.fresh = true; }
       if (c.q.mode === 'extra' && PK.mode !== 'extra') { PK.mode = 'extra'; PK.sch = c.q.sch || null; }
+      // UX-004 §12.2: a Beranda shortcut ticks that service once (the customer can untick it; nothing else changes).
+      if (c.q.svc && PK.m[c.q.svc] && PK.svcQ !== c.q.svc) { PK.m[c.q.svc].on = true; PK.svcQ = c.q.svc; }
       var o = pkOpts(); if (!o) return noAccess('CLP-006');
       if (PK.mode === 'extra' && !PK.sch && o.schedules[0]) PK.sch = o.schedules[0].id;
       var sch = card(L('Jadwal Rutin Anda', 'Your Recurring Schedule'), o.schedules.length ? '<ul class="cp11-sch">' + o.schedules.map(function (x) {
@@ -1158,7 +1173,7 @@
       var det = card(L('Detail Permintaan', 'Request Detail'), kv([[L('Request ID', 'Request ID'), mono(r.id)], [L('Waktu', 'Time'), dtm(r.at)], [L('Peminta', 'Requester'), esc(r.byName)], staff ? [L('Klien', 'Client'), esc(K.clientName(r.cl))] : null, [L('Property', 'Property'), esc(r.propName)], [L('Status', 'Status'), A.chip(r.tone, r.stLabel)]].concat(reqFields(r, multi))) +
         (multi ? '<p class="cod-sl">' + t(L('Rincian Layanan', 'Service Details')) + '</p>' + svcCards(F0.menus) + orderSum(F0.menus, F0.est, r.order ? cfaAct(r.order.id) : null) : ''), { icon: 'file' });
       var ordActs = r.order && !staff ? '<div class="cp11-acts">' + (s.perms.track ? A.btn('blue', L('Lihat Pelacakan', 'View Tracking'), 'pin', { go: 'CLP-005', rec: r.order.id }) : A.btn('ghost', L('Lihat Pesanan', 'View Order'), 'list', { go: 'CLP-006', rec: r.order.id })) +
-          (s.perms.pickup && ['requested', 'scheduled', 'assigned', 'ready'].indexOf(r.order.st) >= 0 && !(r.stLive === 'submitted' && (r.type === 'reschedule' || r.type === 'cancel')) ? A.btn('ghost', L('Reschedule', 'Reschedule'), 'calendar', { act: 'resched', val: r.order.id }) + A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.order.id }) : '') + '</div>' : '';
+          (s.perms.pickup && ['requested', 'scheduled', 'assigned', 'ready'].indexOf(r.order.st) >= 0 && !(r.stLive === 'submitted' && (r.type === 'reschedule' || r.type === 'cancel')) ? A.btn('ghost', L('Ubah Jadwal', 'Reschedule'), 'calendar', { act: 'resched', val: r.order.id }) + A.btn('ghost', L('Batalkan', 'Cancel'), 'xc', { act: 'cancelOrd', val: r.order.id }) : '') + '</div>' : '';
       var ord = r.order ? card(L('Pesanan Terkait', 'Linked Order'), kv([[L('Pesanan', 'Order'), mono(r.order.id)], [L('Status pesanan', 'Order status'), t(r.order.stLabel)], [L('Jadwal', 'Schedule'), esc(day(r.order.date)) + ' · ' + win(r.order.win)], T(r.order.svcName) !== '—' ? [L('Layanan', 'Service'), t(r.order.svcName)] : null, [L('Estimasi', 'Estimate'), (r.order.bags != null ? esc(r.order.bags + ' bag') : esc((r.fields && r.fields.pcs || 0) + ' pcs')) + (r.order.kg ? ' · ' + esc(kg(r.order.kg)) : '')]]) +
         (!staff ? ordActs : (open('ORDER-003') ? '<div class="cp11-acts">' + A.btn('ghost', L('Buka Order', 'Open Order'), 'file', { go: 'ORDER-003', rec: r.order.id }) + '</div>' : '')), { icon: 'truck' }) : '';
       // JF-FIX-CUST-006: Pickup & Delivery (minimum transaction, distance, approval) for a Customer Portal pickup.
