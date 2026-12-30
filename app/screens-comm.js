@@ -320,7 +320,7 @@
       if (isNew && !can('com.client.create')) return A.stateCard('noperm', M.MSG.noperm);
       var d = cl || { n: '', legal: '', type: 'hotel', ind: '', tax: '', addr: '', bill: '', city: '', status: 'prospect', am: (cx() && cx().employee) ? cx().employee.id : 'EMP-040', terms: 30, credit: 0, taxable: true, notes: '', group: false };
       var finOk = can('com.credit.edit');
-      return A.pageHead(null, isNew ? t(L('Data diisi sekali dan dipakai di property, kontrak, invoice dan portal.', 'Entered once and reused in properties, contracts, invoices and the portal.')) : esc(cl.id) + ' · ' + t(L('Status, termin dan limit kredit dicatat di audit; termin dan limit kredit lewat persetujuan.', 'Status, terms and credit limit are audited; terms and credit limit go through approval.'))) +
+      return A.pageHead(null, isNew ? t(L('Data diisi sekali dan dipakai di property, kontrak, tagihan dan portal.', 'Entered once and reused in properties, contracts, invoices and the portal.')) : esc(cl.id) + ' · ' + t(L('Status, termin dan limit kredit dicatat di audit; termin dan limit kredit lewat persetujuan.', 'Status, terms and credit limit are audited; terms and credit limit go through approval.'))) +
         '<form class="card f6" id="f6" onsubmit="return false">' +
         '<h2 class="h5">' + ic('building') + t(L('Identitas', 'Identity')) + '</h2><div class="f6-g">' +
         fld(L('Nama klien', 'Client name'), inp('n', d.n), { req: true }) + fld(L('Nama legal', 'Legal name'), inp('legal', d.legal)) + fld(L('Jenis klien', 'Client type'), sel('type', opts(M.CLIENT_TYPES), d.type), { req: true }) + fld(L('Industri', 'Industry'), inp('ind', T(d.ind))) +

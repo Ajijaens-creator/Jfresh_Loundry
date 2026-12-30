@@ -316,7 +316,7 @@
             [L('Jenis', 'Kind'), kindChip(j) || t(L('Otomatis dari dokumen sumber', 'Automatic from the source document'))], j.reason ? [L('Alasan', 'Reason'), esc(T(j.reason))] : null,
             revJ ? [L('Dibalik oleh jurnal', 'Reversed by journal'), P.jvLink(revJ.id) + ' · ' + dt(revJ.date)] : null, orig ? [L('Membalik jurnal', 'Reverses journal'), P.jvLink(orig.id)] : null,
             [L('Status periode', 'Period status'), perChip(j.period)]]), { icon: 'usercheck' })]) +
-        card(L('Jejak ke sumber', 'Trace to source'), trace(j.id) + '<p class="sub5 ac10-p">' + t(L('Jurnal → Invoice → Billing Ready → Delivery → Order → Klien; Biaya → Invoice supplier → PO → Penerimaan → Supplier.', 'Journal → Invoice → Billing Ready → Delivery → Order → Client; Expense → Supplier invoice → PO → Receiving → Supplier.')) + '</p>', { icon: 'route' }) +
+        card(L('Jejak ke sumber', 'Trace to source'), trace(j.id) + '<p class="sub5 ac10-p">' + t(L('Jurnal → Tagihan → Billing Ready → Delivery → Order → Klien; Biaya → Tagihan supplier → PO → Penerimaan → Supplier.', 'Journal → Invoice → Billing Ready → Delivery → Order → Client; Expense → Supplier invoice → PO → Receiving → Supplier.')) + '</p>', { icon: 'route' }) +
         card(L('Riwayat audit', 'Audit history'), audits(j.id), { icon: 'history' });
     },
     act: {
@@ -688,7 +688,7 @@
   function invTotals(iv) {
     return mt([{ n: L('Subtotal (dari Billing Ready)', 'Subtotal (from Billing Ready)'), v: iv.sub }, iv.sur ? { n: L('Surcharge', 'Surcharge'), v: iv.sur } : null,
       { n: L('Diskon', 'Discount'), v: iv.disc ? -iv.disc : 0, sub: iv.discWhy ? t(L('Alasan: ', 'Reason: ')) + esc(T(iv.discWhy)) : '' }, { n: L('PPN ' + F.cfg().ppn + '%', 'VAT ' + F.cfg().ppn + '%'), v: iv.tax, sub: t(L('(subtotal + surcharge − diskon) × ', '(subtotal + surcharge − discount) × ')) + F.cfg().ppn + '%' },
-      { n: L('Total invoice', 'Invoice total'), v: iv.total, cls: 'tot' }].concat(['draft', 'review', 'approved', 'cancelled'].indexOf(iv.st) < 0 ? [{ n: L('Sudah dibayar', 'Paid'), v: -F.paidOf(iv) }, { n: L('Sisa tagihan', 'Open balance'), v: F.openOf(iv), cls: 'tot' + (F.invSt(iv) === 'overdue' ? ' neg' : '') }] : []));
+      { n: L('Total tagihan', 'Invoice total'), v: iv.total, cls: 'tot' }].concat(['draft', 'review', 'approved', 'cancelled'].indexOf(iv.st) < 0 ? [{ n: L('Sudah dibayar', 'Paid'), v: -F.paidOf(iv) }, { n: L('Sisa tagihan', 'Open balance'), v: F.openOf(iv), cls: 'tot' + (F.invSt(iv) === 'overdue' ? ' neg' : '') }] : []));
   }
   function invLines(iv) {
     return P.table(iv.lines, [
@@ -700,7 +700,7 @@
   }
   function invLog(iv) {
     var lg = (iv.log || []).slice().reverse();
-    if (!lg.length) return A.empty(L('Invoice migrasi: riwayat sebelum Fase 10 tidak tersedia.', 'Migrated invoice: history before Phase 10 is not available.'));
+    if (!lg.length) return A.empty(L('Tagihan migrasi: riwayat sebelum Fase 10 tidak tersedia.', 'Migrated invoice: history before Phase 10 is not available.'));
     return '<ol class="ac10-log">' + lg.map(function (l) { return '<li><span class="ac10-log-t num">' + esc(l.at) + '</span><b>' + t((F.INV_ST[l.to] || [L(l.to, l.to)])[0]) + '</b><span>' + emp(l.by) + (l.amt ? ' · ' + rp(l.amt) : '') + (l.reason ? ' · ' + esc(T(l.reason)) : '') + '</span></li>'; }).join('') + '</ol>';
   }
   function invFacts(iv) {
@@ -713,12 +713,12 @@
   function invActs(iv, where) {
     var s0 = F.invSt(iv), o = '';
     if (iv.st === 'draft' && where === 'b') o += A.pbtn('ar.build', 'primary', L('Ajukan Review', 'Submit for Review'), 'arrow', { act: 'submit', val: iv.id }) + A.pbtn('ar.build', 'ghost', L('No. PO', 'PO No.'), 'hash', { act: 'po', val: iv.id }) + A.pbtn('ar.build', 'ghost', L('Diskon', 'Discount'), 'percent', { act: 'disc', val: iv.id });
-    if (iv.st === 'draft' && where === 'd' && open('AR-002')) o += A.btn('primary', L('Buka Invoice Builder', 'Open Invoice Builder'), 'invoice', { go: 'AR-002', rec: iv.id });
+    if (iv.st === 'draft' && where === 'd' && open('AR-002')) o += A.btn('primary', L('Buka Tagihan Builder', 'Open Invoice Builder'), 'invoice', { go: 'AR-002', rec: iv.id });
     if (iv.st === 'review') o += A.pbtn('ar.approve', 'primary', L('Setujui', 'Approve'), 'checkc', { act: 'appr', val: iv.id }) + A.pbtn('ar.approve', 'ghost', L('Kembalikan', 'Return'), 'arrowl', { act: 'ret', val: iv.id });
-    if (iv.st === 'approved') o += A.pbtn('ar.issue', 'primary', L('Terbitkan Invoice', 'Issue Invoice'), 'sign', { act: 'issue', val: iv.id });
+    if (iv.st === 'approved') o += A.pbtn('ar.issue', 'primary', L('Terbitkan Tagihan', 'Issue Invoice'), 'sign', { act: 'issue', val: iv.id });
     if (['issued', 'partial', 'overdue'].indexOf(s0) >= 0) o += A.pbtn('ar.pay', 'primary', L('Catat Pembayaran', 'Record Payment'), 'coins', { act: 'pay', val: iv.id }) + (open('AR-005') ? A.btn('ghost', 'Collection', 'headset', { go: 'AR-005', rec: iv.id }) : '');
     if (iv.st !== 'cancelled' && s0 !== 'paid' && !F.paidOf(iv) && (iv.st !== 'draft' || where === 'b')) o += A.pbtn('ar.issue', 'ghost', iv.st === 'draft' || iv.st === 'review' || iv.st === 'approved' ? L('Batalkan Draft', 'Cancel Draft') : L('Batalkan (Jurnal Balik)', 'Cancel (Reversal)'), 'ban', { act: 'cancel', val: iv.id });
-    o += A.btn('ghost', L('Cetak Invoice', 'Print Invoice'), 'print', { act: 'print', val: iv.id });
+    o += A.btn('ghost', L('Cetak Tagihan', 'Print Invoice'), 'print', { act: 'print', val: iv.id });
     return o;
   }
   function needSecond(iv) {
@@ -743,11 +743,11 @@
     return '<article class="doc9-p ac10-doc">' + (draft ? '<div class="ac10-wm">DRAFT</div>' : s0 === 'cancelled' ? '<div class="ac10-wm">' + t(L('DIBATALKAN', 'CANCELLED')) + '</div>' : s0 === 'paid' ? '<div class="ac10-wm ac10-wm-ok">' + t(L('LUNAS', 'PAID')) + '</div>' : '') +
       '<header><img src="../assets/brand/jfresh-logo.png" alt="J\'Fresh Laundry" width="605" height="373"><div><h2>INVOICE</h2><p>' + esc(co.n) + ' · ' + esc(co.addr) + '<br>NPWP ' + esc(co.npwp) + '</p></div>' + qr + '</header>' +
       '<div class="ac10-dh"><div><h4>' + t(L('Ditagihkan kepada', 'Bill to')) + '</h4><b>' + esc(cl.legal || F.clientName(iv.cl)) + '</b><p>' + esc(cl.bill || cl.addr || '') + (cl.city ? ', ' + esc(cl.city) : '') + '</p>' + (cl.tax ? '<p>NPWP ' + esc(cl.tax) + '</p>' : '') + '</div>' +
-      '<table class="doc9-t"><tbody><tr><th>' + t(L('No. invoice', 'Invoice no.')) + '</th><td><b class="mono6">' + esc(iv.id) + '</b></td></tr><tr><th>' + t(L('Tanggal', 'Date')) + '</th><td>' + (iv.issued ? dt(iv.issued) : '—') + '</td></tr><tr><th>' + t(L('Jatuh tempo', 'Due date')) + '</th><td>' + (iv.due ? dt(iv.due) : t(L(iv.terms + ' hari setelah terbit', iv.terms + ' days after issue'))) + '</td></tr>' +
+      '<table class="doc9-t"><tbody><tr><th>' + t(L('No. tagihan', 'Invoice no.')) + '</th><td><b class="mono6">' + esc(iv.id) + '</b></td></tr><tr><th>' + t(L('Tanggal', 'Date')) + '</th><td>' + (iv.issued ? dt(iv.issued) : '—') + '</td></tr><tr><th>' + t(L('Jatuh tempo', 'Due date')) + '</th><td>' + (iv.due ? dt(iv.due) : t(L(iv.terms + ' hari setelah terbit', iv.terms + ' days after issue'))) + '</td></tr>' +
       '<tr><th>' + t(L('Kontrak', 'Contract')) + '</th><td>' + esc(iv.ctr || '—') + '</td></tr><tr><th>PO</th><td>' + esc(iv.po || '—') + '</td></tr><tr><th>' + t(L('Periode', 'Period')) + '</th><td>' + esc(iv.period || '—') + '</td></tr></tbody></table></div>' +
       '<table class="ac10-dl"><thead><tr><th>' + t(L('Layanan', 'Service')) + '</th><th class="r">' + t(L('Jumlah', 'Qty')) + '</th><th class="r">' + t(L('Tarif', 'Rate')) + '</th><th class="r">' + t(L('Nilai', 'Amount')) + '</th></tr></thead><tbody>' + rows + '</tbody>' +
       '<tfoot>' + tot.map(function (x) { return '<tr' + (x[2] ? ' class="tot"' : '') + '><td colspan="3" class="r">' + t(x[0]) + '</td><td class="r num">' + rp(x[1]) + '</td></tr>'; }).join('') + '</tfoot></table>' +
-      '<p class="ac10-pay">' + t(L('Pembayaran ke ', 'Pay to ')) + '<b>' + esc(bank.bank) + ' ' + esc(bank.no) + '</b> a.n. ' + esc(co.n) + ' · ' + t(L('cantumkan nomor invoice pada berita transfer.', 'quote the invoice number in the transfer note.')) + '</p>' +
+      '<p class="ac10-pay">' + t(L('Pembayaran ke ', 'Pay to ')) + '<b>' + esc(bank.bank) + ' ' + esc(bank.no) + '</b> a.n. ' + esc(co.n) + ' · ' + t(L('cantumkan nomor tagihan pada berita transfer.', 'quote the invoice number in the transfer note.')) + '</p>' +
       '<footer><span class="mono6">' + esc(ref) + '</span><span>' + t(L('Dibuat dari Billing Ready (POD & rekap delivery terlampir). Perubahan hanya lewat nota kredit atau pembatalan tercatat.', 'Generated from Billing Ready (POD & delivery summary attached). Changes only through a credit note or a recorded cancellation.')) + '</span></footer></article>';
   }
   function openInv(id) {
@@ -763,7 +763,7 @@
   }
   // Workflow actions shared by AR-002, AR-003 and AR-005.
   var INV_ACT = {
-    submit: function (el) { var id = el.getAttribute('data-val'), iv = F.invoice(id); P.confirmDlg({ title: L('Ajukan review ' + id, 'Submit ' + id + ' for review'), icon: 'arrow', ok: L('Ajukan', 'Submit'), sub: t(F.invNeedsSecond(iv) ? L('Invoice ini butuh persetujuan orang kedua; approver mendapat notifikasi.', 'This invoice needs a second approver; approvers are notified.') : L('Setelah review, invoice bisa disetujui dan diterbitkan.', 'After review the invoice can be approved and issued.')), fn: function () { return F.invSubmit(cx(), id); }, done: L(id + ' diajukan untuk review.', id + ' submitted for review.') }); },
+    submit: function (el) { var id = el.getAttribute('data-val'), iv = F.invoice(id); P.confirmDlg({ title: L('Ajukan review ' + id, 'Submit ' + id + ' for review'), icon: 'arrow', ok: L('Ajukan', 'Submit'), sub: t(F.invNeedsSecond(iv) ? L('Tagihan ini butuh persetujuan orang kedua; approver mendapat notifikasi.', 'This invoice needs a second approver; approvers are notified.') : L('Setelah review, tagihan bisa disetujui dan diterbitkan.', 'After review the invoice can be approved and issued.')), fn: function () { return F.invSubmit(cx(), id); }, done: L(id + ' diajukan untuk review.', id + ' submitted for review.') }); },
     po: function (el) { var id = el.getAttribute('data-val'), iv = F.invoice(id); dlg({ title: L('Nomor PO klien', 'Client PO number'), icon: 'hash', ok: L('Simpan', 'Save'), body: fld('PO', inp('po', iv.po || '', { ph: L('No. PO dari klien', 'Client PO no.') }), { wide: true }), onOk: function (v) { var r = F.invSetPo(cx(), id, v.po); if (!r.ok) return r.msg; after(L('PO disimpan.', 'PO saved.')); return true; } }); },
     disc: function (el) {
       var id = el.getAttribute('data-val'), iv = F.invoice(id);
@@ -783,8 +783,8 @@
     pay: function (el) { var iv = F.invoice(el.getAttribute('data-val')); if (iv) payDialog(iv); },
     cancel: function (el) {
       var id = el.getAttribute('data-val'), iv = F.invoice(id);
-      P.reasonDlg({ title: L('Batalkan ' + id, 'Cancel ' + id), icon: 'ban', ok: L('Batalkan Invoice', 'Cancel Invoice'), tone: 'warn',
-        sub: t(iv.jv ? L('Invoice terbit tidak dihapus: jurnal ' + iv.jv + ' dibalik dan baris Billing Ready kembali ke antrian.', 'An issued invoice is never deleted: journal ' + iv.jv + ' is reversed and the Billing Ready lines go back to the queue.') : L('Baris Billing Ready kembali ke antrian.', 'The Billing Ready lines go back to the queue.')),
+      P.reasonDlg({ title: L('Batalkan ' + id, 'Cancel ' + id), icon: 'ban', ok: L('Batalkan Tagihan', 'Cancel Invoice'), tone: 'warn',
+        sub: t(iv.jv ? L('Tagihan terbit tidak dihapus: jurnal ' + iv.jv + ' dibalik dan baris Billing Ready kembali ke antrian.', 'An issued invoice is never deleted: journal ' + iv.jv + ' is reversed and the Billing Ready lines go back to the queue.') : L('Baris Billing Ready kembali ke antrian.', 'The Billing Ready lines go back to the queue.')),
         fn: function (r) { return F.invCancel(cx(), id, r); }, done: L(id + ' dibatalkan.', id + ' cancelled.') });
     },
     print: function (el) { openInv(el.getAttribute('data-val')); }
@@ -811,26 +811,26 @@
           [L('Tarif × jumlah', 'Rate × quantity'), rp(b0.rate) + ' × ' + n0(b0.qty) + ' = ' + rp(b0.charge)], [L('Surcharge / diskon', 'Surcharge / discount'), rp(b0.sur) + ' / ' + rp(-b0.disc)], [L('Nilai', 'Amount'), '<b>' + rp(F.brAmount(b0)) + '</b>'], [L('PPN', 'VAT'), (b0.taxPct || 11) + '%'],
           [L('Bukti', 'Evidence'), (b0.evidence || []).map(function (e) { return A.chip('info', e, 'filecheck'); }).join(' ')], [L('Diterima', 'Received'), esc(b0.at) + ' · v' + b0.compVer], [L('Jurnal akrual', 'Accrual journal'), P.jvLink(b0.jv)], ['Status', brSt(b0) + (b0.inv ? ' ' + P.invLink(b0.inv) : '')]]),
           '<div>' + brTrace(b0) + '<p class="sub5 ac10-p">' + t(L('Nilai dihitung dari kontrak & rate card Fase 6 dan kuantitas POD Fase 9 — tidak diketik ulang di Finance.', 'Values come from the Phase 6 contract & rate card and the Phase 9 POD quantity — never re-typed in Finance.')) + '</p></div>']), { icon: 'inbox', right: A.btn('ghost', L('Tutup', 'Close'), 'x', { go: 'AR-001', qs: Object.keys(c.q).map(function (k) { return k + '=' + c.q[k]; }).join('&'), cls: 'btn-sm' }) }) : '';
-      return P.head(t(L('Transaksi Billing Ready dari Fase 9 (POD & rekonsiliasi delivery selesai). Pilih baris satu klien → draft invoice. Tidak ada angka yang diketik ulang.', 'Phase 9 Billing Ready transactions (POD & delivery reconciliation done). Pick one client\'s lines → draft invoice. No figure is typed again.')),
+      return P.head(t(L('Transaksi Billing Ready dari Fase 9 (POD & rekonsiliasi delivery selesai). Pilih baris satu klien → draft tagihan. Tidak ada angka yang diketik ulang.', 'Phase 9 Billing Ready transactions (POD & delivery reconciliation done). Pick one client\'s lines → draft invoice. No figure is typed again.')),
           A.btn('ghost', 'Invoice Builder', 'invoice', { go: open('AR-002') ? 'AR-002' : 'AR-003' }), P.fresh({ kind: 'live', src: L('outbox Billing Ready Fase 9', 'Phase 9 Billing Ready outbox') })) +
         P.deskOnly() +
         P.kpis([{ k: L('Siap ditagih', 'Ready to invoice'), v: n0(unb.length), s: rpj(sum(unb.map(F.brAmount))) + ' ' + t(L('+ PPN', '+ VAT')), icon: 'inbox', tone: 'appr' }, { k: L('Klien', 'Clients'), v: n0(cls.length), s: t(L('dengan Billing Ready terbuka', 'with open Billing Ready')), icon: 'building' },
-          { k: L('Di draft invoice', 'In draft invoices'), v: n0(all.filter(function (b) { return b.st === 'drafted'; }).length), icon: 'edit', go: open('AR-002') ? 'AR-002' : null }, { k: L('Piutang belum ditagih (1210)', 'Unbilled AR (1210)'), v: rpj(F.natural('1210')), s: t(L('ledger', 'ledger')), icon: 'scale', go: 'ACC-003', q: { acc: '1210' } }]) +
+          { k: L('Di draft tagihan', 'In draft invoices'), v: n0(all.filter(function (b) { return b.st === 'drafted'; }).length), icon: 'edit', go: open('AR-002') ? 'AR-002' : null }, { k: L('Piutang belum ditagih (1210)', 'Unbilled AR (1210)'), v: rpj(F.natural('1210')), s: t(L('ledger', 'ledger')), icon: 'scale', go: 'ACC-003', q: { acc: '1210' } }]) +
         det + tabs +
         '<div class="fb">' + '<label class="fb-f"><span class="sr">' + t(L('Klien', 'Client')) + '</span><select data-f="cl"><option value="">' + t(L('Klien: Semua', 'Client: All')) + '</option>' + clOpts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (c.q.cl === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label></div>' +
-        (canB && st !== 'invoiced' && st !== 'drafted' ? '<div class="ac10-selbar card hide-m"><span data-selsum>' + t(L('Pilih baris Billing Ready satu klien untuk membuat draft invoice.', 'Select Billing Ready lines of one client to build a draft invoice.')) + '</span>' +
+        (canB && st !== 'invoiced' && st !== 'drafted' ? '<div class="ac10-selbar card hide-m"><span data-selsum>' + t(L('Pilih baris Billing Ready satu klien untuk membuat draft tagihan.', 'Select Billing Ready lines of one client to build a draft invoice.')) + '</span>' +
           '<label class="ac10-selcl"><span class="sr">' + t(L('Pilih semua baris klien', 'Select all lines of a client')) + '</span><select data-selcl><option value="">' + t(L('Pilih semua baris klien…', 'Select all lines of a client…')) + '</option>' + cls.filter(function (id) { return !c.q.cl || id === c.q.cl; }).map(function (id) { var n = unb.filter(function (b) { return b.cl === id; }); return '<option value="' + esc(id) + '">' + cname(id) + ' · ' + n.length + ' · ' + esc(rpj(sum(n.map(F.brAmount)))) + '</option>'; }).join('') + '</select></label>' +
-          A.btn('primary', L('Buat Draft Invoice', 'Build Draft Invoice'), 'invoice', { act: 'build' }) + '</div>' : '') +
+          A.btn('primary', L('Buat Draft Tagihan', 'Build Draft Invoice'), 'invoice', { act: 'build' }) + '</div>' : '') +
         card(L('Billing Ready', 'Billing Ready'), P.table(rows, cols, function (b) { return { t: cname(b.cl) + ' · ' + esc(F.svcName(b.svc)), r: rpj(F.brAmount(b)), s: esc(b.id) + ' · ' + qtyU(b.qty, b.unit) + ' · ' + dt(b.date), chip: brSt(b) }; }, null, { empty: L('Tidak ada Billing Ready pada filter ini.', 'No Billing Ready for this filter.') }), { icon: 'inbox', count: rows.length });
     },
     after: function () {
       var box = document.querySelector('[data-selsum]'); if (!box) return;
       function upd() {
         var ck = [].slice.call(document.querySelectorAll('input.ac10-sel:checked')), cl = ck.map(function (x) { return x.getAttribute('data-cl'); }).filter(function (x, i, a) { return a.indexOf(x) === i; });
-        if (!ck.length) { box.textContent = T(L('Pilih baris Billing Ready satu klien untuk membuat draft invoice.', 'Select Billing Ready lines of one client to build a draft invoice.')); box.className = ''; return; }
+        if (!ck.length) { box.textContent = T(L('Pilih baris Billing Ready satu klien untuk membuat draft tagihan.', 'Select Billing Ready lines of one client to build a draft invoice.')); box.className = ''; return; }
         var tot = sum(ck.map(function (x) { return +x.getAttribute('data-amt'); }));
         box.className = cl.length > 1 ? 'ac10-neg' : '';
-        box.innerHTML = cl.length > 1 ? esc(T(L('Satu invoice untuk satu klien — ' + cl.length + ' klien terpilih.', 'One invoice per client — ' + cl.length + ' clients selected.'))) : '<b>' + ck.length + '</b> ' + esc(T(L('baris', 'lines'))) + ' · ' + esc(F.clientName(cl[0])) + ' · <b class="num">' + esc(rp(tot)) + '</b> + ' + esc(T(L('PPN', 'VAT')));
+        box.innerHTML = cl.length > 1 ? esc(T(L('Satu tagihan untuk satu klien — ' + cl.length + ' klien terpilih.', 'One invoice per client — ' + cl.length + ' clients selected.'))) : '<b>' + ck.length + '</b> ' + esc(T(L('baris', 'lines'))) + ' · ' + esc(F.clientName(cl[0])) + ' · <b class="num">' + esc(rp(tot)) + '</b> + ' + esc(T(L('PPN', 'VAT')));
       }
       document.querySelectorAll('input.ac10-sel').forEach(function (x) { x.addEventListener('change', upd); });
       var sc = document.querySelector('[data-selcl]');
@@ -848,22 +848,22 @@
 
   /* ================= NP-03 · AR-002 Invoice Builder ================= */
   V['AR-002'] = {
-    title: function (rec) { return rec ? L('Invoice Builder · ' + rec, 'Invoice Builder · ' + rec) : null; },
+    title: function (rec) { return rec ? L('Tagihan Builder · ' + rec, 'Invoice Builder · ' + rec) : null; },
     render: function (c) {
       var iv = c.rec ? F.invoice(c.rec) : null;
       if (!iv) {
         var wip = F.invoices(cx(), {}).filter(function (x) { return ['draft', 'review', 'approved'].indexOf(x.st) >= 0; });
-        return P.head(t(L('Draft dan review invoice. Invoice baru selalu dimulai dari Antrian Billing Ready.', 'Draft and review invoices. A new invoice always starts from the Billing Ready Queue.')), A.btn('primary', L('Antrian Billing Ready', 'Billing Ready Queue'), 'inbox', { go: 'AR-001' })) +
-          card(L('Invoice dalam proses', 'Invoices in progress'), P.table(wip, [
+        return P.head(t(L('Draft dan review tagihan. Tagihan baru selalu dimulai dari Antrian Billing Ready.', 'Draft and review invoices. A new invoice always starts from the Billing Ready Queue.')), A.btn('primary', L('Antrian Billing Ready', 'Billing Ready Queue'), 'inbox', { go: 'AR-001' })) +
+          card(L('Tagihan dalam proses', 'Invoices in progress'), P.table(wip, [
             { h: 'Invoice', v: function (x) { return '<b class="mono6">' + esc(x.id) + '</b>'; } }, { h: L('Klien', 'Client'), v: function (x) { return cname(x.cl); } }, { h: L('Baris', 'Lines'), cls: 'r num ac10-n', v: function (x) { return x.lines.length; } },
             { h: L('Total', 'Total'), cls: 'r num ac10-n', v: function (x) { return rp(x.total); } }, { h: L('Dibuat', 'Made by'), v: function (x) { return emp(x.by); } }, { h: 'Status', v: invSt }
-          ], function (x) { return { t: esc(x.id) + ' · ' + cname(x.cl), r: rpj(x.total), chip: invSt(x) }; }, function (x) { return href('AR-002', x.id); }, { empty: L('Tidak ada invoice dalam proses. Mulai dari Billing Ready.', 'No invoice in progress. Start from Billing Ready.') }), { icon: 'invoice' });
+          ], function (x) { return { t: esc(x.id) + ' · ' + cname(x.cl), r: rpj(x.total), chip: invSt(x) }; }, function (x) { return href('AR-002', x.id); }, { empty: L('Tidak ada tagihan dalam proses. Mulai dari Billing Ready.', 'No invoice in progress. Start from Billing Ready.') }), { icon: 'invoice' });
       }
-      if (['draft', 'review', 'approved'].indexOf(iv.st) < 0) return P.head('', A.btn('primary', L('Buka Detail Invoice', 'Open Invoice Detail'), 'file', { go: 'AR-003', rec: iv.id })) + note(t(L(iv.id + ' sudah ' + T(F.INV_ST[F.invSt(iv)][0]).toLowerCase() + ': tidak bisa diubah di builder.', iv.id + ' is already ' + F.INV_ST[F.invSt(iv)][0][1].toLowerCase() + ': it cannot be changed in the builder.')), 'lock', 'info');
+      if (['draft', 'review', 'approved'].indexOf(iv.st) < 0) return P.head('', A.btn('primary', L('Buka Detail Tagihan', 'Open Invoice Detail'), 'file', { go: 'AR-003', rec: iv.id })) + note(t(L(iv.id + ' sudah ' + T(F.INV_ST[F.invSt(iv)][0]).toLowerCase() + ': tidak bisa diubah di builder.', iv.id + ' is already ' + F.INV_ST[F.invSt(iv)][0][1].toLowerCase() + ': it cannot be changed in the builder.')), 'lock', 'info');
       return P.head(t(L('Baris diambil otomatis dari Billing Ready: kontrak, rate card, kuantitas POD, surcharge. Yang bisa ditambahkan hanya No. PO dan diskon beralasan.', 'Lines come automatically from Billing Ready: contract, rate card, POD quantity, surcharge. Only the PO number and a justified discount can be added.')), invActs(iv, 'b'), P.fresh({ kind: 'live', src: L('Billing Ready + kontrak Fase 6', 'Billing Ready + Phase 6 contract') })) +
         hero({ id: iv.id, icon: 'invoice', title: cname(iv.cl), sub: t(L('Dibuat ', 'Made by ')) + emp(iv.by) + ' · ' + iv.lines.length + ' ' + t(L('baris Billing Ready', 'Billing Ready lines')), chips: invSt(iv) + (iv.manual ? A.chip('appr', L('Diskon manual', 'Manual discount'), 'percent') : ''), facts: invFacts(iv) }) +
         invSteps(iv) + needSecond(iv) +
-        grid('g21-10', [card(L('Baris invoice (dari Billing Ready, tidak bisa diketik)', 'Invoice lines (from Billing Ready, not typed)'), invLines(iv), { icon: 'list', count: iv.lines.length }),
+        grid('g21-10', [card(L('Baris tagihan (dari Billing Ready, tidak bisa diketik)', 'Invoice lines (from Billing Ready, not typed)'), invLines(iv), { icon: 'list', count: iv.lines.length }),
           '<div class="col10">' + card(L('Total', 'Totals'), invTotals(iv), { icon: 'coins' }) + card(L('Dokumen pendukung', 'Supporting documents'), chipsRow((iv.docs || []).map(function (d) { return A.chip('info', d, 'filecheck'); }).join('')), { icon: 'filecheck' }) + card(L('Riwayat', 'History'), invLog(iv), { icon: 'history' }) + '</div>']);
     },
     act: INV_ACT
@@ -872,13 +872,13 @@
   /* ================= NP-03 · AR-003 Invoice Detail ================= */
   var INV_TABS = [['', L('Semua', 'All')], ['open', L('Terbuka', 'Open')], ['overdue', F.INV_ST.overdue[0]], ['partial', F.INV_ST.partial[0]], ['paid', F.INV_ST.paid[0]], ['review', 'Review'], ['draft', 'Draft'], ['cancelled', F.INV_ST.cancelled[0]]];
   V['AR-003'] = {
-    title: function (rec) { return rec ? L('Invoice ' + rec, 'Invoice ' + rec) : null; },
+    title: function (rec) { return rec ? L('Tagihan ' + rec, 'Invoice ' + rec) : null; },
     render: function (c) {
       var rec = c.rec; if (rec && /^PAY-/.test(rec)) { var p0 = payRec(rec); rec = p0 ? p0.inv : rec; }
       var iv = rec ? F.invoice(rec) : null;
       if (!iv) {
         var list = F.invoices(cx(), { st: c.q.st || null, cl: c.q.cl || null });
-        return P.head(t(L('Semua invoice: Draft, Review, Disetujui, Terbit, Sebagian, Lunas, Lewat Jatuh Tempo, Dibatalkan.', 'All invoices: Draft, Review, Approved, Issued, Partial, Paid, Overdue, Cancelled.')), A.btn('ghost', 'AR Aging', 'clock', { go: 'AR-004' }), P.fresh({ kind: 'live', src: L('invoice & pembayaran', 'invoices & payments') })) +
+        return P.head(t(L('Semua tagihan: Draft, Review, Disetujui, Terbit, Sebagian, Lunas, Lewat Jatuh Tempo, Dibatalkan.', 'All invoices: Draft, Review, Approved, Issued, Partial, Paid, Overdue, Cancelled.')), A.btn('ghost', 'AR Aging', 'clock', { go: 'AR-004' }), P.fresh({ kind: 'live', src: L('tagihan & pembayaran', 'invoices & payments') })) +
           H.tabs(INV_TABS, c.q.st || '', 'st', { label: 'Status' }) + (c.q.cl ? chipsRow(A.chip('info', L('Klien: ' + F.clientName(c.q.cl), 'Client: ' + F.clientName(c.q.cl)), 'building') + ' ' + lnk('AR-003', null, t(L('hapus filter', 'clear filter')), c.q.st ? { st: c.q.st } : null)) : '') +
           card('Invoice', P.table(list, [
             { h: 'Invoice', v: function (x) { return '<b class="mono6">' + esc(x.id) + '</b>'; } }, { h: L('Klien', 'Client'), v: function (x) { return cname(x.cl); } }, { h: L('Terbit', 'Issued'), v: function (x) { return x.issued ? dt(x.issued) : '—'; } },
@@ -889,16 +889,16 @@
       var pays = F.paymentsOf(iv.id), coll = F.state().coll[iv.id], brs = iv.lines.map(function (l) { return l.br && F.brRec(l.br); }).filter(Boolean);
       var jvs = [iv.jv].concat(pays.map(function (p) { return p.jv; })).filter(Boolean);
       var trc = brs.length ? brTrace(brs[0]) + (brs.length > 1 ? '<p class="sub5 ac10-p">' + t(L('+' + (brs.length - 1) + ' baris Billing Ready lain: ', '+' + (brs.length - 1) + ' more Billing Ready lines: ')) + brs.slice(1).map(function (b) { return gol('AR-001', mono(b.id), b.id); }).join(', ') + '</p>' : '')
-        : H.drill([{ i: 'invoice', l: 'Invoice', s: iv.id }, { i: 'building', l: F.clientName(iv.cl), s: iv.cl, go: 'CLIENT-002', rec: iv.cl }]) + '<p class="sub5 ac10-p">' + t(L('Invoice migrasi dari sistem lama (dokumen pendukung: ', 'Invoice migrated from the old system (supporting documents: ')) + esc((iv.docs || []).join(', ')) + ').</p>';
-      return P.head(cname(iv.cl) + ' · ' + invSt(iv), invActs(iv, 'd'), P.fresh({ kind: 'live', src: L('invoice, pembayaran, ledger', 'invoice, payments, ledger') })) +
+        : H.drill([{ i: 'invoice', l: 'Invoice', s: iv.id }, { i: 'building', l: F.clientName(iv.cl), s: iv.cl, go: 'CLIENT-002', rec: iv.cl }]) + '<p class="sub5 ac10-p">' + t(L('Tagihan migrasi dari sistem lama (dokumen pendukung: ', 'Invoice migrated from the old system (supporting documents: ')) + esc((iv.docs || []).join(', ')) + ').</p>';
+      return P.head(cname(iv.cl) + ' · ' + invSt(iv), invActs(iv, 'd'), P.fresh({ kind: 'live', src: L('tagihan, pembayaran, ledger', 'invoice, payments, ledger') })) +
         hero({ id: iv.id + (iv.mig ? ' · ' + T(L('migrasi', 'migrated')) : ''), icon: 'invoice', title: cname(iv.cl), sub: t(L('Dibuat ', 'Made by ')) + emp(iv.by) + (iv.appr ? ' · ' + t(L('disetujui ', 'approved by ')) + emp(iv.appr) : ''), chips: invSt(iv), facts: invFacts(iv) }) +
         invSteps(iv) + (iv.st === 'review' ? needSecond(iv) : '') +
-        grid('g21-10', [card(L('Baris invoice', 'Invoice lines'), invLines(iv), { icon: 'list', count: iv.lines.length }), card(L('Total & sisa', 'Totals & balance'), invTotals(iv), { icon: 'coins' })]) +
+        grid('g21-10', [card(L('Baris tagihan', 'Invoice lines'), invLines(iv), { icon: 'list', count: iv.lines.length }), card(L('Total & sisa', 'Totals & balance'), invTotals(iv), { icon: 'coins' })]) +
         grid('ac10-g2', [card(L('Pembayaran', 'Payments'), P.table(pays, [
             { h: L('Pembayaran', 'Payment'), v: function (p) { return '<b class="mono6">' + esc(p.id) + '</b><small class="sub5">' + dtn(p.date) + '</small>'; } }, { h: L('Rekening · ref', 'Account · ref'), v: function (p) { return P.cashLink(p.acc) + '<small class="sub5">' + esc(p.ref || '—') + '</small>'; } }, { h: L('Jumlah', 'Amount'), cls: 'r num ac10-n', v: function (p) { return '<b>' + rp(p.amt) + '</b>'; } }, { h: L('Jurnal', 'Journal'), cls: 'ac10-n', v: function (p) { return P.jvLink(p.jv); } }
           ], function (p) { return { t: esc(p.id) + ' · ' + dt(p.date), r: rpj(p.amt), s: esc(p.ref || '') }; }, null, { empty: L('Belum ada pembayaran.', 'No payment yet.') }) +
             (coll ? '<p class="ac10-p">' + A.chip(coll.esc ? 'crit' : 'info', L('Collection: ' + T(F.OUTCOME[coll.outcome] || L('—', '—')), 'Collection: ' + (F.OUTCOME[coll.outcome] || ['—', '—'])[1]), 'headset') + (coll.ptp ? ' ' + A.chip('appr', L('Janji bayar ' + coll.ptp.date + ' · ' + rpj(coll.ptp.amt), 'Promise ' + coll.ptp.date + ' · ' + rpj(coll.ptp.amt)), 'calendar') : '') + ' ' + gol('AR-005', t(L('Buka collection', 'Open collection')), iv.id) + '</p>' : ''), { icon: 'coins', count: pays.length }),
-          card(L('Jejak & jurnal', 'Trace & journals'), trc + (jvs.length ? '<h4 class="ac10-h4">' + t(L('Jurnal', 'Journals')) + '</h4><ul class="ac10-jvs">' + jvs.map(function (id) { var j = F.jv(id); return '<li>' + P.jvLink(id) + ' <span class="sub5">' + esc(j ? T(j.desc) : '') + '</span> ' + (j ? jvSt(j) : '') + '</li>'; }).join('') + '</ul>' : '<p class="sub5 ac10-p">' + t(L('Jurnal invoice dibuat saat diterbitkan.', 'The invoice journal is posted on issue.')) + '</p>'), { icon: 'route' })]) +
+          card(L('Jejak & jurnal', 'Trace & journals'), trc + (jvs.length ? '<h4 class="ac10-h4">' + t(L('Jurnal', 'Journals')) + '</h4><ul class="ac10-jvs">' + jvs.map(function (id) { var j = F.jv(id); return '<li>' + P.jvLink(id) + ' <span class="sub5">' + esc(j ? T(j.desc) : '') + '</span> ' + (j ? jvSt(j) : '') + '</li>'; }).join('') + '</ul>' : '<p class="sub5 ac10-p">' + t(L('Jurnal tagihan dibuat saat diterbitkan.', 'The invoice journal is posted on issue.')) + '</p>'), { icon: 'route' })]) +
         card(L('Riwayat status', 'Status history'), invLog(iv), { icon: 'history' });
     },
     act: INV_ACT
@@ -910,7 +910,7 @@
       var ag = F.aging(cx()); if (!ag) return A.stateCard('noperm', F.MSG.noperm);
       var ds = F.dso(), big = ag.largest, cr = ag.coll;
       var tiles = P.kpis([
-        { k: L('Total AR', 'Total AR'), v: rpj(ag.total), s: ag.rows.length + ' ' + t(L('invoice terbuka', 'open invoices')), icon: 'clock', go: 'AR-003', q: { st: 'open' } },
+        { k: L('Total AR', 'Total AR'), v: rpj(ag.total), s: ag.rows.length + ' ' + t(L('tagihan terbuka', 'open invoices')), icon: 'clock', go: 'AR-003', q: { st: 'open' } },
         { k: L('Lewat jatuh tempo', 'Overdue'), v: rpj(ag.overdue), s: pct(ag.overduePct) + ' ' + t(L('dari AR', 'of AR')), icon: 'alert', tone: ag.overduePct > 30 ? 'crit' : 'warn', go: 'AR-003', q: { st: 'overdue' } },
         { k: 'DSO', v: n0(ag.dso, 1) + ' ' + t(L('hari', 'days')), s: t(L('3 bln s/d ', '3 mo to ')) + esc(mon(F.lastClosed(), false)), icon: 'hourglass', tone: ag.dso > 45 ? 'warn' : 'info' },
         { k: L('Collection rate', 'Collection rate'), v: pct(cr), s: esc(mon(F.lastClosed())), icon: 'percent' },
@@ -920,7 +920,7 @@
       var bk = F.AGING.map(function (b) { return { l: b[1], v: ag.tot[b[0]], tone: b[2], k: b[0] }; });
       var bars = '<div class="ac10-ag">' + bk.map(function (b) { return '<div class="ac10-agb"><span>' + t(b.l) + '</span>' + P.bar(b.v, ag.total, b.tone) + '<b class="num">' + rpj(b.v) + '</b><small>' + pct(ag.total ? b.v / ag.total * 100 : 0, 0) + '</small></div>'; }).join('') + '</div>';
       var byCl = P.table(ag.byCl, [{ h: L('Klien', 'Client'), v: function (x) { return '<b>' + clLink(x.cl) + '</b>'; } }].concat(F.AGING.map(function (b) { return { h: b[1], cls: 'r num ac10-n', v: function (x) { var v = x.b[b[0]] || 0; return v ? '<span class="' + (b[0] === 'current' ? '' : b[0] === 'b30' ? '' : 'ac10-neg') + '">' + rpj(v) + '</span>' : '<span class="sub5">—</span>'; } }; }),
-        [{ h: L('Total', 'Total'), cls: 'r num ac10-n', v: function (x) { return '<b>' + rp(x.total) + '</b>'; } }, { h: '', v: function (x) { return gol('AR-005', t(L('Collection', 'Collection')), null, { cl: x.cl }) + ' · ' + gol('AR-003', t(L('Invoice', 'Invoices')), null, { cl: x.cl }); } }]),
+        [{ h: L('Total', 'Total'), cls: 'r num ac10-n', v: function (x) { return '<b>' + rp(x.total) + '</b>'; } }, { h: '', v: function (x) { return gol('AR-005', t(L('Collection', 'Collection')), null, { cl: x.cl }) + ' · ' + gol('AR-003', t(L('Tagihan', 'Invoices')), null, { cl: x.cl }); } }]),
         function (x) { return { t: cname(x.cl), r: rpj(x.total), s: F.AGING.filter(function (b) { return x.b[b[0]]; }).map(function (b) { return T(b[1]) + ' ' + rpj(x.b[b[0]]); }).join(' · ') }; });
       var rows = P.table(ag.rows, [
         { h: 'Invoice', v: function (r) { return P.invLink(r.inv.id); } }, { h: L('Klien', 'Client'), v: function (r) { return cname(r.inv.cl); } }, { h: L('Jatuh tempo', 'Due'), v: function (r) { return dtn(r.inv.due) + '<small class="sub5">' + (r.days > 0 ? '<b class="ac10-neg">+' + r.days + ' ' + t(L('hari', 'days')) + '</b>' : t(L(-r.days + ' hari lagi', 'in ' + (-r.days) + ' days'))) + '</small>'; } }, { h: L('Umur', 'Bucket'), v: function (r) { var b = by(F.AGING, 0, r.b); return A.chip(b[2], b[1]); } },
@@ -935,13 +935,13 @@
         impact: L('Semakin tua piutang, semakin kecil peluang tertagih; skenario worst forecast hanya menghitung ' + pct(F.cfg().coll.worstShare * 100, 0) + ' AR lewat jatuh tempo.', 'The older the receivable, the lower the chance of collection; the worst-case forecast counts only ' + pct(F.cfg().coll.worstShare * 100, 0) + ' of overdue AR.'),
         rec: L('Tetapkan tindak lanjut tertulis dan janji bayar untuk ' + worst.inv.id + '; eskalasi bila janji lewat.', 'Set a written follow-up and a promise to pay for ' + worst.inv.id + '; escalate if the promise lapses.'),
         act: { n: L('Buka Collection', 'Open Collection'), s: 'AR-005', rec: worst.inv.id } }) : '';
-      return P.head(t(L('Umur piutang per invoice dan klien, DSO, collection rate dan ekspektasi penagihan.', 'Receivable ageing per invoice and client, DSO, collection rate and expected collection.')), A.btn('ghost', 'Collection', 'headset', { go: 'AR-005' }), P.fresh({ kind: 'mixed', src: L('invoice terbuka (live) · DSO & collection rate periode ' + mon(F.lastClosed()), 'open invoices (live) · DSO & collection rate period ' + mon(F.lastClosed())) })) +
+      return P.head(t(L('Umur piutang per tagihan dan klien, DSO, collection rate dan ekspektasi penagihan.', 'Receivable ageing per invoice and client, DSO, collection rate and expected collection.')), A.btn('ghost', 'Collection', 'headset', { go: 'AR-005' }), P.fresh({ kind: 'mixed', src: L('tagihan terbuka (live) · DSO & collection rate periode ' + mon(F.lastClosed()), 'open invoices (live) · DSO & collection rate period ' + mon(F.lastClosed())) })) +
         tiles + recCard +
         grid('g2-10', [card(L('Umur piutang', 'Ageing buckets'), bars + '<p class="sub5 ac10-p">' + t(L('Hari dihitung dari tanggal jatuh tempo sampai hari ini.', 'Days counted from the due date to today.')) + '</p>', { icon: 'chart' }),
           card(L('Cara menghitung', 'How it is calculated'), kv([['DSO', n0(ds.v, 1) + ' = ' + rpj(ds.avgAr) + ' ÷ ' + rpj(ds.rev) + ' × ' + ds.days + ' ' + t(L('hari', 'days'))], [L('Periode DSO', 'DSO periods'), ds.periods.map(function (p) { return esc(mon(p, false)); }).join(', ') + ' · ' + t(L('AR = 1200 + 1210 akhir bulan', 'AR = 1200 + 1210 at month end'))],
             [L('Collection rate', 'Collection rate'), t(L('penerimaan klien bulan ' + mon(F.lastClosed()) + ' ÷ AR akhir bulan sebelumnya', 'client receipts in ' + mon(F.lastClosed()) + ' ÷ AR at the previous month end'))], [L('Ekspektasi tertagih', 'Expected collection'), t(L('jatuh tempo + rata-rata keterlambatan klien, atau tanggal janji bayar', 'due date + the client\'s average delay, or the promise date'))]]), { icon: 'bulb' })]) +
         card(L('Per klien', 'Per client'), byCl, { icon: 'building', count: ag.byCl.length }) +
-        card(L('Invoice terbuka', 'Open invoices'), rows, { icon: 'invoice', count: ag.rows.length });
+        card(L('Tagihan terbuka', 'Open invoices'), rows, { icon: 'invoice', count: ag.rows.length });
     }
   };
 
@@ -961,22 +961,22 @@
         { h: L('Kontak terakhir', 'Last contact'), v: function (r) { return r.c.last ? dt(r.c.last) + '<small class="sub5">' + esc(ago(r.c.last)) + '</small>' : '—'; } },
         { h: L('Aksi berikut', 'Next action'), v: function (r) { return r.c.next ? dt(r.c.next) + (r.c.next < today() ? ' ' + A.chip('crit', L('lewat', 'late')) : '') + (r.c.act ? '<small class="sub5">' + esc(T(r.c.act)) + '</small>' : '') : '—'; } },
         { h: L('Hasil', 'Outcome'), v: function (r) { return (r.c.outcome ? A.chip(r.c.outcome === 'ptp' ? 'appr' : r.c.outcome === 'dispute' || r.c.outcome === 'noreply' ? 'crit' : 'info', F.OUTCOME[r.c.outcome]) : '') + (r.c.esc ? ' ' + A.chip('crit', L('Eskalasi', 'Escalated'), 'zap') : '') + (r.c.ptp ? '<small class="sub5">' + t(L('janji ', 'promise ')) + dt(r.c.ptp.date) + ' · ' + rpj(r.c.ptp.amt) + '</small>' : ''); } }
-      ], function (r) { return { t: esc(r.iv.id) + ' · ' + cname(r.iv.cl), r: rpj(r.open), s: (r.days > 0 ? '+' + r.days + ' ' + T(L('hari', 'days')) + ' · ' : '') + (r.c.pic ? emp(r.c.pic) : t(L('tanpa PIC', 'no PIC'))), chip: r.c.outcome ? A.chip('info', F.OUTCOME[r.c.outcome]) : '' }; }, function (r) { return href('AR-005', r.iv.id, c.q); }, { empty: L('Tidak ada invoice pada filter ini.', 'No invoice for this filter.') });
+      ], function (r) { return { t: esc(r.iv.id) + ' · ' + cname(r.iv.cl), r: rpj(r.open), s: (r.days > 0 ? '+' + r.days + ' ' + T(L('hari', 'days')) + ' · ' : '') + (r.c.pic ? emp(r.c.pic) : t(L('tanpa PIC', 'no PIC'))), chip: r.c.outcome ? A.chip('info', F.OUTCOME[r.c.outcome]) : '' }; }, function (r) { return href('AR-005', r.iv.id, c.q); }, { empty: L('Tidak ada tagihan pada filter ini.', 'No invoice for this filter.') });
       var ws = '';
       if (cur) {
         var r0 = collRow(cur), cc = F.collection(cur.id), live = ['issued', 'partial', 'overdue'].indexOf(r0.st) >= 0, canC = can('ar.collect') && live;
-        var acts = canC ? '<div class="ac10-acts">' + Object.keys(F.COLL_ACTS).map(function (k) { return A.btn(k === 'follow' || k === 'ptp' ? 'primary' : 'ghost', F.COLL_ACTS[k], { assign: 'usercheck', follow: 'headset', ptp: 'calendar', remind: 'bell', escalate: 'zap', note: 'edit', attach: 'upload' }[k], { act: 'coll', val: cur.id + '|' + k, cls: 'btn-sm' }); }).join('') + (can('ar.pay') ? A.btn('ghost', L('Bayar Sebagian', 'Partial Payment'), 'coins', { act: 'pay', val: cur.id, cls: 'btn-sm' }) : '') + '</div>' : (live ? '' : note(t(L('Invoice ini sudah ' + T(F.INV_ST[r0.st][0]).toLowerCase() + '.', 'This invoice is ' + F.INV_ST[r0.st][0][1].toLowerCase() + '.')), 'checkc', 'ok'));
+        var acts = canC ? '<div class="ac10-acts">' + Object.keys(F.COLL_ACTS).map(function (k) { return A.btn(k === 'follow' || k === 'ptp' ? 'primary' : 'ghost', F.COLL_ACTS[k], { assign: 'usercheck', follow: 'headset', ptp: 'calendar', remind: 'bell', escalate: 'zap', note: 'edit', attach: 'upload' }[k], { act: 'coll', val: cur.id + '|' + k, cls: 'btn-sm' }); }).join('') + (can('ar.pay') ? A.btn('ghost', L('Bayar Sebagian', 'Partial Payment'), 'coins', { act: 'pay', val: cur.id, cls: 'btn-sm' }) : '') + '</div>' : (live ? '' : note(t(L('Tagihan ini sudah ' + T(F.INV_ST[r0.st][0]).toLowerCase() + '.', 'This invoice is ' + F.INV_ST[r0.st][0][1].toLowerCase() + '.')), 'checkc', 'ok'));
         var notes = (cc.notes || []).slice().reverse();
         ws = card(Lx(L('Workspace ', 'Workspace '), cur.id), grid('g21-10', ['<div>' + kv([[L('Klien', 'Client'), clLink(cur.cl)], [L('Sisa tagihan', 'Open balance'), '<b class="num">' + rp(r0.open) + '</b> / ' + rp(cur.total)], [L('Jatuh tempo', 'Due'), dt(cur.due) + (r0.days > 0 ? ' <b class="ac10-neg">+' + r0.days + ' ' + t(L('hari', 'days')) + '</b>' : '')], ['Status', invSt(cur)],
             ['PIC', cc.pic ? emp(cc.pic) : '—'], [L('Kontak terakhir', 'Last contact'), cc.last ? dt(cc.last) : '—'], [L('Aksi berikut', 'Next action'), (cc.next ? dt(cc.next) : '—') + (cc.act ? ' · ' + esc(T(cc.act)) : '')], [L('Hasil', 'Outcome'), cc.outcome ? t(F.OUTCOME[cc.outcome]) : '—'],
             [L('Janji bayar', 'Promise to pay'), cc.ptp ? dt(cc.ptp.date) + ' · ' + rp(cc.ptp.amt) : '—'], [L('Pengingat', 'Reminders'), n0(cc.reminded || 0)], [L('Eskalasi', 'Escalation'), cc.esc ? A.chip('crit', L('Ya', 'Yes'), 'zap') : t(L('Tidak', 'No'))],
             [L('Ekspektasi tertagih', 'Expected collection'), dt(F.expectedDate(cur)) + ' <small class="sub5">' + t(L('rata-rata telat klien ' + F.clientDelay(cur.cl) + ' hari', 'client average delay ' + F.clientDelay(cur.cl) + ' days')) + '</small>']]) +
-            (cc.files && cc.files.length ? chipsRow(cc.files.map(function (x) { return A.chip('info', x.name, 'filecheck'); }).join('')) : '') + acts + '<p class="ac10-p">' + P.invLink(cur.id) + ' · ' + A.btn('ghost', L('Cetak Invoice', 'Print Invoice'), 'print', { act: 'print', val: cur.id, cls: 'btn-sm' }) + '</p></div>',
+            (cc.files && cc.files.length ? chipsRow(cc.files.map(function (x) { return A.chip('info', x.name, 'filecheck'); }).join('')) : '') + acts + '<p class="ac10-p">' + P.invLink(cur.id) + ' · ' + A.btn('ghost', L('Cetak Tagihan', 'Print Invoice'), 'print', { act: 'print', val: cur.id, cls: 'btn-sm' }) + '</p></div>',
           '<div><h4 class="ac10-h4">' + t(L('Catatan & riwayat kontak', 'Notes & contact history')) + '</h4>' + (notes.length ? '<ol class="ac10-log">' + notes.map(function (n) { return '<li><span class="ac10-log-t num">' + esc(n[0]) + '</span><b>' + emp(n[1]) + '</b><span>' + esc(T(n[2])) + '</span></li>'; }).join('') + '</ol>' : A.empty(L('Belum ada catatan.', 'No notes yet.'))) + '</div>']), { icon: 'headset', right: A.btn('ghost', L('Tutup', 'Close'), 'x', { go: 'AR-005', qs: Object.keys(c.q).map(function (k) { return k + '=' + c.q[k]; }).join('&'), cls: 'btn-sm' }) });
       }
       var od = all.filter(function (r) { return r.st === 'overdue'; }), late = all.filter(function (r) { return r.c.next && r.c.next < today(); });
-      return P.head(t(L('PIC, follow-up, janji bayar, pengingat, pembayaran sebagian, eskalasi dan catatan per invoice terbuka.', 'PIC, follow-up, promise to pay, reminders, partial payment, escalation and notes per open invoice.')), A.btn('ghost', 'AR Aging', 'clock', { go: 'AR-004' }), P.fresh({ kind: 'live', src: L('invoice terbuka & catatan collection', 'open invoices & collection notes') })) +
-        P.kpis([{ k: L('Invoice terbuka', 'Open invoices'), v: n0(all.length), s: rpj(sum(all.map(function (r) { return r.open; }))), icon: 'invoice' }, { k: L('Lewat jatuh tempo', 'Overdue'), v: n0(od.length), s: rpj(sum(od.map(function (r) { return r.open; }))), icon: 'alert', tone: 'crit', go: 'AR-005', q: { f: 'overdue' } },
+      return P.head(t(L('PIC, follow-up, janji bayar, pengingat, pembayaran sebagian, eskalasi dan catatan per tagihan terbuka.', 'PIC, follow-up, promise to pay, reminders, partial payment, escalation and notes per open invoice.')), A.btn('ghost', 'AR Aging', 'clock', { go: 'AR-004' }), P.fresh({ kind: 'live', src: L('tagihan terbuka & catatan collection', 'open invoices & collection notes') })) +
+        P.kpis([{ k: L('Tagihan terbuka', 'Open invoices'), v: n0(all.length), s: rpj(sum(all.map(function (r) { return r.open; }))), icon: 'invoice' }, { k: L('Lewat jatuh tempo', 'Overdue'), v: n0(od.length), s: rpj(sum(od.map(function (r) { return r.open; }))), icon: 'alert', tone: 'crit', go: 'AR-005', q: { f: 'overdue' } },
           { k: L('Janji bayar', 'Promises to pay'), v: n0(all.filter(function (r) { return r.c.ptp; }).length), s: rpj(sum(all.filter(function (r) { return r.c.ptp; }).map(function (r) { return r.c.ptp.amt; }))), icon: 'calendar', tone: 'appr', go: 'AR-005', q: { f: 'ptp' } },
           { k: L('Tindak lanjut terlambat', 'Late follow-ups'), v: n0(late.length), icon: 'clock', tone: late.length ? 'warn' : 'ok' }, { k: L('Tanpa PIC', 'No PIC'), v: n0(all.filter(function (r) { return !r.c.pic; }).length), icon: 'user', go: 'AR-005', q: { f: 'nopic' } }]) +
         ws + H.tabs(COLL_F, f, 'f', { label: 'Filter' }) + (c.q.cl ? chipsRow(A.chip('info', L('Klien: ' + F.clientName(c.q.cl), 'Client: ' + F.clientName(c.q.cl)), 'building') + ' ' + lnk('AR-005', null, t(L('hapus filter', 'clear filter')))) : '') +

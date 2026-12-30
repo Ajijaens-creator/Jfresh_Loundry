@@ -211,7 +211,7 @@
           return '<div class="cv6-r' + (r.changed ? ' cv6-ch' : '') + '" role="row"><span class="cv6-k" role="rowheader">' + t(r.n) + (r.changed ? ' <span class="tg6 tg6-b">' + t(L('berubah', 'changed')) + '</span>' : '') + '</span>' +
             '<span class="cv6-o" role="cell"><small class="hide-d hide-t">v' + a + '</small>' + esc(r.old) + '</span><span class="cv6-n" role="cell"><small class="hide-d hide-t">v' + b + '</small>' + esc(r.now) + '</span></div>';
         }).join('') + '</div></section>' +
-        note(t(L('Invoice yang terbit sebelum tanggal berlaku versi baru tetap memakai versi lama.', 'Invoices issued before the new version\'s effective date keep the old version.')), 'history');
+        note(t(L('Tagihan yang terbit sebelum tanggal berlaku versi baru tetap memakai versi lama.', 'Invoices issued before the new version\'s effective date keep the old version.')), 'history');
     }
   };
 
@@ -223,7 +223,7 @@
       var overlaps = all.filter(function (r) { return M.rateOverlaps(r).length; });
       var n = function (s) { return all.filter(function (r) { return M.rcStatus(r) === s; }).length; };
       var fb = A.filters([{ k: 'cl', l: L('Klien', 'Client'), opts: clientOpts() }, { k: 'st', l: 'Status', opts: stOpts(M.RC_ST) }], { search: L('Cari Rate Card, klien', 'Search Rate Card, client'), force: true });
-      return A.pageHead(null, t(L('Harga master = standar JFRESH. Harga klien = harga kontrak per klien / property. Invoice selalu memakai tarif yang berlaku pada tanggal transaksi.', 'Master price = the JFRESH standard. Client rate = the contract price per client / property. Invoices always use the rate valid on the transaction date.'))) +
+      return A.pageHead(null, t(L('Harga master = standar JFRESH. Harga klien = harga kontrak per klien / property. Tagihan selalu memakai tarif yang berlaku pada tanggal transaksi.', 'Master price = the JFRESH standard. Client rate = the contract price per client / property. Invoices always use the rate valid on the transaction date.'))) +
         tiles([
           tile({ k: L('Rate Card aktif', 'Active Rate Cards'), v: n('active') + n('expiring'), s: n('scheduled') + ' ' + t(L('terjadwal', 'scheduled')) }),
           tile({ k: L('Segera berakhir', 'Expiring'), v: n('expiring'), s: t(L('≤ 30 hari', '≤ 30 days')), tone: n('expiring') ? 'warn' : '', href: H.qhref({ st: 'expiring' }) }),
@@ -262,7 +262,7 @@
         (acts ? '<div class="c6-hd-a">' + acts + '</div>' : '') + '</section>';
       var warn = (r !== cur ? note(t(r.v > cur.v ? L('Anda melihat versi berikutnya v' + r.v + '. ', 'You are viewing upcoming version v' + r.v + '. ') : L('Anda melihat versi lama v' + r.v + '. ', 'You are viewing old version v' + r.v + '. ')) + '<a class="lnk5" href="' + href('RATE-002', id) + '">' + t(L('Buka versi berlaku', 'Open the version in force')) + '</a>', 'history', 'warn') : '') +
         vs.filter(function (y) { return M.rcStatus(y) === 'scheduled' && y !== r; }).map(function (y) { return note(t(L('Versi v' + y.v + ' terjadwal berlaku ', 'Version v' + y.v + ' takes effect on ')) + dt(y.eff) + ' · ' + esc(T(y.reason)) + ' · <a class="lnk5" href="' + href('RATE-002', id, { v: y.v }) + '">' + t(L('Lihat', 'View')) + '</a>', 'calendar', 'info'); }).join('') +
-        (ov.length ? note(t(L('Tumpang tindih dengan ', 'Overlaps with ')) + ov.map(function (o) { return rcLink(o.rc) + ' v' + o.v + ' (' + o.svcs.map(M.svcName).join(', ') + ')'; }).join(', ') + t(L(' tanpa aturan prioritas. Tentukan prioritas sebelum invoice berikutnya.', ' without a priority rule. Set a priority before the next invoice.')), 'alert', 'crit') : '') + aprNote(pend);
+        (ov.length ? note(t(L('Tumpang tindih dengan ', 'Overlaps with ')) + ov.map(function (o) { return rcLink(o.rc) + ' v' + o.v + ' (' + o.svcs.map(M.svcName).join(', ') + ')'; }).join(', ') + t(L(' tanpa aturan prioritas. Tentukan prioritas sebelum tagihan berikutnya.', ' without a priority rule. Set a priority before the next invoice.')), 'alert', 'crit') : '') + aprNote(pend);
       var body = '';
       if (tab === 'lines') {
         var rows = lineRows(r);
@@ -292,7 +292,7 @@
         ], function (x) { return { t: sname(x.svc) + ' · ' + rpFull(x.from) + ' → ' + rpFull(x.to), s: t(L('Berlaku ', 'Effective ')) + dt(x.eff) + ' · ' + esc(T(x.reason)) }; }, null, { dense: true, empty: L('Belum ada perubahan tarif.', 'No rate change yet.') }), { icon: 'history', count: h.length });
       } else if (tab === 'inv') {
         var inv = M.invoiceLines(r.cl).filter(function (l) { return l.rc === id; });
-        body = card(L('Harga invoice historis', 'Historical invoice pricing'), A.list(inv, [
+        body = card(L('Harga tagihan historis', 'Historical invoice pricing'), A.list(inv, [
           { h: 'Invoice', v: function (l) { return '<b class="mono6">' + esc(l.inv) + '</b>'; } },
           { h: L('Tanggal', 'Date'), v: function (l) { return dt(l.date); } },
           { h: 'Property', v: function (l) { return pname(l.prop); } },
@@ -301,8 +301,8 @@
           { h: L('Tarif', 'Rate'), cls: 'r num', v: function (l) { return rpFull(l.rate); } },
           { h: L('Versi', 'Version'), v: function (l) { return '<span class="tg6">' + esc(l.rc) + ' v' + l.v + '</span>'; } },
           { h: L('Nilai', 'Amount'), cls: 'r num', v: function (l) { return rpFull(l.amount); } }
-        ], function (l) { return { t: esc(l.inv) + ' · ' + sname(l.svc), r: rpFull(l.amount), s: dt(l.date) + ' · ' + n0(l.qty) + ' × ' + rpFull(l.rate) + ' · v' + l.v }; }, null, { dense: true, empty: L('Belum ada invoice dengan Rate Card ini.', 'No invoice with this Rate Card yet.') }), { icon: 'invoice', count: inv.length }) +
-          note(t(L('Setiap baris memakai versi tarif yang berlaku pada tanggal transaksinya. Invoice lama tidak pernah dihitung ulang.', 'Each line uses the rate version valid on its transaction date. Old invoices are never recalculated.')), 'history');
+        ], function (l) { return { t: esc(l.inv) + ' · ' + sname(l.svc), r: rpFull(l.amount), s: dt(l.date) + ' · ' + n0(l.qty) + ' × ' + rpFull(l.rate) + ' · v' + l.v }; }, null, { dense: true, empty: L('Belum ada tagihan dengan Rate Card ini.', 'No invoice with this Rate Card yet.') }), { icon: 'invoice', count: inv.length }) +
+          note(t(L('Setiap baris memakai versi tarif yang berlaku pada tanggal transaksinya. Tagihan lama tidak pernah dihitung ulang.', 'Each line uses the rate version valid on its transaction date. Old invoices are never recalculated.')), 'history');
       } else {
         body = card(L('Versi Rate Card', 'Rate Card versions'), A.list(vs, [
           { h: L('Versi', 'Version'), v: function (y) { return '<b>v' + y.v + '</b>' + (y === cur ? ' ' + A.chip('ok', L('berlaku', 'in force')) : ''); } },
@@ -312,7 +312,7 @@
           { h: 'Status', v: function (y) { return rcSt(y); } }
         ], function (y) { return { t: 'v' + y.v + ' · ' + period(y.eff, y.exp), s: esc(T(y.reason)), chip: rcSt(y) }; }, function (y) { return href('RATE-002', id, y === cur ? null : { v: y.v }); }, { dense: true }), { icon: 'layers', count: vs.length });
       }
-      return warn + head + tabs([['lines', L('Tarif', 'Rates'), 'tag'], ['hist', L('Riwayat', 'History'), 'history'], ['inv', L('Invoice historis', 'Historical invoices'), 'invoice'], ['ver', L('Versi', 'Versions'), 'layers', vs.length]], tab, 'tab', { def: 'lines' }) + body;
+      return warn + head + tabs([['lines', L('Tarif', 'Rates'), 'tag'], ['hist', L('Riwayat', 'History'), 'history'], ['inv', L('Tagihan historis', 'Historical invoices'), 'invoice'], ['ver', L('Versi', 'Versions'), 'layers', vs.length]], tab, 'tab', { def: 'lines' }) + body;
     }
   };
 

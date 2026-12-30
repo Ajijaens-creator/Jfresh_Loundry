@@ -170,7 +170,7 @@
       card(L('Klien jatuh tempo terbesar', 'Top overdue clients'), A.list(ar.top, [
         { h: L('Klien', 'Client'), v: function (r) { return '<b>' + esc(P.clientName(r.cl)) + '</b>'; } }, { h: L('Jatuh tempo', 'Overdue'), cls: 'r num', v: function (r) { return rpj(r.amt); } }, { h: L('Umur tertua', 'Oldest'), cls: 'r num', v: function (r) { return r.oldest + t(L(' hari', ' days')); } }
       ], function (r) { return { t: esc(P.clientName(r.cl)), r: rpj(r.amt), s: r.oldest + t(L(' hari', ' days')) }; }, null, { dense: true }), { icon: 'alert' }) + '</div>' +
-      card(L('Semua invoice terbuka', 'All open invoices'), A.list(ar.items.slice().sort(function (a, b) { return b.age - a.age; }), [
+      card(L('Semua tagihan terbuka', 'All open invoices'), A.list(ar.items.slice().sort(function (a, b) { return b.age - a.age; }), [
         { h: 'Invoice', v: function (i) { return '<b>' + esc(i.inv) + '</b>'; } }, { h: L('Klien', 'Client'), v: function (i) { return esc(P.clientName(i.cl)); } }, { h: L('Terbit', 'Issued'), v: function (i) { return dt(i.issued); } },
         { h: L('Jatuh tempo', 'Due'), v: function (i) { return dt(i.due); } }, { h: L('Umur', 'Age'), cls: 'r num', v: function (i) { return i.age > 0 ? i.age + t(L(' hari', ' d')) : '—'; } },
         { h: 'Bucket', v: function (i) { return A.chip(i.bucket === 'current' ? 'info' : i.bucket === 'b30' ? 'warn' : 'crit', by(P.BUCKETS.map(function (b) { return { k: b[0], l: b[1] }; }), 'k', i.bucket).l); } }, { h: L('Nilai', 'Amount'), cls: 'r num', v: function (i) { return '<b>' + rpj(i.amt) + '</b>'; } }

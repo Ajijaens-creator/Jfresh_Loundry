@@ -486,30 +486,30 @@
     'invoice.build': function (ctx, info) {
       var FN = M.FN, out = { reasons: [], rules: [], ok: false }, cl = info.kind === 'client' ? info.id : info.cl;
       if (info.kind === 'billing') {
-        var br = info.o; if (br.st !== 'unbilled') { out.rules.push('inv.billed'); out.reasons.push(fmt(L('{id} sudah masuk invoice ({inv}).', '{id} is already on an invoice ({inv}).'), { id: br.id, inv: br.inv || '—' })); return out; }
+        var br = info.o; if (br.st !== 'unbilled') { out.rules.push('inv.billed'); out.reasons.push(fmt(L('{id} sudah masuk tagihan ({inv}).', '{id} is already on an invoice ({inv}).'), { id: br.id, inv: br.inv || '—' })); return out; }
       }
-      if (info.kind === 'invoice') { out.rules.push('inv.exists'); out.reasons.push(fmt2(L('Invoice {id} sudah ada (status "{st}"). Untuk mengubahnya gunakan Koreksi Invoice.', 'Invoice {id} already exists (status "{st}"). Use Correct Invoice to change it.'), { id: info.id, st: info.label })); return out; }
+      if (info.kind === 'invoice') { out.rules.push('inv.exists'); out.reasons.push(fmt2(L('Tagihan {id} sudah ada (status "{st}"). Untuk mengubahnya gunakan Koreksi Tagihan.', 'Invoice {id} already exists (status "{st}"). Use Correct Invoice to change it.'), { id: info.id, st: info.label })); return out; }
       var open = FN.state().br.filter(function (b) { return b.cl === cl && b.st === 'unbilled'; });
-      if (!open.length) { out.rules.push('inv.nobr'); out.reasons.push(fmt(L('Belum ada transaksi Billing Ready yang belum ditagih untuk {cl}. Invoice hanya dibuat dari Billing Ready: pastikan delivery sudah POD, Service Completed, dan dikirim ke Finance.', 'There is no unbilled Billing Ready transaction for {cl}. Invoices come only from Billing Ready: make sure the delivery has a POD, is Service Completed and was sent to Finance.'), { cl: cl })); out.next = { s: 'BILL-001', l: L('Cek Antrian Billing Ready', 'Check the Billing Ready queue'), perm: 'dlv.bill.view' }; }
+      if (!open.length) { out.rules.push('inv.nobr'); out.reasons.push(fmt(L('Belum ada transaksi Billing Ready yang belum ditagih untuk {cl}. Tagihan hanya dibuat dari Billing Ready: pastikan delivery sudah POD, Service Completed, dan dikirim ke Finance.', 'There is no unbilled Billing Ready transaction for {cl}. Invoices come only from Billing Ready: make sure the delivery has a POD, is Service Completed and was sent to Finance.'), { cl: cl })); out.next = { s: 'BILL-001', l: L('Cek Antrian Billing Ready', 'Check the Billing Ready queue'), perm: 'dlv.bill.view' }; }
       else { out.ok = true; out.rules.push('inv.ready'); out.reasons.push(fmt(L('{n} transaksi Billing Ready siap ditagih untuk {cl}.', '{n} Billing Ready transactions are ready to invoice for {cl}.'), { n: open.length, cl: cl })); out.next = { s: 'AR-001', q: { cl: cl }, l: L('Buka Antrian Billing Ready', 'Open the Billing Ready queue'), perm: 'ar.view' }; }
       return out;
     },
     'invoice.approve': function (ctx, info) {
       var iv = info.o, FN = M.FN, out = { reasons: [], rules: [], ok: false };
-      if (iv.st !== 'review') { out.rules.push('inv.notreview'); out.reasons.push(fmt2(L('Hanya invoice berstatus Review yang bisa disetujui; {id} berstatus "{st}".', 'Only invoices in Review can be approved; {id} is "{st}".'), { id: iv.id, st: info.label })); return out; }
-      if (FN.invNeedsSecond(iv) && iv.by === empId(ctx)) { out.rules.push('inv.maker'); out.reasons.push(L('Anda pembuat invoice ini; karena di atas batas atau ada diskon manual, harus disetujui orang lain (maker-checker).', 'You built this invoice; above the limit or with a manual discount it must be approved by someone else (maker-checker).')); return out; }
-      out.ok = true; out.rules.push('inv.approve.ok'); out.reasons.push(L('Invoice siap disetujui.', 'The invoice is ready to approve.')); return out;
+      if (iv.st !== 'review') { out.rules.push('inv.notreview'); out.reasons.push(fmt2(L('Hanya tagihan berstatus Review yang bisa disetujui; {id} berstatus "{st}".', 'Only invoices in Review can be approved; {id} is "{st}".'), { id: iv.id, st: info.label })); return out; }
+      if (FN.invNeedsSecond(iv) && iv.by === empId(ctx)) { out.rules.push('inv.maker'); out.reasons.push(L('Anda pembuat tagihan ini; karena di atas batas atau ada diskon manual, harus disetujui orang lain (maker-checker).', 'You built this invoice; above the limit or with a manual discount it must be approved by someone else (maker-checker).')); return out; }
+      out.ok = true; out.rules.push('inv.approve.ok'); out.reasons.push(L('Tagihan siap disetujui.', 'The invoice is ready to approve.')); return out;
     },
     'invoice.issue': function (ctx, info) {
       var iv = info.o, out = { reasons: [], rules: [], ok: iv.st === 'approved' };
       out.rules.push(out.ok ? 'inv.issue.ok' : 'inv.notapproved');
-      out.reasons.push(out.ok ? L('Invoice disetujui: siap diterbitkan.', 'The invoice is approved: ready to issue.') : fmt2(L('Invoice harus Disetujui dulu; {id} berstatus "{st}".', 'The invoice must be Approved first; {id} is "{st}".'), { id: iv.id, st: info.label }));
+      out.reasons.push(out.ok ? L('Tagihan disetujui: siap diterbitkan.', 'The invoice is approved: ready to issue.') : fmt2(L('Tagihan harus Disetujui dulu; {id} berstatus "{st}".', 'The invoice must be Approved first; {id} is "{st}".'), { id: iv.id, st: info.label }));
       return out;
     },
     'payment.record': function (ctx, info) {
       var s0 = info.st, out = { reasons: [], rules: [], ok: ['issued', 'partial', 'overdue'].indexOf(s0) >= 0 };
       out.rules.push(out.ok ? 'pay.ok' : 'pay.state');
-      out.reasons.push(out.ok ? fmt(L('Sisa tagihan {id}: Rp {amt}.', 'Open balance of {id}: Rp {amt}.'), { id: info.id, amt: String(M.FN.openOf(info.o)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') }) : fmt2(L('Pembayaran hanya untuk invoice Terbit / Sebagian / Jatuh Tempo; {id} berstatus "{st}".', 'Payments only for Issued / Partial / Overdue invoices; {id} is "{st}".'), { id: info.id, st: info.label }));
+      out.reasons.push(out.ok ? fmt(L('Sisa tagihan {id}: Rp {amt}.', 'Open balance of {id}: Rp {amt}.'), { id: info.id, amt: String(M.FN.openOf(info.o)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') }) : fmt2(L('Pembayaran hanya untuk tagihan Terbit / Sebagian / Jatuh Tempo; {id} berstatus "{st}".', 'Payments only for Issued / Partial / Overdue invoices; {id} is "{st}".'), { id: info.id, st: info.label }));
       return out;
     },
     'ho.send': function (ctx, info) {

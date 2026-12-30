@@ -109,7 +109,7 @@
   M.SLA_ST = { ontrack: [L('On Track', 'On Track'), 'ok'], atrisk: [L('At Risk', 'At Risk'), 'warn'], late: [L('Late', 'Late'), 'crit'], done: [L('Selesai tepat waktu', 'Completed on time'), 'ok'], donelate: [L('Selesai terlambat', 'Completed late'), 'crit'], paused: [L('Dijeda', 'Paused'), 'info'] };
   M.PRI = { high: L('Tinggi', 'High'), normal: L('Normal', 'Normal'), low: L('Rendah', 'Low') };
   M.WIN = { weekend: L('Akhir pekan', 'Weekend'), weekday: L('Hari kerja', 'Weekday'), night: L('Malam (18:00–06:00)', 'Night (18:00–06:00)') };
-  M.DOC_TYPES = { contract: L('Kontrak', 'Contract'), ratecard: L('Rate Card', 'Rate Card'), sla: L('SLA', 'SLA'), proposal: L('Proposal', 'Proposal'), quotation: L('Quotation', 'Quotation'), mou: L('MoU', 'MoU'), invoiceagr: L('Perjanjian Invoice', 'Invoice Agreement'), tax: L('Dokumen Pajak', 'Tax Document'), corr: L('Korespondensi', 'Correspondence'), complaint: L('Dokumen Komplain', 'Complaint Document'), meeting: L('Notulen Rapat', 'Meeting Notes'), other: L('Lainnya', 'Other') };
+  M.DOC_TYPES = { contract: L('Kontrak', 'Contract'), ratecard: L('Rate Card', 'Rate Card'), sla: L('SLA', 'SLA'), proposal: L('Proposal', 'Proposal'), quotation: L('Quotation', 'Quotation'), mou: L('MoU', 'MoU'), invoiceagr: L('Perjanjian Tagihan', 'Invoice Agreement'), tax: L('Dokumen Pajak', 'Tax Document'), corr: L('Korespondensi', 'Correspondence'), complaint: L('Dokumen Komplain', 'Complaint Document'), meeting: L('Notulen Rapat', 'Meeting Notes'), other: L('Lainnya', 'Other') };
   M.DOC_ST = { active: [L('Aktif', 'Active'), 'ok'], superseded: [L('Versi lama', 'Superseded'), 'mute'], draft: [L('Draft', 'Draft'), 'info'], expired: [L('Kedaluwarsa', 'Expired'), 'crit'], archived: [L('Diarsipkan', 'Archived'), 'mute'], void: [L('Dibatalkan', 'Void'), 'crit'] };
   M.STAGES = [['upcoming', L('Upcoming Expiry', 'Upcoming Expiry')], ['review', L('Account Review', 'Account Review')], ['proposal', L('Proposal', 'Proposal')], ['negotiation', L('Negosiasi', 'Negotiation')], ['approval', L('Approval', 'Approval')], ['renewed', L('Renewed', 'Renewed')]];
   M.RISK = { high: [L('Tinggi', 'High'), 'crit'], medium: [L('Sedang', 'Medium'), 'warn'], low: [L('Rendah', 'Low'), 'ok'] };
@@ -424,7 +424,7 @@
     var cur = M.rateCard(rcId); if (!cur) return { ok: false, msg: M.MSG.notfound };
     var line = cur.lines.filter(function (l) { return l.svc === svc; })[0];
     if (to == null || isNaN(to) || to <= 0) return { ok: false, msg: L('Tarif baru harus lebih dari 0.', 'The new rate must be above 0.') };
-    if (!eff || ms(eff) < ms(M.TODAY)) return { ok: false, msg: L('Tanggal berlaku tidak boleh di masa lalu: invoice lama tidak dihitung ulang.', 'The effective date cannot be in the past: old invoices are never recalculated.') };
+    if (!eff || ms(eff) < ms(M.TODAY)) return { ok: false, msg: L('Tanggal berlaku tidak boleh di masa lalu: tagihan lama tidak dihitung ulang.', 'The effective date cannot be in the past: old invoices are never recalculated.') };
     if (cur.exp && ms(eff) > ms(cur.exp)) return { ok: false, msg: L('Tanggal berlaku melewati masa berlaku Rate Card.', 'The effective date is after the Rate Card expiry.') };
     var from = line ? line.client : null, diff = from ? r1((to - from) / from * 100) : null;
     var sv = M.service(svc), warn = [];
@@ -456,7 +456,7 @@
     disc = +disc;
     if (isNaN(disc) || disc < 0 || disc > 50) return bad(L('Diskon 0–50%.', 'Discount 0–50%.'));
     if (disc === (line.disc || 0)) return bad(L('Diskon sama dengan yang berlaku.', 'Same as the current discount.'), 'nochange');
-    if (!eff || ms(eff) < ms(M.TODAY)) return bad(L('Tanggal berlaku tidak boleh di masa lalu: invoice lama tidak dihitung ulang.', 'The effective date cannot be in the past: old invoices are never recalculated.'));
+    if (!eff || ms(eff) < ms(M.TODAY)) return bad(L('Tanggal berlaku tidak boleh di masa lalu: tagihan lama tidak dihitung ulang.', 'The effective date cannot be in the past: old invoices are never recalculated.'));
     if (S().apr.some(function (a) { return (a.kind === 'rate' || a.kind === 'discount') && a.rec === rcId && a.svc === svc && a.st === 'pending'; })) return bad(L('Masih ada perubahan tarif layanan ini yang menunggu persetujuan.', 'A rate change for this service is still waiting for approval.'));
     var vol = M.svcVolume(cur, svc), impact = -Math.round(line.client * (disc - (line.disc || 0)) / 100 * vol);
     var a = M.request(ctx, 'discount', { cl: cur.cl, prop: cur.prop, rec: rcId, svc: svc, from: line.disc || 0, to: disc, diff: r1(disc - (line.disc || 0)), reason: L(reason, reason), eff: eff, impact: impact, attach: o.attach || '' });
@@ -664,7 +664,7 @@
   M.PURPOSES = [
     ['contract', L('Kontrak / harga / renewal', 'Contract / pricing / renewal'), ['decision', 'contract', 'pricing', 'renewal'], 'group', ['escalation']],
     ['ops', L('Pickup / pengiriman / masalah laundry', 'Pickup / delivery / laundry issue'), ['operational', 'pickup', 'delivery', 'housekeeping'], 'property', ['escalation']],
-    ['billing', L('Invoice / pembayaran', 'Invoice / payment'), ['billing', 'payment', 'ar', 'tax'], 'any', []],
+    ['billing', L('Tagihan / pembayaran', 'Invoice / payment'), ['billing', 'payment', 'ar', 'tax'], 'any', []],
     ['complaint', L('Komplain', 'Complaint'), ['complaint'], 'property', ['escalation']],
     ['emergency', L('Darurat', 'Emergency'), ['emergency'], 'property', ['escalation']]
   ];
@@ -680,7 +680,7 @@
     }
     var primary = pool.map(function (c) { return { c: c, s: score(c) }; }).filter(function (x) { return x.s >= 0; }).sort(function (a, b) { return b.s - a.s; }).map(function (x) { return x.c; });
     var esc = P.esc.length ? pool.filter(function (c) { return primary.indexOf(c) !== 0 && P.esc.some(function (r) { return c.roles.indexOf(r) >= 0; }); }) : [];
-    var why = { contract: L('Topik kontrak, harga dan renewal diputuskan di tingkat grup.', 'Contract, pricing and renewal are decided at group level.'), ops: L('Masalah harian ditangani PIC operasional property, bukan GM.', 'Daily issues go to the property operations PIC, not the GM.'), billing: L('Invoice dan pembayaran ke kontak finance / accounting.', 'Invoices and payments go to the finance / accounting contact.'), complaint: L('Komplain ke kontak komplain property; eskalasi bila perlu.', 'Complaints go to the property complaint contact; escalate when needed.'), emergency: L('Kontak darurat property, lalu eskalasi.', 'Property emergency contact, then escalation.') }[purpose];
+    var why = { contract: L('Topik kontrak, harga dan renewal diputuskan di tingkat grup.', 'Contract, pricing and renewal are decided at group level.'), ops: L('Masalah harian ditangani PIC operasional property, bukan GM.', 'Daily issues go to the property operations PIC, not the GM.'), billing: L('Tagihan dan pembayaran ke kontak finance / accounting.', 'Invoices and payments go to the finance / accounting contact.'), complaint: L('Komplain ke kontak komplain property; eskalasi bila perlu.', 'Complaints go to the property complaint contact; escalate when needed.'), emergency: L('Kontak darurat property, lalu eskalasi.', 'Property emergency contact, then escalation.') }[purpose];
     return { purpose: P, primary: primary.slice(0, 2), escalation: esc.slice(0, 1), why: why };
   };
   M.saveContact = function (ctx, d) {
@@ -1272,7 +1272,7 @@
     sc('CONTRACT-003', L('Editor Kontrak', 'Contract Editor'), 'T06', 'com.contract.edit', 'NP-04', 'NV-04', 'edit', L('Buat draft atau versi baru; tidak pernah menimpa versi lama.', 'Create a draft or a new version; never overwrites an old version.')),
     sc('CONTRACT-004', L('Perbandingan Versi', 'Version Comparison'), 'T08', 'com.contract.view', 'NP-04', 'NV-04', 'scale', L('Nilai lama vs nilai baru per field, perubahan disorot.', 'Old vs new value per field, changes highlighted.'), L('Belum ada versi lain untuk dibandingkan.', 'No other version to compare yet.')),
     sc('RATE-001', L('Daftar Rate Card', 'Rate Card List'), 'T05', 'com.rate.view', 'NP-05', 'NV-05', 'tag', L('Rate Card per klien / property dengan masa berlaku, versi dan status.', 'Rate Cards per client / property with validity, version and status.'), L('Belum ada Rate Card.', 'No Rate Card yet.')),
-    sc('RATE-002', L('Detail Rate Card', 'Rate Card Detail'), 'T03', 'com.rate.view', 'NP-05', 'NV-05', 'tag', L('Baris tarif master vs klien, riwayat perubahan dan harga invoice historis.', 'Master vs client rate lines, change history and historical invoice pricing.'), L('Belum ada Rate Card.', 'No Rate Card yet.')),
+    sc('RATE-002', L('Detail Rate Card', 'Rate Card Detail'), 'T03', 'com.rate.view', 'NP-05', 'NV-05', 'tag', L('Baris tarif master vs klien, riwayat perubahan dan harga tagihan historis.', 'Master vs client rate lines, change history and historical invoice pricing.'), L('Belum ada Rate Card.', 'No Rate Card yet.')),
     sc('RATE-003', L('Editor Tarif', 'Rate Editor'), 'T06', 'com.rate.edit', 'NP-05', 'NV-05', 'edit', L('Ajukan perubahan tarif: lama, baru, selisih %, alasan, tanggal berlaku.', 'Request a rate change: old, new, difference %, reason, effective date.'), L('Belum ada Rate Card.', 'No Rate Card yet.'), { err: L('Rate Card belum berhasil disimpan. Periksa data dan coba lagi.', 'The Rate Card could not be saved. Check the data and try again.') }),
     sc('SLA-001', L('Dashboard SLA', 'SLA Dashboard'), 'T08', 'com.sla.view', 'NP-06', 'NV-06', 'clock', L('SLA berjalan (clock), on-time per klien, aturan dan hirarki override.', 'Running SLA clocks, on-time per client, rules and override hierarchy.'), L('Belum ada order dengan SLA berjalan.', 'No order with a running SLA yet.')),
     sc('SLA-002', L('Detail SLA', 'SLA Detail'), 'T03', 'com.sla.view', 'NP-06', 'NV-06', 'clock', L('Satu aturan SLA atau satu SLA clock: target, cutoff, eskalasi, penalti, riwayat.', 'One SLA rule or one SLA clock: target, cutoffs, escalation, penalty, history.')),

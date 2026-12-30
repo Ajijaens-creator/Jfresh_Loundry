@@ -40,7 +40,7 @@
     'NB-09': L('Packing & Siap Dikirim', 'Packing & Dispatch'),
     'NB-10': L('Pengiriman & Bukti Pengiriman', 'Delivery & Proof of Delivery'),
     'NB-11': L('Masalah, Komplain & Klaim', 'Issues, Complaints & Claims'),
-    'NB-12': L('Billing & Invoice', 'Billing & Invoice'),
+    'NB-12': L('Tagihan', 'Billing & Invoice'),
     'NB-13': L('Pembayaran & Piutang', 'Payment & Receivables'),
     'NB-14': L('Supply & Inventory', 'Supply & Inventory'),
     'NB-15': L('Armada & Logistik', 'Fleet & Logistics'),
@@ -132,8 +132,8 @@
     // finance
     'fin.view': L('Lihat finance', 'View finance'),
     'fin.bill': L('Buat tagihan', 'Create bills'),
-    'fin.invoice': L('Kelola invoice', 'Manage invoices'),
-    'fin.invoice.fix.approve': L('Setujui koreksi invoice', 'Approve invoice corrections'),
+    'fin.invoice': L('Kelola tagihan', 'Manage invoices'),
+    'fin.invoice.fix.approve': L('Setujui koreksi tagihan', 'Approve invoice corrections'),
     'fin.payment': L('Catat pembayaran', 'Record payments'),
     'fin.ar': L('Lihat piutang', 'View receivables'),
     'fin.cn.request': L('Ajukan credit note', 'Request credit notes'),
@@ -166,7 +166,7 @@
     // client portal (own data only)
     'clt.portal': L('Akses portal klien', 'Client portal access'),
     'clt.pickup': L('Minta pickup', 'Request pickup'),
-    'clt.invoice': L('Lihat & bayar invoice', 'View & pay invoices'),
+    'clt.invoice': L('Lihat & bayar tagihan', 'View & pay invoices'),
     'clt.complaint': L('Kirim komplain', 'Send complaints')
   };
 
@@ -272,7 +272,7 @@
         { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }
       ],
       extra: [{ k: 'apr', l: L('Persetujuan', 'Approvals'), i: 'filecheck', s: 'APR-INB-001' }],
-      hide: [L('Harga & kontrak', 'Pricing & contracts'), L('Invoice & pembayaran', 'Invoices & payments'), L('Pengaturan sistem', 'System settings')],
+      hide: [L('Harga & kontrak', 'Pricing & contracts'), L('Tagihan & pembayaran', 'Invoices & payments'), L('Pengaturan sistem', 'System settings')],
       levels: [1, 2, 3, 4]
     },
     finance: {
@@ -284,7 +284,7 @@
       nav: [
         { k: 'home', l: L('Dashboard Finance', 'Finance Dashboard'), i: 'grid', s: 'HOM-FIN-001' },
         { k: 'bill', l: L('Billing', 'Billing'), i: 'file', s: 'FIN-BIL-001' },
-        { k: 'inv', l: L('Invoice', 'Invoice'), i: 'invoice', s: 'FIN-INV-001' },
+        { k: 'inv', l: L('Tagihan', 'Invoice'), i: 'invoice', s: 'FIN-INV-001' },
         { k: 'pay', l: L('Pembayaran', 'Payment'), i: 'card', s: 'FIN-PAY-002' },
         { k: 'ar', l: L('Piutang (AR)', 'Receivables (AR)'), i: 'coins', s: 'FIN-AR-001' },
         { k: 'cn', l: L('Credit Note', 'Credit Note'), i: 'filecheck', s: 'FIN-CN-001' },
@@ -292,7 +292,7 @@
       ],
       mnav: [
         { k: 'home', l: L('Dashboard', 'Dashboard'), i: 'grid', s: 'HOM-FIN-001' },
-        { k: 'inv', l: L('Invoice', 'Invoice'), i: 'invoice', s: 'FIN-INV-001' },
+        { k: 'inv', l: L('Tagihan', 'Invoice'), i: 'invoice', s: 'FIN-INV-001' },
         { k: 'pay', l: L('Bayar', 'Payment'), i: 'card', s: 'FIN-PAY-002' },
         { k: 'ar', l: L('Piutang', 'AR'), i: 'coins', s: 'FIN-AR-001' },
         { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }
@@ -369,7 +369,7 @@
         { k: 'pickup', l: L('Pickup', 'Pickup'), i: 'truck', s: 'CLT-PKP-001' },
         { k: 'orders', l: L('Pesanan', 'Orders'), i: 'list', s: 'CLT-ORD-001' },
         { k: 'dlv', l: L('Pengiriman', 'Delivery'), i: 'package', s: 'CLT-DLV-001' },
-        { k: 'inv', l: L('Invoice', 'Invoice'), i: 'invoice', s: 'CLT-INV-001' },
+        { k: 'inv', l: L('Tagihan', 'Invoice'), i: 'invoice', s: 'CLT-INV-001' },
         { k: 'cmp', l: L('Komplain', 'Complaint'), i: 'message', s: 'CLT-CMP-001' },
         { k: 'doc', l: L('Dokumen', 'Documents'), i: 'file', s: 'CLT-DOC-001' }
       ],
@@ -377,7 +377,7 @@
         { k: 'home', l: L('Home', 'Home'), i: 'home', s: 'HOM-CLT-001' },
         { k: 'pickup', l: L('Pickup', 'Pickup'), i: 'truck', s: 'CLT-PKP-001' },
         { k: 'orders', l: L('Pesanan', 'Orders'), i: 'list', s: 'CLT-ORD-001' },
-        { k: 'inv', l: L('Invoice', 'Invoice'), i: 'invoice', s: 'CLT-INV-001' },
+        { k: 'inv', l: L('Tagihan', 'Invoice'), i: 'invoice', s: 'CLT-INV-001' },
         { k: 'menu', l: L('Menu', 'Menu'), i: 'menu' }
       ],
       hide: [L('Biaya internal', 'Internal cost'), L('Produktivitas karyawan', 'Employee productivity'), L('Masalah internal', 'Internal issues'), L('Margin', 'Margin'), L('Admin internal', 'Internal admin'), L('Klien lain', 'Other clients')],
@@ -407,7 +407,7 @@
       empty: L('Belum ada cucian yang menunggu.', 'Nothing is waiting.'),
       responsive: { d: L('Daftar + panel detail di kanan', 'List + detail panel on the right'), t: L('Kartu besar, satu kolom, tab di atas', 'Large cards, one column, tabs on top'), m: L('Kartu penuh lebar, tap untuk buka', 'Full-width cards, tap to open') } },
     T03: { n: L('Task Detail', 'Task Detail'), i: 'file', d: L('Identitas transaksi, klien, status, instruksi, jumlah, waktu dan aksi berikutnya.', 'Transaction identity, client, status, instructions, quantities, times and next action.'),
-      used: L('Detail cucian, invoice, status pesanan', 'Load detail, invoice, order status'),
+      used: L('Detail cucian, tagihan, status pesanan', 'Load detail, invoice, order status'),
       header: L('ID transaksi + klien + chip status', 'Transaction ID + client + status chip'),
       statusArea: L('Progress tahapan + SLA', 'Stage progress + SLA'),
       main: L('Jumlah penting, instruksi, catatan, bukti, riwayat', 'Key quantities, instructions, notes, proof, history'),
@@ -423,7 +423,7 @@
       empty: L('Tugas ini sudah selesai. Lanjut ke tugas berikutnya.', 'This task is already done. Go to the next task.'),
       responsive: { d: L('Form di tengah + info di samping, CTA besar', 'Centered form + side info, large CTA'), t: L('Field besar 3 kolom, CTA penuh lebar', 'Large fields in 3 columns, full-width CTA'), m: L('Satu kolom, CTA menempel di bawah', 'Single column, CTA pinned at the bottom') } },
     T05: { n: L('Management List', 'Management List'), i: 'grid', d: L('Daftar master/transaksi dengan cari, filter dan aksi per baris.', 'Master/transaction list with search, filters and row actions.'),
-      used: L('Klien, Kontrak, Invoice, Kendaraan, User, Master Data', 'Client, Contract, Invoice, Vehicle, User, Master Data'),
+      used: L('Klien, Kontrak, Tagihan, Kendaraan, User, Master Data', 'Client, Contract, Invoice, Vehicle, User, Master Data'),
       header: L('Judul + jumlah + tombol tambah (jika diizinkan)', 'Title + count + add button (if permitted)'),
       statusArea: L('Filter bar: tanggal, klien, property, status, SLA, cabang, layanan', 'Filter bar: date, client, property, status, SLA, branch, service'),
       main: L('Desktop: tabel. Mobile: kartu.', 'Desktop: table. Mobile: cards.'),
@@ -439,7 +439,7 @@
       empty: L('—', '—'),
       responsive: { d: L('Dua kolom field', 'Two field columns'), t: L('Dua kolom, field lebih tinggi', 'Two columns, taller fields'), m: L('Satu kolom, tombol Simpan di bawah', 'Single column, Save at the bottom') } },
     T07: { n: L('Approval', 'Approval'), i: 'filecheck', d: L('Antrian persetujuan dengan nilai lama vs baru dan alasan.', 'Approval queue with old vs new value and reason.'),
-      used: L('Perubahan harga, credit note, klaim, penyesuaian stok, koreksi invoice', 'Rate change, credit note, claim, stock adjustment, invoice correction'),
+      used: L('Perubahan harga, credit note, klaim, penyesuaian stok, koreksi tagihan', 'Rate change, credit note, claim, stock adjustment, invoice correction'),
       header: L('Persetujuan + jumlah menunggu', 'Approvals + count waiting'),
       statusArea: L('Tab: Menunggu / Disetujui / Ditolak', 'Tabs: Waiting / Approved / Rejected'),
       main: L('Kartu permintaan: jenis, pengaju, nilai lama → baru, alasan', 'Request card: type, requester, old → new value, reason'),
@@ -539,7 +539,7 @@
       { t: L('QC', 'QC'), s: 'QLT-DSH-001' }, { t: L('Komplain', 'Complaint'), s: 'QLT-ISS-001' }, { t: L('Klaim', 'Claim'), s: 'APR-INB-001' },
       { t: L('Rewash', 'Rewash'), s: 'QLT-ISS-001' }, { t: L('Hilang', 'Lost'), s: 'QLT-ISS-001' }, { t: L('Rusak', 'Damage'), s: 'QLT-ISS-001' }, { t: L('Ada Masalah', 'Quality Issue'), s: 'QLT-ISS-002' }] },
     { n: 7, k: 'fin', t: L('Finance', 'Finance'), i: 'coins', items: [
-      { t: L('Billing', 'Billing'), s: 'FIN-BIL-001' }, { t: L('Invoice', 'Invoice'), s: 'FIN-INV-001' }, { t: L('Pembayaran', 'Payment'), s: 'FIN-PAY-002' },
+      { t: L('Billing', 'Billing'), s: 'FIN-BIL-001' }, { t: L('Tagihan', 'Invoice'), s: 'FIN-INV-001' }, { t: L('Pembayaran', 'Payment'), s: 'FIN-PAY-002' },
       { t: L('Piutang', 'Accounts Receivable'), s: 'FIN-AR-001' }, { t: L('Credit Note', 'Credit Note'), s: 'FIN-CN-001' }, { t: L('Koreksi', 'Adjustment'), s: 'APR-INB-001' }, { t: L('Saldo Klien', 'Client Balance'), s: 'FIN-AR-001' }] },
     { n: 8, k: 'rpt', t: L('Reports & Analytics', 'Reports & Analytics'), i: 'chart', items: [
       { t: L('Operasional', 'Operations'), s: 'RPT-OPS-001' }, { t: L('SLA', 'SLA'), s: 'SLA-MON-001' }, { t: L('Quality', 'Quality'), s: 'QLT-DSH-001' },
@@ -551,7 +551,7 @@
       { t: L('Audit Log', 'Audit Log'), s: 'SYS-AUD-001' }, { t: L('Bahasa', 'Language'), s: 'SYS-SET-001' }, { t: L('Pengaturan', 'Settings'), s: 'SYS-SET-001' }] },
     { n: 10, k: 'clt', t: L('Client Portal', 'Client Portal'), i: 'hotel', items: [
       { t: L('Request Pickup', 'Request Pickup'), s: 'CLT-PKP-001' }, { t: L('Status Pesanan', 'Order Status'), s: 'CLT-ORD-001' }, { t: L('Pengiriman', 'Delivery'), s: 'CLT-DLV-001' },
-      { t: L('Invoice', 'Invoice'), s: 'CLT-INV-001' }, { t: L('Pembayaran', 'Payment'), s: 'CLT-INV-001' }, { t: L('Komplain', 'Complaint'), s: 'CLT-CMP-001' },
+      { t: L('Tagihan', 'Invoice'), s: 'CLT-INV-001' }, { t: L('Pembayaran', 'Payment'), s: 'CLT-INV-001' }, { t: L('Komplain', 'Complaint'), s: 'CLT-CMP-001' },
       { t: L('Dokumen', 'Documents'), s: 'CLT-DOC-001' }, { t: L('Notifikasi', 'Notifications'), s: 'HOM-CLT-001' }] }
   ];
 
@@ -670,11 +670,11 @@
   add({ id: 'HOM-FIN-001', n: L('Dashboard Finance', 'Finance Dashboard'), a: 'T01', dom: 'home', lvl: 1, p: 'home.fin',
     pur: L('Menjawab "Apa yang perlu ditagih atau ditagihkan?"', 'Answers "What needs billing or collection?"'),
     entry: L('Setelah login; menu Dashboard Finance', 'After login; Finance Dashboard menu'), hdr: L('Finance • Oktober 2026', 'Finance • October 2026'),
-    st: L('Siap ditagih • Invoice terbuka • Jatuh tempo • Terlambat bayar', 'Ready to bill • Open invoices • Due • Overdue'),
+    st: L('Siap ditagih • Tagihan terbuka • Jatuh tempo • Terlambat bayar', 'Ready to bill • Open invoices • Due • Overdue'),
     main: L('Daftar siap ditagih, piutang per umur, pembayaran terbaru.', 'Ready-to-bill list, receivables by age, latest payments.'),
     pri: [L('Buat Tagihan', 'Create Bills'), 'fin.bill'], sec: [[L('Catat Pembayaran', 'Record Payment'), 'fin.payment']],
     f: [], v: [], r: [L('Harga mengikuti kontrak + rate card (terkunci)', 'Prices follow contract + rate card (locked)')],
-    aud: ['AUTH.LOGIN'], ok: L('—', '—'), warn: L('3 invoice lewat jatuh tempo.', '3 invoices are overdue.'), err: L('Data belum bisa dimuat. Coba lagi.', 'Could not load data. Try again.'), emp: L('Tidak ada yang perlu ditagih.', 'Nothing to bill.'),
+    aud: ['AUTH.LOGIN'], ok: L('—', '—'), warn: L('3 tagihan lewat jatuh tempo.', '3 invoices are overdue.'), err: L('Data belum bisa dimuat. Coba lagi.', 'Could not load data. Try again.'), emp: L('Tidak ada yang perlu ditagih.', 'Nothing to bill.'),
     nb: ['NB-12', 'NB-13'], bf: ['BF-03', 'BF-01'] });
   add({ id: 'HOM-SAL-001', n: L('Dashboard Sales / Account', 'Sales / Account Dashboard'), a: 'T01', dom: 'home', lvl: 1, p: 'home.sal',
     pur: L('Menunjukkan klien, kontrak dan renewal yang perlu perhatian.', 'Shows clients, contracts and renewals that need attention.'),
@@ -697,7 +697,7 @@
   add({ id: 'HOM-CLT-001', n: L('Beranda Klien', 'Client Home'), a: 'T01', dom: 'clt', lvl: 1, p: 'home.clt',
     pur: L('Menjawab "Bagaimana status cucian saya?"', 'Answers "What is happening with my laundry?"'),
     entry: L('Login portal klien', 'Client portal login'), hdr: L('Grand Vista Hotel', 'Grand Vista Hotel'),
-    st: L('Pesanan berjalan • Pengiriman berikutnya • Invoice terbuka • SLA', 'Orders in progress • Next delivery • Open invoices • SLA'),
+    st: L('Pesanan berjalan • Pengiriman berikutnya • Tagihan terbuka • SLA', 'Orders in progress • Next delivery • Open invoices • SLA'),
     main: L('Status pesanan aktif, pengiriman berikutnya, notifikasi.', 'Active order status, next delivery, notifications.'),
     pri: [L('Minta Pickup', 'Request Pickup'), 'clt.pickup'], sec: [[L('Lihat Pesanan', 'View Orders'), 'clt.portal']],
     f: [], v: [], r: [L('Hanya data milik klien ini', 'Only this client\'s own data'), L('Tanpa biaya internal, margin, produktivitas, atau klien lain', 'No internal cost, margin, productivity or other clients')],
@@ -943,37 +943,37 @@
     st: L('Menunggu • Disetujui • Ditolak', 'Waiting • Approved • Rejected'), main: L('Kartu: jenis, pengaju, nilai lama → baru, alasan.', 'Card: type, requester, old → new value, reason.'),
     pri: [L('Setujui', 'Approve'), 'apr.view'], sec: [[L('Tolak', 'Reject'), 'apr.view']],
     f: [L('Catatan keputusan', 'Decision note')], v: [L('Alasan penolakan wajib diisi.', 'A rejection reason is required.')],
-    r: [L('Hanya jenis yang sesuai izin yang tampil: harga (com.rate.approve), credit note (fin.cn.approve), klaim (qlt.claim.approve), stok (inv.adjust.approve), koreksi invoice (fin.invoice.fix.approve), selisih berat (ops.weight.override)', 'Only types the user may approve are shown: price (com.rate.approve), credit note (fin.cn.approve), claim (qlt.claim.approve), stock (inv.adjust.approve), invoice correction (fin.invoice.fix.approve), weight difference (ops.weight.override)'),
+    r: [L('Hanya jenis yang sesuai izin yang tampil: harga (com.rate.approve), credit note (fin.cn.approve), klaim (qlt.claim.approve), stok (inv.adjust.approve), koreksi tagihan (fin.tagihan.fix.approve), selisih berat (ops.weight.override)', 'Only types the user may approve are shown: price (com.rate.approve), credit note (fin.cn.approve), claim (qlt.claim.approve), stock (inv.adjust.approve), invoice correction (fin.invoice.fix.approve), weight difference (ops.weight.override)'),
       L('Pengaju tidak bisa menyetujui permintaannya sendiri', 'Requesters cannot approve their own request')],
     aud: ['APR.DECISION', 'PRICE.CHANGE', 'STK.ADJUST', 'BILL.CHANGE'], ok: L('Keputusan tersimpan dan pengaju diberi tahu.', 'Decision saved and requester notified.'), warn: L('Permintaan ini menunggu lebih dari 2 hari.', 'This request has waited more than 2 days.'), err: L('Alasan penolakan wajib diisi.', 'A rejection reason is required.'), emp: L('Tidak ada yang menunggu persetujuan.', 'Nothing waiting for approval.'),
     nb: ['NB-18', 'NB-11', 'NB-12', 'NB-14'], bf: ['BF-05'] });
 
   /* Finance */
   add({ id: 'FIN-BIL-001', n: L('Siap Ditagih', 'Ready to Bill'), a: 'T05', dom: 'fin', lvl: 2, p: 'fin.bill',
-    pur: L('Order terkirim yang belum dibuatkan invoice.', 'Delivered orders not yet invoiced.'), entry: L('Menu Billing', 'Billing menu'), hdr: L('Billing', 'Billing'),
-    st: L('Order siap ditagih • Nilai', 'Orders ready • Value'), main: L('Tabel per klien: order, kg, nilai (dari rate card).', 'Table per client: orders, kg, value (from rate card).'), pri: [L('Buat Invoice', 'Create Invoice'), 'fin.bill'], sec: [],
+    pur: L('Order terkirim yang belum dibuatkan tagihan.', 'Delivered orders not yet invoiced.'), entry: L('Menu Billing', 'Billing menu'), hdr: L('Billing', 'Billing'),
+    st: L('Order siap ditagih • Nilai', 'Orders ready • Value'), main: L('Tabel per klien: order, kg, nilai (dari rate card).', 'Table per client: orders, kg, value (from rate card).'), pri: [L('Buat Tagihan', 'Create Invoice'), 'fin.bill'], sec: [],
     f: [], v: [], r: [L('Nilai dihitung dari kontrak + rate card (Aturan 8)', 'Value comes from contract + rate card (Rule 8)'), L('Order tanpa bukti pengiriman tidak bisa ditagih', 'Orders without proof of delivery cannot be billed')], aud: ['BILL.CHANGE'],
-    ok: L('Invoice dibuat.', 'Invoice created.'), warn: L('2 order belum punya bukti pengiriman.', '2 orders have no proof of delivery.'), err: L('Invoice belum bisa dibuat. Coba lagi.', 'Invoice could not be created. Try again.'), emp: L('Tidak ada yang perlu ditagih.', 'Nothing to bill.'),
+    ok: L('Tagihan dibuat.', 'Invoice created.'), warn: L('2 order belum punya bukti pengiriman.', '2 orders have no proof of delivery.'), err: L('Tagihan belum bisa dibuat. Coba lagi.', 'Invoice could not be created. Try again.'), emp: L('Tidak ada yang perlu ditagih.', 'Nothing to bill.'),
     nb: ['NB-12'], bf: ['BF-05', 'BF-07'] });
-  add({ id: 'FIN-INV-001', n: L('Invoice', 'Invoices'), a: 'T05', dom: 'fin', lvl: 2, p: 'fin.invoice',
-    pur: L('Semua invoice dengan status bayar dan jatuh tempo.', 'All invoices with payment status and due dates.'), entry: L('Menu Invoice', 'Invoice menu'), hdr: L('Invoice', 'Invoices'),
-    st: L('Terbuka • Sebagian • Lunas • Terlambat', 'Open • Partial • Paid • Overdue'), main: L('Tabel: nomor, klien, tanggal, jatuh tempo, nilai, sisa, status.', 'Table: number, client, date, due, amount, balance, status.'), pri: [L('Buka invoice', 'Open invoice'), 'fin.invoice'], sec: [[L('Export', 'Export'), 'rpt.export']],
-    f: [L('Tanggal', 'Date'), L('Klien', 'Client'), L('Status', 'Status')], v: [], r: [L('Invoice tidak dihapus, hanya void dengan alasan (Aturan 2)', 'Invoices are never deleted, only voided with a reason (Rule 2)')], aud: [], ok: L('—', '—'), warn: L('3 invoice lewat jatuh tempo.', '3 invoices overdue.'), err: L('Daftar invoice belum bisa dimuat. Coba lagi.', 'Invoices could not load. Try again.'), emp: L('Belum ada invoice.', 'No invoices yet.'),
+  add({ id: 'FIN-INV-001', n: L('Tagihan', 'Invoices'), a: 'T05', dom: 'fin', lvl: 2, p: 'fin.invoice',
+    pur: L('Semua tagihan dengan status bayar dan jatuh tempo.', 'All invoices with payment status and due dates.'), entry: L('Menu Tagihan', 'Invoice menu'), hdr: L('Tagihan', 'Invoices'),
+    st: L('Terbuka • Sebagian • Lunas • Terlambat', 'Open • Partial • Paid • Overdue'), main: L('Tabel: nomor, klien, tanggal, jatuh tempo, nilai, sisa, status.', 'Table: number, client, date, due, amount, balance, status.'), pri: [L('Buka tagihan', 'Open invoice'), 'fin.invoice'], sec: [[L('Export', 'Export'), 'rpt.export']],
+    f: [L('Tanggal', 'Date'), L('Klien', 'Client'), L('Status', 'Status')], v: [], r: [L('Tagihan tidak dihapus, hanya void dengan alasan (Aturan 2)', 'Invoices are never deleted, only voided with a reason (Rule 2)')], aud: [], ok: L('—', '—'), warn: L('3 tagihan lewat jatuh tempo.', '3 invoices overdue.'), err: L('Daftar tagihan belum bisa dimuat. Coba lagi.', 'Invoices could not load. Try again.'), emp: L('Belum ada tagihan.', 'No invoices yet.'),
     nb: ['NB-12'], bf: ['BF-05'] });
-  add({ id: 'FIN-INV-002', n: L('Detail Invoice', 'Invoice Detail'), a: 'T03', dom: 'fin', lvl: 3, p: 'fin.invoice',
-    pur: L('Rincian invoice, order terkait, pembayaran dan riwayat.', 'Invoice lines, linked orders, payments and history.'), entry: L('Invoice → pilih invoice', 'Invoices → pick invoice'), hdr: L('#Invoice • Klien • status', '#Invoice • Client • status'),
+  add({ id: 'FIN-INV-002', n: L('Detail Tagihan', 'Invoice Detail'), a: 'T03', dom: 'fin', lvl: 3, p: 'fin.invoice',
+    pur: L('Rincian tagihan, order terkait, pembayaran dan riwayat.', 'Invoice lines, linked orders, payments and history.'), entry: L('Tagihan → pilih tagihan', 'Invoices → pick invoice'), hdr: L('#Tagihan • Klien • status', '#Invoice • Client • status'),
     st: L('Nilai • Dibayar • Sisa • Jatuh tempo', 'Amount • Paid • Balance • Due'), main: L('Baris order (kg × harga kontrak), pembayaran, audit.', 'Order lines (kg × contract price), payments, audit.'), pri: [L('Catat Pembayaran', 'Record Payment'), 'fin.payment'], sec: [[L('Ajukan Koreksi', 'Request Correction'), 'fin.invoice'], [L('Ajukan Credit Note', 'Request Credit Note'), 'fin.cn.request']],
-    f: [], v: [], r: [L('Harga terkunci dari kontrak', 'Prices locked from contract'), L('Koreksi lewat persetujuan', 'Corrections go through approval')], aud: ['BILL.CHANGE', 'DOC.VOID'], ok: L('—', '—'), warn: L('Invoice lewat jatuh tempo.', 'Invoice is overdue.'), err: L('Detail belum bisa dimuat. Coba lagi.', 'Detail could not load. Try again.'), emp: L('Invoice tidak ditemukan.', 'Invoice not found.'),
+    f: [], v: [], r: [L('Harga terkunci dari kontrak', 'Prices locked from contract'), L('Koreksi lewat persetujuan', 'Corrections go through approval')], aud: ['BILL.CHANGE', 'DOC.VOID'], ok: L('—', '—'), warn: L('Tagihan lewat jatuh tempo.', 'Invoice is overdue.'), err: L('Detail belum bisa dimuat. Coba lagi.', 'Detail could not load. Try again.'), emp: L('Tagihan tidak ditemukan.', 'Invoice not found.'),
     nb: ['NB-12', 'NB-13'], bf: ['BF-05', 'BF-07'] });
   add({ id: 'FIN-PAY-002', n: L('Pembayaran', 'Payments'), a: 'T05', dom: 'fin', lvl: 2, p: 'fin.payment',
-    pur: L('Pembayaran masuk dan pencocokan ke invoice.', 'Incoming payments and matching to invoices.'), entry: L('Menu Pembayaran', 'Payment menu'), hdr: L('Pembayaran', 'Payments'),
-    st: L('Diterima bulan ini • Belum dicocokkan', 'Received this month • Unmatched'), main: L('Tabel: tanggal, klien, invoice, metode, nilai.', 'Table: date, client, invoice, method, amount.'), pri: [L('Catat Pembayaran', 'Record Payment'), 'fin.payment'], sec: [[L('Export', 'Export'), 'rpt.export']],
-    f: [], v: [], r: [L('Cocokkan invoice vs pembayaran (Aturan 4)', 'Match invoice vs payment (Rule 4)')], aud: [], ok: L('—', '—'), warn: L('1 pembayaran belum dicocokkan.', '1 payment is unmatched.'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada pembayaran.', 'No payments yet.'),
+    pur: L('Pembayaran masuk dan pencocokan ke tagihan.', 'Incoming payments and matching to invoices.'), entry: L('Menu Pembayaran', 'Payment menu'), hdr: L('Pembayaran', 'Payments'),
+    st: L('Diterima bulan ini • Belum dicocokkan', 'Received this month • Unmatched'), main: L('Tabel: tanggal, klien, tagihan, metode, nilai.', 'Table: date, client, invoice, method, amount.'), pri: [L('Catat Pembayaran', 'Record Payment'), 'fin.payment'], sec: [[L('Export', 'Export'), 'rpt.export']],
+    f: [], v: [], r: [L('Cocokkan tagihan vs pembayaran (Aturan 4)', 'Match invoice vs payment (Rule 4)')], aud: [], ok: L('—', '—'), warn: L('1 pembayaran belum dicocokkan.', '1 payment is unmatched.'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada pembayaran.', 'No payments yet.'),
     nb: ['NB-13'], bf: ['BF-05'] });
   add({ id: 'FIN-PAY-001', n: L('Catat Pembayaran', 'Record Payment'), a: 'T06', dom: 'fin', lvl: 2, p: 'fin.payment',
-    pur: L('Catat pembayaran klien ke invoice.', 'Record a client payment against an invoice.'), entry: L('Pembayaran / Detail Invoice → Catat Pembayaran', 'Payments / Invoice Detail → Record Payment'), hdr: L('Catat Pembayaran', 'Record Payment'),
-    st: L('Sisa tagihan invoice', 'Invoice balance'), main: L('Invoice (diisi), tanggal, metode, nilai, referensi.', 'Invoice (prefilled), date, method, amount, reference.'), pri: [L('Simpan Pembayaran', 'Save Payment'), 'fin.payment'], sec: [[L('Batal', 'Cancel'), 'fin.payment']],
-    f: [L('Invoice *', 'Invoice *'), L('Tanggal bayar *', 'Payment date *'), L('Metode *', 'Method *'), L('Nilai *', 'Amount *'), L('Referensi', 'Reference')],
+    pur: L('Catat pembayaran klien ke tagihan.', 'Record a client payment against an invoice.'), entry: L('Pembayaran / Detail Tagihan → Catat Pembayaran', 'Payments / Invoice Detail → Record Payment'), hdr: L('Catat Pembayaran', 'Record Payment'),
+    st: L('Sisa tagihan', 'Invoice balance'), main: L('Tagihan (diisi), tanggal, metode, nilai, referensi.', 'Invoice (prefilled), date, method, amount, reference.'), pri: [L('Simpan Pembayaran', 'Save Payment'), 'fin.payment'], sec: [[L('Batal', 'Cancel'), 'fin.payment']],
+    f: [L('Tagihan *', 'Invoice *'), L('Tanggal bayar *', 'Payment date *'), L('Metode *', 'Method *'), L('Nilai *', 'Amount *'), L('Referensi', 'Reference')],
     v: [L('Nilai wajib diisi.', 'Amount is required.'), L('Nilai tidak boleh melebihi sisa tagihan.', 'Amount cannot exceed the balance.'), L('Pilih metode pembayaran.', 'Choose a payment method.')],
     r: [L('Satu kali simpan per referensi (cegah dobel)', 'One save per reference (no duplicates)'), L('Sebagian bayar mengubah status ke Sebagian', 'Partial payment sets status to Partial')], aud: ['PAY.RECORD', 'BILL.CHANGE'],
     ok: L('Pembayaran tersimpan.', 'Payment saved.'), warn: L('Pembayaran sebagian. Sisa tetap tercatat.', 'Partial payment. Balance stays open.'), err: L('Nilai tidak boleh melebihi sisa tagihan.', 'Amount cannot exceed the balance.'), emp: L('—', '—'),
@@ -985,13 +985,13 @@
     nb: ['NB-13', 'NB-16'], bf: ['BF-06'] });
   add({ id: 'FIN-CN-001', n: L('Credit Note', 'Credit Notes'), a: 'T05', dom: 'fin', lvl: 2, p: 'fin.cn.request',
     pur: L('Credit note yang diajukan dan statusnya.', 'Requested credit notes and their status.'), entry: L('Menu Credit Note', 'Credit Note menu'), hdr: L('Credit Note', 'Credit Notes'),
-    st: L('Menunggu • Disetujui • Ditolak', 'Waiting • Approved • Rejected'), main: L('Tabel: nomor, invoice, klien, nilai, alasan, status.', 'Table: number, invoice, client, amount, reason, status.'), pri: [L('Ajukan Credit Note', 'Request Credit Note'), 'fin.cn.request'], sec: [],
+    st: L('Menunggu • Disetujui • Ditolak', 'Waiting • Approved • Rejected'), main: L('Tabel: nomor, tagihan, klien, nilai, alasan, status.', 'Table: number, invoice, client, amount, reason, status.'), pri: [L('Ajukan Credit Note', 'Request Credit Note'), 'fin.cn.request'], sec: [],
     f: [], v: [], r: [L('Finance mengajukan, owner menyetujui', 'Finance requests, owner approves')], aud: [], ok: L('—', '—'), warn: L('—', '—'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada credit note.', 'No credit notes yet.'),
     nb: ['NB-12', 'NB-13'], bf: ['BF-05'] });
   add({ id: 'FIN-CN-002', n: L('Ajukan Credit Note', 'Request Credit Note'), a: 'T06', dom: 'fin', lvl: 2, p: 'fin.cn.request',
-    pur: L('Ajukan credit note terhadap invoice dengan alasan.', 'Request a credit note against an invoice with a reason.'), entry: L('Credit Note / Detail Invoice', 'Credit Notes / Invoice Detail'), hdr: L('Ajukan Credit Note', 'Request Credit Note'),
-    st: L('Nilai invoice', 'Invoice amount'), main: L('Invoice, nilai, alasan (pilihan), catatan.', 'Invoice, amount, reason (choice), note.'), pri: [L('Ajukan', 'Submit'), 'fin.cn.request'], sec: [[L('Batal', 'Cancel'), 'fin.cn.request']],
-    f: [L('Invoice *', 'Invoice *'), L('Nilai *', 'Amount *'), L('Alasan *', 'Reason *'), L('Catatan', 'Note')], v: [L('Nilai wajib diisi.', 'Amount is required.'), L('Nilai tidak boleh melebihi nilai invoice.', 'Amount cannot exceed the invoice amount.')],
+    pur: L('Ajukan credit note terhadap tagihan dengan alasan.', 'Request a credit note against an invoice with a reason.'), entry: L('Credit Note / Detail Tagihan', 'Credit Notes / Invoice Detail'), hdr: L('Ajukan Credit Note', 'Request Credit Note'),
+    st: L('Nilai tagihan', 'Invoice amount'), main: L('Tagihan, nilai, alasan (pilihan), catatan.', 'Invoice, amount, reason (choice), note.'), pri: [L('Ajukan', 'Submit'), 'fin.cn.request'], sec: [[L('Batal', 'Cancel'), 'fin.cn.request']],
+    f: [L('Tagihan *', 'Invoice *'), L('Nilai *', 'Amount *'), L('Alasan *', 'Reason *'), L('Catatan', 'Note')], v: [L('Nilai wajib diisi.', 'Amount is required.'), L('Nilai tidak boleh melebihi nilai tagihan.', 'Amount cannot exceed the invoice amount.')],
     r: [L('Masuk antrian persetujuan owner', 'Goes to owner approval')], aud: ['BILL.CHANGE'], ok: L('Credit note diajukan.', 'Credit note requested.'), warn: L('—', '—'), err: L('Nilai wajib diisi.', 'Amount is required.'), emp: L('—', '—'),
     nb: ['NB-12'], bf: ['BF-05'] });
   add({ id: 'RPT-FIN-001', n: L('Laporan Finance', 'Finance Report'), a: 'T08', dom: 'rpt', lvl: 4, p: 'rpt.fin',
@@ -1134,10 +1134,10 @@
     st: L('Hari ini • Minggu ini', 'Today • This week'), main: L('Daftar: tanggal, order, bag, penerima, bukti.', 'List: date, order, bags, receiver, proof.'), pri: [L('Lihat bukti', 'View proof'), 'clt.portal'], sec: [],
     f: [], v: [], r: [], aud: [], ok: L('—', '—'), warn: L('—', '—'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada pengiriman.', 'No deliveries yet.'),
     nb: ['NB-19', 'NB-10'], bf: ['BF-04'] });
-  add({ id: 'CLT-INV-001', n: L('Invoice & Pembayaran', 'Invoices & Payment'), a: 'T05', dom: 'clt', lvl: 3, p: 'clt.invoice',
-    pur: L('Invoice klien, status bayar dan cara bayar.', 'Client invoices, payment status and how to pay.'), entry: L('Menu Invoice', 'Invoice menu'), hdr: L('Invoice', 'Invoices'),
+  add({ id: 'CLT-INV-001', n: L('Tagihan & Pembayaran', 'Invoices & Payment'), a: 'T05', dom: 'clt', lvl: 3, p: 'clt.invoice',
+    pur: L('Tagihan klien, status bayar dan cara bayar.', 'Client invoices, payment status and how to pay.'), entry: L('Menu Tagihan', 'Invoice menu'), hdr: L('Tagihan', 'Invoices'),
     st: L('Belum dibayar • Jatuh tempo', 'Unpaid • Due'), main: L('Daftar: nomor, periode, nilai, jatuh tempo, status.', 'List: number, period, amount, due, status.'), pri: [L('Unduh PDF', 'Download PDF'), 'clt.invoice'], sec: [],
-    f: [], v: [], r: [L('Hanya invoice klien ini, tanpa biaya internal', 'Only this client\'s invoices, no internal cost')], aud: [], ok: L('—', '—'), warn: L('1 invoice jatuh tempo minggu ini.', '1 invoice due this week.'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada invoice.', 'No invoices yet.'),
+    f: [], v: [], r: [L('Hanya tagihan klien ini, tanpa biaya internal', 'Only this client\'s invoices, no internal cost')], aud: [], ok: L('—', '—'), warn: L('1 tagihan jatuh tempo minggu ini.', '1 invoice due this week.'), err: L('Daftar belum bisa dimuat. Coba lagi.', 'List could not load. Try again.'), emp: L('Belum ada tagihan.', 'No invoices yet.'),
     nb: ['NB-19', 'NB-12', 'NB-13'], bf: ['BF-01'] });
   add({ id: 'CLT-CMP-001', n: L('Komplain', 'Complaints'), a: 'T06', dom: 'clt', lvl: 2, p: 'clt.complaint',
     pur: L('Kirim komplain terkait pesanan dan lihat statusnya.', 'Send a complaint about an order and track it.'), entry: L('Menu Komplain / Status Pesanan', 'Complaint menu / Order Status'), hdr: L('Komplain', 'Complaints'),

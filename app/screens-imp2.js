@@ -59,9 +59,9 @@
     dlg({ title: L('Tambah Test Case', 'Add Test Case'), icon: 'plus', ok: L('Simpan Test Case', 'Save Test Case'),
       sub: t(L('Test case baru masuk dengan status Retest sampai dijalankan pertama kali.', 'A new test case starts as Retest until it is run for the first time.')),
       body: '<div class="qa12-fg">' + fld(L('Modul', 'Module'), sel('module', modOpts(), 'fin'), { req: true }) + fld(L('Severity', 'Severity'), sel('sev', sevOpts(), 'medium'), { req: true }) +
-        fld(L('Skenario', 'Scenario'), inp('scen', '', { ph: L('mis. Invoice dibuat dari Billing Ready', 'e.g. Invoice built from Billing Ready') }), { req: true, wide: true }) +
+        fld(L('Skenario', 'Scenario'), inp('scen', '', { ph: L('mis. Tagihan dibuat dari Billing Ready', 'e.g. Invoice built from Billing Ready') }), { req: true, wide: true }) +
         fld(L('Prasyarat', 'Precondition'), inp('pre', ''), { wide: true }) +
-        fld(L('Langkah (satu per baris)', 'Steps (one per line)'), area('steps', '', L('Login sebagai finance\nBuka Billing Ready\nBuat invoice', 'Log in as finance\nOpen Billing Ready\nBuild the invoice')), { wide: true }) +
+        fld(L('Langkah (satu per baris)', 'Steps (one per line)'), area('steps', '', L('Login sebagai finance\nBuka Billing Ready\nBuat tagihan', 'Log in as finance\nOpen Billing Ready\nBuild the invoice')), { wide: true }) +
         fld(L('Hasil yang diharapkan', 'Expected result'), area('exp', ''), { req: true, wide: true }) + fld(L('Build', 'Build'), sel('build', relOpts(L('Build QA saat ini', 'Current QA build')), ''), { wide: true }) + '</div>',
       onOk: function (v, el) {
         v = P.vals(el);
@@ -277,7 +277,7 @@
       ], function (s) { return { t: t(s.n), r: s.id ? esc(s.id) : '', s: esc(s.engine), chip: s.found ? A.chip('ok', L('Ditemukan', 'Found')) : A.chip('warn', L('Belum ada', 'Missing')) }; }, null, { dense: true }), { icon: 'list', count: steps.length });
       var miss = e.missing.length ? P.rec({ title: L('Langkah yang belum tersambung', 'Steps not yet linked'), icon: 'alert', tone: 'warn',
         sig: L(e.missing.length + ' dari ' + e.total + ' langkah belum ada di rantai terbaik.', e.missing.length + ' of ' + e.total + ' steps are missing from the best chain.'),
-        why: L('Data demo memisah pickup, delivery dan invoice di record berbeda; rantai lengkap butuh satu order yang melewati semua tahap.', 'The demo data splits pickup, delivery and invoice across records; a full chain needs one order that passes every stage.'),
+        why: L('Data demo memisah pickup, delivery dan tagihan di record berbeda; rantai lengkap butuh satu order yang melewati semua tahap.', 'The demo data splits pickup, delivery and invoice across records; a full chain needs one order that passes every stage.'),
         impact: L('Gate UAT: skenario emas harus lulus penuh sebelum go-live.', 'UAT gate: the golden scenario must pass in full before go-live.'),
         rec: L('Jalankan satu order uji dari Pickup Request sampai Payment di UAT, lalu Run E2E lagi.', 'Run one test order from Pickup Request to Payment in UAT, then Run E2E again.') }) : '';
       var rules = card(L('Business rule test (§23)', 'Business rule tests (§23)'), ruleRows(rt) + note(t(L('Uji yang mengubah data berjalan di sandbox: state engine disalin, diuji, lalu dipulihkan persis.', 'Tests that would change data run in a sandbox: the engine state is copied, tested, then restored exactly.')), 'lock', 'info'), { icon: 'shield' });
@@ -439,7 +439,7 @@
       ], function (r) { return { t: t(r.n), r: esc(r.id), s: esc(r.u) + ' · ' + esc(r.target), chip: negChip(r.last) }; }, null, { dense: true });
       var findings = fail ? P.rec({ title: L('Temuan kritis', 'Critical findings'), icon: 'alert', tone: 'crit', sig: L(fail + ' skenario yang harus ditolak ternyata DIIZINKAN.', fail + ' scenarios that must be denied were ALLOWED.'), why: rows.filter(function (r) { return r.last === 'fail'; }).map(function (r) { return r.n; }),
         impact: L('Gate go-live keamanan tertutup; SECURITY_FAILURE tercatat di audit.', 'The security go-live gate is closed; SECURITY_FAILURE is in the audit.'), rec: L('Perbaiki izin peran terkait di System Admin, lalu jalankan validasi lagi.', 'Fix the role permissions in System Admin, then run the validation again.'), act: { n: L('Matriks peran', 'Role matrix'), s: 'ADM-003' } }) : '';
-      return P.head(t(L('Driver → Finance, Operator → ubah tarif, Klien A → invoice Klien B, System Admin → setujui pembayaran: semua harus DITOLAK (§27).', 'Driver → Finance, Operator → pricing edit, Client A → Client B invoice, System Admin → approve payment: all must be DENIED (§27).')), secBtn('hide-m'), fresh(L('X.canScreen · X.can · X.authorize · JFCLP live', 'X.canScreen · X.can · X.authorize · JFCLP live'))) +
+      return P.head(t(L('Driver → Finance, Operator → ubah tarif, Klien A → tagihan Klien B, System Admin → setujui pembayaran: semua harus DITOLAK (§27).', 'Driver → Finance, Operator → pricing edit, Client A → Client B invoice, System Admin → approve payment: all must be DENIED (§27).')), secBtn('hide-m'), fresh(L('X.canScreen · X.can · X.authorize · JFCLP live', 'X.canScreen · X.can · X.authorize · JFCLP live'))) +
         deskNote() + tiles + (run ? '' : '<div class="qa12-gap">' + note(t(L('Belum ada run tersimpan. Jalankan validasi agar hasil dan bukti per skenario tercatat (ROLE_TESTED di audit).', 'No stored run yet. Run the validation so each scenario\'s result and evidence are recorded (ROLE_TESTED in the audit).')), 'info', 'info') + '</div>') + findings +
         '<div class="qa12-gap">' + card(L('Skenario uji negatif', 'Negative test scenarios'), list, { icon: 'lock', count: rows.length }) + '</div>';
     },
@@ -488,7 +488,7 @@
   }
   function benchRun() {
     dlg({ title: L('Benchmark performa live', 'Live performance benchmark'), icon: 'zap', ok: L('Jalankan Benchmark', 'Run Benchmark'),
-      sub: t(L('Mengukur waktu nyata di perangkat ini: daftar order (JFLOG), pencarian klien (JFCOMM) dan daftar invoice (JFFIN), masing-masing diulang N kali. Read-only.', 'Measures real time on this device: order list (JFLOG), client search (JFCOMM) and invoice list (JFFIN), each repeated N times. Read-only.')),
+      sub: t(L('Mengukur waktu nyata di perangkat ini: daftar order (JFLOG), pencarian klien (JFCOMM) dan daftar tagihan (JFFIN), masing-masing diulang N kali. Read-only.', 'Measures real time on this device: order list (JFLOG), client search (JFCOMM) and invoice list (JFFIN), each repeated N times. Read-only.')),
       body: fld(L('Jumlah pengulangan', 'Repetitions'), sel('n', [['50', '50'], ['200', '200'], ['500', '500']], '200'), { wide: true }),
       onOk: function (v, el) {
         v = P.vals(el); var r = I.runBenchmark(cx(), +v.n);

@@ -82,7 +82,7 @@
   add('SEARCH', 'HLP-T05', ['"cara buat invoice" → tiga artikel invoice', '"cara buat invoice" → the three invoice articles'], function (H, C, X) {
     [BUDI, AJI, PUTU].forEach(function (uid) {
       var r = H.search(as(X, uid), 'cara buat invoice'), top = r.results.slice(0, 3).map(function (x) { return x.title[0]; });
-      eq(JSON.stringify(top), JSON.stringify(['Cara Membuat Invoice', 'Kenapa Invoice Belum Bisa Dibuat?', 'Cara Koreksi Invoice']), uid + ' top 3');
+      eq(JSON.stringify(top), JSON.stringify(['Cara Membuat Tagihan', 'Kenapa Tagihan Belum Bisa Dibuat?', 'Cara Koreksi Tagihan']), uid + ' top 3');
     });
     eq(H.search(as(X, BUDI), 'how to create invoice').results[0].id, 'HLP-070', 'English query');
     eq(H.search(as(X, BUDI), 'gimana bikin invoice').results[0].id, 'HLP-070', 'slang + synonym');
@@ -200,7 +200,7 @@
     eq(H.buttonHelp('KONFIRMASI PENERIMAAN').key, 'pod.confirm', 'label-only lookup unchanged');
   });
   add('BUTTON', 'HLP-T18', ['Bantuan tombol: tujuan, syarat, setelah klik — seed aksi penting', 'Button help: purpose, conditions, after — key actions seeded'], function (H, C, X) {
-    ['RELEASE KE LOGISTICS', 'KIRIM', 'BUAT INVOICE', 'SETUJUI', 'START PRODUCTION', 'PACKING SELESAI', 'KONFIRMASI PENERIMAAN'].forEach(function (l) { var b = H.buttonHelp(l); ok(b && b.purpose[0] && b.conditions.length && b.after[0], 'button ' + l); });
+    ['RELEASE KE LOGISTICS', 'KIRIM', 'BUAT TAGIHAN', 'SETUJUI', 'START PRODUCTION', 'PACKING SELESAI', 'KONFIRMASI PENERIMAAN'].forEach(function (l) { var b = H.buttonHelp(l); ok(b && b.purpose[0] && b.conditions.length && b.after[0], 'button ' + l); });
     var r = H.buttonHelp('release', as(X, SARAS)); eq(r.screen, 'REL-002'); eq(r.perm, 'dlv.release'); eq(r.allowed, true);
     var p = H.buttonHelp('RELEASE KE LOGISTICS', as(X, PUTU)); eq(p.allowed, false); ok(p.need && p.need.perm === 'dlv.release');
     eq(H.buttonHelp('start.production', as(X, AJI)).allowed, true, 'owner'); eq(H.buttonHelp('start.production', as(X, RAMA)).allowed, false, 'superadmin never');

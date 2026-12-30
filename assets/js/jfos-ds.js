@@ -460,7 +460,7 @@
         DS.Button.Text({ label: L('Lihat Semua Alert', 'View All Alerts'), icon: 'arrow' }) + '</div>';
     },
     DrillDown: function () {
-      var path = [L('Revenue', 'Revenue'), L('Per Klien', 'Per Client'), 'Hotel ABC', L('Order', 'Order'), L('Invoice', 'Invoice')];
+      var path = [L('Revenue', 'Revenue'), L('Per Klien', 'Per Client'), 'Hotel ABC', L('Order', 'Order'), L('Tagihan', 'Invoice')];
       return '<div class="ds-stack ds-gap-3">' + DS.Nav.Breadcrumb({ items: path.slice(0, 3) }) +
         '<ol class="ds-drill">' + path.map(function (p, i) { return '<li class="' + (i === 2 ? 'is-current' : (i < 2 ? 'is-done' : '')) + '"><span>' + t(p) + '</span>' + (i === 0 ? '<b>Rp125.4 jt</b>' : (i === 1 ? '<b>38 ' + t(L('klien', 'clients')) + '</b>' : (i === 2 ? '<b>Rp24.6 jt</b>' : (i === 3 ? '<b>312</b>' : '<b>INV-0925</b>')))) + '</li>'; }).join('') + '</ol>' +
         DS.Feedback.Inline({ type: 'info', text: L('Filter periode dan klien tetap terbawa di setiap level, jadi konteks tidak hilang.', 'Period and client filters carry through every level, so context is never lost.') }) + '</div>';

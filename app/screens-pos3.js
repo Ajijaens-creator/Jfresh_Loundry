@@ -52,7 +52,7 @@
           { h: L('Metode', 'Method'), v: function (r) { return t(POS.METHODS[r.method]); } }, { h: L('Nominal', 'Amount'), cls: 'r num', v: function (r) { return rp(r.amt); } }
         ], function (r) { return { t: cname(r.cus), r: rp(r.amt), s: t(POS.RCP_KIND[r.kind]) + ' · ' + mono(r.order) + ' · ' + t(POS.METHODS[r.method]) + ' · ' + esc(dtt(r.at)) }; }, function (r) { return href('POS-ORD-003', r.order); })
           : A.stateCard('empty', ctx.s.emp, A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-002' }))) +
-        note(t(L('Satu penerimaan dihitung sekali, pada tanggal dana diterima. DP tidak dihitung lagi saat invoice dibayar.', 'Each receipt counts once, on the day the money arrives. A deposit is not counted again when the invoice is paid.')), 'info');
+        note(t(L('Satu penerimaan dihitung sekali, pada tanggal dana diterima. DP tidak dihitung lagi saat faktur dibayar.', 'Each receipt counts once, on the day the money arrives. A deposit is not counted again when the invoice is paid.')), 'info');
     }
   };
 
@@ -62,15 +62,15 @@
     var c = POS.customer(iv.cus), paid = POS.invPaid(iv), open = POS.invOpen(iv), rcs = POS.state().receipts.filter(function (r) { return r.inv === iv.id; });
     var acts = iv.st === 'draft' ? A.pbtn('pos.invoice', 'primary', L('Terbitkan', 'Issue'), 'checkc', { act: 'issue' }) + A.pbtn('pos.invoice', 'ghost', L('Batalkan', 'Cancel'), 'x', { act: 'cancelinv' }) :
       iv.st === 'issued' ? A.pbtn('pos.pay', 'primary', L('Catat Pembayaran', 'Record Payment'), 'coins', { act: 'payinv' }) + (paid ? '' : A.pbtn('pos.invoice', 'ghost', L('Batalkan', 'Cancel'), 'x', { act: 'cancelinv' })) : '';
-    return A.pageHead(L('Invoice ' + iv.id, 'Invoice ' + iv.id), (c ? esc(c.n) : '') + ' · ' + invChip(iv), acts) +
+    return A.pageHead(L('Faktur ' + iv.id, 'Invoice ' + iv.id), (c ? esc(c.n) : '') + ' · ' + invChip(iv), acts) +
       A.section(L('Ringkasan', 'Summary'), kv([[L('Mitra', 'Partner'), U.lnk('POS-CUS-003', iv.cus, cname(iv.cus))], [L('Outlet', 'Outlet'), U.outletN(iv.outlet)], [L('Dibuat', 'Created'), esc(dtt(iv.at))],
         [L('Jatuh tempo', 'Due date'), iv.due ? esc(dk(iv.due)) : t(L('Mengikuti termin saat terbit', 'Follows the terms when issued'))], [L('Total tagihan', 'Invoice total'), '<b>' + rp(iv.total) + '</b>'], [L('Dibayar', 'Paid'), rp(paid)], [L('Saldo', 'Balance'), '<b>' + rp(open) + '</b>'],
         iv.cancel ? [L('Dibatalkan', 'Cancelled'), esc(iv.cancel.reason)] : null]), { icon: 'invoice' }) +
-      A.section(L('Pesanan dalam invoice', 'Orders on this invoice'), A.list(iv.lines, [
+      A.section(L('Pesanan dalam faktur', 'Orders on this invoice'), A.list(iv.lines, [
         { h: L('Pesanan', 'Order'), v: function (l) { return U.lnk('POS-ORD-003', l.order, mono(l.order)); } }, { h: L('Tgl pesanan', 'Order date'), v: function (l) { return esc(dk(l.date)); } },
         { h: L('Total', 'Total'), cls: 'r num', v: function (l) { return rp(l.total); } }, { h: L('DP', 'Deposit'), cls: 'r num', v: function (l) { return rp(l.dp); } }, { h: L('Ditagihkan', 'Billed'), cls: 'r num', v: function (l) { return '<b>' + rp(l.open) + '</b>'; } }
       ], function (l) { return { t: esc(l.order), r: rp(l.open), s: esc(dk(l.date)) + ' · DP ' + rp(l.dp) }; }, function (l) { return href('POS-ORD-003', l.order); }), { icon: 'clipboard', count: iv.lines.length }) +
-      A.section(L('Pembayaran invoice', 'Invoice payments'), rcs.length ? A.list(rcs, [{ h: L('Ref', 'Ref'), v: function (r) { return mono(r.id); } }, { h: L('Waktu', 'Time'), v: function (r) { return esc(dtt(r.at)); } }, { h: L('Pesanan', 'Order'), v: function (r) { return mono(r.order); } }, { h: L('Metode', 'Method'), v: function (r) { return t(POS.METHODS[r.method]); } }, { h: L('Nominal', 'Amount'), cls: 'r num', v: function (r) { return rp(r.amt); } }],
+      A.section(L('Pembayaran faktur', 'Invoice payments'), rcs.length ? A.list(rcs, [{ h: L('Ref', 'Ref'), v: function (r) { return mono(r.id); } }, { h: L('Waktu', 'Time'), v: function (r) { return esc(dtt(r.at)); } }, { h: L('Pesanan', 'Order'), v: function (r) { return mono(r.order); } }, { h: L('Metode', 'Method'), v: function (r) { return t(POS.METHODS[r.method]); } }, { h: L('Nominal', 'Amount'), cls: 'r num', v: function (r) { return rp(r.amt); } }],
         function (r) { return { t: mono(r.id), r: rp(r.amt), s: esc(dtt(r.at)) }; }) : A.empty(L('Belum ada pembayaran.', 'No payments yet.')), { icon: 'coins' }) +
       '<p>' + A.btn('ghost', L('Kembali', 'Back'), 'arrowl', { go: 'POS-FIN-003', qs: 'tab=inv' }) + '</p>';
   }
@@ -79,10 +79,10 @@
     var pick = fld(L('Mitra', 'Partner'), '<select id="pos-mtr">' + ms.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === mid ? ' selected' : '') + '>' + esc(x.n) + '</option>'; }).join('') + '</select>');
     var list = rows.length ? '<div class="tblw"><table class="tbl dense"><thead><tr><th></th><th>' + t(L('Pesanan', 'Order')) + '</th><th>' + t(L('Tgl pesanan', 'Order date')) + '</th><th class="r">' + t(L('Total', 'Total')) + '</th><th class="r">' + t(L('DP / dibayar', 'Deposit / paid')) + '</th><th class="r">' + t(L('Sisa', 'Balance')) + '</th></tr></thead><tbody>' +
       rows.map(function (o) { var pi = POS.payInfo(o); return '<tr><td><input type="checkbox" class="pos-pick" value="' + esc(o.id) + '" checked aria-label="' + esc(o.id) + '"></td><td>' + mono(o.id) + '</td><td>' + esc(U.dt(o.at)) + '</td><td class="r num">' + rp(o.total) + '</td><td class="r num">' + rp(pi.paid) + '</td><td class="r num"><b>' + rp(pi.rest) + '</b></td></tr>'; }).join('') + '</tbody></table></div>'
-      : A.empty(L('Tidak ada pesanan terbuka untuk mitra ini yang belum masuk invoice aktif.', 'No open orders for this partner that are not on an active invoice.'));
-    return A.pageHead(L('Buat Invoice Mitra', 'New Partner Invoice'), t(L('Pesanan yang sudah ada di invoice aktif tidak tampil di sini.', 'Orders already on an active invoice are not shown here.'))) +
+      : A.empty(L('Tidak ada pesanan terbuka untuk mitra ini yang belum masuk faktur aktif.', 'No open orders for this partner that are not on an active invoice.'));
+    return A.pageHead(L('Buat Faktur Mitra', 'New Partner Invoice'), t(L('Pesanan yang sudah ada di faktur aktif tidak tampil di sini.', 'Orders already on an active invoice are not shown here.'))) +
       A.section(L('Pilih pesanan', 'Choose orders'), pick + list + (rows.length ? fld(L('Jatuh tempo (opsional)', 'Due date (optional)'), '<input type="date" id="pos-due">', { hint: m ? t(L('Kosong = mengikuti termin mitra saat terbit', 'Empty = follows the partner terms when issued')) : '' }) : ''), { icon: 'invoice' }) +
-      '<p class="pos-err" id="pos-err" role="alert"></p><div class="pos-bar" data-key="' + U.key() + '" id="pos-inv">' + (rows.length ? A.pbtn('pos.invoice', 'primary', L('Buat Draft Invoice', 'Create Draft Invoice'), 'checkc', { act: 'mkinv', val: mid }) : '') + A.btn('ghost', L('Batal', 'Cancel'), 'x', { go: 'POS-FIN-003', qs: 'tab=inv' }) + '</div>';
+      '<p class="pos-err" id="pos-err" role="alert"></p><div class="pos-bar" data-key="' + U.key() + '" id="pos-inv">' + (rows.length ? A.pbtn('pos.invoice', 'primary', L('Buat Draft Faktur', 'Create Draft Invoice'), 'checkc', { act: 'mkinv', val: mid }) : '') + A.btn('ghost', L('Batal', 'Cancel'), 'x', { go: 'POS-FIN-003', qs: 'tab=inv' }) + '</div>';
   }
   V['POS-FIN-003'] = {
     render: function (ctx) {
@@ -90,24 +90,24 @@
       if (q().new) return newInvoice(q().new);
       var tab = q().tab || 'bill', c0 = cx();
       var open = POS.orders(c0, { open: true, outlet: U.curOutlet(), q: q().q }), invs = POS.invoices(c0, { outlet: U.curOutlet(), st: q().ist });
-      var tb = U.tabs([['bill', L('Tagihan Pesanan', 'Order Bills'), 'clipboard', open.length], ['inv', L('Invoice Mitra', 'Partner Invoices'), 'invoice', invs.filter(function (i) { return i.st === 'draft' || i.st === 'issued'; }).length]], tab, 'tab');
+      var tb = U.tabs([['bill', L('Tagihan Pesanan', 'Order Bills'), 'clipboard', open.length], ['inv', L('Faktur Mitra', 'Partner Invoices'), 'invoice', invs.filter(function (i) { return i.st === 'draft' || i.st === 'issued'; }).length]], tab, 'tab');
       var body;
       if (tab === 'inv') {
         var mitra = POS.customers({ type: 'mitra' })[0];
         body = U.filters([{ k: 'ist', l: L('Status', 'Status'), opts: Object.keys(POS.INV_ST).map(function (k) { return [k, POS.INV_ST[k][0]]; }), fn: function () { return true; } }]) +
           (invs.length ? A.list(invs, [
-            { h: L('Invoice', 'Invoice'), v: function (i) { return mono(i.id); } }, { h: L('Mitra', 'Partner'), v: function (i) { return '<b>' + cname(i.cus) + '</b>'; } }, { h: L('Pesanan', 'Orders'), cls: 'r num', v: function (i) { return i.lines.length; } },
+            { h: L('Faktur', 'Invoice'), v: function (i) { return mono(i.id); } }, { h: L('Mitra', 'Partner'), v: function (i) { return '<b>' + cname(i.cus) + '</b>'; } }, { h: L('Pesanan', 'Orders'), cls: 'r num', v: function (i) { return i.lines.length; } },
             { h: L('Total', 'Total'), cls: 'r num', v: function (i) { return rp(i.total); } }, { h: L('Saldo', 'Balance'), cls: 'r num', v: function (i) { return rp(POS.invOpen(i)); } },
             { h: L('Jatuh tempo', 'Due'), v: function (i) { var od = i.st === 'issued' && i.due && i.due < POS.today(); return i.due ? (od ? A.chip('crit', [dk(i.due) + ' · lewat', dk(i.due) + ' · overdue']) : esc(dk(i.due))) : '—'; } },
             { h: L('Status', 'Status'), v: invChip }, { h: '', v: function (i) { return i.st === 'paid' ? '<span class="sub5">' + t(L('Lihat Detail', 'View Detail')) + '</span>' : ''; } }
           ], function (i) { return { t: cname(i.cus), r: rp(POS.invOpen(i)), s: mono(i.id) + ' · ' + t(L('total ', 'total ')) + rp(i.total) + (i.due ? ' · ' + esc(dk(i.due)) : ''), chip: invChip(i) }; }, function (i) { return href('POS-FIN-003', i.id); })
-            : A.stateCard('empty', L('Belum ada invoice mitra.', 'No partner invoices yet.'), q().ist ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-003', qs: 'tab=inv' }) : ''));
-        return A.pageHead(null, U.outletLine(), mitra ? A.pbtn('pos.invoice', 'primary', L('Buat Invoice', 'New Invoice'), 'plus', { go: 'POS-FIN-003', qs: 'new=' + mitra.id }) : '') + tb + body;
+            : A.stateCard('empty', L('Belum ada faktur mitra.', 'No partner invoices yet.'), q().ist ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-003', qs: 'tab=inv' }) : ''));
+        return A.pageHead(null, U.outletLine(), mitra ? A.pbtn('pos.invoice', 'primary', L('Buat Faktur', 'New Invoice'), 'plus', { go: 'POS-FIN-003', qs: 'new=' + mitra.id }) : '') + tb + body;
       }
       body = U.filters([], { search: L('Cari nomor pesanan atau nama', 'Search order no. or name') }) + (open.length ? A.list(open, [
         { h: L('Pesanan', 'Order'), v: function (o) { return mono(o.id); } }, { h: L('Tgl pesanan', 'Order date'), v: function (o) { return esc(U.dt(o.at)); } }, { h: L('Pelanggan', 'Customer'), v: function (o) { var c = POS.customer(o.cus); return '<b>' + cname(o.cus) + '</b>' + (c ? '<small class="sub5">' + t(POS.TYPES[c.type]) + '</small>' : ''); } },
         { h: L('Total', 'Total'), cls: 'r num', v: function (o) { return rp(o.total); } }, { h: L('DP / dibayar', 'Deposit / paid'), cls: 'r num', v: function (o) { return rp(POS.payInfo(o).paid); } }, { h: L('Sisa', 'Balance'), cls: 'r num', v: function (o) { return '<b>' + rp(POS.payInfo(o).rest) + '</b>'; } },
-        { h: L('Invoice', 'Invoice'), v: function (o) { var iv = POS.activeInvoiceOf(o.id); return iv ? mono(iv.id) : '—'; } }, { h: L('Pengerjaan', 'Work'), v: U.stChip }
+        { h: L('Faktur', 'Invoice'), v: function (o) { var iv = POS.activeInvoiceOf(o.id); return iv ? mono(iv.id) : '—'; } }, { h: L('Pengerjaan', 'Work'), v: U.stChip }
       ], function (o) { var pi = POS.payInfo(o); return { t: cname(o.cus), r: rp(pi.rest), s: mono(o.id) + ' · ' + t(L('total ', 'total ')) + rp(o.total) + ' · DP ' + rp(pi.paid), chip: U.stChip(o) }; }, function (o) { return href('POS-ORD-003', o.id); })
         : A.stateCard('empty', ctx.s.emp, q().q ? A.btn('ghost', L('Reset Filter', 'Reset Filters'), 'refresh', { go: 'POS-FIN-003' }) : ''));
       return A.pageHead(null, U.outletLine() + ' · ' + t(L('total sisa ', 'total balance ')) + rp(open.reduce(function (a, o) { return a + POS.payInfo(o).rest; }, 0))) + tb + body;
@@ -122,13 +122,13 @@
           A.go('POS-FIN-003', r.invoice.id); setTimeout(function () { A.toast(L('Draft ' + r.invoice.id + ' dibuat. Tinjau lalu terbitkan.', 'Draft ' + r.invoice.id + ' created. Review, then issue.')); }, 350); return r;
         });
       },
-      issue: function () { var r = POS.issueInvoice(cx(), A.S.rec); if (!r.ok) return A.toast(U.emsg(r), 'crit'); U.done(L('Invoice terbit · jatuh tempo ' + dk(r.invoice.due), 'Invoice issued · due ' + dk(r.invoice.due))); },
-      cancelinv: function () { dlg({ title: L('Batalkan invoice', 'Cancel invoice'), icon: 'x', sub: t(L('Pesanan di invoice ini bisa ditagihkan lagi.', 'The orders on this invoice can be billed again.')), body: fld(L('Alasan', 'Reason'), area('reason', ''), { req: true, wide: true }), onOk: function (v) { var r = POS.cancelInvoice(cx(), A.S.rec, v.reason); if (!r.ok) return U.emsg(r); U.done(L('Invoice dibatalkan.', 'Invoice cancelled.')); return true; } }); },
+      issue: function () { var r = POS.issueInvoice(cx(), A.S.rec); if (!r.ok) return A.toast(U.emsg(r), 'crit'); U.done(L('Faktur terbit · jatuh tempo ' + dk(r.invoice.due), 'Invoice issued · due ' + dk(r.invoice.due))); },
+      cancelinv: function () { dlg({ title: L('Batalkan faktur', 'Cancel invoice'), icon: 'x', sub: t(L('Pesanan di faktur ini bisa ditagihkan lagi.', 'The orders on this invoice can be billed again.')), body: fld(L('Alasan', 'Reason'), area('reason', ''), { req: true, wide: true }), onOk: function (v) { var r = POS.cancelInvoice(cx(), A.S.rec, v.reason); if (!r.ok) return U.emsg(r); U.done(L('Faktur dibatalkan.', 'Invoice cancelled.')); return true; } }); },
       payinv: function () {
         var iv = POS.invoice(A.S.rec), open = POS.invOpen(iv), k = U.key();
-        dlg({ title: L('Pembayaran invoice · ' + iv.id, 'Invoice payment · ' + iv.id), icon: 'coins', sub: t(L('Saldo ', 'Balance ')) + '<b>' + rp(open) + '</b>',
+        dlg({ title: L('Pembayaran faktur · ' + iv.id, 'Invoice payment · ' + iv.id), icon: 'coins', sub: t(L('Saldo ', 'Balance ')) + '<b>' + rp(open) + '</b>',
           body: '<div class="fgrid f2">' + fld(L('Nominal (Rp)', 'Amount (Rp)'), inp('amt', open, { num: true }), { req: true }) + fld(L('Metode', 'Method'), sel('method', Object.keys(POS.METHODS).map(function (m) { return [m, POS.METHODS[m]]; }), 'transfer')) + '</div>',
-          onOk: function (v) { var r = POS.payInvoice(cx(), iv.id, { amt: num(v.amt), method: v.method }, k); if (!r.ok) return U.emsg(r); U.done(r.invoice.st === 'paid' ? L('Invoice lunas.', 'Invoice paid.') : L(rp(num(v.amt)) + ' dicatat.', rp(num(v.amt)) + ' recorded.')); return true; } });
+          onOk: function (v) { var r = POS.payInvoice(cx(), iv.id, { amt: num(v.amt), method: v.method }, k); if (!r.ok) return U.emsg(r); U.done(r.invoice.st === 'paid' ? L('Faktur lunas.', 'Invoice paid.') : L(rp(num(v.amt)) + ' dicatat.', rp(num(v.amt)) + ' recorded.')); return true; } });
       }
     }
   };

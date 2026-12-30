@@ -41,10 +41,10 @@
     'pos.price.edit': L('Ubah tarif, status item & kesepakatan mitra', 'Change tariffs, item status & partner terms'),
     'pos.order.view': L('Lihat pesanan POS', 'View POS orders'),
     'pos.order.create': L('Buat pesanan POS', 'Create POS orders'),
-    'pos.pay': L('Terima pembayaran pesanan & invoice', 'Receive order & invoice payments'),
+    'pos.pay': L('Terima pembayaran pesanan & faktur', 'Receive order & invoice payments'),
     'pos.handover': L('Serahkan pesanan ke pelanggan', 'Hand orders over to customers'),
     'pos.fin.view': L('Lihat keuangan outlet', 'View outlet finance'),
-    'pos.invoice': L('Buat & terbitkan invoice mitra', 'Create & issue partner invoices'),
+    'pos.invoice': L('Buat & terbitkan faktur mitra', 'Create & issue partner invoices'),
     'pos.cash': L('Setoran, permintaan kas, biaya & tutup kas', 'Deposits, cash requests, expenses & cash closing'),
     'pos.cash.approve': L('Verifikasi setoran & setujui permintaan kas', 'Verify deposits & approve cash requests'),
     'pos.comm.pay': L('Catat pembayaran komisi mitra', 'Record partner commission payments')
@@ -67,7 +67,7 @@
   M.ST_ORDER = ['diterima', 'diproses', 'qc', 'siap', 'diserahkan'];
   M.PAY_ST = { lunas: [L('Lunas', 'Paid'), 'ok'], dp: [L('DP · Belum Lunas', 'Deposit · Not Paid'), 'warn'], belum: [L('Belum Dibayar', 'Not Paid'), 'crit'] };
   M.METHODS = { cash: L('Tunai', 'Cash'), qris: L('QRIS', 'QRIS'), transfer: L('Transfer', 'Transfer') };
-  M.RCP_KIND = { dp: L('DP', 'Deposit'), lunas: L('Pelunasan', 'Settlement'), invoice: L('Pembayaran invoice', 'Invoice payment') };
+  M.RCP_KIND = { dp: L('DP', 'Deposit'), lunas: L('Pelunasan', 'Settlement'), invoice: L('Pembayaran faktur', 'Invoice payment') };
   M.INV_ST = { draft: [L('Draft', 'Draft'), 'mute'], issued: [L('Terbit', 'Issued'), 'info'], paid: [L('Lunas', 'Paid'), 'ok'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute'] };
   M.REQ_ST = { pending: [L('Menunggu Persetujuan', 'Pending Approval'), 'appr'], approved: [L('Disetujui · Belum Cair', 'Approved · Not Disbursed'), 'info'], disbursed: [L('Sudah Cair', 'Disbursed'), 'ok'], rejected: [L('Ditolak', 'Rejected'), 'crit'] };
   M.DEP_ST = { pending: [L('Menunggu Verifikasi', 'Pending Verification'), 'appr'], verified: [L('Terverifikasi', 'Verified'), 'ok'] };
@@ -553,7 +553,7 @@
     var ord = M.order(id); if (!ord) return bad('notfound', M.MSG.notfound);
     if (!M.outletOk(ctx, ord.outlet)) return bad('scope', M.MSG.scope);
     var dupRef = used(key); if (dupRef) return bad('dup', M.MSG.dup, { ref: dupRef });
-    var iv = M.activeInvoiceOf(id); if (iv) return bad('in_invoice', L('Pesanan ini ada di invoice ' + iv.id + '. Catat pembayaran lewat invoice.', 'This order is on invoice ' + iv.id + '. Record the payment on the invoice.'), { inv: iv.id });
+    var iv = M.activeInvoiceOf(id); if (iv) return bad('in_invoice', L('Pesanan ini ada di faktur ' + iv.id + '. Catat pembayaran lewat invoice.', 'This order is on invoice ' + iv.id + '. Record the payment on the invoice.'), { inv: iv.id });
     var pi = M.payInfo(ord), amt = Number(o.amt);
     if (pi.rest <= 0) return bad('paid', L('Pesanan ini sudah lunas.', 'This order is already paid.'));
     var errors = {};
@@ -634,7 +634,7 @@
     if (!can(ctx, 'pos.invoice')) return deny();
     var iv = M.invoice(id); if (!iv) return bad('notfound', M.MSG.notfound);
     if (!M.outletOk(ctx, iv.outlet)) return bad('scope', M.MSG.scope);
-    if (iv.st === 'paid' || iv.st === 'cancelled' || M.invPaid(iv) > 0) return bad('state', L('Invoice yang sudah dibayar tidak bisa dibatalkan.', 'An invoice with payments cannot be cancelled.'));
+    if (iv.st === 'paid' || iv.st === 'cancelled' || M.invPaid(iv) > 0) return bad('state', L('Faktur yang sudah dibayar tidak bisa dibatalkan.', 'An invoice with payments cannot be cancelled.'));
     if (String(reason || '').trim().length < 3) return bad('invalid', M.MSG.invalid, { errors: { reason: L('Tulis alasan.', 'Write a reason.') } });
     iv.st = 'cancelled'; iv.cancel = { at: clock(), by: who(ctx), reason: String(reason).trim() };
     audit(ctx, 'POS.INV_CANCEL', iv.id); save(); return { ok: true, invoice: iv };
@@ -645,11 +645,11 @@
     var iv = M.invoice(id); if (!iv) return bad('notfound', M.MSG.notfound);
     if (!M.outletOk(ctx, iv.outlet)) return bad('scope', M.MSG.scope);
     var dupRef = used(key); if (dupRef) return bad('dup', M.MSG.dup, { ref: dupRef });
-    if (iv.st !== 'issued') return bad('state', L('Terbitkan invoice dulu sebelum mencatat pembayaran.', 'Issue the invoice before recording a payment.'));
+    if (iv.st !== 'issued') return bad('state', L('Terbitkan faktur dulu sebelum mencatat pembayaran.', 'Issue the invoice before recording a payment.'));
     var open = M.invOpen(iv), amt = Number(o.amt), errors = {};
     if (!M.METHODS[o.method]) errors.method = L('Pilih metode bayar.', 'Choose the payment method.');
     if (!(amt > 0) || amt % 1) errors.amt = L('Isi nominal lebih dari 0.', 'Enter an amount above 0.');
-    else if (amt > open) errors.amt = L('Nominal melebihi saldo invoice.', 'The amount is more than the invoice balance.');
+    else if (amt > open) errors.amt = L('Nominal melebihi saldo faktur.', 'The amount is more than the invoice balance.');
     if (Object.keys(errors).length) return bad(amt > open ? 'over' : 'invalid', M.MSG.invalid, { errors: errors });
     var left = amt, made = [];
     iv.lines.forEach(function (l) {
@@ -937,8 +937,8 @@
     sc('POS-ORD-002', L('Buat Pesanan', 'New Order'), 'T03', 'pos.order.create', 'plus', L('Pilih pelanggan, isi beberapa baris, pilih cara bayar.', 'Choose the customer, add lines, choose how to pay.')),
     sc('POS-ORD-003', L('Detail & Pembayaran', 'Detail & Payment'), 'T03', 'pos.order.view', 'coins', L('Rincian, total, DP, sisa, riwayat pembayaran, serah terima.', 'Lines, total, deposit, balance, payment history, handover.')),
     sc('POS-FIN-001', L('Ringkasan Keuangan', 'Finance Summary'), 'T08', 'pos.fin.view', 'chart', L('Penerimaan, biaya, tagihan terbuka, laci, kas kecil, komisi.', 'Receipts, expenses, open bills, drawer, petty cash, commission.')),
-    sc('POS-FIN-002', L('Penerimaan Pembayaran', 'Payments Received'), 'T05', 'pos.fin.view', 'coins', L('Riwayat DP, pelunasan dan pembayaran invoice per metode.', 'Deposit, settlement and invoice payment history by method.'), L('Belum ada penerimaan pada periode ini.', 'No receipts in this period.')),
-    sc('POS-FIN-003', L('Tagihan & Invoice', 'Bills & Invoices'), 'T05', 'pos.fin.view', 'invoice', L('Tagihan pesanan dan invoice mitra.', 'Order bills and partner invoices.'), L('Tidak ada tagihan terbuka.', 'No open bills.')),
+    sc('POS-FIN-002', L('Penerimaan Pembayaran', 'Payments Received'), 'T05', 'pos.fin.view', 'coins', L('Riwayat DP, pelunasan dan pembayaran faktur per metode.', 'Deposit, settlement and invoice payment history by method.'), L('Belum ada penerimaan pada periode ini.', 'No receipts in this period.')),
+    sc('POS-FIN-003', L('Tagihan & Faktur Mitra', 'Bills & Invoices'), 'T05', 'pos.fin.view', 'invoice', L('Tagihan pesanan dan faktur mitra.', 'Order bills and partner invoices.'), L('Tidak ada tagihan terbuka.', 'No open bills.')),
     sc('POS-FIN-004', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests'), 'T05', 'pos.fin.view', 'swap', L('Setoran kas ke pusat dan permintaan kas outlet.', 'Cash deposits to head office and outlet cash requests.'), L('Belum ada data.', 'No data yet.')),
     sc('POS-FIN-005', L('Tutup Kas Harian', 'Daily Cash Closing'), 'T03', 'pos.fin.view', 'lock', L('Bandingkan tunai fisik dengan saldo POS; catat selisih.', 'Compare physical cash with the POS balance; record the difference.')),
     sc('POS-FIN-006', L('Pengeluaran Biaya', 'Expenses'), 'T05', 'pos.fin.view', 'file', L('Biaya outlet dan Pembelian BHP.', 'Outlet expenses and consumables purchases.'), L('Belum ada pengeluaran.', 'No expenses yet.')),
@@ -958,7 +958,7 @@
     m01: G('g-pos-m01', L('Pelanggan', 'Customers'), 'users', [N('cus1', L('Konsumen', 'Consumers'), 'user', 'POS-CUS-001'), N('cus2', L('Member', 'Members'), 'star', 'POS-CUS-002'), N('cus3', L('Mitra', 'Partners'), 'building', 'POS-CUS-003'), N('cus4', L('Staf Internal', 'Internal Staff'), 'idcard', 'POS-CUS-004')]),
     m02: G('g-pos-m02', L('Layanan & Harga', 'Services & Prices'), 'tag', [N('svc1', L('Katalog Layanan', 'Service Catalog'), 'list', 'POS-SVC-001'), N('svc2', L('Tarif & Estimasi', 'Tariffs & Estimates'), 'tag', 'POS-SVC-002'), N('svc3', L('Harga Khusus Mitra', 'Partner Special Rates'), 'tag', 'POS-SVC-003')]),
     m03: G('g-pos-m03', L('Pesanan', 'Orders'), 'clipboard', [N('ord1', L('Daftar Pesanan', 'Order List'), 'clipboard', 'POS-ORD-001'), N('ord2', L('Buat Pesanan Laundry', 'New Laundry Order'), 'plus', 'POS-ORD-002')]),
-    m05: G('g-pos-m05', L('Keuangan', 'Finance'), 'coins', [N('fin1', L('Ringkasan Keuangan', 'Finance Summary'), 'chart', 'POS-FIN-001'), N('fin2', L('Penerimaan Pembayaran', 'Payments Received'), 'coins', 'POS-FIN-002'), N('fin3', L('Tagihan & Invoice', 'Bills & Invoices'), 'invoice', 'POS-FIN-003'),
+    m05: G('g-pos-m05', L('Keuangan', 'Finance'), 'coins', [N('fin1', L('Ringkasan Keuangan', 'Finance Summary'), 'chart', 'POS-FIN-001'), N('fin2', L('Penerimaan Pembayaran', 'Payments Received'), 'coins', 'POS-FIN-002'), N('fin3', L('Tagihan & Faktur Mitra', 'Bills & Invoices'), 'invoice', 'POS-FIN-003'),
       N('fin4', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests'), 'swap', 'POS-FIN-004'), N('fin5', L('Tutup Kas Harian', 'Daily Cash Closing'), 'lock', 'POS-FIN-005'), N('fin6', L('Pengeluaran Biaya', 'Expenses'), 'file', 'POS-FIN-006'), N('fin7', L('Komisi Mitra', 'Partner Commission'), 'percent', 'POS-FIN-007')])
   };
   /* NP-JFRESH-CASHIER-UX-001 §6: Beranda + six shared workspaces. Visual and navigation grouping only: every existing
@@ -970,7 +970,7 @@
     { k: 'ws-cus', l: L('Pelanggan', 'Customers'), i: 'users', tabs: [['POS-CUS-000', L('Semua', 'All')], ['POS-CUS-001', L('Konsumen', 'Consumers')], ['POS-CUS-002', L('Member', 'Members')], ['POS-CUS-003', L('Mitra', 'Partners')], ['POS-CUS-004', L('Staf Internal', 'Internal Staff')]] },
     { k: 'ws-svc', l: L('Layanan & Harga', 'Services & Prices'), i: 'tag', tabs: [['POS-SVC-001', L('Katalog', 'Catalog')], ['POS-SVC-002', L('Tarif & Estimasi', 'Tariffs & Estimates')], ['POS-SVC-003', L('Harga Khusus Mitra', 'Partner Special Rates')]] },
     { k: 'g-cfa', l: L('Antar-Jemput', 'Pickup & Delivery'), i: 'truck', tabs: [['CFA-001', L('Persetujuan', 'Approval')], ['CFA-002', L('Kebijakan', 'Policy')]] },
-    { k: 'ws-fin', l: L('Keuangan', 'Finance'), i: 'coins', tabs: [['POS-FIN-001', L('Ringkasan', 'Summary')], ['POS-FIN-002', L('Pembayaran', 'Payments')], ['POS-FIN-003', L('Tagihan & Invoice', 'Bills & Invoices')], ['POS-FIN-007', L('Komisi', 'Commission')]] },
+    { k: 'ws-fin', l: L('Keuangan', 'Finance'), i: 'coins', tabs: [['POS-FIN-001', L('Ringkasan', 'Summary')], ['POS-FIN-002', L('Pembayaran', 'Payments')], ['POS-FIN-003', L('Tagihan & Faktur Mitra', 'Bills & Invoices')], ['POS-FIN-007', L('Komisi', 'Commission')]] },
     { k: 'ws-cash', l: L('Kas Harian', 'Daily Cash'), i: 'lock', tabs: [['POS-CASH-001', L('Ringkasan Kas', 'Cash Summary')], ['POS-FIN-006', L('Pengeluaran Biaya', 'Expenses')], ['POS-FIN-004', L('Setoran & Permintaan Kas', 'Deposits & Cash Requests')], ['POS-FIN-005', L('Tutup Kas Harian', 'Daily Cash Closing')]] }
   ];
   M.wsOf = function (id) { for (var i = 0; i < M.WS.length; i++) if (M.WS[i].tabs.some(function (x) { return x[0] === id; }) || (M.WS[i].also || []).indexOf(id) >= 0) return M.WS[i]; return null; };

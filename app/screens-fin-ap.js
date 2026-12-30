@@ -35,7 +35,7 @@
     return '<ul class="ap10-dup">' + hits.map(function (h) {
       var x = h.exp;
       return '<li><div class="ap10-dup-h">' + lnk('AP-002', x.id, mono(x.id)) + expC(x) + '<b class="num">' + rp(tot(x)) + '</b></div>' +
-        '<div class="sub5">' + payee(x) + ' · ' + t(L('No. invoice ', 'Invoice no. ')) + esc(x.sinv || '—') + ' · ' + dt(x.date) + (x.po ? ' · ' + esc(x.po) : '') + '</div>' +
+        '<div class="sub5">' + payee(x) + ' · ' + t(L('No. tagihan ', 'Invoice no. ')) + esc(x.sinv || '—') + ' · ' + dt(x.date) + (x.po ? ' · ' + esc(x.po) : '') + '</div>' +
         '<div class="ap10-why">' + h.why.map(function (w) { return A.chip('crit', w, 'copy'); }).join('') + '</div></li>';
     }).join('') + '</ul>';
   }
@@ -58,15 +58,15 @@
   function newExpDlg(pre) {
     pre = pre || {};
     var today = F.today();
-    dlg({ title: L('Input Biaya / Invoice Supplier', 'Enter Expense / Supplier Invoice'), icon: 'plus', ok: L('Simpan', 'Save'),
-      sub: t(L('Setiap biaya wajib punya bukti. Sistem mengecek supplier, nomor invoice, tanggal, nilai, PO dan referensi untuk mencegah pembayaran ganda.', 'Every expense needs evidence. The system checks supplier, invoice number, date, amount, PO and reference to prevent duplicate payment.')),
+    dlg({ title: L('Input Biaya / Tagihan Supplier', 'Enter Expense / Supplier Invoice'), icon: 'plus', ok: L('Simpan', 'Save'),
+      sub: t(L('Setiap biaya wajib punya bukti. Sistem mengecek supplier, nomor tagihan, tanggal, nilai, PO dan referensi untuk mencegah pembayaran ganda.', 'Every expense needs evidence. The system checks supplier, invoice number, date, amount, PO and reference to prevent duplicate payment.')),
       body: '<div class="fg5">' +
         fld(L('Sumber', 'Source'), sel('src', P.opts(D.EXP_SRC), pre.src || 'supinv'), { req: true }) +
         fld(L('Kategori', 'Category'), sel('cat', P.opts(D.EXP_CATS), pre.cat || 'supplier'), { req: true }) +
         fld(L('Supplier', 'Supplier'), sel('sup', supOpts(), pre.sup || ''), { wide: true }) +
-        fld(L('No. invoice supplier / referensi', 'Supplier invoice no. / reference'), inp('sinv', pre.sinv || '', { ph: L('mis. TMB-2610-044', 'e.g. TMB-2610-044') })) +
+        fld(L('No. tagihan supplier / referensi', 'Supplier invoice no. / reference'), inp('sinv', pre.sinv || '', { ph: L('mis. TMB-2610-044', 'e.g. TMB-2610-044') })) +
         fld(L('PO (bila ada)', 'PO (if any)'), inp('po', pre.po || '', { ph: 'PO-2609-014' })) +
-        fld(L('Tanggal invoice', 'Invoice date'), inp('date', pre.date || today, { type: 'date' }), { req: true }) +
+        fld(L('Tanggal tagihan', 'Invoice date'), inp('date', pre.date || today, { type: 'date' }), { req: true }) +
         fld(L('Jatuh tempo', 'Due date'), inp('due', pre.due || U.addDays(today, 14), { type: 'date' }), { req: true }) +
         fld(L('Nilai sebelum pajak (Rp)', 'Amount before tax (Rp)'), inp('amt', pre.amt || '', { num: true, ph: '9.130.000' }), { req: true }) +
         fld(L('PPN (Rp)', 'VAT (Rp)'), inp('tax', pre.tax || '', { num: true, ph: '0' })) +
@@ -87,9 +87,9 @@
     var ov = can('ap.override');
     dlg({ title: L('Kemungkinan Pembayaran Ganda', 'Possible Duplicate Payment'), icon: 'alert', ok: L('Override & Simpan', 'Override & Save'),
       sub: t(L('Biaya ini cocok dengan ' + hits.length + ' catatan yang sudah ada. Periksa dulu sebelum menyimpan.', 'This expense matches ' + hits.length + ' existing record(s). Check before saving.')),
-      body: '<div class="ap10-new">' + kv([[L('Supplier', 'Supplier'), v.sup ? esc(F.supName(v.sup)) : '—'], [L('No. invoice', 'Invoice no.'), esc(v.sinv || '—')], [L('Tanggal', 'Date'), dt(v.date)], [L('Nilai', 'Amount'), rp(+v.amt)], [L('PO', 'PO'), esc(v.po || '—')]]) + '</div>' +
+      body: '<div class="ap10-new">' + kv([[L('Supplier', 'Supplier'), v.sup ? esc(F.supName(v.sup)) : '—'], [L('No. tagihan', 'Invoice no.'), esc(v.sinv || '—')], [L('Tanggal', 'Date'), dt(v.date)], [L('Nilai', 'Amount'), rp(+v.amt)], [L('PO', 'PO'), esc(v.po || '—')]]) + '</div>' +
         '<h3 class="ap10-h3">' + ic('copy') + t(L('Catatan yang cocok dan alasannya', 'Matching records and why')) + '</h3>' + dupList(hits) +
-        (ov ? fld(L('Alasan override (tercatat di audit)', 'Override reason (recorded in the audit log)'), area('reason', '', L('mis. invoice terpisah untuk pengiriman kedua, dikonfirmasi supplier', 'e.g. separate invoice for the second delivery, confirmed by the supplier')), { req: true, wide: true })
+        (ov ? fld(L('Alasan override (tercatat di audit)', 'Override reason (recorded in the audit log)'), area('reason', '', L('mis. tagihan terpisah untuk pengiriman kedua, dikonfirmasi supplier', 'e.g. separate invoice for the second delivery, confirmed by the supplier')), { req: true, wide: true })
           : note(t(L('Hanya user dengan izin "Override peringatan pembayaran ganda" yang boleh menyimpan. Batalkan dan periksa catatan di atas.', 'Only a user with the "Override the duplicate payment warning" permission may save. Cancel and check the records above.')), 'lock', 'warn')),
       onOk: ov ? function (x) {
         var r = F.enterExpense(cx(), Object.assign({}, v, { override: true, reason: x.reason }));
@@ -106,11 +106,11 @@
     return '<div class="ap10-3w">' +
       '<div class="ap10-3w-i"><span>' + t(L('PO', 'PO')) + '</span><b class="num">' + rp(m.po) + '</b><small>' + t(L('nilai PO (sebelum pajak)', 'PO value (before tax)')) + '</small></div>' +
       '<div class="ap10-3w-i"><span>' + t(L('Penerimaan (GRN)', 'Receiving (GRN)')) + '</span><b class="num">' + rp(m.grni) + '</b><small>' + esc((m.grns || []).join(', ') || '—') + '</small></div>' +
-      '<div class="ap10-3w-i"><span>' + t(L('Invoice', 'Invoice')) + '</span><b class="num">' + rp(m.inv) + '</b><small>' + t(L('nilai invoice sebelum pajak', 'invoice before tax')) + '</small></div>' +
-      '<div class="ap10-3w-i ap10-3w-' + (m.ok ? 'ok' : 'crit') + '"><span>' + t(L('Selisih invoice − GRN', 'Difference invoice − GRN')) + '</span><b class="num">' + (diff > 0 ? '+' : '') + rp(diff) + '</b><small>' + t(L('toleransi ', 'tolerance ')) + rp(m.tol) + '</small></div></div>' +
+      '<div class="ap10-3w-i"><span>' + t(L('Tagihan', 'Invoice')) + '</span><b class="num">' + rp(m.inv) + '</b><small>' + t(L('nilai tagihan sebelum pajak', 'invoice before tax')) + '</small></div>' +
+      '<div class="ap10-3w-i ap10-3w-' + (m.ok ? 'ok' : 'crit') + '"><span>' + t(L('Selisih tagihan − GRN', 'Difference invoice − GRN')) + '</span><b class="num">' + (diff > 0 ? '+' : '') + rp(diff) + '</b><small>' + t(L('toleransi ', 'tolerance ')) + rp(m.tol) + '</small></div></div>' +
       (rows ? '<div class="tblw"><table class="tbl dense"><thead><tr><th>' + t(L('Item', 'Item')) + '</th><th class="r">' + t(L('Qty PO', 'PO qty')) + '</th><th class="r">' + t(L('Harga PO', 'PO price')) + '</th><th class="r">' + t(L('Qty diterima', 'Received qty')) + '</th><th class="r">' + t(L('Nilai diterima', 'Received value')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '') +
       (m.ok ? note(t(L('Three-way match cocok dalam toleransi.', 'The three-way match agrees within tolerance.')), 'checkc', 'ok')
-        : note(t(m.why ? m.why : L('Invoice berbeda ' + rp(diff) + ' dari nilai barang diterima. Perlu review dan alasan sebelum diverifikasi; selisih harga dibukukan sebagai price variance.', 'The invoice differs ' + rp(diff) + ' from the value received. It needs a review and a reason before verification; the price difference is booked as a price variance.')), 'alert', 'crit'));
+        : note(t(m.why ? m.why : L('Tagihan berbeda ' + rp(diff) + ' dari nilai barang diterima. Perlu review dan alasan sebelum diverifikasi; selisih harga dibukukan sebagai price variance.', 'The invoice differs ' + rp(diff) + ' from the value received. It needs a review and a reason before verification; the price difference is booked as a price variance.')), 'alert', 'crit'));
   }
   function verifyDlg(id) {
     var e = F.expense(id); if (!e) return;
@@ -120,7 +120,7 @@
         body: dupList(dup) + note(t(L('Tolak biaya ini sebagai duplikat, atau tahan sampai supplier mengonfirmasi.', 'Reject this expense as a duplicate, or hold it until the supplier confirms.')), 'info', 'warn') });
       return;
     }
-    var body = m ? matchTbl(m) : note(t(L('Bukan invoice PO: verifikasi cukup dengan bukti (' + (e.ev || e.sinv || '—') + ').', 'Not a PO invoice: verification needs the evidence only (' + (e.ev || e.sinv || '—') + ').')), 'file', 'info');
+    var body = m ? matchTbl(m) : note(t(L('Bukan tagihan PO: verifikasi cukup dengan bukti (' + (e.ev || e.sinv || '—') + ').', 'Not a PO invoice: verification needs the evidence only (' + (e.ev || e.sinv || '—') + ').')), 'file', 'info');
     P.reasonDlg({ title: L('Verifikasi ' + id, 'Verify ' + id), icon: 'filecheck', ok: L('Verifikasi', 'Verify'), body: body,
       optional: !m || m.ok, label: m && !m.ok ? L('Alasan menerima selisih', 'Reason for accepting the difference') : L('Catatan (opsional)', 'Note (optional)'),
       fn: function (reason) { return F.verifyExpense(cx(), id, { reason: reason }); }, done: L('Terverifikasi. Menunggu persetujuan.', 'Verified. Waiting for approval.') });
@@ -158,7 +158,7 @@
   function dupPayDlg(id, v, hits) {
     var ov = can('ap.override');
     dlg({ title: L('Peringatan Pembayaran Ganda', 'Duplicate Payment Warning'), icon: 'alert', ok: L('Override & Bayar', 'Override & Pay'),
-      sub: t(L('Invoice dengan supplier dan nomor yang sama sudah pernah dibayar.', 'An invoice with the same supplier and number was already paid.')),
+      sub: t(L('Tagihan dengan supplier dan nomor yang sama sudah pernah dibayar.', 'An invoice with the same supplier and number was already paid.')),
       body: dupList(hits) + (ov ? fld(L('Alasan override', 'Override reason'), area('reason', '', ''), { req: true, wide: true }) : note(t(L('Anda tidak punya izin override. Pembayaran dibatalkan.', 'You do not have override permission. The payment is cancelled.')), 'lock', 'warn')),
       onOk: ov ? function (x) {
         var r = F.payExpense(cx(), id, Object.assign({}, v, { override: true, reason: x.reason }));
@@ -211,20 +211,20 @@
         if (e.match && !e.match.ok) f.push(A.chip(e.matchOk ? 'appr' : 'warn', L('Selisih 3-way', '3-way diff'), 'scale'));
         return f.length ? '<span class="ap10-flags">' + f.join('') + '</span>' : '';
       }
-      var dupCard = dups.length ? '<section class="card ap10-warn-c">' + '<div class="ap10-wh">' + ic('alert') + '<div><h2>' + t(L(dups.length + ' biaya terindikasi pembayaran ganda', dups.length + ' expenses look like duplicate payments')) + '</h2><p class="sub5">' + t(L('Dicek: supplier, nomor invoice, tanggal, nilai, PO dan referensi. Jangan bayar sebelum diperiksa.', 'Checked: supplier, invoice number, date, amount, PO and reference. Do not pay before checking.')) + '</p></div></div>' +
+      var dupCard = dups.length ? '<section class="card ap10-warn-c">' + '<div class="ap10-wh">' + ic('alert') + '<div><h2>' + t(L(dups.length + ' biaya terindikasi pembayaran ganda', dups.length + ' expenses look like duplicate payments')) + '</h2><p class="sub5">' + t(L('Dicek: supplier, nomor tagihan, tanggal, nilai, PO dan referensi. Jangan bayar sebelum diperiksa.', 'Checked: supplier, invoice number, date, amount, PO and reference. Do not pay before checking.')) + '</p></div></div>' +
         (function () { var seen = {}; return dups.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).filter(function (e) { if (seen[e.id]) return false; seen[e.id] = 1; dupsOf(e).forEach(function (h) { seen[h.exp.id] = 1; }); return true; }); })().map(function (e) { return '<div class="ap10-dpair"><div class="ap10-dpair-h">' + lnk('AP-002', e.id, mono(e.id)) + ' ' + expC(e) + ' <b class="num">' + rp(tot(e)) + '</b> · ' + payee(e) + ' · ' + esc(e.sinv || '—') + '</div>' + dupList(dupsOf(e)) + '</div>'; }).join('') + '</section>' : '';
-      return P.head(t(L('Invoice supplier, PO, utilitas, payroll, maintenance, sewa, pajak, reimbursement dan opex: Received → Verifikasi → Approved → Scheduled → Paid.', 'Supplier invoices, POs, utilities, payroll, maintenance, rent, tax, reimbursements and opex: Received → Verification → Approved → Scheduled → Paid.')),
+      return P.head(t(L('Tagihan supplier, PO, utilitas, payroll, maintenance, sewa, pajak, reimbursement dan opex: Received → Verifikasi → Approved → Scheduled → Paid.', 'Supplier invoices, POs, utilities, payroll, maintenance, rent, tax, reimbursements and opex: Received → Verification → Approved → Scheduled → Paid.')),
           A.pbtn('ap.enter', 'primary', L('Input Biaya', 'Enter Expense'), 'plus', { act: 'new' }), P.fresh({ src: L('Subledger AP', 'AP subledger'), kind: 'live' })) +
         P.kpis([
           { k: L('Menunggu verifikasi', 'Waiting verification'), v: n0(waiting.length), s: rpj(amtOf(waiting)), tone: waiting.length ? 'appr' : 'ok', icon: 'filecheck', go: 'AP-001', q: { st: 'received' } },
-          { k: L('Disetujui belum dibayar', 'Approved unpaid'), v: rpj(amtOf(open)), s: n0(open.length) + ' ' + t(L('invoice', 'invoices')), icon: 'clock', go: 'AP-003' },
-          { k: L('Lewat jatuh tempo', 'Overdue'), v: rpj(amtOf(od)), s: n0(od.length) + ' ' + t(L('invoice', 'invoices')), tone: od.length ? 'crit' : 'ok', icon: 'alert', go: 'AP-001', q: { st: 'overdue' } },
+          { k: L('Disetujui belum dibayar', 'Approved unpaid'), v: rpj(amtOf(open)), s: n0(open.length) + ' ' + t(L('tagihan', 'invoices')), icon: 'clock', go: 'AP-003' },
+          { k: L('Lewat jatuh tempo', 'Overdue'), v: rpj(amtOf(od)), s: n0(od.length) + ' ' + t(L('tagihan', 'invoices')), tone: od.length ? 'crit' : 'ok', icon: 'alert', go: 'AP-001', q: { st: 'overdue' } },
           { k: L('Ditahan', 'On hold'), v: n0(hold.length), s: rpj(amtOf(hold)), tone: hold.length ? 'warn' : null, icon: 'pause', go: 'AP-001', q: { st: 'hold' } },
           { k: L('Dugaan duplikat', 'Suspected duplicates'), v: n0(dups.length), s: rpj(sum(dups.map(tot))), tone: dups.length ? 'crit' : 'ok', icon: 'copy', go: 'AP-001', q: { st: 'dup' } },
           { k: L('Dibayar bulan ini', 'Paid this month'), v: rpj(paidM), s: mon(cur), icon: 'coins', go: 'AP-005' }
         ]) + dupCard +
         tabs(stTabs, q.st || '', 'st', { def: '' }) +
-        A.filters(defs, { search: L('Cari ID, supplier, nomor invoice, PO', 'Search ID, supplier, invoice no., PO') }) +
+        A.filters(defs, { search: L('Cari ID, supplier, nomor tagihan, PO', 'Search ID, supplier, invoice no., PO') }) +
         card(L('Daftar biaya', 'Expenses'), P.table(rows, cols, function (e) { return { t: mono(e.id) + ' · ' + payee(e), r: rp(tot(e)), s: t(e.desc) + ' · ' + t(L('jatuh tempo ', 'due ')) + dt(e.due), chip: expC(e) + flags(e) }; }, function (e) { return href('AP-002', e.id); }, { empty: L('Tidak ada biaya untuk filter ini.', 'No expenses for this filter.') }), { icon: 'list', count: rows.length });
     },
     act: expActs
@@ -235,14 +235,14 @@
   function flowIdx(e) { var s = e.st === 'hold' && e.hold ? e.hold.from : e.st; return { received: 1, verify: e.verified ? 2 : 1, approved: 3, scheduled: 4, partial: 4, paid: 5, rejected: 0 }[s] || 0; }
   function apQueue() {
     var c0 = cx(), list = F.expenses(c0).filter(function (e) { return ['received', 'verify', 'hold'].indexOf(e.st) >= 0 || (e.st === 'verify' && e.verified); });
-    return P.head(t(L('Pilih invoice untuk diverifikasi, disetujui atau dibayar.', 'Pick an invoice to verify, approve or pay.')), A.btn('ghost', L('Semua biaya', 'All expenses'), 'list', { go: 'AP-001' }), P.fresh({ src: L('Subledger AP', 'AP subledger') })) +
+    return P.head(t(L('Pilih tagihan untuk diverifikasi, disetujui atau dibayar.', 'Pick an invoice to verify, approve or pay.')), A.btn('ghost', L('Semua biaya', 'All expenses'), 'list', { go: 'AP-001' }), P.fresh({ src: L('Subledger AP', 'AP subledger') })) +
       card(L('Perlu tindakan', 'Needs action'), P.table(list, [
         { h: L('ID', 'ID'), v: function (e) { return mono(e.id); } }, { h: L('Penerima', 'Payee'), v: function (e) { return '<b>' + payee(e) + '</b><small class="sub5">' + t(e.desc) + '</small>'; } },
         { h: L('Total', 'Total'), cls: 'r num', v: function (e) { return rp(tot(e)); } }, { h: L('Status', 'Status'), v: function (e) { return expC(e) + (e.verified ? ' ' + A.chip('info', L('Terverifikasi', 'Verified'), 'check') : ''); } }
-      ], function (e) { return { t: mono(e.id) + ' · ' + payee(e), r: rp(tot(e)), chip: expC(e) }; }, function (e) { return href('AP-002', e.id); }, { empty: L('Tidak ada invoice yang menunggu.', 'No invoices waiting.') }), { icon: 'filecheck', count: list.length });
+      ], function (e) { return { t: mono(e.id) + ' · ' + payee(e), r: rp(tot(e)), chip: expC(e) }; }, function (e) { return href('AP-002', e.id); }, { empty: L('Tidak ada tagihan yang menunggu.', 'No invoices waiting.') }), { icon: 'filecheck', count: list.length });
   }
   V['AP-002'] = {
-    title: function (rec) { return rec ? L('Invoice ' + rec, 'Invoice ' + rec) : null; },
+    title: function (rec) { return rec ? L('Tagihan ' + rec, 'Invoice ' + rec) : null; },
     render: function (c) {
       if (!c.rec) return apQueue();
       var e = F.expense(c.rec);
@@ -256,21 +256,21 @@
       var steps = e.st === 'rejected' ? note(t(L('Ditolak oleh ', 'Rejected by ')) + emp((e.log.filter(function (l) { return l.to === 'rejected'; })[0] || {}).by) + ': ' + esc(e.rejWhy || ''), 'xc', 'crit') : P8.step8(FLOW, flowIdx(e));
       var holdN = e.st === 'hold' && e.hold ? note(t(L('Ditahan oleh ', 'Held by ')) + emp(e.hold.by) + ' · ' + esc(e.hold.at) + ': ' + esc(e.hold.reason), 'pause', 'warn') : '';
       var fields = kv([
-        [L('Sumber', 'Source'), srcN(e.src)], [L('Supplier', 'Supplier'), e.sup ? supLink(e.sup) : '—'], [L('No. invoice / referensi', 'Invoice no. / reference'), esc(e.sinv || '—')], [L('Tanggal invoice', 'Invoice date'), dt(e.date)],
+        [L('Sumber', 'Source'), srcN(e.src)], [L('Supplier', 'Supplier'), e.sup ? supLink(e.sup) : '—'], [L('No. tagihan / referensi', 'Invoice no. / reference'), esc(e.sinv || '—')], [L('Tanggal tagihan', 'Invoice date'), dt(e.date)],
         [L('Kategori', 'Category'), catN(e.cat)], [L('Cost center', 'Cost center'), ccN(e.cc)], [L('Plant', 'Plant'), esc(e.plant || '—')], [L('Akun', 'Account'), P.accLink(e.coa)],
         [L('PO', 'PO'), e.po ? poLink(e.po) : '—'], [L('Penerimaan (GRN)', 'Goods receipt (GRN)'), e.grn ? lnk('PUR-006', e.po, mono(e.grn)) : '—'], [L('Bukti', 'Evidence'), e.ev ? ic('file') + ' ' + esc(e.ev) : esc(e.sinv || '—')],
         [L('Diinput oleh', 'Entered by'), emp(e.by)], [L('Diverifikasi', 'Verified'), e.verified ? emp(e.verified.by) + ' · ' + esc(e.verified.at) : '—'], [L('Disetujui', 'Approved'), e.appr ? emp(e.appr) + (e.apprAt ? ' · ' + esc(e.apprAt) : '') : '—'],
         [L('Jadwal bayar', 'Payment schedule'), e.sched ? dt(e.sched.date) + ' · ' + cashLink(e.sched.acc) : '—']
       ]);
-      var match = e.po ? card(L('Three-way match: PO vs penerimaan vs invoice', 'Three-way match: PO vs receiving vs invoice'), (e.match ? '' : note(t(L('Pratinjau: belum diverifikasi.', 'Preview: not verified yet.')), 'eye', 'info')) + matchTbl(m) +
+      var match = e.po ? card(L('Three-way match: PO vs penerimaan vs tagihan', 'Three-way match: PO vs receiving vs invoice'), (e.match ? '' : note(t(L('Pratinjau: belum diverifikasi.', 'Preview: not verified yet.')), 'eye', 'info')) + matchTbl(m) +
           (e.matchOk ? note(t(L('Selisih diterima oleh ', 'Difference accepted by ')) + emp(e.matchOk.by) + ' · ' + esc(e.matchOk.at) + ': ' + esc(e.matchOk.reason), 'checkc', 'appr') : ''), { icon: 'scale' })
-        : card(L('Verifikasi', 'Verification'), note(t(L('Bukan invoice PO: tidak ada three-way match, verifikasi berdasarkan bukti.', 'Not a PO invoice: no three-way match, verified on the evidence.')), 'file', 'info'), { icon: 'filecheck' });
-      var dupC = card(L('Cek pembayaran ganda', 'Duplicate payment check'), (dup.length ? note(t(F.MSG.dup), 'alert', 'crit') + dupList(dup) : note(t(L('Tidak ada catatan lain dengan supplier, nomor invoice, nilai, PO atau referensi yang sama.', 'No other record with the same supplier, invoice number, amount, PO or reference.')), 'checkc', 'ok')) +
+        : card(L('Verifikasi', 'Verification'), note(t(L('Bukan tagihan PO: tidak ada three-way match, verifikasi berdasarkan bukti.', 'Not a PO invoice: no three-way match, verified on the evidence.')), 'file', 'info'), { icon: 'filecheck' });
+      var dupC = card(L('Cek pembayaran ganda', 'Duplicate payment check'), (dup.length ? note(t(F.MSG.dup), 'alert', 'crit') + dupList(dup) : note(t(L('Tidak ada catatan lain dengan supplier, nomor tagihan, nilai, PO atau referensi yang sama.', 'No other record with the same supplier, invoice number, amount, PO or reference.')), 'checkc', 'ok')) +
         (e.ovr ? note(t(L('Override oleh ', 'Override by ')) + emp(e.ovr.by) + ' · ' + esc(e.ovr.at) + ' · ' + t(L('cocok dengan ', 'matched ')) + esc(e.ovr.of.join(', ')) + ': ' + esc(e.ovr.reason), 'shield', 'appr') : ''), { icon: 'copy' });
       var jc = card(L('Jurnal', 'Journal'), j ? '<p class="ap10-jh">' + jvLink(j.id) + ' · ' + dt(j.date) + ' · ' + stc(F.JV_ST, j.st) + '</p>' + P.jlines(j.lines) + P.traceChain(F.trace(j.id))
         : jo ? note(t(L('Pratinjau: jurnal diposting saat disetujui.', 'Preview: the journal is posted on approval.')), 'eye', 'info') + P.jlines(jo.lines)
         : note(t(L('Kewajiban (payroll / pajak) sudah diakru; pembayaran mendebit akun kewajiban langsung.', 'The liability (payroll / tax) is already accrued; the payment debits the liability account directly.')), 'info', 'info'), { icon: 'list' });
-      var trace = P.traceChain([{ k: 'exp', id: e.id, n: L('Invoice', 'Invoice') }].concat(e.po ? [{ k: 'po', id: e.po, n: 'PO' }] : []).concat(e.grn ? [{ k: 'grn', id: e.grn, n: L('Penerimaan barang', 'Goods receipt') }] : []).concat(e.sup ? [{ k: 'sup', id: e.sup, n: F.supName(e.sup) }] : []).concat(e.jv ? [{ k: 'jv', id: e.jv, n: L('Jurnal ' + e.jv, 'Journal ' + e.jv) }] : []));
+      var trace = P.traceChain([{ k: 'exp', id: e.id, n: L('Tagihan', 'Invoice') }].concat(e.po ? [{ k: 'po', id: e.po, n: 'PO' }] : []).concat(e.grn ? [{ k: 'grn', id: e.grn, n: L('Penerimaan barang', 'Goods receipt') }] : []).concat(e.sup ? [{ k: 'sup', id: e.sup, n: F.supName(e.sup) }] : []).concat(e.jv ? [{ k: 'jv', id: e.jv, n: L('Jurnal ' + e.jv, 'Journal ' + e.jv) }] : []));
       var payC = pays.length ? card(L('Pembayaran', 'Payments'), P.table(pays, [
         { h: L('ID', 'ID'), v: function (p) { return lnk('AP-005', p.id, mono(p.id)); } }, { h: L('Tanggal', 'Date'), v: function (p) { return dt(p.date); } }, { h: L('Rekening', 'Account'), v: function (p) { return cashLink(p.acc); } },
         { h: L('Nilai', 'Amount'), cls: 'r num', v: function (p) { return rp(p.amt); } }, { h: L('Jurnal', 'Journal'), v: function (p) { return jvLink(p.jv); } }
@@ -289,7 +289,7 @@
       else if (['paid', 'rejected'].indexOf(s) < 0 && (can('ap.approve') || can('ap.pay'))) side.push(B('ghost', L('Tahan', 'Hold'), 'pause', 'hold'));
       var waitN = selfBlock && can('ap.approve') ? note(t(L('Maker-checker: Anda yang menginput biaya ini (di atas ' + rpj(F.cfg().apMaker) + '). Persetujuan harus oleh user lain.', 'Maker-checker: you entered this expense (above ' + rpj(F.cfg().apMaker) + '). Another user must approve it.')), 'users', 'appr') : !main && e.st === 'verify' && e.verified && !can('ap.approve') ? note(t(L('Menunggu persetujuan Owner / approver AP.', 'Waiting for the Owner / AP approver.')), 'hourglass', 'appr') : '';
       return '<div class="ap10-det">' + hero + steps + holdN + waitN + (main || side.length ? bigBar(main, side.join('')) : '') +
-        '<div class="g21-10"><div class="col10">' + match + dupC + jc + payC + '</div><div class="col10">' + card(L('Data invoice', 'Invoice data'), fields, { icon: 'file' }) + card(L('Jejak', 'Trace'), trace, { icon: 'link' }) + log + '</div></div></div>';
+        '<div class="g21-10"><div class="col10">' + match + dupC + jc + payC + '</div><div class="col10">' + card(L('Data tagihan', 'Invoice data'), fields, { icon: 'file' }) + card(L('Jejak', 'Trace'), trace, { icon: 'link' }) + log + '</div></div></div>';
     },
     act: expActs
   };
@@ -303,9 +303,9 @@
       var rows = c.q.b ? ag.rows.filter(function (r) { return r.b === c.q.b; }) : ag.rows;
       var bk = Object.keys(BK).map(function (k) { return { l: T(BK[k][0]), v: ag.B[k], go: 'AP-003', qs: 'b=' + k, hi: k === 'overdue' && ag.B[k] > 0 }; });
       var dpoTxt = ag.dpo == null ? '—' : n0(ag.dpo, 1) + ' ' + t(L('hari', 'days'));
-      return P.head(t(L('Utang per umur dan supplier. Termasuk invoice yang belum disetujui (belum dijurnal).', 'Payables by age and supplier. Includes invoices not yet approved (not journalised).')), A.btn('ghost', L('Jadwal Pembayaran', 'Payment Schedule'), 'calendar', { go: 'AP-004' }), P.fresh({ src: L('Subledger AP + akun 2100', 'AP subledger + account 2100'), kind: 'mixed' })) +
+      return P.head(t(L('Utang per umur dan supplier. Termasuk tagihan yang belum disetujui (belum dijurnal).', 'Payables by age and supplier. Includes invoices not yet approved (not journalised).')), A.btn('ghost', L('Jadwal Pembayaran', 'Payment Schedule'), 'calendar', { go: 'AP-004' }), P.fresh({ src: L('Subledger AP + akun 2100', 'AP subledger + account 2100'), kind: 'mixed' })) +
         P.kpis([
-          { k: L('Total utang terbuka', 'Total open payables'), v: rpj(ag.total), s: n0(ag.rows.length) + ' ' + t(L('invoice', 'invoices')), icon: 'clock', go: 'AP-001' },
+          { k: L('Total utang terbuka', 'Total open payables'), v: rpj(ag.total), s: n0(ag.rows.length) + ' ' + t(L('tagihan', 'invoices')), icon: 'clock', go: 'AP-001' },
           { k: T(BK.overdue[0]), v: rpj(ag.B.overdue), tone: ag.B.overdue ? 'crit' : 'ok', icon: 'alert', go: 'AP-003', q: { b: 'overdue' } },
           { k: T(BK.d7[0]), v: rpj(ag.B.d7), tone: ag.B.d7 ? 'warn' : null, icon: 'calendar', go: 'AP-003', q: { b: 'd7' } },
           { k: T(BK.d30[0]), v: rpj(ag.B.d30), icon: 'calendar', go: 'AP-003', q: { b: 'd30' } },
@@ -315,10 +315,10 @@
         '<div class="g2-10">' + card(L('Umur utang', 'Payables by age'), A.hbars(bk, { fmt: rpj }) + note(t(L('Klik bucket untuk memfilter daftar.', 'Click a bucket to filter the list.')), 'filter', 'info'), { icon: 'clock' }) +
         card(L('Per supplier', 'By supplier'), P.table(ag.bySup, [
           { h: L('Supplier / kategori', 'Supplier / category'), v: function (x) { return x.sup ? supLink(x.sup) : catN(x.k); } },
-          { h: L('Invoice', 'Invoices'), cls: 'r num', v: function (x) { return n0(x.n); } },
+          { h: L('Tagihan', 'Invoices'), cls: 'r num', v: function (x) { return n0(x.n); } },
           { h: L('Terbuka', 'Open'), cls: 'r num', v: function (x) { return rp(x.total); } },
           { h: L('Porsi', 'Share'), v: function (x) { return P.bar(x.total, ag.bySup[0].total, 'info') + '<small class="sub5">' + pct(x.total / ag.total * 100, 0) + '</small>'; } }
-        ], function (x) { return { t: x.sup ? esc(F.supName(x.sup)) : catN(x.k), r: rp(x.total), s: n0(x.n) + ' ' + t(L('invoice', 'invoices')) }; }, function (x) { return x.sup ? href('AP-001', null, { sup: x.sup }) : href('AP-001', null, { cat: x.k }); }), { icon: 'briefcase' }) + '</div>' +
+        ], function (x) { return { t: x.sup ? esc(F.supName(x.sup)) : catN(x.k), r: rp(x.total), s: n0(x.n) + ' ' + t(L('tagihan', 'invoices')) }; }, function (x) { return x.sup ? href('AP-001', null, { sup: x.sup }) : href('AP-001', null, { cat: x.k }); }), { icon: 'briefcase' }) + '</div>' +
         card(c.q.b ? L('Rincian utang · ' + BK[c.q.b][0][0], 'Payable detail · ' + BK[c.q.b][0][1]) : L('Rincian utang', 'Payable detail'), (c.q.b ? '<p>' + A.btn('ghost', L('Hapus filter', 'Clear filter'), 'x', { go: 'AP-003', cls: 'btn-sm' }) + '</p>' : '') + P.table(rows, [
           { h: L('ID', 'ID'), v: function (r) { return mono(r.exp.id); } },
           { h: L('Penerima', 'Payee'), v: function (r) { return '<b>' + payee(r.exp) + '</b><small class="sub5">' + esc(r.exp.sinv || '') + '</small>'; } },
@@ -328,7 +328,7 @@
           { h: L('Dijurnal', 'Journalised'), v: function (r) { return r.booked ? A.chip('ok', L('Ya', 'Yes'), 'check') : A.chip('mute', L('Belum (belum disetujui)', 'Not yet (not approved)')); } },
           { h: L('Status', 'Status'), v: function (r) { return expC(r.exp); } }
         ], function (r) { return { t: mono(r.exp.id) + ' · ' + payee(r.exp), r: rp(r.open), s: t(L('jatuh tempo ', 'due ')) + dt(r.exp.due), chip: A.chip(BK[r.b][1], BK[r.b][0]) }; }, function (r) { return href('AP-002', r.exp.id); }), { icon: 'list', count: rows.length }) +
-        note(t(L('Rekonsiliasi: saldo akun 2100 = invoice supplier yang sudah disetujui dan belum dibayar (' + rpj(booked) + ' dari subledger). Invoice payroll dan pajak memakai akun kewajiban masing-masing.', 'Reconciliation: account 2100 = approved unpaid supplier invoices (' + rpj(booked) + ' from the subledger). Payroll and tax invoices use their own liability accounts.')), 'scale', Math.abs(booked - gl) < 1000 ? 'ok' : 'warn');
+        note(t(L('Rekonsiliasi: saldo akun 2100 = tagihan supplier yang sudah disetujui dan belum dibayar (' + rpj(booked) + ' dari subledger). Invoice payroll dan pajak memakai akun kewajiban masing-masing.', 'Reconciliation: account 2100 = approved unpaid supplier invoices (' + rpj(booked) + ' from the subledger). Payroll and tax invoices use their own liability accounts.')), 'scale', Math.abs(booked - gl) < 1000 ? 'ok' : 'warn');
     }
   };
 
@@ -343,7 +343,7 @@
       var dayHtml = ps.days.map(function (d) {
         return '<section class="ap10-day"><div class="ap10-day-h"><b>' + dt(d.date) + '</b>' + (d.date === F.today() ? A.chip('appr', L('Hari ini', 'Today')) : '') + '<span class="num">' + rp(d.total) + '</span></div>' +
           P.table(d.items, [
-            { h: L('Invoice', 'Invoice'), v: function (x) { return lnk('AP-002', x.exp.id, mono(x.exp.id)) + (x.overdue ? ' ' + A.chip('crit', L('Lewat tempo', 'Overdue')) : ''); } },
+            { h: L('Tagihan', 'Invoice'), v: function (x) { return lnk('AP-002', x.exp.id, mono(x.exp.id)) + (x.overdue ? ' ' + A.chip('crit', L('Lewat tempo', 'Overdue')) : ''); } },
             { h: L('Penerima', 'Payee'), v: function (x) { return '<b>' + payee(x.exp) + '</b><small class="sub5">' + t(x.exp.desc) + '</small>'; } },
             { h: L('Rekening', 'Account'), v: function (x) { return x.acc ? cashLink(x.acc) : A.chip('appr', L('Belum dijadwalkan', 'Not scheduled'), 'hourglass') + '<small class="sub5">' + t(L('default BCA Operasional', 'default BCA Operating')) + '</small>'; } },
             { h: L('Nilai', 'Amount'), cls: 'r num', v: function (x) { return rp(x.amt); } },
@@ -383,10 +383,10 @@
     render: function (c) {
       var all = F.state().apays.slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; });
       if (!c.rec) {
-        return P.head(t(L('Semua pembayaran AP: rekening, invoice, jurnal.', 'All AP payments: account, invoice, journal.')), A.btn('ghost', L('Jadwal Pembayaran', 'Payment Schedule'), 'calendar', { go: 'AP-004' }), P.fresh({ src: L('Pembayaran AP', 'AP payments') })) +
+        return P.head(t(L('Semua pembayaran AP: rekening, tagihan, jurnal.', 'All AP payments: account, invoice, journal.')), A.btn('ghost', L('Jadwal Pembayaran', 'Payment Schedule'), 'calendar', { go: 'AP-004' }), P.fresh({ src: L('Pembayaran AP', 'AP payments') })) +
           card(L('Pembayaran', 'Payments'), P.table(all, [
             { h: L('ID', 'ID'), v: function (p) { return mono(p.id); } }, { h: L('Tanggal', 'Date'), v: function (p) { return dt(p.date); } },
-            { h: L('Invoice', 'Invoice'), v: function (p) { var e = F.expense(p.exp); return mono(p.exp) + (e ? '<small class="sub5">' + payee(e) + '</small>' : ''); } },
+            { h: L('Tagihan', 'Invoice'), v: function (p) { var e = F.expense(p.exp); return mono(p.exp) + (e ? '<small class="sub5">' + payee(e) + '</small>' : ''); } },
             { h: L('Rekening', 'Account'), v: function (p) { return esc((F.cashAcc(p.acc) || {}).n || p.acc); } }, { h: L('Nilai', 'Amount'), cls: 'r num', v: function (p) { return rp(p.amt); } }, { h: L('Jurnal', 'Journal'), v: function (p) { return esc(p.jv || '—'); } }
           ], function (p) { var e = F.expense(p.exp); return { t: mono(p.id) + (e ? ' · ' + payee(e) : ''), r: rp(p.amt), s: dt(p.date) }; }, function (p) { return href('AP-005', p.id); }), { icon: 'coins', count: all.length });
       }
@@ -394,11 +394,11 @@
       if (!p) return A.stateCard('empty', L('Pembayaran tidak ditemukan.', 'Payment not found.'), A.btn('blue', L('Semua pembayaran', 'All payments'), 'list', { go: 'AP-005' }));
       var e = F.expense(p.exp), j = p.jv ? F.jv(p.jv) : null, acc = F.cashAcc(p.acc), others = e ? F.apPaymentsOf(e.id).filter(function (x) { return x.id !== p.id; }) : [];
       return P8.hero({ id: p.id, icon: 'coins', title: rp(p.amt), sub: e ? payee(e) + ' · ' + esc(e.sinv || '') + ' · ' + t(e.desc) : '', chips: e ? expC(e) : '',
-          facts: [[L('Tanggal bayar', 'Payment date'), dt(p.date)], [L('Rekening', 'Account'), cashLink(p.acc)], [L('Invoice', 'Invoice'), e ? expLink(e.id) : esc(p.exp)], [L('Supplier', 'Supplier'), e && e.sup ? supLink(e.sup) : e ? srcN(e.src) : '—'],
+          facts: [[L('Tanggal bayar', 'Payment date'), dt(p.date)], [L('Rekening', 'Account'), cashLink(p.acc)], [L('Tagihan', 'Invoice'), e ? expLink(e.id) : esc(p.exp)], [L('Supplier', 'Supplier'), e && e.sup ? supLink(e.sup) : e ? srcN(e.src) : '—'],
             [L('Dibayar oleh', 'Paid by'), emp(p.by)], [L('Disetujui oleh', 'Approved by'), e && e.appr ? emp(e.appr) : '—'], [L('Jurnal', 'Journal'), jvLink(p.jv)]] }) +
         '<div class="g21-10"><div class="col10">' + card(L('Jurnal pembayaran', 'Payment journal'), j ? '<p class="ap10-jh">' + jvLink(j.id) + ' · ' + dt(j.date) + ' · ' + stc(F.JV_ST, j.st) + '</p>' + P.jlines(j.lines) + P.traceChain(F.trace(j.id)) : A.empty(L('Belum ada jurnal.', 'No journal yet.')), { icon: 'list' }) +
-        (e ? card(L('Invoice yang dibayar', 'Invoice paid'), kv([[L('Total invoice', 'Invoice total'), rp(tot(e))], [L('Total dibayar', 'Total paid'), rp(e.paid)], [L('Sisa', 'Open'), rp(openOf(e))], [L('Jatuh tempo', 'Due'), dt(e.due)], [L('Dijadwalkan', 'Scheduled'), e.sched ? dt(e.sched.date) + ' · ' + emp(e.sched.by) : '—']]) +
-          (others.length ? '<h3 class="ap10-h3">' + t(L('Pembayaran lain untuk invoice ini', 'Other payments for this invoice')) + '</h3><ul class="ap10-mini">' + others.map(function (x) { return '<li>' + lnk('AP-005', x.id, mono(x.id)) + '<span>' + dt(x.date) + '</span><b class="num">' + rp(x.amt) + '</b></li>'; }).join('') + '</ul>' : ''), { icon: 'invoice', link: ['AP-002', L('Buka invoice', 'Open invoice'), e.id] }) : '') + '</div><div class="col10">' +
+        (e ? card(L('Tagihan yang dibayar', 'Invoice paid'), kv([[L('Total tagihan', 'Invoice total'), rp(tot(e))], [L('Total dibayar', 'Total paid'), rp(e.paid)], [L('Sisa', 'Open'), rp(openOf(e))], [L('Jatuh tempo', 'Due'), dt(e.due)], [L('Dijadwalkan', 'Scheduled'), e.sched ? dt(e.sched.date) + ' · ' + emp(e.sched.by) : '—']]) +
+          (others.length ? '<h3 class="ap10-h3">' + t(L('Pembayaran lain untuk tagihan ini', 'Other payments for this invoice')) + '</h3><ul class="ap10-mini">' + others.map(function (x) { return '<li>' + lnk('AP-005', x.id, mono(x.id)) + '<span>' + dt(x.date) + '</span><b class="num">' + rp(x.amt) + '</b></li>'; }).join('') + '</ul>' : ''), { icon: 'invoice', link: ['AP-002', L('Buka tagihan', 'Open invoice'), e.id] }) : '') + '</div><div class="col10">' +
         card(L('Rekening & rekonsiliasi', 'Account & reconciliation'), kv([[L('Rekening', 'Account'), acc ? esc(acc.n) + (acc.no ? '<small class="sub5">' + esc(acc.bank + ' · ' + acc.no) + '</small>' : '') : esc(p.acc)], [L('Akun GL', 'GL account'), acc ? P.accLink(acc.coa) : '—'], [L('Saldo saat ini', 'Current balance'), rp(F.accBal(p.acc))], [L('Rekonsiliasi terakhir', 'Last reconciliation'), acc && acc.recAt ? dt(acc.recAt) : '—']]) +
           (acc && acc.bank ? '<p>' + (H.open('CASH-005') ? A.btn('ghost', L('Rekonsiliasi bank', 'Bank reconciliation'), 'scale', { go: 'CASH-005', rec: p.acc, cls: 'btn-sm' }) : '') + '</p>' : ''), { icon: 'card' }) +
         card(L('Audit', 'Audit'), kv([[L('Dicatat', 'Recorded'), esc(p.at) + ' · ' + emp(p.by)], [L('Maker-checker', 'Maker-checker'), e ? t(L('Input: ', 'Entered: ')) + emp(e.by) + ' · ' + t(L('Setuju: ', 'Approved: ')) + (e.appr ? emp(e.appr) : '—') + ' · ' + t(L('Bayar: ', 'Paid: ')) + emp(p.by) : '—']]), { icon: 'shield' }) + '</div></div>';

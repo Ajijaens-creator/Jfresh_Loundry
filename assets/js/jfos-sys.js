@@ -826,7 +826,7 @@
 
   /* ---------- System configuration (§38) ---------- */
   M.CFG_META = {
-    'num.order': ['numbering', L('Nomor order', 'Order number'), 'pattern', 'logi'], 'num.delivery': ['numbering', L('Nomor delivery', 'Delivery number'), 'pattern', 'dlv'], 'num.invoice': ['numbering', L('Nomor invoice', 'Invoice number'), 'pattern', 'fin'],
+    'num.order': ['numbering', L('Nomor order', 'Order number'), 'pattern', 'logi'], 'num.delivery': ['numbering', L('Nomor delivery', 'Delivery number'), 'pattern', 'dlv'], 'num.invoice': ['numbering', L('Nomor tagihan', 'Invoice number'), 'pattern', 'fin'],
     'num.request': ['numbering', L('Nomor request klien', 'Client request number'), 'pattern', 'clp'], 'num.case': ['numbering', L('Nomor kasus komplain', 'Complaint case number'), 'pattern', 'clp'], 'num.user': ['numbering', L('ID user', 'User ID'), 'pattern', 'sys'],
     'num.import': ['numbering', L('Nomor import', 'Import number'), 'pattern', 'sys'], 'lang.default': ['locale', L('Bahasa default', 'Default language'), 'enum:id,en'], 'fmt.date': ['locale', L('Format tanggal', 'Date format'), 'enum:DD MMM YYYY,DD/MM/YYYY,YYYY-MM-DD'],
     'fmt.time': ['locale', L('Format jam', 'Time format'), 'enum:HH:mm,hh:mm A'], 'cur.default': ['locale', L('Mata uang', 'Currency'), 'currency'], 'tz': ['locale', L('Zona waktu', 'Time zone'), 'enum:Asia/Makassar,Asia/Jakarta,Asia/Jayapura'],
@@ -847,12 +847,12 @@
     var out = [], FN = M.FN, LG = M.LG, DL = M.DL, x = X();
     var E = function (g, k, n, v, owner, s) { out.push({ k: k, g: g, n: n, v: v, owner: owner, src: 'ext', editable: false, s: s || null }); };
     tryf(function () { E('status', 'st.order', L('Alur status order', 'Order status flow'), LG.FLOW.join(' → '), L('Logistik · Fase 7', 'Logistics · Phase 7'), 'TIMELINE-001'); });
-    tryf(function () { E('status', 'st.invoice', L('Status invoice', 'Invoice statuses'), Object.keys(FN.INV_ST).join(' → '), L('Finance · Fase 10', 'Finance · Phase 10'), 'AR-003'); });
+    tryf(function () { E('status', 'st.invoice', L('Status tagihan', 'Invoice statuses'), Object.keys(FN.INV_ST).join(' → '), L('Finance · Fase 10', 'Finance · Phase 10'), 'AR-003'); });
     tryf(function () { E('status', 'st.delivery', L('Status delivery', 'Delivery statuses'), Object.keys(DL.DLV_ST || {}).join(' → '), L('Delivery · Fase 9', 'Delivery · Phase 9'), 'DISP-001'); });
-    tryf(function () { var c = FN.cfg(); E('approval', 'fin.arApprove', L('Invoice ≥ nilai ini perlu Owner', 'Invoices ≥ this need the Owner'), c.arApprove, L('Finance · Fase 10', 'Finance · Phase 10'), 'AR-003');
+    tryf(function () { var c = FN.cfg(); E('approval', 'fin.arApprove', L('Tagihan ≥ nilai ini perlu Owner', 'Invoices ≥ this need the Owner'), c.arApprove, L('Finance · Fase 10', 'Finance · Phase 10'), 'AR-003');
       E('approval', 'fin.apMaker', L('Biaya ≥ nilai ini perlu maker-checker', 'Expenses ≥ this need maker-checker'), c.apMaker, L('Finance · Fase 10', 'Finance · Phase 10'), 'AP-002');
       E('approval', 'fin.cashApprove', L('Kas keluar ≥ nilai ini perlu persetujuan', 'Cash out ≥ this needs approval'), c.cashApprove, L('Finance · Fase 10', 'Finance · Phase 10'), 'CASH-003');
-      E('threshold', 'fin.ppn', L('Tarif PPN invoice (%)', 'Invoice VAT rate (%)'), c.ppn, L('Finance · Fase 10 (master Pajak)', 'Finance · Phase 10 (Tax master)'), 'CFG-002'); });
+      E('threshold', 'fin.ppn', L('Tarif PPN tagihan (%)', 'Invoice VAT rate (%)'), c.ppn, L('Finance · Fase 10 (master Pajak)', 'Finance · Phase 10 (Tax master)'), 'CFG-002'); });
     if (x) { E('threshold', 'sec.maxFailed', L('Gagal login sebelum dikunci', 'Failed sign-ins before lock'), x.POLICY.maxFailed, L('Keamanan · SEC-005', 'Security · SEC-005'), 'SEC-005');
       E('threshold', 'sec.idle', L('Timeout sesi (menit)', 'Session timeout (minutes)'), Math.round(x.POLICY.idle / MIN), L('Keamanan · SEC-005', 'Security · SEC-005'), 'SEC-005'); }
     return out;
@@ -894,7 +894,7 @@
     { k: 'driver_assigned', n: L('Driver Ditugaskan', 'Driver Assigned'), src: ['LG:assigned', 'LG:task', 'LG:tripstart'], aud: 'client' },
     { k: 'near_arrival', n: L('Hampir Tiba', 'Near Arrival'), src: ['LG:near', 'LG:arrived'], aud: 'client' },
     { k: 'delivery_completed', n: L('Pengiriman Selesai', 'Delivery Completed'), src: ['LG:deldone', 'LG:pickdone', 'DL:done', 'X:NT-14'], aud: 'client' },
-    { k: 'invoice_issued', n: L('Invoice Terbit', 'Invoice Issued'), src: ['FN:INVOICE.ISSUE'], aud: 'client' },
+    { k: 'invoice_issued', n: L('Tagihan Terbit', 'Invoice Issued'), src: ['FN:INVOICE.ISSUE'], aud: 'client' },
     { k: 'payment_due', n: L('Jatuh Tempo Pembayaran', 'Payment Due'), src: ['FN:due'], aud: 'client' },
     { k: 'ar_overdue', n: L('AR Lewat Jatuh Tempo', 'AR Overdue'), src: ['X:NT-09', 'FN:aresc'], aud: 'internal' },
     { k: 'complaint_update', n: L('Update Komplain', 'Complaint Update'), src: ['DL:issue', 'DL:clientiss', 'DL:redel', 'CLP:case'], aud: 'client' },
@@ -906,7 +906,7 @@
   // Variables (§41): client-safe ones may go to a client; the rest are internal (sensitive finance, other clients, security).
   M.VARS = {
     client_name: [L('Nama klien', 'Client name'), true, 'Jaens Spa Group'], property_name: [L('Nama property', 'Property name'), true, 'Jaens Spa Center'], order_number: [L('No. order', 'Order number'), true, 'ORD-2610-143'],
-    eta: [L('Perkiraan tiba', 'ETA'), true, '14:25'], invoice_number: [L('No. invoice', 'Invoice number'), true, 'INV-2609-071'], due_date: [L('Jatuh tempo', 'Due date'), true, '31 Okt 2026'], amount: [L('Nilai tagihan', 'Amount'), true, 'Rp 12.400.000'],
+    eta: [L('Perkiraan tiba', 'ETA'), true, '14:25'], invoice_number: [L('No. tagihan', 'Invoice number'), true, 'INV-2609-071'], due_date: [L('Jatuh tempo', 'Due date'), true, '31 Okt 2026'], amount: [L('Nilai tagihan', 'Amount'), true, 'Rp 12.400.000'],
     driver_name: [L('Nama depan driver', 'Driver first name'), true, 'Ketut'], plate: [L('Plat kendaraan', 'Plate'), true, 'DK 1234 AB'], pickup_date: [L('Tanggal pickup', 'Pickup date'), true, '7 Okt 2026'], pickup_window: [L('Jam pickup', 'Pickup window'), true, '09:00–10:00'],
     case_number: [L('No. kasus', 'Case number'), true, 'CASE-00214'], status: [L('Status', 'Status'), true, 'Dalam Proses'], user_name: [L('Nama penerima', 'Recipient name'), true, 'Arya'],
     days_overdue: [L('Hari lewat jatuh tempo', 'Days overdue'), false, '18'], machine_name: [L('Nama mesin', 'Machine name'), false, 'Dryer D-03'], maintenance_type: [L('Jenis maintenance', 'Maintenance type'), false, 'Preventive'],
@@ -1048,7 +1048,7 @@
   /* ---------- NP-10 unified audit (§43–§45, §77) ---------- */
   M.AUDIT_KINDS = [['login', L('Login', 'Login'), /^AUTH\.LOGIN_OK$/], ['failed', L('Login Gagal', 'Failed Login'), /^AUTH\.LOGIN_FAIL$/], ['user', L('User Dibuat', 'User Created'), /^USER\.CREATE$/],
     ['role', L('Role Diubah', 'Role Changed'), /ROLE_CHANGED|^ROLE\./], ['perm', L('Izin Diubah', 'Permission Changed'), /PERM_CHANGED|^PERM\.|^SCOPE\./], ['price', L('Harga Diubah', 'Price Changed'), /^PRICE\.|RATE/],
-    ['hpp', L('HPP Diubah', 'HPP Changed'), /^HPP\./], ['invoice', L('Invoice Diubah', 'Invoice Edited'), /^INVOICE\./], ['payment', L('Pembayaran Disetujui', 'Payment Approved'), /^PAYMENT\.APPROVE|^EXPENSE\.APPROVE|^CASH\.APPROVE/],
+    ['hpp', L('HPP Diubah', 'HPP Changed'), /^HPP\./], ['invoice', L('Tagihan Diubah', 'Invoice Edited'), /^INVOICE\./], ['payment', L('Pembayaran Disetujui', 'Payment Approved'), /^PAYMENT\.APPROVE|^EXPENSE\.APPROVE|^CASH\.APPROVE/],
     ['stock', L('Stok Disesuaikan', 'Stock Adjusted'), /^STOCK\.ADJUST|^OPNAME\./], ['asset', L('Aset Diperbarui', 'Asset Updated'), /^ASSET\.|^DEPRECIATION\./], ['journal', L('Jurnal Diposting', 'Journal Posted'), /^JOURNAL\.POST/],
     ['period', L('Periode Ditutup', 'Period Closed'), /^PERIOD\./], ['master', L('Master Data Diubah', 'Master Data Changed'), /^MASTER\.|^CONFIG\./], ['denied', L('Akses Ditolak', 'Access Denied'), /DENIED/]];
   M.AUDIT_MODULES = [['access', L('Akses & Login', 'Access & Login')], ['system', L('Sistem (Fase 11)', 'System (Phase 11)')], ['performance', L('Kinerja', 'Performance')], ['commercial', L('Komersial', 'Commercial')],
@@ -1372,7 +1372,7 @@
   };
   M.staged = function (ctx, type) { if (!can(ctx, 'sys11.import') && !can(ctx, 'sys11.master.view')) return []; return (S().staged[type] || []).slice(); };
   M.EXPORT_TYPES = {
-    client: { n: L('Klien', 'Clients'), perm: 'com.client.view', sens: false }, orders: { n: L('Order', 'Orders'), perm: 'lg.order.view', sens: false }, invoices: { n: L('Invoice', 'Invoices'), perm: 'ar.view', sens: true },
+    client: { n: L('Klien', 'Clients'), perm: 'com.client.view', sens: false }, orders: { n: L('Order', 'Orders'), perm: 'lg.order.view', sens: false }, invoices: { n: L('Tagihan', 'Invoices'), perm: 'ar.view', sens: true },
     inventory: { n: L('Persediaan', 'Inventory'), perm: 'inv.view', sens: false }, supplier: { n: L('Supplier', 'Suppliers'), perm: 'sup.view', sens: false }, asset: { n: L('Aset', 'Assets'), perm: 'ast.view', sens: true },
     audit: { n: L('Audit Log', 'Audit Log'), perm: 'sys11.audit.view', sens: true }, users: { n: L('User Internal', 'Internal Users'), perm: 'sys11.users.view', sens: true }
   };
@@ -1566,7 +1566,7 @@
     sc('INT-003', L('API Management', 'API Management'), 'T05', 'sys11.integration.view', 'NP-11', 'component', L('Nama, tujuan, status, request terakhir, error rate, autentikasi, pemilik. Tanpa secret.', 'Name, purpose, status, last request, error rate, auth, owner. No secrets.'), null, DV('monitor', 'no')),
     sc('INT-004', L('Import Center', 'Import Center'), 'T05', 'sys11.import', 'NP-11', 'upload', L('Upload → validasi → preview → error → konfirmasi → import → audit.', 'Upload → validate → preview → errors → confirm → import → audit.'), null, DV('limited', 'no')),
     sc('INT-005', L('Validasi Import', 'Import Validation'), 'T04', 'sys11.import', 'NP-11', 'filecheck', L('Total, valid, warning, error per baris; hanya baris tanpa error yang diimport.', 'Total, valid, warning, error per row; only rows without errors are imported.'), null, DV('limited', 'no')),
-    sc('INT-006', L('Export Center', 'Export Center'), 'T05', 'sys11.export', 'NP-11', 'download', L('Export klien, order, invoice, stok, supplier, aset, audit sesuai izin; setiap export dicatat.', 'Export clients, orders, invoices, stock, suppliers, assets, audit per permission; every export logged.'), null, DV('limited', 'no')),
+    sc('INT-006', L('Export Center', 'Export Center'), 'T05', 'sys11.export', 'NP-11', 'download', L('Export klien, order, tagihan, stok, supplier, aset, audit sesuai izin; setiap export dicatat.', 'Export clients, orders, invoices, stock, suppliers, assets, audit per permission; every export logged.'), null, DV('limited', 'no')),
     sc('INT-007', L('System Health', 'System Health'), 'T08', 'sys11.health.view', 'NP-11', 'gauge', L('Aplikasi, database, API, job, notifikasi, storage, integrasi; KPI admin.', 'Application, database, API, jobs, notifications, storage, integrations; admin KPIs.'), null, DV('monitor', 'alert')),
     sc('SYS-001', L('System Control Center', 'System Control Center'), 'T08', 'sys11.super.view', 'NP-12', 'grid', L('Hero status, 12 angka kendali, 10 seksi, aksi cepat; Super Admin bukan approver bisnis.', 'Status hero, 12 control figures, 10 sections, quick actions; Super Admin is not a business approver.'), null, DV('quick', 'alert')),
     sc('SYS-002', L('User Health', 'User Health'), 'T08', 'sys11.users.view', 'NP-12', 'usercheck', L('User aktif/terkunci, masalah izin, akses berakhir, permintaan menunggu.', 'Active/locked users, permission issues, expired access, pending requests.'), null, DV('quick', 'alert')),

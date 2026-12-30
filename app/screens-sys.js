@@ -250,7 +250,7 @@
   }
   function permsDlg(u) {
     rdlg({ title: L('Izin Langsung', 'Direct Permissions'), icon: 'key', sub: esc(u.name) + ' · ' + t(L('Kode izin satu per satu, pisahkan dengan koma. Wildcard (*) ditolak. Admin tidak boleh menerima hak persetujuan bisnis (§63).', 'Permission codes one by one, comma separated. Wildcards (*) are refused. Admins cannot receive business approval rights (§63).')),
-      body: fld(L('Tambahan (grant)', 'Granted'), area('grant', u.grant.join(', '), L('mis. rpt.ops', 'e.g. rpt.ops')), { wide: true }) + fld(L('Dicabut (deny)', 'Denied'), area('deny', u.deny.join(', '), L('mis. fin.invoice.fix.approve', 'e.g. fin.invoice.fix.approve')), { wide: true }),
+      body: fld(L('Tambahan (grant)', 'Granted'), area('grant', u.grant.join(', '), L('mis. rpt.ops', 'e.g. rpt.ops')), { wide: true }) + fld(L('Dicabut (deny)', 'Denied'), area('deny', u.deny.join(', '), L('mis. fin.tagihan.fix.approve', 'e.g. fin.invoice.fix.approve')), { wide: true }),
       fn: function (reason, v) { var sp = function (s) { return String(s || '').split(/[\s,]+/).filter(Boolean); }; return S.setUserPerms(cx(), u.id, sp(v.grant), sp(v.deny), reason); }, done: L('Izin user diperbarui.', 'User permissions updated.') });
   }
   V['ADM-002'] = {
@@ -924,7 +924,7 @@
       var counts = [{ k: L('Backup terakhir', 'Last backup'), v: T(bk.label), icon: 'database', tone: tone }, { k: L('Jadwal', 'Schedule'), v: bk.schedule, icon: 'clock' }, { k: L('Ukuran', 'Size'), v: bk.last ? bk.last.size + ' MB' : '—', icon: 'layers' }, { k: L('Tidak pernah dihapus', 'Never deleted'), v: rt.never.length, icon: 'lock', tone: 'info' }];
       var failed = bk.list.filter(function (b) { return b.st !== 'success'; });
       if (isM()) return mobile(t(L('Status backup.', 'Backup status.')), counts.slice(0, 2), failed.map(function (b) { return A.rowLink({ href: '#', icon: 'database', tone: 'crit', t: esc(b.id), s: dt(b.at) + (b.note ? ' · ' + t(b.note) : ''), chip: A.chip('crit', L('Gagal', 'Failed')) }); }), L('Backup berjalan normal.', 'Backups run normally.'));
-      var head = P.head(t(L('Backup harian 02:00 WITA, retensi per jenis data. Invoice, POD, jurnal, pembayaran, versi HPP & harga, audit log, service completion dan riwayat akses tidak pernah dihapus permanen (§65).', 'Daily backup at 02:00 WITA, retention per record type. Invoices, POD, journals, payments, HPP & price versions, audit log, service completion and access history are never hard-deleted (§65).')),
+      var head = P.head(t(L('Backup harian 02:00 WITA, retensi per jenis data. Tagihan, POD, jurnal, pembayaran, versi HPP & harga, audit log, service completion dan riwayat akses tidak pernah dihapus permanen (§65).', 'Daily backup at 02:00 WITA, retention per record type. Invoices, POD, journals, payments, HPP & price versions, audit log, service completion and access history are never hard-deleted (§65).')),
         mng ? A.btn('primary', L('Jalankan Backup', 'Run Backup'), 'database', { act: 'bkp', cls: isT() ? 'btn-xl' : '' }) : '', freshLive(L('job backup', 'backup job')));
       var list = card(L('Riwayat backup', 'Backup history'), P.table(bk.list.slice(0, 14), [
         { h: L('Backup', 'Backup'), v: function (b) { return '<b class="mono6">' + esc(b.id) + '</b>'; } },
@@ -942,7 +942,7 @@
         { h: t(rt.statuses.historical), v: function (p) { return p.never ? A.chip('info', L('Disimpan selamanya', 'Kept forever'), 'lock') : p.hardDelete ? A.chip('warn', L('Boleh dihapus', 'May be deleted'), 'trash') : A.chip('mute', L('Historis', 'Historical'), 'history'); } },
         { h: L('Versi', 'Version'), cls: 'r num', v: function (p) { return 'v' + p.v; } },
         { h: '', cls: 'r', v: function (p) { return mng ? A.btn('ghost', L('Ubah', 'Change'), 'edit', { act: 'ret', val: p.k, cls: 'btn-sm' }) : ''; } }
-      ]) + '<p class="sub5">' + t(L('Status data: Aktif → Diarsipkan → Historis. Contoh: invoice tanggal 2024-03-01 sekarang ', 'Record status: Active → Archived → Historical. Example: an invoice dated 2024-03-01 is now ')) + '<b>' + t(rt.statuses[S.recordStatus('invoice', '2024-03-01')] || L('—')) + '</b>.</p>', { icon: 'history' });
+      ]) + '<p class="sub5">' + t(L('Status data: Aktif → Diarsipkan → Historis. Contoh: tagihan tanggal 2024-03-01 sekarang ', 'Record status: Active → Archived → Historical. Example: an invoice dated 2024-03-01 is now ')) + '<b>' + t(rt.statuses[S.recordStatus('invoice', '2024-03-01')] || L('—')) + '</b>.</p>', { icon: 'history' });
       var never = card(L('Tidak pernah dihapus permanen (§65)', 'Never hard-deleted (§65)'), chips(rt.policies.filter(function (p) { return p.never; }).map(function (p) { return p.n; }), 'info', 'lock'), { icon: 'lock' });
       return head + P8.bigCount(counts) + (failed.length ? note(t(L(failed.length + ' backup gagal dalam riwayat — cek catatan.', failed.length + ' failed backup(s) in the history — check the notes.')), 'alert', 'warn') : '') + list + '<div class="g21-10">' + ret + never + '</div>';
     },
