@@ -127,7 +127,7 @@
   function stageSt(stage) { if (!stage) return 'process'; if (WASH.indexOf(stage) >= 0) return 'washing'; if (FINI.indexOf(stage) >= 0) return 'finishing'; if (PACK.indexOf(stage) >= 0) return 'packing'; if (RTD.indexOf(stage) >= 0) return 'ready'; if (stage === 'hold') return 'process'; return 'process'; }
 
   /* ---------- Requests (§7–§10) and cases (§20–§23) ---------- */
-  M.REQ_TYPES = { pickup: L('Penjemputan Baru', 'New Pickup'), extra: L('Penjemputan Tambahan', 'Extra Pickup'), reschedule: L('Reschedule', 'Reschedule'), cancel: L('Batalkan', 'Cancel'), schedule: L('Ubah Jadwal Rutin', 'Change Recurring Schedule') };
+  M.REQ_TYPES = { pickup: L('Penjemputan Baru', 'New Pickup'), extra: L('Penjemputan Tambahan', 'Extra Pickup'), reschedule: L('Ubah Jadwal', 'Reschedule'), cancel: L('Batalkan', 'Cancel'), schedule: L('Ubah Jadwal Rutin', 'Change Recurring Schedule') };
   M.REQ_ST = { submitted: [L('Terkirim', 'Submitted'), 'appr'], approved: [L('Disetujui', 'Approved'), 'info'], done: [L('Selesai', 'Done'), 'ok'], rejected: [L('Ditolak', 'Rejected'), 'crit'], cancelled: [L('Dibatalkan', 'Cancelled'), 'mute'] };
   M.CATS = {
     missing: [L('Barang Kurang', 'Missing Item'), 'box', 'high'], wrongqty: [L('Jumlah Tidak Sesuai', 'Wrong Quantity'), 'hash', 'normal'], stain: [L('Noda', 'Stain'), 'droplet', 'normal'],
