@@ -284,3 +284,15 @@ body.cws .pos-card .i:last-child { flex: none; }
 .pos-vcat { flex-wrap: wrap; overflow: visible; }
 .pos-vcat button { min-height: 48px; white-space: normal; text-align: left; }
 .pos-split-l { min-width: 0; }
+
+/* NP-JFRESH-CASHIER-FIX-001 FIX-01/05/06: order lines as cards per category (summary + detail), never a sideways scroll. */
+.pos-lc { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.pos-lc-g { border: 1px solid var(--line, #e3e8ef); border-radius: 12px; padding: 8px 12px; }
+.pos-lc-h { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--brand, #1d4f91); }
+.pos-lc-r { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; min-width: 0; }
+.pos-lc-r + .pos-lc-r { border-top: 1px dashed var(--line, #e3e8ef); }
+.pos-lc-t { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; word-break: normal; }
+.pos-lc-t b { display: block; font-size: 15px; line-height: 1.3; }
+.pos-lc-t small { display: block; }
+.pos-lc-n { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.pos-lc-n b { font-size: 15px; }
